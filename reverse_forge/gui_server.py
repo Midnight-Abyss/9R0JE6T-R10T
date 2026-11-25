@@ -2189,64 +2189,24 @@ function analyzeBinaryInBrowser(arrayBuffer, fileName) {
 let appData = {
   binaryPath: "",
   currentBinaryPath: "",
-  format: "ELF",
-  architecture: "x86-64 (AMD64)",
-  entryPoint: "0x4730",
-  activeFunctionName: "main",
-  activeFunctionVa: "0x4730",
-  functions: [
-    { name: "main", addr: "0x4730", size: 420, kind: "main", call_count: 1 },
-    { name: "_start", addr: "0x61d0", size: 48, kind: "entry", call_count: 1 }
-  ],
-  strings: [
-    { value: "coreutils", type: "rodata", addr: "0x1bbfc" },
-    { value: "/usr/share/locale", type: "rodata", addr: "0x1bc2e" }
-  ],
-  sections: [
-    { name: ".text", vaddr: "0x46b0", vsize: 86174, perms: "R-X" },
-    { name: ".rodata", vaddr: "0x1a000", vsize: 20346, perms: "R--" }
-  ],
-  mitigations: {
-    "ASLR / PIE": { pass: true, val: "Enabled (Position-Independent Executable)" },
-    "DEP / NX": { pass: true, val: "Enforced (PT_GNU_STACK R-W)" },
-    "Stack Canary": { pass: true, val: "Active (__stack_chk_fail / fs:[0x28])" }
-  },
+  format: "Unknown",
+  architecture: "Unknown",
+  entryPoint: "",
+  activeFunctionName: "",
+  activeFunctionVa: "",
+  functions: [],
+  strings: [],
+  sections: [],
+  mitigations: {},
   capabilities: [],
   xrefs: [],
-  disassemblyLines: [
-    { va: "0x4730", bytes: "4157", mnem: "push", ops: "r15", comment: "" },
-    { va: "0x4746", bytes: "4c8d25af740100", mnem: "lea", ops: "r12, [rip + 0x174af]", comment: "\"coreutils\" (@ 0x1bbfc)" },
-    { va: "0x4781", bytes: "e84afdffff", mnem: "call", ops: "setlocale@plt (0x44d0)", comment: "" },
-    { va: "0x4790", bytes: "e84bfaffff", mnem: "call", ops: "bindtextdomain@plt (0x41e0)", comment: "" },
-    { va: "0x479f", bytes: "e8fcf9ffff", mnem: "call", ops: "textdomain@plt (0x41a0)", comment: "" }
-  ],
-  cfgBlocks: [
-    {
-      id: 0, x: 180, y: 36, addr: "0x4730", label: "main: 0x4730",
-      insns: [
-        { va: "0x4730", mnem: "push", ops: "r15" },
-        { va: "0x4746", mnem: "lea", ops: "r12, [rip + 0x174af] ; \"coreutils\"" },
-        { va: "0x4781", mnem: "call", ops: "setlocale@plt (0x44d0)" },
-        { va: "0x4790", mnem: "call", ops: "bindtextdomain@plt (0x41e0)" },
-        { va: "0x479f", mnem: "call", ops: "textdomain@plt (0x41a0)" }
-      ],
-      successors: []
-    }
-  ],
+  disassemblyLines: [],
+  cfgBlocks: [],
   hexRows: [],
-  pseudocode: [
-    "// Function: main @ 0x4730",
-    "int main(int argc, char** argv) {",
-    "    uint64_t stack_canary = __readfsqword(0x28);             // @ 0x475b",
-    "    rax = setlocale(0x6, \"\");                                // @ 0x4781",
-    "    rax = bindtextdomain(\"coreutils\", \"/usr/share/locale\");  // @ 0x4790",
-    "    rax = textdomain(\"coreutils\");                           // @ 0x479f",
-    "    return rax;",
-    "}"
-  ],
-  pcodeText: "0x4781: rax = CALL setlocale(0x6, \"\")\n0x4790: rax = CALL bindtextdomain(\"coreutils\", \"/usr/share/locale\")\n0x479f: rax = CALL textdomain(\"coreutils\")",
-  esilText: "0x4781: setlocale,CALL\n0x4790: bindtextdomain,CALL\n0x479f: textdomain,CALL",
-  vexText: "IRSB { addr=0x4730, arch=\"x64\" }\n   CALL setlocale(0x6, \"\")\n   CALL bindtextdomain(\"coreutils\", \"/usr/share/locale\")"
+  pseudocode: [],
+  pcodeText: "",
+  esilText: "",
+  vexText: ""
 };
 
 let activeSidebarTab = 'funcs';
@@ -3622,68 +3582,96 @@ function runSmartQuery() {
 }
 
 function loadBinaryFromServer(path) {
+  if (!path || !String(path).trim()) {
+    setStatus('Select a binary to begin analysis.', 'var(--warning)');
+    return;
+  }
+
   setStatus(`INDEXING ${path}...`, 'var(--warning)');
   fetch('/api/analyze?path=' + encodeURIComponent(path))
-    .then(r => r.json())
-    .then(data => {
-      if (data.status === 'ok') {
-        const d = data.dossier;
-        appData.binaryPath = d.artifact;
-        appData.currentBinaryPath = d.artifact;
-        appData.format = d.format;
-        appData.architecture = d.architecture;
-        appData.entryPoint = d.entry_point;
-        appData.activeFunctionName = d.active_function_name || 'main';
-        appData.activeFunctionVa = d.active_function_va || d.entry_point;
-
-        document.getElementById('binary-format-badge').innerText = `${d.format} · ${d.architecture}`;
-        document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
-        document.getElementById('binary-name-label').innerText = `${d.artifact.split(/[\\/]/).pop()} (${(d.size_bytes / 1024).toFixed(1)} KB)`;
-
-        appData.sections = (d.sections || []).map(s => ({
-          name: s.name || '.sec',
-          vaddr: s.virtual_address || s.address || '0x0',
-          vsize: s.virtual_size || s.raw_size || s.size || 0,
-          perms: s.executable ? 'R-X' : (s.writable ? 'RW-' : 'R--')
-        }));
-        appData.capabilities = d.capabilities || [];
-        appData.xrefs = d.top_xrefs || [];
-        appData.mitigations = d.mitigations || {};
-        appData.cfgBlocks = d.cfg_blocks || [];
-        appData.disassemblyLines = d.disassembly_lines || [];
-        appData.hexRows = d.hex_rows || [];
-        appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\n');
-        appData.pcodeText = d.pcode_ssa_text || '';
-        appData.esilText = d.rizin_esil_text || '';
-        appData.vexText = d.angr_vex_text || '';
-
-        const urls = (d.categorized_strings && d.categorized_strings.urls) || [];
-        const paths = (d.categorized_strings && d.categorized_strings.file_paths) || [];
-        const gen = (d.categorized_strings && d.categorized_strings.general) || [];
-        appData.strings = [...urls, ...paths, ...gen].slice(0, 120).map((s, i) => ({ value: s, addr: '0x' + (0x1a000 + i * 16).toString(16) }));
-
-        if (d.discovered_functions && d.discovered_functions.length > 0) {
-          appData.functions = d.discovered_functions;
-        } else {
-          appData.functions = [{ name: "entry_main", addr: d.entry_point, size: 128, kind: "entry" }];
-        }
-
-        resetGraphZoom();
-        renderAll();
-        setStatus(`INDEXED ${appData.functions.length} FUNCTIONS · ACTIVE: ${appData.activeFunctionName}`, 'var(--success)');
-      } else {
-        setStatus('ERROR: ' + (data.error || 'Failed to load binary'), 'var(--danger)');
+    .then(async response => {
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || `Analysis request failed (HTTP ${response.status})`);
       }
+      return payload;
     })
-    .catch(() => {
-      appData.functions = PRELOADED_FUNCS.slice();
-      CLIENT_BUNDLES = Object.assign({}, PRELOADED_BUNDLES);
-      appData.binaryPath = path || '/bin/ls';
-      appData.currentBinaryPath = path || '/bin/ls';
-      document.getElementById('binary-name-label').innerText = `${path.split('/').pop()} (142.3 KB · 24 Functions Indexed)`;
-      applyFunctionBundleToUI(CLIENT_BUNDLES['0x4730']);
+    .then(data => {
+      if (data.status !== 'ok' || !data.dossier) {
+        throw new Error(data.error || 'Analysis did not return a valid dossier');
+      }
+
+      const d = data.dossier;
+      appData.binaryPath = d.artifact;
+      appData.currentBinaryPath = d.artifact;
+      appData.format = d.format || 'Unknown';
+      appData.architecture = d.architecture || 'Unknown';
+      appData.entryPoint = d.entry_point || '';
+      appData.activeFunctionName = d.active_function_name || 'entry';
+      appData.activeFunctionVa = d.active_function_va || d.entry_point || '';
+
+      document.getElementById('binary-format-badge').innerText = `${appData.format} · ${appData.architecture}`;
+      document.getElementById('active-func-badge').innerText = appData.activeFunctionVa
+        ? `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`
+        : appData.activeFunctionName;
+      document.getElementById('binary-name-label').innerText =
+        `${String(d.artifact || path).split(/[\\\\/]/).pop()} (${((d.size_bytes || 0) / 1024).toFixed(1)} KB)`;
+
+      appData.sections = (d.sections || []).map(section => ({
+        name: section.name || '.sec',
+        vaddr: section.virtual_address || section.address || '0x0',
+        vsize: section.virtual_size || section.raw_size || section.size || 0,
+        perms: section.executable ? 'R-X' : (section.writable ? 'RW-' : 'R--')
+      }));
+      appData.capabilities = d.capabilities || [];
+      appData.xrefs = d.top_xrefs || [];
+      appData.mitigations = d.mitigations || {};
+      appData.cfgBlocks = d.cfg_blocks || [];
+      appData.disassemblyLines = d.disassembly_lines || [];
+      appData.hexRows = d.hex_rows || [];
+      appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\\n');
+
+      const categorized = d.categorized_strings || {};
+      appData.strings = [...(categorized.urls || []), ...(categorized.file_paths || []), ...(categorized.general || [])]
+        .slice(0, 120)
+        .map((value, index) => ({ value, addr: '' }));
+
+      appData.functions = Array.isArray(d.discovered_functions) ? d.discovered_functions : [];
+      appData.pcodeText = d.pcode_ssa_text || '';
+      appData.esilText = d.rizin_esil_text || '';
+      appData.vexText = d.angr_vex_text || '';
+
+      resetGraphZoom();
       renderAll();
-      setStatus(`INDEXED ${appData.functions.length} FUNCTIONS FROM ${path}`, 'var(--success)');
+      setStatus(`INDEXED ${appData.functions.length} FUNCTIONS · ACTIVE: ${appData.activeFunctionName}`, 'var(--success)');
+    })
+    .catch(error => {
+      appData.binaryPath = '';
+      appData.currentBinaryPath = '';
+      appData.format = 'Unknown';
+      appData.architecture = 'Unknown';
+      appData.entryPoint = '';
+      appData.activeFunctionName = '';
+      appData.activeFunctionVa = '';
+      appData.functions = [];
+      appData.strings = [];
+      appData.sections = [];
+      appData.mitigations = {};
+      appData.capabilities = [];
+      appData.xrefs = [];
+      appData.disassemblyLines = [];
+      appData.cfgBlocks = [];
+      appData.hexRows = [];
+      appData.pseudocode = [];
+      appData.pcodeText = '';
+      appData.esilText = '';
+      appData.vexText = '';
+      document.getElementById('binary-name-label').innerText = 'No binary loaded';
+      document.getElementById('binary-format-badge').innerText = 'Unknown';
+      document.getElementById('active-func-badge').innerText = 'No function selected';
+      renderAll();
+      setStatus(`LOAD FAILED: ${error.message || error}`, 'var(--danger)');
+      logConsole('BINARY LOAD FAILED', error.message || String(error));
     });
 }
 
@@ -3744,16 +3732,17 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
-  if (typeof PRELOADED_FUNCS !== 'undefined' && PRELOADED_FUNCS.length > 0) {
-    appData.functions = PRELOADED_FUNCS;
-    if (PRELOADED_BUNDLES['0x4730']) {
-      applyFunctionBundleToUI(PRELOADED_BUNDLES['0x4730']);
-    }
-  }
   renderAll();
   const params = new URLSearchParams(window.location.search);
   const initPath = params.get('path');
-  if (initPath) loadBinaryFromServer(initPath);
+  if (initPath) {
+    loadBinaryFromServer(initPath);
+  } else {
+    setStatus('No binary loaded · select a target to begin.', 'var(--warning)');
+    document.getElementById('binary-name-label').innerText = 'No binary loaded';
+    document.getElementById('binary-format-badge').innerText = 'Unknown';
+    document.getElementById('active-func-badge').innerText = 'No function selected';
+  }
 });
 </script>
 </body>
