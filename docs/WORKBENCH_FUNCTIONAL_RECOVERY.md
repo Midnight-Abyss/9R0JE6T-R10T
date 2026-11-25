@@ -84,3 +84,31 @@ These tests have been added but have **not yet been executed in a clean reposito
 - Simulated, heuristic, adapter-backed, and externally verified results must be labeled distinctly.
 - Dynamic execution and artifact modification must remain behind the existing authorization and HIL boundaries.
 - A UI action is not complete merely because an HTTP request returned `200`; the expected state change and persisted result must be verified.
+
+## Phase 1 — Investigation evidence integrity
+
+**Branch:** `recovery/investigation-evidence-integrity`  
+**Scope:** Investigation stages 5–8; evidence and finding semantics.
+
+### Confirmed defects
+
+- Stage 5 emitted a hard-coded dynamic execution plan, including unverified sandbox limits and host-isolation claims, without invoking a planner.
+- Stage 6 converted an empty emulation result into a one-step normal completion and marked every hypothesis supported regardless of what the trace demonstrated.
+- Stage 7 passed a fixed three-instruction trace to the taint engine, then reported clean sanitization and supported every hypothesis.
+- Stage 8 emitted a synthetic `CWE-CLEAN` finding with `verified=true` whenever the heuristic scanner returned no candidates. Absence of heuristic matches is not proof that a binary is free of vulnerabilities.
+- Heuristic findings used fallback CWE, severity, score, and address values that could be mistaken for target-derived metadata.
+
+### Remediation
+
+- Stage 5 now records planner integration as unavailable rather than inventing a plan or claiming isolation properties.
+- Stage 6 records zero explored paths as an inconclusive result, does not invent a step count or return register value, and no longer promotes hypotheses without claim-specific validation.
+- Stage 7 explicitly reports that binary-to-instruction-trace integration is unavailable; it does not feed fabricated instructions to the taint engine or claim sanitization.
+- Stage 8 leaves the findings list empty when no heuristic candidates are emitted. It does not create a clean/verified finding.
+- Heuristic finding metadata that the scanner did not supply remains unset instead of being filled with invented defaults.
+
+### Regression coverage
+
+`tests/test_investigation_evidence_integrity.py` adds tests for planner availability, removal of fabricated taint traces, empty emulation results, and the absence of synthetic clean findings.
+
+These tests have been added but have **not been executed in a clean local environment or confirmed by CI**. Runtime validation remains outstanding.
+
