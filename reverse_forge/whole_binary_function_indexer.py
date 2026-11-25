@@ -39,6 +39,8 @@ class DiscoveredFunctionEntry:
     size: int
     kind: str  # "main", "entry", "sub", "plt_import", "export"
     call_count: int = 0
+    boundary_source: str = "heuristic"
+    confidence: str = "low"
 
 
 @dataclass
@@ -58,6 +60,8 @@ class FunctionAnalysisBundle:
     hex_rows: List[Dict[str, Any]]
     called_functions: List[str]
     referenced_strings: List[Dict[str, str]]
+    boundary_source: str = "heuristic"
+    boundary_confidence: str = "low"
 
 
 class WholeBinaryFunctionIndexer:
@@ -74,6 +78,9 @@ class WholeBinaryFunctionIndexer:
         self.got_symbols: Dict[int, str] = {}
         self.plt_symbols: Dict[int, str] = {}
         self.symtab_symbols: Dict[int, str] = {}
+        self.symbol_sizes: Dict[int, int] = {}
+        self.function_symbol_vas: Set[int] = set()
+        self.discovered_function_starts: Set[int] = set()
         self.text_range: Tuple[int, int, int] = (0, min(len(data), 65536), 0x401000)  # (file_off, size, base_va)
         self.main_va: Optional[int] = None
         self.entry_va: int = 0x401000
@@ -192,6 +199,10 @@ class WholeBinaryFunctionIndexer:
                     if sname and st_value > 0:
                         clean = sname.split("@")[0]
                         self.symtab_symbols[st_value] = clean
+                        if (st_info & 0x0F) == 2:
+                            self.function_symbol_vas.add(st_value)
+                            if st_size > 0:
+                                self.symbol_sizes[st_value] = int(st_size)
                         if clean == "main":
                             self.main_va = st_value
 
@@ -270,93 +281,119 @@ class WholeBinaryFunctionIndexer:
                     self.symtab_symbols[cand_main] = "main"
                     break
 
+    def _function_extent(self, va: int, known_starts: Optional[Set[int]] = None) -> Tuple[int, str, str]:
+        """Return a conservative file-backed extent and its provenance."""
+        t_off, t_size, t_va = self.text_range
+        text_end = t_va + t_size
+        if not (t_va <= va < text_end):
+            raise ValueError(f"Function address {hex(va)} is outside the executable text range")
+        foff = self.va_to_file_offset(va)
+        if foff is None or not (t_off <= foff < t_off + t_size):
+            raise ValueError(f"Function address {hex(va)} is not backed by executable file bytes")
+
+        symbol_size = self.symbol_sizes.get(va, 0)
+        if symbol_size > 0:
+            size = min(symbol_size, text_end - va, len(self.data) - foff)
+            if size > 0:
+                return size, "elf_st_size", "high"
+
+        starts = set(known_starts or ())
+        later = [candidate for candidate in starts if va < candidate < text_end]
+        next_va = min(later) if later else text_end
+        size = min(next_va - va, len(self.data) - foff)
+        if size <= 0:
+            raise ValueError(f"No file-backed function bytes are available at {hex(va)}")
+        return size, "next_function_or_text_end", "low"
+
     def discover_all_functions(self, max_functions: int = 160) -> List[DiscoveredFunctionEntry]:
-        t_off, t_sz, t_va = self.text_range
-        t_bytes = self.data[t_off : t_off + t_sz]
+        t_off, t_size, t_va = self.text_range
+        text_end = t_va + t_size
+        seeds: Set[int] = {
+            va for va in self.function_symbol_vas
+            if t_va <= va < text_end and self.va_to_file_offset(va) is not None
+        }
+        if t_va <= self.entry_va < text_end:
+            seeds.add(self.entry_va)
+        if self.main_va is not None and t_va <= self.main_va < text_end:
+            seeds.add(self.main_va)
+
+        processed: Set[int] = set()
+        pending = list(sorted(seeds))
+        disassembler = RecursiveDescentDisassembler(arch=self.arch)
         call_counts: Dict[int, int] = {}
 
-        # Scan for all relative `E8 <rel32>` CALL targets within `.text`
-        for i in range(len(t_bytes) - 5):
-            if t_bytes[i] == 0xE8:
-                disp = struct.unpack_from("<i", t_bytes, i + 1)[0]
-                target = t_va + i + 5 + disp
-                if t_va <= target < t_va + t_sz:
-                    rel_idx = target - t_va
-                    b0 = t_bytes[rel_idx]
-                    b1 = t_bytes[rel_idx + 1] if rel_idx + 1 < len(t_bytes) else 0
-                    if (
-                        b0 in (0x55, 0x53, 0xF3)
-                        or (b0 == 0x41 and 0x54 <= b1 <= 0x57)
-                        or (b0 == 0x48 and b1 in (0x83, 0x81, 0x89, 0x8D))
-                    ):
-                        call_counts[target] = call_counts.get(target, 0) + 1
-
-        func_vas: Set[int] = set(call_counts.keys())
-        func_vas.add(self.entry_va)
-        if self.main_va is not None:
-            func_vas.add(self.main_va)
-        for sva in self.symtab_symbols:
-            if t_va <= sva < t_va + t_sz:
-                func_vas.add(sva)
-
-        sorted_vas = sorted(func_vas)
-        entries: List[DiscoveredFunctionEntry] = []
-
-        for idx, va in enumerate(sorted_vas):
+        while pending:
+            va = pending.pop(0)
+            if va in processed:
+                continue
+            processed.add(va)
+            try:
+                extent, _, _ = self._function_extent(va, seeds)
+            except ValueError:
+                continue
             foff = self.va_to_file_offset(va)
             if foff is None:
                 continue
-            next_va = sorted_vas[idx + 1] if idx + 1 < len(sorted_vas) else (t_va + t_sz)
-            est_size = max(16, min(2048, next_va - va))
+            code = self.data[foff : foff + extent]
+            decoded = disassembler.disassemble_recursive(
+                code,
+                base_va=va,
+                follow_calls=False,
+                stop_vas=(seeds | processed) - {va},
+            )
+            for ins in decoded.values():
+                if not ins.is_call or ins.branch_target is None:
+                    continue
+                target = ins.branch_target
+                if not (t_va <= target < text_end) or target == va:
+                    continue
+                call_counts[target] = call_counts.get(target, 0) + 1
+                if target not in seeds and self.va_to_file_offset(target) is not None:
+                    seeds.add(target)
+                    pending.append(target)
+
+        self.discovered_function_starts = set(seeds)
+        entries: List[DiscoveredFunctionEntry] = []
+        for va in sorted(seeds):
+            foff = self.va_to_file_offset(va)
+            if foff is None:
+                continue
+            try:
+                size, boundary_source, confidence = self._function_extent(va, seeds)
+            except ValueError:
+                continue
 
             if va == self.main_va:
-                name = "main"
-                kind = "main"
+                name, kind = "main", "main"
             elif va == self.entry_va:
-                name = "_start" if self.main_va else "entry_main"
-                kind = "entry"
+                name, kind = ("_start" if self.main_va else "entry_main"), "entry"
             elif va in self.symtab_symbols:
-                name = self.symtab_symbols[va]
-                kind = "export"
+                name, kind = self.symtab_symbols[va], "export"
             else:
-                name = f"sub_{va:x}"
-                kind = "sub"
+                name, kind = f"sub_{va:x}", "sub"
 
-            entries.append(
-                DiscoveredFunctionEntry(
-                    name=name,
-                    addr=hex(va),
-                    va=va,
-                    file_offset=foff,
-                    size=est_size,
-                    kind=kind,
-                    call_count=call_counts.get(va, 1 if kind in ("main", "entry") else 0),
-                )
-            )
+            entries.append(DiscoveredFunctionEntry(
+                name=name, addr=hex(va), va=va, file_offset=foff, size=size,
+                kind=kind, call_count=call_counts.get(va, 1 if kind in ("main", "entry") else 0),
+                boundary_source=boundary_source, confidence=confidence,
+            ))
 
-        # Put `main` first, then `_start`/`entry_main`, then functions ordered by call_count desc / address asc
-        def sort_key(f: DiscoveredFunctionEntry) -> Tuple[int, int, int]:
-            rank = 0 if f.kind == "main" else (1 if f.kind == "entry" else (2 if f.kind == "export" else 3))
-            return (rank, -f.call_count, f.va)
+        def sort_key(fn: DiscoveredFunctionEntry) -> Tuple[int, int, int]:
+            rank = 0 if fn.kind == "main" else (1 if fn.kind == "entry" else (2 if fn.kind == "export" else 3))
+            return rank, -fn.call_count, fn.va
 
         entries.sort(key=sort_key)
-        top_entries = entries[:max_functions]
-
-        # Append top resolved PLT stubs so user can also see/click PLT imports
+        top_entries = entries[:max(1, int(max_functions))]
         for plt_va, plt_name in sorted(self.plt_symbols.items())[:40]:
-            foff = self.va_to_file_offset(plt_va) or 0
-            top_entries.append(
-                DiscoveredFunctionEntry(
-                    name=f"{plt_name}@plt",
-                    addr=hex(plt_va),
-                    va=plt_va,
-                    file_offset=foff,
-                    size=16,
-                    kind="plt_import",
-                    call_count=0,
-                )
-            )
-
+            foff = self.va_to_file_offset(plt_va)
+            if foff is None:
+                continue
+            top_entries.append(DiscoveredFunctionEntry(
+                name=f"{plt_name}@plt", addr=hex(plt_va), va=plt_va,
+                file_offset=foff, size=min(16, len(self.data) - foff),
+                kind="plt_import", call_count=0,
+                boundary_source="plt_stub_limit", confidence="low",
+            ))
         return top_entries
 
     def resolve_symbol_at_va(self, va: int, custom_renames: Optional[Dict[str, str]] = None) -> Optional[str]:
@@ -471,13 +508,23 @@ class WholeBinaryFunctionIndexer:
             raise ValueError(f"Function address {hex(target_va)} is not mapped in the loaded binary")
 
         func_name = self.resolve_symbol_at_va(target_va, custom_renames) or f"sub_{target_va:x}"
-        slice_len = min(1024, len(self.data) - foff)
+        if target_va in self.plt_symbols:
+            slice_len = min(16, len(self.data) - foff)
+            boundary_source, boundary_confidence = "plt_stub_limit", "low"
+            stop_points: Set[int] = set()
+        else:
+            discovered = self.discover_all_functions(max_functions=100000)
+            known_starts = {entry.va for entry in discovered if entry.kind != "plt_import"}
+            slice_len, boundary_source, boundary_confidence = self._function_extent(target_va, known_starts)
+            stop_points = known_starts - {target_va}
         if slice_len <= 0:
             raise ValueError(f"No executable bytes are available at {hex(target_va)}")
         code_slice = self.data[foff : foff + slice_len]
 
         disasm = RecursiveDescentDisassembler(arch=self.arch)
-        decoded_map = disasm.disassemble_recursive(code_slice, base_va=target_va)
+        decoded_map = disasm.disassemble_recursive(
+            code_slice, base_va=target_va, follow_calls=False, stop_vas=stop_points
+        )
         if not decoded_map:
             raise ValueError(f"No instructions could be decoded at {hex(target_va)}")
 
@@ -709,13 +756,13 @@ class WholeBinaryFunctionIndexer:
             c_lines.append("    return rax;")
         c_lines.append("}")
 
-        # Build Hex Rows for this function's file offset (32 rows = 512 bytes)
+        # Hex view is constrained to the same file-backed function extent as disassembly.
         hex_rows: List[Dict[str, Any]] = []
-        for r in range(32):
+        for r in range(min(32, (slice_len + 15) // 16)):
             off = foff + r * 16
-            if off >= len(self.data):
+            if off >= foff + slice_len:
                 break
-            chunk = self.data[off : off + 16]
+            chunk = self.data[off : min(off + 16, foff + slice_len)]
             row_va = target_va + r * 16
             hex_rows.append({
                 "offset": f"0x{row_va:08x}",
@@ -740,6 +787,8 @@ class WholeBinaryFunctionIndexer:
             hex_rows=hex_rows,
             called_functions=called_functions,
             referenced_strings=referenced_strings,
+            boundary_source=boundary_source,
+            boundary_confidence=boundary_confidence,
         )
 
     def _build_hierarchical_cfg_blocks(
@@ -772,10 +821,11 @@ class WholeBinaryFunctionIndexer:
                 continue
             last = b_insns[-1]
             succs: List[str] = []
+            unconditional = last.is_branch and not last.is_call and last.mnemonic in ("jmp", "b")
             if not last.is_return:
                 if last.is_branch and not last.is_call and last.branch_target in insn_addrs:
                     succs.append(hex(last.branch_target))
-                if last.mnemonic != "jmp" and b_idx + 1 < len(sorted_leaders):
+                if not unconditional and b_idx + 1 < len(sorted_leaders):
                     fall = hex(sorted_leaders[b_idx + 1])
                     if fall not in succs:
                         succs.append(fall)
