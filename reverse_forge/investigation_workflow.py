@@ -498,15 +498,21 @@ class InvestigationWorkflowEngine:
         state.hypotheses[h_id] = hypo
 
     def _run_stage5_dynamic_planning(self, state: InvestigationState) -> None:
+        """Record planner availability honestly; do not invent an execution plan."""
         ev_id = f"ev_{uuid.uuid4().hex[:8]}"
         state.evidence[ev_id] = EvidenceItem(
             evidence_id=ev_id,
             stage_name="Stage 5: Dynamic Planning",
             source_tool_id="dynamic_execution_planner",
-            address_va="0x401000",
-            observation_summary="Planned isolated force-execution plan for entry basic block",
-            raw_snippet="Max steps: 64, Fault-tolerant MMU paging enabled, Host isolation: active",
-            confidence=0.85,
+            address_va="",
+            observation_summary=(
+                "Dynamic execution planning is not integrated; no execution plan was produced."
+            ),
+            raw_snippet=(
+                "NOT_IMPLEMENTED: planner adapter did not produce a plan; "
+                "sandbox limits and isolation properties are therefore unverified."
+            ),
+            confidence=0.0,
         )
 
     def _run_stage6_dynamic_execution(self, state: InvestigationState) -> None:
@@ -527,9 +533,9 @@ class InvestigationWorkflowEngine:
         intel = BinaryIntelEngine(data, filepath=target)
         code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
         v_rep = UnderConstrainedMicroVisor(base_va=entry_va or 0x401000).force_execute_function(code_slice[:256])
-        steps = sum(p.steps_executed for p in v_rep.explored_paths) if v_rep.explored_paths else 1
-        rax_val = v_rep.explored_paths[0].return_rax if v_rep.explored_paths else "0x0"
-        halt_reason = v_rep.explored_paths[0].halt_reason if v_rep.explored_paths else "NORMAL_COMPLETION"
+        steps = sum(p.steps_executed for p in v_rep.explored_paths)
+        rax_val = v_rep.explored_paths[0].return_rax if v_rep.explored_paths else "UNAVAILABLE"
+        halt_reason = v_rep.explored_paths[0].halt_reason if v_rep.explored_paths else "NO_PATH_EXPLORED"
 
         ev_id = f"ev_{uuid.uuid4().hex[:8]}"
         state.evidence[ev_id] = EvidenceItem(
@@ -537,47 +543,42 @@ class InvestigationWorkflowEngine:
             stage_name="Stage 6: Sandboxed Execution",
             source_tool_id="underconstrained_visor",
             address_va=_safe_va_str(entry_va or 0x401000),
-            observation_summary=f"[In-Memory Emulation] Micro-Visor emulated {steps} steps across {v_rep.total_paths_explored} paths without host execution",
+            observation_summary=(
+                f"In-memory emulation returned {steps} steps across "
+                f"{v_rep.total_paths_explored} explored paths."
+                if v_rep.explored_paths else
+                "In-memory emulation produced no explored paths; execution outcome is inconclusive."
+            ),
             raw_snippet=f"Final RAX: {rax_val}, Halt: {halt_reason}",
-            confidence=0.9,
+            confidence=0.7 if v_rep.explored_paths else 0.0,
         )
 
-        for h in state.hypotheses.values():
-            h.supporting_evidence_ids.append(ev_id)
-            h.confidence = min(0.95, h.confidence + 0.15)
-            h.status = HypothesisStatus.SUPPORTED
+        # Emulation output alone does not prove or refute an investigation hypothesis.
+        # Preserve hypothesis status until a claim-specific validator evaluates it.
 
     def _run_stage7_deeper_investigation(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
         with open(target, "rb") as f:
             data = f.read(4 * 1024 * 1024)
 
-        from reverse_forge.fine_grain_taint_engine import FineGrainedTaintTracker
-        intel = BinaryIntelEngine(data, filepath=target)
-        code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
-        tracker = FineGrainedTaintTracker()
-        trace_insns = [
-            ("mov", ["rax", "rdi"]),
-            ("add", ["rax", "0x10"]),
-            ("ret", []),
-        ]
-        violations = tracker.analyze_linear_trace(trace_insns)
-
+        # The taint engine currently accepts an instruction trace, but this workflow
+        # has no binary-to-trace adapter. Never feed it a fabricated instruction list.
         ev_id = f"ev_{uuid.uuid4().hex[:8]}"
         state.evidence[ev_id] = EvidenceItem(
             evidence_id=ev_id,
             stage_name="Stage 7: Deeper Investigation",
             source_tool_id="datalog_vsa_taint",
-            address_va=_safe_va_str(entry_va or 0x401000),
-            observation_summary=f"Taint propagation analyzed: {len(violations)} sink violations detected",
-            raw_snippet="Clean sanitization verified across entry block parameters",
-            confidence=0.88,
+            address_va="",
+            observation_summary=(
+                "Program slicing and taint analysis were not performed: "
+                "binary-to-instruction-trace integration is unavailable."
+            ),
+            raw_snippet="NOT_IMPLEMENTED: no target-derived instruction trace was supplied.",
+            confidence=0.0,
         )
-
-        for h in state.hypotheses.values():
-            h.supporting_evidence_ids.append(ev_id)
-            h.confidence = min(0.95, h.confidence + 0.1)
-            h.status = HypothesisStatus.SUPPORTED
+        for hypothesis in state.hypotheses.values():
+            if hypothesis.status == HypothesisStatus.UNTESTED:
+                hypothesis.status = HypothesisStatus.INCONCLUSIVE
 
     def _run_stage8_validation(self, state: InvestigationState) -> None:
         state.findings.clear()
@@ -593,25 +594,18 @@ class InvestigationWorkflowEngine:
             for v in vulns[:5]:
                 state.findings.append({
                     "finding_id": f"RF-FIND-{len(state.findings)+1:03d}",
-                    "cwe_id": v.get("cwe_id", "CWE-676"),
-                    "title": v.get("title", "Dangerous API Usage"),
-                    "severity": v.get("severity", "MEDIUM"),
-                    "cvss_score": v.get("cvss_score", 5.0),
-                    "location_va": v.get("location_va", "0x401000"),
+                    "cwe_id": v.get("cwe_id"),
+                    "title": v.get("title") or "Unclassified heuristic indicator",
+                    "severity": v.get("severity"),
+                    "cvss_score": v.get("cvss_score"),
+                    "location_va": v.get("location_va"),
                     "confidence": "Heuristic",
                     "verified": False,
                 })
+        # No heuristic matches is not proof of absence. An empty findings list
+        # means only that this scanner emitted no candidate findings.
         else:
-            state.findings.append({
-                "finding_id": "RF-FIND-001",
-                "cwe_id": "CWE-CLEAN",
-                "title": f"Investigation Objective Evaluated for {state.spec.objective_type.value}",
-                "severity": "INFO",
-                "cvss_score": 0.0,
-                "location_va": "0x401000",
-                "confidence": "StaticBaseline",
-                "verified": True,
-            })
+            state.findings = []
 
     def _run_stage9_deliverables(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
