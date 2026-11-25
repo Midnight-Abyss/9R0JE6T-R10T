@@ -46,3 +46,31 @@ def test_workbench_does_not_autoload_preloaded_demo_data():
 def test_analysis_actions_require_an_explicitly_loaded_target():
     assert "const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';" not in HTML_TEMPLATE
     assert HTML_TEMPLATE.count("Load a binary before running this operation.") == 10
+
+
+def test_failed_analysis_actions_do_not_emit_fabricated_results():
+    for signature, next_signature in (
+        ("async function runCPUEmulation()", "async function runForceExecVisor()"),
+        ("async function runForceExecVisor()", "async function runVulnAudit()"),
+        ("async function runVulnAudit()", "async function runYaraGenerator()"),
+        ("async function runYaraGenerator()", "async function execNativeRustCmd(cmd)"),
+        ("async function execNativeRustCmd(cmd)", "function runFullPipeline()"),
+    ):
+        action = _slice_between(HTML_TEMPLATE, signature, next_signature)
+        assert "catch (error)" in action
+        assert "FAILED:" in action
+        assert "coreutils" not in action
+        assert "verified intact" not in action.lower()
+        assert "executed\"" not in action
+
+
+def test_function_navigation_does_not_apply_embedded_demo_bundles():
+    navigation = _slice_between(
+        HTML_TEMPLATE,
+        "function selectAndDecompileFunction(va, nameHint)",
+        "\nfunction ",
+    )
+    assert "CLIENT_BUNDLES" not in navigation
+    assert "synthesizeBundleFromBytes" not in navigation
+    assert "fetchWorkbenchJson" in navigation
+    assert "FUNCTION ANALYSIS FAILED:" in navigation
