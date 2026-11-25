@@ -532,7 +532,22 @@ class InvestigationWorkflowEngine:
         from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
         intel = BinaryIntelEngine(data, filepath=target)
         code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
-        v_rep = UnderConstrainedMicroVisor(base_va=entry_va or 0x401000).force_execute_function(code_slice[:256])
+        if not code_slice or entry_va is None:
+            ev_id = f"ev_{uuid.uuid4().hex[:8]}"
+            state.evidence[ev_id] = EvidenceItem(
+                evidence_id=ev_id,
+                stage_name="Stage 6: In-Memory Emulation",
+                source_tool_id="underconstrained_visor",
+                address_va="",
+                observation_summary=(
+                    "In-memory emulation was not attempted: no target-derived code slice "
+                    "and entry address were available."
+                ),
+                raw_snippet="INCONCLUSIVE: executable code slice or entry address unavailable.",
+                confidence=0.0,
+            )
+            return
+        v_rep = UnderConstrainedMicroVisor(base_va=entry_va).force_execute_function(code_slice[:256])
         steps = sum(p.steps_executed for p in v_rep.explored_paths)
         rax_val = v_rep.explored_paths[0].return_rax if v_rep.explored_paths else "UNAVAILABLE"
         halt_reason = v_rep.explored_paths[0].halt_reason if v_rep.explored_paths else "NO_PATH_EXPLORED"
