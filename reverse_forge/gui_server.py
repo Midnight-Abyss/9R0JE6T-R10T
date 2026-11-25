@@ -2221,8 +2221,8 @@ function setStatus(msg, color) {
   el.style.color = color || 'var(--success)';
 }
 
-async function fetchWorkbenchJson(url) {
-  const response = await fetch(url);
+async function fetchWorkbenchJson(url, options = {}) {
+  const response = await fetch(url, options);
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.status === 'error') {
     throw new Error(payload.error || `Request failed (HTTP ${response.status})`);
@@ -3043,40 +3043,57 @@ function openCommentModal() {
 }
 
 function openPatchModal() {
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before modifying an artifact.', 'var(--warning)');
+    return;
+  }
   const curVa = document.getElementById('status-va').innerText || appData.activeFunctionVa;
   openActionModal(
-    'Live Binary Patcher',
+    'Authorized Binary Patch',
     `<div class="modal-field"><label>Instruction VA / Offset (Hex):</label><input type="text" id="modal-patch-off" value="${escHtml(curVa)}"></div>
      <div class="modal-field"><label>Patch Operation:</label>
        <select id="modal-patch-op">
-         <option value="nop">NOP Fill (0x90)</option>
-         <option value="invert">Invert Conditional Branch (JE <-> JNE)</option>
-         <option value="ret0">Force Return 0 (xor eax, eax; ret)</option>
-         <option value="ret1">Force Return 1 (mov eax, 1; ret)</option>
+         <option value="nop">NOP Fill</option>
+         <option value="invert">Invert Conditional Branch</option>
+         <option value="ret0">Force Return 0</option>
+         <option value="ret1">Force Return 1</option>
        </select>
-     </div>`,
+     </div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-patch-token" autocomplete="off" placeholder="Bearer token (kept in this page only)"></div>
+     <div class="modal-field"><label>Single-use HIL Approval Grant (JSON):</label><textarea id="modal-patch-grant" rows="4" placeholder="Paste the signed ApprovalGrant JSON"></textarea></div>
+     <p class="modal-hint">The server validates identity, role, target scope, on-disk SHA-256, and the single-use approval grant. The UI will not simulate a successful patch.</p>`,
     async () => {
-      const off = document.getElementById('modal-patch-off').value.trim();
-      const op = document.getElementById('modal-patch-op').value;
-      const ins = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === off.toLowerCase()) || (appData.disassemblyLines || [])[0];
-      if (ins) {
-        const before = `${ins.mnem} ${ins.ops}`;
-        if (op === 'nop') { ins.mnem = 'nop'; ins.ops = ''; ins.bytes = '9090'; ins.comment = 'PATCHED: NOP'; }
-        else if (op === 'invert') { ins.mnem = ins.mnem === 'je' ? 'jne' : 'je'; ins.comment = 'PATCHED: INVERTED BRANCH'; }
-        else if (op === 'ret0') { ins.mnem = 'ret'; ins.ops = '0'; ins.bytes = '31c0c3'; ins.comment = 'PATCHED: FORCE RET 0'; }
-        else if (op === 'ret1') { ins.mnem = 'ret'; ins.ops = '1'; ins.bytes = 'b801000000c3'; ins.comment = 'PATCHED: FORCE RET 1'; }
-        renderLinearDisassembly();
-        renderCFGGraph();
-        logConsole('LIVE BINARY PATCH APPLIED', `Target VA: ${ins.va}\nBefore: ${before}\nAfter:  ${ins.mnem} ${ins.ops} [${ins.bytes}]`);
-        setStatus(`PATCHED ${ins.va} (${op.toUpperCase()})`, 'var(--warning)');
+      const offset = document.getElementById('modal-patch-off').value.trim();
+      const operation = document.getElementById('modal-patch-op').value;
+      const token = document.getElementById('modal-patch-token').value.trim();
+      const grantText = document.getElementById('modal-patch-grant').value.trim();
+      if (!token || !grantText) {
+        setStatus('PATCH BLOCKED: bearer token and HIL approval grant are required.', 'var(--warning)');
+        return;
       }
-      const path = appData.binaryPath || appData.currentBinaryPath;
-      if (path) {
-        fetch(`/api/patch?path=${encodeURIComponent(path)}`, {
+      let approvalGrant;
+      try {
+        approvalGrant = JSON.parse(grantText);
+      } catch (_) {
+        setStatus('PATCH BLOCKED: approval grant must be valid JSON.', 'var(--danger)');
+        return;
+      }
+      try {
+        const result = await fetchWorkbenchJson(`/api/patch?path=${encodeURIComponent(path)}`, {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ offset: off, operation: op })
-        }).catch(() => {});
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ offset, operation, approval_grant: approvalGrant })
+        });
+        logConsole('AUTHORIZED PATCH RESULT', JSON.stringify(result, null, 2));
+        setStatus('PATCH ACCEPTED BY SERVER · RELOADING ARTIFACT', 'var(--success)');
+        loadBinaryFromServer(path);
+      } catch (error) {
+        setStatus('PATCH REJECTED: ' + error.message, 'var(--danger)');
+        logConsole('PATCH REJECTED', error.message);
       }
     }
   );
