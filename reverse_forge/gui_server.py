@@ -3906,6 +3906,19 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     strict_auth: bool = False
     hil_callback: Any = None
     scope_ledger: Any = None
+    project_lock = threading.RLock()
+
+    def _bind_project_to_path(self, binary_path: str) -> str:
+        from reverse_forge.provenance import ProvenanceManager
+        digest = ProvenanceManager.compute_hashes(binary_path)["sha256"]
+        with type(self).project_lock:
+            project = type(self).project_db
+            if not project.binary_sha256:
+                project.bind_binary(digest, os.path.basename(binary_path))
+            else:
+                project.assert_binary_matches(digest)
+            self.project_db = project
+        return digest
 
     def _get_auth_user(self) -> Optional[AuthUserContext]:
         auth_hdr = self.headers.get("Authorization")
@@ -3995,19 +4008,60 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
                 act = payload.get("action", "")
-                addr = payload.get("address", "0x401000")
+                addr = payload.get("address")
                 val = payload.get("value", "")
+                raw_target = payload.get("path")
+                ok, bin_path = self._validate_safe_path(raw_target)
+                if not ok:
+                    self._json_response({"status": "error", "error": bin_path}, status=400)
+                    return
+                digest = self._bind_project_to_path(bin_path)
+                if not addr:
+                    self._json_response({"status": "error", "error": "Annotation address is required"}, status=400)
+                    return
                 if act == "rename":
                     new_sym = self.project_db.rename_symbol(addr, val)
-                    self._json_response({"status": "ok", "action": "rename", "address": addr, "symbol": new_sym})
+                    self._json_response({"status": "ok", "action": "rename", "address": self.project_db._norm_addr(addr), "symbol": new_sym, "binary_sha256": digest})
                     return
                 elif act == "comment":
                     self.project_db.set_comment(addr, val)
-                    self._json_response({"status": "ok", "action": "comment", "address": addr, "comment": val})
+                    self._json_response({"status": "ok", "action": "comment", "address": self.project_db._norm_addr(addr), "comment": val, "binary_sha256": digest})
+                    return
+                elif act == "bookmark":
+                    entry = self.project_db.add_bookmark(addr, payload.get("category", "NOTE"), val)
+                    self._json_response({"status": "ok", "action": "bookmark", "bookmark": asdict(entry), "binary_sha256": digest})
+                    return
+                else:
+                    self._json_response({"status": "error", "error": f"Unsupported annotation action: {act!r}"}, status=400)
                     return
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=400)
                 return
+
+        elif path == "/api/project/import":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Authentication required to import a project"}, status=401)
+                return
+            if not user.can_modify():
+                self._json_response({"status": "error", "error": "Insufficient RBAC role to import a project"}, status=403)
+                return
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                candidate = ProjectWorkspaceDB.from_dict(payload.get("project", payload))
+                digest = self._bind_project_to_path(bin_path)
+                candidate.assert_binary_matches(digest)
+                with type(self).project_lock:
+                    type(self).project_db = candidate
+                    self.project_db = candidate
+                self._json_response({"status": "ok", "project": candidate.to_dict(), "binary_sha256": digest})
+            except Exception as exc:
+                self._json_response({"status": "error", "error": str(exc)}, status=400)
+            return
 
         elif path == "/api/patch":
             user = self._get_auth_user()
@@ -4501,6 +4555,26 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 "risk_rating": dos.get("vulnerability_risk_rating", "CLEAN"),
                 "vulnerabilities": dos.get("vulnerabilities", []),
             })
+            return
+
+        elif path == "/api/project/export":
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                digest = self._bind_project_to_path(bin_path)
+                self._json_response({
+                    "status": "ok",
+                    "project": self.project_db.to_dict(),
+                    "binary_sha256": digest,
+                })
+            except Exception as exc:
+                self._json_response({"status": "error", "error": str(exc)}, status=409)
+            return
+
+        elif path == "/api/project/state":
+            self._json_response({"status": "ok", "project": self.project_db.to_dict()})
             return
 
         elif path == "/api/export-header":
