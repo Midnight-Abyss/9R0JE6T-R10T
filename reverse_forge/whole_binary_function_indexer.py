@@ -27,7 +27,7 @@ import struct
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from reverse_forge.recursive_disassembler import DecodedInstruction, RecursiveDescentDisassembler
+from reverse_forge.recursive_disassembler import RecursiveDescentDisassembler
 
 
 @dataclass
@@ -453,19 +453,33 @@ class WholeBinaryFunctionIndexer:
         if target_va is None:
             target_va = self.main_va if self.main_va is not None else self.entry_va
 
+        if isinstance(target_va, bool):
+            raise ValueError("Function address must be an integer or numeric string")
+        try:
+            if isinstance(target_va, str):
+                raw_address = target_va.strip().lower()
+                target_va = int(raw_address, 16) if raw_address.startswith("0x") else int(raw_address, 10)
+            else:
+                target_va = int(target_va)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Function address must be an integer or numeric string") from exc
+        if target_va < 0 or target_va > 0xFFFFFFFFFFFFFFFF:
+            raise ValueError("Function address is outside the supported 64-bit range")
+
         foff = self.va_to_file_offset(target_va)
-        if foff is None:
-            foff = 0
-            target_va = self.entry_va
+        if foff is None or not 0 <= foff < len(self.data):
+            raise ValueError(f"Function address {hex(target_va)} is not mapped in the loaded binary")
 
         func_name = self.resolve_symbol_at_va(target_va, custom_renames) or f"sub_{target_va:x}"
         slice_len = min(1024, len(self.data) - foff)
+        if slice_len <= 0:
+            raise ValueError(f"No executable bytes are available at {hex(target_va)}")
         code_slice = self.data[foff : foff + slice_len]
 
         disasm = RecursiveDescentDisassembler(arch=self.arch)
         decoded_map = disasm.disassemble_recursive(code_slice, base_va=target_va)
         if not decoded_map:
-            decoded_map = {target_va: DecodedInstruction(target_va, 1, "ret", "", "c3", is_return=True)}
+            raise ValueError(f"No instructions could be decoded at {hex(target_va)}")
 
         sorted_insns = [decoded_map[a] for a in sorted(decoded_map.keys())]
 
