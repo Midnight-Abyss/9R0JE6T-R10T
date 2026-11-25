@@ -101,18 +101,26 @@ class TestDifferentialAnalysisValidation(unittest.TestCase):
         self.assertIn("entry_main", decomp)
 
     def test_function_indexer_symbol_concordance(self):
-        """Validate WholeBinaryFunctionIndexer discovers functions matching ground-truth symbol table."""
-        if not self.elf_data:
-            self.skipTest("Host /bin/ls not available")
+        """Validate function discovery against a deterministic compiled symbol table."""
+        fixture_path = os.path.join(
+            os.path.dirname(__file__), "fixtures", "known_control_flow_unstripped.elf"
+        )
+        if not os.path.exists(fixture_path):
+            self.skipTest("Compiler unavailable; deterministic ELF fixture was not built")
 
-        indexer = WholeBinaryFunctionIndexer(self.elf_data)
+        with open(fixture_path, "rb") as f:
+            fixture_data = f.read()
+
+        indexer = WholeBinaryFunctionIndexer(fixture_data)
         funcs = indexer.discover_all_functions()
-        self.assertGreater(len(funcs), 50)
-
         func_names = {f.name for f in funcs}
-        self.assertIn("main", func_names)
+        expected = {
+            "arithmetic_mem", "target_add", "target_sub", "call_dispatch",
+            "switch_jump_table", "tail_helper", "tail_call_entry", "main",
+        }
+        self.assertTrue(expected.issubset(func_names), expected - func_names)
 
-        # Validate entry point decompilation
+        # Validate entry-point decompilation against the known main symbol.
         main_bundle = indexer.analyze_function()
         self.assertEqual(main_bundle.name, "main")
         self.assertGreater(len(main_bundle.cfg_blocks), 0)
