@@ -3615,7 +3615,7 @@ function loadBinaryFromServer(path) {
         ? `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`
         : appData.activeFunctionName;
       document.getElementById('binary-name-label').innerText =
-        `${String(d.artifact || path).split(/[\\\\/]/).pop()} (${((d.size_bytes || 0) / 1024).toFixed(1)} KB)`;
+        `${String(d.artifact || path).split(/[\\/]/).pop()} (${((d.size_bytes || 0) / 1024).toFixed(1)} KB)`;
 
       appData.sections = (d.sections || []).map(section => ({
         name: section.name || '.sec',
@@ -3629,7 +3629,7 @@ function loadBinaryFromServer(path) {
       appData.cfgBlocks = d.cfg_blocks || [];
       appData.disassemblyLines = d.disassembly_lines || [];
       appData.hexRows = d.hex_rows || [];
-      appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\\n');
+      appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\n');
 
       const categorized = d.categorized_strings || {};
       appData.strings = [...(categorized.urls || []), ...(categorized.file_paths || []), ...(categorized.general || [])]
