@@ -1,6 +1,6 @@
 """Differential instruction-boundary validation against Capstone.
 
-This module is an audit oracle for x86/x86-64 linear instruction streams. It does
+This module is an audit oracle for x86-64 linear instruction streams. It does
 not replace the recursive disassembler and never upgrades an unsupported local
 decode into a successful result.
 """
