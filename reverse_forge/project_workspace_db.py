@@ -82,7 +82,9 @@ class ProjectWorkspaceDB:
 
     def rename_symbol(self, address: str | int, new_name: str) -> str:
         norm = self._norm_addr(address)
-        candidate = str(new_name).strip()
+        if not isinstance(new_name, str):
+            raise ValueError("Symbol name must be a string")
+        candidate = new_name.strip()
         if not _SYMBOL_RE.fullmatch(candidate):
             raise ValueError("Symbol name must be a valid identifier of at most 128 characters")
         self.symbol_renames[norm] = candidate
@@ -90,7 +92,9 @@ class ProjectWorkspaceDB:
 
     def set_comment(self, address: str | int, comment_text: str) -> None:
         norm = self._norm_addr(address)
-        comment = str(comment_text).strip()
+        if not isinstance(comment_text, str):
+            raise ValueError("Comment must be a string")
+        comment = comment_text.strip()
         if len(comment) > 8192:
             raise ValueError("Comment exceeds 8192 characters")
         if comment:
@@ -100,8 +104,10 @@ class ProjectWorkspaceDB:
 
     def add_bookmark(self, address: str | int, category: str, description: str) -> BookmarkEntry:
         norm = self._norm_addr(address)
-        tag = str(category).strip().upper()
-        note = str(description).strip()
+        if not isinstance(category, str) or not isinstance(description, str):
+            raise ValueError("Bookmark category and description must be strings")
+        tag = category.strip().upper()
+        note = description.strip()
         if not tag or len(tag) > 64:
             raise ValueError("Bookmark category must contain 1–64 characters")
         if len(note) > 2048:
@@ -111,8 +117,10 @@ class ProjectWorkspaceDB:
         return entry
 
     def define_custom_struct(self, struct_name: str, c_struct_definition: str) -> None:
-        name = str(struct_name).strip()
-        definition = str(c_struct_definition).strip()
+        if not isinstance(struct_name, str) or not isinstance(c_struct_definition, str):
+            raise ValueError("Struct name and definition must be strings")
+        name = struct_name.strip()
+        definition = c_struct_definition.strip()
         if not _SYMBOL_RE.fullmatch(name):
             raise ValueError("Struct name must be a valid identifier")
         if not definition or len(definition) > 32768:
