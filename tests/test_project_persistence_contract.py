@@ -40,3 +40,29 @@ def test_server_does_not_implicitly_select_bin_ls():
     import inspect
     source = inspect.getsource(__import__("reverse_forge.gui_server", fromlist=["start_gui_workbench"]).start_gui_workbench)
     assert 'binary_path = "/bin/ls"' not in source
+
+def test_in_memory_project_workspaces_are_isolated_by_binary_hash(monkeypatch):
+    from reverse_forge.provenance import ProvenanceManager
+
+    monkeypatch.setattr(GUIWorkbenchHandler, "project_dbs", {})
+    monkeypatch.setattr(GUIWorkbenchHandler, "project_db", __import__(
+        "reverse_forge.project_workspace_db", fromlist=["ProjectWorkspaceDB"]
+    ).ProjectWorkspaceDB())
+    monkeypatch.setattr(
+        ProvenanceManager,
+        "compute_hashes",
+        staticmethod(lambda path: {"sha256": ("a" if path == "binary-a" else "b") * 64}),
+    )
+    handler = GUIWorkbenchHandler.__new__(GUIWorkbenchHandler)
+
+    handler._bind_project_to_path("binary-a")
+    handler.project_db.rename_symbol(0x1000, "first_binary_symbol")
+    first_project = handler.project_db
+
+    handler._bind_project_to_path("binary-b")
+    assert handler.project_db is not first_project
+    assert handler.project_db.symbol_renames == {}
+
+    handler._bind_project_to_path("binary-a")
+    assert handler.project_db.symbol_renames["0x1000"] == "first_binary_symbol"
+
