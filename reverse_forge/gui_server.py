@@ -2190,6 +2190,15 @@ function analyzeBinaryInBrowser(arrayBuffer, fileName) {
   logConsole(`LOADED & INDEXED ${fileName}`, `Format: ${fmt} (${arch}) | Size: ${bytes.length} bytes | Functions Discovered: ${funcs.length} | Strings: ${strs.length}`);
 }
 
+let functionSelectionSequence = 0;
+
+function normalizeFunctionAddress(value) {
+  const raw = String(value == null ? "" : value).trim().toLowerCase();
+  if (/^0x[0-9a-f]+$/.test(raw)) return "0x" + BigInt(raw).toString(16);
+  if (/^[0-9]+$/.test(raw)) return "0x" + BigInt(raw).toString(16);
+  return "";
+}
+
 let appData = {
   binaryPath: "",
   currentBinaryPath: "",
@@ -2351,9 +2360,7 @@ function applyFunctionBundleToUI(fn) {
   appData.pcodeText = fn.pcode_ssa_text || '';
   appData.esilText = fn.rizin_esil_text || '';
   appData.vexText = fn.angr_vex_text || '';
-  if (fn.hex_rows && fn.hex_rows.length > 0) {
-    appData.hexRows = fn.hex_rows;
-  }
+  appData.hexRows = Array.isArray(fn.hex_rows) ? fn.hex_rows : [];
   resetGraphZoom();
   renderSidebar();
   renderCFGGraph();
@@ -2370,33 +2377,42 @@ function selectAndDecompileFunction(va, nameHint) {
     return;
   }
 
-  document.getElementById('status-va').innerText = va;
-  setStatus(`DECOMPILING ${nameHint || va}...`, 'var(--warning)');
+  const requestedAddress = normalizeFunctionAddress(va);
+  if (!requestedAddress) {
+    setStatus('FUNCTION ANALYSIS FAILED: invalid function address', 'var(--danger)');
+    return;
+  }
+
+  const requestId = ++functionSelectionSequence;
+  setStatus(`DECOMPILING ${nameHint || requestedAddress}...`, 'var(--warning)');
   fetchWorkbenchJson(`/api/function?path=${encodeURIComponent(path)}&addr=${encodeURIComponent(va)}`)
     .then(data => {
-      if (!data.function) throw new Error('The server returned no function analysis');
+      if (requestId !== functionSelectionSequence) return;
+      if ((appData.binaryPath || appData.currentBinaryPath) !== path) return;
+
       const fn = data.function;
-      appData.activeFunctionName = fn.name || nameHint || 'sub_unknown';
-      appData.activeFunctionVa = fn.addr || va;
-      document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
-      appData.disassemblyLines = fn.disassembly_lines || [];
-      appData.cfgBlocks = fn.cfg_blocks || [];
-      appData.pseudocode = (fn.decompiled_c || '').split('\n');
-      appData.pcodeText = fn.pcode_ssa_text || '';
-      appData.esilText = fn.rizin_esil_text || '';
-      appData.vexText = fn.angr_vex_text || '';
-      appData.hexRows = fn.hex_rows || [];
-      resetGraphZoom();
-      renderSidebar();
-      renderCFGGraph();
-      renderLinearDisassembly();
-      renderDecomp();
-      renderHexView();
-      inspectByteOffset(fn.addr || va);
-      setStatus(`SYNCHRONIZED: ${appData.activeFunctionName} (${appData.disassemblyLines.length} instructions, ${appData.cfgBlocks.length} CFG blocks)`, 'var(--success)');
+      if (!fn || normalizeFunctionAddress(fn.addr) !== requestedAddress) {
+        throw new Error('The server response does not match the requested function address');
+      }
+      if (!Array.isArray(fn.disassembly_lines) || fn.disassembly_lines.length === 0) {
+        throw new Error('The server returned no decoded instructions for this function');
+      }
+      if (!Array.isArray(fn.cfg_blocks) || !Array.isArray(fn.hex_rows) ||
+          typeof fn.decompiled_c !== 'string' ||
+          typeof fn.pcode_ssa_text !== 'string' ||
+          typeof fn.rizin_esil_text !== 'string' ||
+          typeof fn.angr_vex_text !== 'string') {
+        throw new Error('The server returned an incomplete function-analysis bundle');
+      }
+
+      // Commit the new selection only after the complete bundle has passed validation.
+      applyFunctionBundleToUI(fn);
+      document.getElementById('status-va').innerText = fn.addr;
+      inspectByteOffset(fn.addr);
     })
     .catch(error => {
-      setStatus('FUNCTION ANALYSIS FAILED: ' + error.message, 'var(--danger)');
+      if (requestId !== functionSelectionSequence) return;
+      setStatus('FUNCTION ANALYSIS FAILED: ' + error.message + ' (previous view retained)', 'var(--danger)');
       logConsole('FUNCTION ANALYSIS FAILED', error.message);
     });
 }
@@ -3754,6 +3770,7 @@ function loadBinaryFromServer(path) {
     return;
   }
 
+  functionSelectionSequence += 1;
   setStatus(`INDEXING ${path}...`, 'var(--warning)');
   fetch('/api/analyze?path=' + encodeURIComponent(path))
     .then(async response => {
@@ -4444,6 +4461,8 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                     comments=self.project_db.comments,
                 )
                 self._json_response({"status": "ok", "function": asdict(bundle)})
+            except ValueError as e:
+                self._json_response({"status": "error", "error": str(e)}, status=400)
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=500)
             return
