@@ -27,7 +27,6 @@ def test_stage7_does_not_analyze_a_hard_coded_instruction_trace():
         status=workflow.HypothesisStatus.UNTESTED,
     )
     state = SimpleNamespace(
-        spec=SimpleNamespace(target_artifact_path="/unused"),
         evidence={},
         hypotheses={"h1": hypothesis},
     )
