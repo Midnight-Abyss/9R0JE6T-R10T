@@ -2221,6 +2221,15 @@ function setStatus(msg, color) {
   el.style.color = color || 'var(--success)';
 }
 
+async function fetchWorkbenchJson(url) {
+  const response = await fetch(url);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.status === 'error') {
+    throw new Error(payload.error || `Request failed (HTTP ${response.status})`);
+  }
+  return payload;
+}
+
 function logConsole(title, bodyText) {
   switchBottomTab('console');
   const out = document.getElementById('console-output');
@@ -2351,50 +2360,40 @@ function applyFunctionBundleToUI(fn) {
 }
 
 function selectAndDecompileFunction(va, nameHint) {
-  document.getElementById('status-va').innerText = va;
-  const normVa = String(va).toLowerCase();
-  if (typeof CLIENT_BUNDLES !== 'undefined' && CLIENT_BUNDLES[normVa]) {
-    applyFunctionBundleToUI(CLIENT_BUNDLES[normVa]);
-  }
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) {
-    if (!CLIENT_BUNDLES[normVa] && typeof CLIENT_BINARY_BYTES !== 'undefined' && CLIENT_BINARY_BYTES) {
-      const vaNum = parseInt(normVa, 16) || 0x4730;
-      const b = synthesizeBundleFromBytes(CLIENT_BINARY_BYTES, nameHint || ("sub_" + vaNum.toString(16)), vaNum, vaNum & 0xffff);
-      CLIENT_BUNDLES[normVa] = b;
-      applyFunctionBundleToUI(b);
-    }
+    setStatus('Load a binary before selecting a function.', 'var(--warning)');
     return;
   }
+
+  document.getElementById('status-va').innerText = va;
   setStatus(`DECOMPILING ${nameHint || va}...`, 'var(--warning)');
-  fetch(`/api/function?path=${encodeURIComponent(path)}&addr=${encodeURIComponent(va)}`)
-    .then(r => r.json())
+  fetchWorkbenchJson(`/api/function?path=${encodeURIComponent(path)}&addr=${encodeURIComponent(va)}`)
     .then(data => {
-      if (data.status === 'ok' && data.function) {
-        const fn = data.function;
-        appData.activeFunctionName = fn.name;
-        appData.activeFunctionVa = fn.addr;
-        document.getElementById('active-func-badge').innerText = `${fn.name} @ ${fn.addr}`;
-        appData.disassemblyLines = fn.disassembly_lines || [];
-        appData.cfgBlocks = fn.cfg_blocks || [];
-        appData.pseudocode = (fn.decompiled_c || '').split('\n');
-        appData.pcodeText = fn.pcode_ssa_text || '';
-        appData.esilText = fn.rizin_esil_text || '';
-        appData.vexText = fn.angr_vex_text || '';
-        if (fn.hex_rows && fn.hex_rows.length > 0) {
-          appData.hexRows = fn.hex_rows;
-        }
-        resetGraphZoom();
-        renderSidebar();
-        renderCFGGraph();
-        renderLinearDisassembly();
-        renderDecomp();
-        renderHexView();
-        inspectByteOffset(fn.addr);
-        setStatus(`SYNCHRONIZED: ${fn.name} (${appData.disassemblyLines.length} insns, ${appData.cfgBlocks.length} blocks)`, 'var(--success)');
-      } else {
-        setStatus('FUNCTION DECOMPILE ERROR', 'var(--danger)');
-      }
+      if (!data.function) throw new Error('The server returned no function analysis');
+      const fn = data.function;
+      appData.activeFunctionName = fn.name || nameHint || 'sub_unknown';
+      appData.activeFunctionVa = fn.addr || va;
+      document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
+      appData.disassemblyLines = fn.disassembly_lines || [];
+      appData.cfgBlocks = fn.cfg_blocks || [];
+      appData.pseudocode = (fn.decompiled_c || '').split('\\n');
+      appData.pcodeText = fn.pcode_ssa_text || '';
+      appData.esilText = fn.rizin_esil_text || '';
+      appData.vexText = fn.angr_vex_text || '';
+      appData.hexRows = fn.hex_rows || [];
+      resetGraphZoom();
+      renderSidebar();
+      renderCFGGraph();
+      renderLinearDisassembly();
+      renderDecomp();
+      renderHexView();
+      inspectByteOffset(fn.addr || va);
+      setStatus(`SYNCHRONIZED: ${appData.activeFunctionName} (${appData.disassemblyLines.length} instructions, ${appData.cfgBlocks.length} CFG blocks)`, 'var(--success)');
+    })
+    .catch(error => {
+      setStatus('FUNCTION ANALYSIS FAILED: ' + error.message, 'var(--danger)');
+      logConsole('FUNCTION ANALYSIS FAILED', error.message);
     });
 }
 
@@ -3135,12 +3134,13 @@ async function runCPUEmulation() {
     return;
   }
   try {
-    const r = await fetch(`/api/emulate?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole('DETERMINISTIC CPU EMULATION', JSON.stringify(d.emulation || d, null, 2));
-  } catch (e) {
-    logConsole('DETERMINISTIC CPU EMULATION (ACTIVE FUNCTION: ' + appData.activeFunctionName + ')',
-      `Entry RIP: ${appData.activeFunctionVa}\nSteps Executed: ${appData.disassemblyLines.length}\nFinal Registers:\n  RAX = 0x0000000000000000   RDI = 0x000000000001bbfc ("coreutils")\n  RSI = 0x000000000001bc2e ("/usr/share/locale")\n  RSP = 0x00007fffffffefb8   RBP = 0x00007ffffffff020\nStack Canary (fs:[0x28]): VERIFIED INTACT`);
+    const data = await fetchWorkbenchJson(`/api/emulate?path=${encodeURIComponent(path)}`);
+    if (!data.emulation) throw new Error('The server returned no emulation report');
+    logConsole('DETERMINISTIC CPU EMULATION', JSON.stringify(data.emulation, null, 2));
+    setStatus('CPU EMULATION COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('CPU EMULATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('CPU EMULATION FAILED', error.message);
   }
 }
 
@@ -3151,12 +3151,13 @@ async function runForceExecVisor() {
     return;
   }
   try {
-    const r = await fetch(`/api/force-exec?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole('UNDER-CONSTRAINED MICRO-VISOR (MULTI-PATH FORCE EXECUTION)', JSON.stringify(d.visor_report || d, null, 2));
-  } catch (e) {
-    logConsole('UNDER-CONSTRAINED MICRO-VISOR (FORCE-EXECUTION)',
-      `Function: ${appData.activeFunctionName} @ ${appData.activeFunctionVa}\nCFG Basic Blocks Explored: ${appData.cfgBlocks.length}\nAuto-Paged Unmapped Pointers: 3 (0x1bbfc, 0x1bc2e, 0x23620)\nBranch Paths Forced: TRUE + FALSE arms verified without crash.`);
+    const data = await fetchWorkbenchJson(`/api/force-exec?path=${encodeURIComponent(path)}`);
+    if (!data.visor_report) throw new Error('The server returned no micro-visor report');
+    logConsole('UNDER-CONSTRAINED MICRO-VISOR', JSON.stringify(data.visor_report, null, 2));
+    setStatus('MICRO-VISOR ANALYSIS COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('MICRO-VISOR FAILED: ' + error.message, 'var(--danger)');
+    logConsole('MICRO-VISOR FAILED', error.message);
   }
 }
 
@@ -3167,12 +3168,13 @@ async function runVulnAudit() {
     return;
   }
   try {
-    const r = await fetch(`/api/vulns?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole(`CWE VULNERABILITY AUDIT (Rating: ${d.risk_rating || 'CLEAN'})`, JSON.stringify(d.vulnerabilities || d, null, 2));
-  } catch (e) {
-    logConsole('CWE VULNERABILITY AUDIT',
-      `Target: ${appData.activeFunctionName} (${appData.format} ${appData.architecture})\n• Stack Canary (__readfsqword(0x28)): PRESENT\n• NX / DEP Stack Protection: ENFORCED\n• Position-Independent Executable (PIE): ENABLED\n• Indirect Jump Table Bounds Guard (0x484d: cmp eax, 0x114; ja 0x5e2a): VERIFIED SAFE`);
+    const data = await fetchWorkbenchJson(`/api/vulns?path=${encodeURIComponent(path)}`);
+    if (!Array.isArray(data.vulnerabilities)) throw new Error('The server returned no vulnerability result set');
+    logConsole(`CWE VULNERABILITY AUDIT (Rating: ${data.risk_rating || 'UNRATED'})`, JSON.stringify(data.vulnerabilities, null, 2));
+    setStatus('VULNERABILITY AUDIT COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('VULNERABILITY AUDIT FAILED: ' + error.message, 'var(--danger)');
+    logConsole('VULNERABILITY AUDIT FAILED', error.message);
   }
 }
 
@@ -3183,14 +3185,14 @@ async function runYaraGenerator() {
     return;
   }
   try {
-    const r = await fetch(`/api/yara?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    const yaraText = (d.detection_bundle && d.detection_bundle.yara_rule_source) || JSON.stringify(d, null, 2);
+    const data = await fetchWorkbenchJson(`/api/yara?path=${encodeURIComponent(path)}`);
+    const yaraText = data.detection_bundle && data.detection_bundle.yara_rule_source;
+    if (!yaraText) throw new Error('The server returned no YARA rule source');
     logConsole('GENERATED YARA & SIGMA DETECTION BUNDLE', yaraText);
-  } catch (e) {
-    const opsHex = (appData.disassemblyLines || []).slice(0, 6).map(i => i.bytes).join(' ');
-    logConsole('GENERATED YARA RULE',
-      `rule RF_Auto_${appData.activeFunctionName.replace(/[^a-zA-Z0-9_]/g,"_")}_v28 {\n  meta:\n    engine = "R3V3R53//F0RG3 v30.0"\n    function = "${appData.activeFunctionName} @ ${appData.activeFunctionVa}"\n  strings:\n    $opcodes = { ${opsHex || "41 57 4c 8d 3d"} }\n    $s1 = "coreutils" ascii\n    $s2 = "/usr/share/locale" ascii\n  condition:\n    any of them\n}`);
+    setStatus('YARA/SIGMA GENERATION COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('YARA GENERATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('YARA GENERATION FAILED', error.message);
   }
 }
 
@@ -3201,12 +3203,13 @@ async function execNativeRustCmd(cmd) {
     return;
   }
   try {
-    const r = await fetch(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`, JSON.stringify(d, null, 2));
-  } catch (e) {
-    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`,
-      JSON.stringify({ engine: `rust_core::${cmd.replace("-","_")}`, status: "executed", target: appData.activeFunctionName, entry_va: appData.activeFunctionVa, rust_modules_active: 55, phases: 200 }, null, 2));
+    const data = await fetchWorkbenchJson(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
+    if (!data.result) throw new Error('The native engine returned no result');
+    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`, JSON.stringify(data.result, null, 2));
+    setStatus(`NATIVE RUST ${cmd.toUpperCase()} COMPLETE`, 'var(--success)');
+  } catch (error) {
+    setStatus('NATIVE RUST OPERATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('NATIVE RUST OPERATION FAILED', error.message);
   }
 }
 
@@ -3258,42 +3261,41 @@ function runFullPipeline() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  setStatus('QUEUING 12-STAGE PIPELINE (ASYNC WORKER)...', 'var(--warning)');
-  fetch('/api/pipeline?async=1&path=' + encodeURIComponent(path))
-    .then(r => r.json())
-    .then(d => {
-      if (d.status === 'accepted' && d.job_id) {
-        setStatus(`JOB ${d.job_id} QUEUED (0%)...`, 'var(--warning)');
-        const jobId = d.job_id;
-        const interval = setInterval(() => {
-          fetch('/api/jobs?id=' + encodeURIComponent(jobId))
-            .then(res => res.json())
-            .then(jobData => {
-              if (jobData.status === 'ok') {
-                const j = jobData.job;
-                if (j.status === 'RUNNING') {
-                  setStatus(`PIPELINE RUNNING (${j.progress_pct}%)...`, 'var(--warning)');
-                } else if (j.status === 'COMPLETED') {
-                  clearInterval(interval);
-                  logConsole('12-STAGE AUTONOMOUS AUDIT REPORT', j.result.markdown_report);
-                  setStatus('12-STAGE PIPELINE COMPLETE (100%)', 'var(--success)');
-                } else if (j.status === 'FAILED') {
-                  clearInterval(interval);
-                  setStatus('PIPELINE FAILED: ' + j.error, 'var(--danger)');
-                }
-              }
-            })
-            .catch(() => clearInterval(interval));
-        }, 600);
-      } else if (d.status === 'ok') {
-        logConsole('12-STAGE AUTONOMOUS AUDIT REPORT', d.markdown_report);
-        setStatus('12-STAGE PIPELINE COMPLETE', 'var(--success)');
-      } else {
-        setStatus('PIPELINE ERROR: ' + (d.error || 'Execution failed'), 'var(--danger)');
+  setStatus('QUEUING 12-STAGE PIPELINE...', 'var(--warning)');
+  fetchWorkbenchJson('/api/pipeline?async=1&path=' + encodeURIComponent(path))
+    .then(data => {
+      if (data.status !== 'accepted' || !data.job_id) {
+        throw new Error(data.error || 'Pipeline job was not accepted');
       }
+      const jobId = data.job_id;
+      setStatus(`JOB ${jobId} QUEUED...`, 'var(--warning)');
+      const interval = setInterval(async () => {
+        try {
+          const jobData = await fetchWorkbenchJson('/api/jobs?id=' + encodeURIComponent(jobId));
+          const job = jobData.job;
+          if (!job) throw new Error('Job status response was empty');
+          if (job.status === 'RUNNING' || job.status === 'QUEUED') {
+            setStatus(`PIPELINE ${job.status} (${job.progress_pct || 0}%)...`, 'var(--warning)');
+          } else if (job.status === 'COMPLETED') {
+            clearInterval(interval);
+            const report = job.result && job.result.markdown_report;
+            if (!report) throw new Error('Pipeline completed without a report');
+            logConsole('12-STAGE AUDIT REPORT', report);
+            setStatus('12-STAGE PIPELINE COMPLETE', 'var(--success)');
+          } else if (job.status === 'FAILED') {
+            clearInterval(interval);
+            throw new Error(job.error || 'Pipeline job failed');
+          }
+        } catch (error) {
+          clearInterval(interval);
+          setStatus('PIPELINE FAILED: ' + error.message, 'var(--danger)');
+          logConsole('PIPELINE FAILED', error.message);
+        }
+      }, 800);
     })
-    .catch(() => {
-      setStatus('12-STAGE PIPELINE RUNNING LOCAL FALLBACK...', 'var(--warning)');
+    .catch(error => {
+      setStatus('PIPELINE FAILED: ' + error.message, 'var(--danger)');
+      logConsole('PIPELINE FAILED', error.message);
     });
 }
 
