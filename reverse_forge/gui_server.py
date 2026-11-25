@@ -2189,64 +2189,24 @@ function analyzeBinaryInBrowser(arrayBuffer, fileName) {
 let appData = {
   binaryPath: "",
   currentBinaryPath: "",
-  format: "ELF",
-  architecture: "x86-64 (AMD64)",
-  entryPoint: "0x4730",
-  activeFunctionName: "main",
-  activeFunctionVa: "0x4730",
-  functions: [
-    { name: "main", addr: "0x4730", size: 420, kind: "main", call_count: 1 },
-    { name: "_start", addr: "0x61d0", size: 48, kind: "entry", call_count: 1 }
-  ],
-  strings: [
-    { value: "coreutils", type: "rodata", addr: "0x1bbfc" },
-    { value: "/usr/share/locale", type: "rodata", addr: "0x1bc2e" }
-  ],
-  sections: [
-    { name: ".text", vaddr: "0x46b0", vsize: 86174, perms: "R-X" },
-    { name: ".rodata", vaddr: "0x1a000", vsize: 20346, perms: "R--" }
-  ],
-  mitigations: {
-    "ASLR / PIE": { pass: true, val: "Enabled (Position-Independent Executable)" },
-    "DEP / NX": { pass: true, val: "Enforced (PT_GNU_STACK R-W)" },
-    "Stack Canary": { pass: true, val: "Active (__stack_chk_fail / fs:[0x28])" }
-  },
+  format: "Unknown",
+  architecture: "Unknown",
+  entryPoint: "",
+  activeFunctionName: "",
+  activeFunctionVa: "",
+  functions: [],
+  strings: [],
+  sections: [],
+  mitigations: {},
   capabilities: [],
   xrefs: [],
-  disassemblyLines: [
-    { va: "0x4730", bytes: "4157", mnem: "push", ops: "r15", comment: "" },
-    { va: "0x4746", bytes: "4c8d25af740100", mnem: "lea", ops: "r12, [rip + 0x174af]", comment: "\"coreutils\" (@ 0x1bbfc)" },
-    { va: "0x4781", bytes: "e84afdffff", mnem: "call", ops: "setlocale@plt (0x44d0)", comment: "" },
-    { va: "0x4790", bytes: "e84bfaffff", mnem: "call", ops: "bindtextdomain@plt (0x41e0)", comment: "" },
-    { va: "0x479f", bytes: "e8fcf9ffff", mnem: "call", ops: "textdomain@plt (0x41a0)", comment: "" }
-  ],
-  cfgBlocks: [
-    {
-      id: 0, x: 180, y: 36, addr: "0x4730", label: "main: 0x4730",
-      insns: [
-        { va: "0x4730", mnem: "push", ops: "r15" },
-        { va: "0x4746", mnem: "lea", ops: "r12, [rip + 0x174af] ; \"coreutils\"" },
-        { va: "0x4781", mnem: "call", ops: "setlocale@plt (0x44d0)" },
-        { va: "0x4790", mnem: "call", ops: "bindtextdomain@plt (0x41e0)" },
-        { va: "0x479f", mnem: "call", ops: "textdomain@plt (0x41a0)" }
-      ],
-      successors: []
-    }
-  ],
+  disassemblyLines: [],
+  cfgBlocks: [],
   hexRows: [],
-  pseudocode: [
-    "// Function: main @ 0x4730",
-    "int main(int argc, char** argv) {",
-    "    uint64_t stack_canary = __readfsqword(0x28);             // @ 0x475b",
-    "    rax = setlocale(0x6, \"\");                                // @ 0x4781",
-    "    rax = bindtextdomain(\"coreutils\", \"/usr/share/locale\");  // @ 0x4790",
-    "    rax = textdomain(\"coreutils\");                           // @ 0x479f",
-    "    return rax;",
-    "}"
-  ],
-  pcodeText: "0x4781: rax = CALL setlocale(0x6, \"\")\n0x4790: rax = CALL bindtextdomain(\"coreutils\", \"/usr/share/locale\")\n0x479f: rax = CALL textdomain(\"coreutils\")",
-  esilText: "0x4781: setlocale,CALL\n0x4790: bindtextdomain,CALL\n0x479f: textdomain,CALL",
-  vexText: "IRSB { addr=0x4730, arch=\"x64\" }\n   CALL setlocale(0x6, \"\")\n   CALL bindtextdomain(\"coreutils\", \"/usr/share/locale\")"
+  pseudocode: [],
+  pcodeText: "",
+  esilText: "",
+  vexText: ""
 };
 
 let activeSidebarTab = 'funcs';
@@ -2259,6 +2219,15 @@ function setStatus(msg, color) {
   const el = document.getElementById('sync-status');
   el.innerText = msg;
   el.style.color = color || 'var(--success)';
+}
+
+async function fetchWorkbenchJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.status === 'error') {
+    throw new Error(payload.error || `Request failed (HTTP ${response.status})`);
+  }
+  return payload;
 }
 
 function logConsole(title, bodyText) {
@@ -2391,50 +2360,40 @@ function applyFunctionBundleToUI(fn) {
 }
 
 function selectAndDecompileFunction(va, nameHint) {
-  document.getElementById('status-va').innerText = va;
-  const normVa = String(va).toLowerCase();
-  if (typeof CLIENT_BUNDLES !== 'undefined' && CLIENT_BUNDLES[normVa]) {
-    applyFunctionBundleToUI(CLIENT_BUNDLES[normVa]);
-  }
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) {
-    if (!CLIENT_BUNDLES[normVa] && typeof CLIENT_BINARY_BYTES !== 'undefined' && CLIENT_BINARY_BYTES) {
-      const vaNum = parseInt(normVa, 16) || 0x4730;
-      const b = synthesizeBundleFromBytes(CLIENT_BINARY_BYTES, nameHint || ("sub_" + vaNum.toString(16)), vaNum, vaNum & 0xffff);
-      CLIENT_BUNDLES[normVa] = b;
-      applyFunctionBundleToUI(b);
-    }
+    setStatus('Load a binary before selecting a function.', 'var(--warning)');
     return;
   }
+
+  document.getElementById('status-va').innerText = va;
   setStatus(`DECOMPILING ${nameHint || va}...`, 'var(--warning)');
-  fetch(`/api/function?path=${encodeURIComponent(path)}&addr=${encodeURIComponent(va)}`)
-    .then(r => r.json())
+  fetchWorkbenchJson(`/api/function?path=${encodeURIComponent(path)}&addr=${encodeURIComponent(va)}`)
     .then(data => {
-      if (data.status === 'ok' && data.function) {
-        const fn = data.function;
-        appData.activeFunctionName = fn.name;
-        appData.activeFunctionVa = fn.addr;
-        document.getElementById('active-func-badge').innerText = `${fn.name} @ ${fn.addr}`;
-        appData.disassemblyLines = fn.disassembly_lines || [];
-        appData.cfgBlocks = fn.cfg_blocks || [];
-        appData.pseudocode = (fn.decompiled_c || '').split('\n');
-        appData.pcodeText = fn.pcode_ssa_text || '';
-        appData.esilText = fn.rizin_esil_text || '';
-        appData.vexText = fn.angr_vex_text || '';
-        if (fn.hex_rows && fn.hex_rows.length > 0) {
-          appData.hexRows = fn.hex_rows;
-        }
-        resetGraphZoom();
-        renderSidebar();
-        renderCFGGraph();
-        renderLinearDisassembly();
-        renderDecomp();
-        renderHexView();
-        inspectByteOffset(fn.addr);
-        setStatus(`SYNCHRONIZED: ${fn.name} (${appData.disassemblyLines.length} insns, ${appData.cfgBlocks.length} blocks)`, 'var(--success)');
-      } else {
-        setStatus('FUNCTION DECOMPILE ERROR', 'var(--danger)');
-      }
+      if (!data.function) throw new Error('The server returned no function analysis');
+      const fn = data.function;
+      appData.activeFunctionName = fn.name || nameHint || 'sub_unknown';
+      appData.activeFunctionVa = fn.addr || va;
+      document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
+      appData.disassemblyLines = fn.disassembly_lines || [];
+      appData.cfgBlocks = fn.cfg_blocks || [];
+      appData.pseudocode = (fn.decompiled_c || '').split('\n');
+      appData.pcodeText = fn.pcode_ssa_text || '';
+      appData.esilText = fn.rizin_esil_text || '';
+      appData.vexText = fn.angr_vex_text || '';
+      appData.hexRows = fn.hex_rows || [];
+      resetGraphZoom();
+      renderSidebar();
+      renderCFGGraph();
+      renderLinearDisassembly();
+      renderDecomp();
+      renderHexView();
+      inspectByteOffset(fn.addr || va);
+      setStatus(`SYNCHRONIZED: ${appData.activeFunctionName} (${appData.disassemblyLines.length} instructions, ${appData.cfgBlocks.length} CFG blocks)`, 'var(--success)');
+    })
+    .catch(error => {
+      setStatus('FUNCTION ANALYSIS FAILED: ' + error.message, 'var(--danger)');
+      logConsole('FUNCTION ANALYSIS FAILED', error.message);
     });
 }
 
@@ -2540,20 +2499,20 @@ function loadHexAtOffset(offsetHex) {
 function inspectByteOffset(offsetHex) {
   document.getElementById('status-va').innerText = offsetHex;
   const insMatch = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === String(offsetHex).toLowerCase());
-  const bHex = (insMatch && insMatch.bytes) ? insMatch.bytes : "41574c8d3d8f9801";
-  const b0 = parseInt(bHex.slice(0, 2), 16) || 0x41;
-  const b1 = parseInt(bHex.slice(2, 4), 16) || 0x57;
+  const bHex = (insMatch && insMatch.bytes) ? insMatch.bytes : "";
+  const b0 = bHex.length >= 2 ? (parseInt(bHex.slice(0, 2), 16) || 0) : 0;
+  const b1 = bHex.length >= 4 ? (parseInt(bHex.slice(2, 4), 16) || 0) : 0;
   const u16 = b0 | (b1 << 8);
   const container = document.getElementById('inspector-rows');
   if (container) {
     const fields = [
       ['Virtual Address', offsetHex],
       ['Function', `${appData.activeFunctionName} (${appData.activeFunctionVa})`],
-      ['Section', '.text (R-X)'],
+      ['Section', insMatch ? 'Pending server inspection' : 'Unknown'],
       ['uint8 / int8', `${b0} / ${b0 > 127 ? b0 - 256 : b0}`],
       ['uint16_le', `0x${u16.toString(16)} (${u16})`],
       ['Opcode Bytes', bHex],
-      ['Instruction', insMatch ? `${insMatch.mnem} ${insMatch.ops}` : 'push r15']
+      ['Instruction', insMatch ? `${insMatch.mnem} ${insMatch.ops}` : 'No instruction at selected address']
     ];
     container.innerHTML = fields.map(([k, v]) => `<div class="insp-row"><span class="insp-key">${escHtml(k)}</span><span class="insp-val" title="${escHtml(v)}">${escHtml(v)}</span></div>`).join('');
   }
@@ -3084,40 +3043,57 @@ function openCommentModal() {
 }
 
 function openPatchModal() {
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before modifying an artifact.', 'var(--warning)');
+    return;
+  }
   const curVa = document.getElementById('status-va').innerText || appData.activeFunctionVa;
   openActionModal(
-    'Live Binary Patcher',
+    'Authorized Binary Patch',
     `<div class="modal-field"><label>Instruction VA / Offset (Hex):</label><input type="text" id="modal-patch-off" value="${escHtml(curVa)}"></div>
      <div class="modal-field"><label>Patch Operation:</label>
        <select id="modal-patch-op">
-         <option value="nop">NOP Fill (0x90)</option>
-         <option value="invert">Invert Conditional Branch (JE <-> JNE)</option>
-         <option value="ret0">Force Return 0 (xor eax, eax; ret)</option>
-         <option value="ret1">Force Return 1 (mov eax, 1; ret)</option>
+         <option value="nop">NOP Fill</option>
+         <option value="invert">Invert Conditional Branch</option>
+         <option value="ret0">Force Return 0</option>
+         <option value="ret1">Force Return 1</option>
        </select>
-     </div>`,
+     </div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-patch-token" autocomplete="off" placeholder="Bearer token (kept in this page only)"></div>
+     <div class="modal-field"><label>Single-use HIL Approval Grant (JSON):</label><textarea id="modal-patch-grant" rows="4" placeholder="Paste the signed ApprovalGrant JSON"></textarea></div>
+     <p class="modal-hint">The server validates identity, role, target scope, on-disk SHA-256, and the single-use approval grant. The UI will not simulate a successful patch.</p>`,
     async () => {
-      const off = document.getElementById('modal-patch-off').value.trim();
-      const op = document.getElementById('modal-patch-op').value;
-      const ins = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === off.toLowerCase()) || (appData.disassemblyLines || [])[0];
-      if (ins) {
-        const before = `${ins.mnem} ${ins.ops}`;
-        if (op === 'nop') { ins.mnem = 'nop'; ins.ops = ''; ins.bytes = '9090'; ins.comment = 'PATCHED: NOP'; }
-        else if (op === 'invert') { ins.mnem = ins.mnem === 'je' ? 'jne' : 'je'; ins.comment = 'PATCHED: INVERTED BRANCH'; }
-        else if (op === 'ret0') { ins.mnem = 'ret'; ins.ops = '0'; ins.bytes = '31c0c3'; ins.comment = 'PATCHED: FORCE RET 0'; }
-        else if (op === 'ret1') { ins.mnem = 'ret'; ins.ops = '1'; ins.bytes = 'b801000000c3'; ins.comment = 'PATCHED: FORCE RET 1'; }
-        renderLinearDisassembly();
-        renderCFGGraph();
-        logConsole('LIVE BINARY PATCH APPLIED', `Target VA: ${ins.va}\nBefore: ${before}\nAfter:  ${ins.mnem} ${ins.ops} [${ins.bytes}]`);
-        setStatus(`PATCHED ${ins.va} (${op.toUpperCase()})`, 'var(--warning)');
+      const offset = document.getElementById('modal-patch-off').value.trim();
+      const operation = document.getElementById('modal-patch-op').value;
+      const token = document.getElementById('modal-patch-token').value.trim();
+      const grantText = document.getElementById('modal-patch-grant').value.trim();
+      if (!token || !grantText) {
+        setStatus('PATCH BLOCKED: bearer token and HIL approval grant are required.', 'var(--warning)');
+        return;
       }
-      const path = appData.binaryPath || appData.currentBinaryPath;
-      if (path) {
-        fetch(`/api/patch?path=${encodeURIComponent(path)}`, {
+      let approvalGrant;
+      try {
+        approvalGrant = JSON.parse(grantText);
+      } catch (_) {
+        setStatus('PATCH BLOCKED: approval grant must be valid JSON.', 'var(--danger)');
+        return;
+      }
+      try {
+        const result = await fetchWorkbenchJson(`/api/patch?path=${encodeURIComponent(path)}`, {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ offset: off, operation: op })
-        }).catch(() => {});
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ offset, operation, approval_grant: approvalGrant })
+        });
+        logConsole('AUTHORIZED PATCH RESULT', JSON.stringify(result, null, 2));
+        setStatus('PATCH ACCEPTED BY SERVER · RELOADING ARTIFACT', 'var(--success)');
+        loadBinaryFromServer(path);
+      } catch (error) {
+        setStatus('PATCH REJECTED: ' + error.message, 'var(--danger)');
+        logConsole('PATCH REJECTED', error.message);
       }
     }
   );
@@ -3169,64 +3145,88 @@ function debuggerToggleBP() {
 }
 
 async function runCPUEmulation() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
-    const r = await fetch(`/api/emulate?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole('DETERMINISTIC CPU EMULATION', JSON.stringify(d.emulation || d, null, 2));
-  } catch (e) {
-    logConsole('DETERMINISTIC CPU EMULATION (ACTIVE FUNCTION: ' + appData.activeFunctionName + ')',
-      `Entry RIP: ${appData.activeFunctionVa}\nSteps Executed: ${appData.disassemblyLines.length}\nFinal Registers:\n  RAX = 0x0000000000000000   RDI = 0x000000000001bbfc ("coreutils")\n  RSI = 0x000000000001bc2e ("/usr/share/locale")\n  RSP = 0x00007fffffffefb8   RBP = 0x00007ffffffff020\nStack Canary (fs:[0x28]): VERIFIED INTACT`);
+    const data = await fetchWorkbenchJson(`/api/emulate?path=${encodeURIComponent(path)}`);
+    if (!data.emulation) throw new Error('The server returned no emulation report');
+    logConsole('DETERMINISTIC CPU EMULATION', JSON.stringify(data.emulation, null, 2));
+    setStatus('CPU EMULATION COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('CPU EMULATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('CPU EMULATION FAILED', error.message);
   }
 }
 
 async function runForceExecVisor() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
-    const r = await fetch(`/api/force-exec?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole('UNDER-CONSTRAINED MICRO-VISOR (MULTI-PATH FORCE EXECUTION)', JSON.stringify(d.visor_report || d, null, 2));
-  } catch (e) {
-    logConsole('UNDER-CONSTRAINED MICRO-VISOR (FORCE-EXECUTION)',
-      `Function: ${appData.activeFunctionName} @ ${appData.activeFunctionVa}\nCFG Basic Blocks Explored: ${appData.cfgBlocks.length}\nAuto-Paged Unmapped Pointers: 3 (0x1bbfc, 0x1bc2e, 0x23620)\nBranch Paths Forced: TRUE + FALSE arms verified without crash.`);
+    const data = await fetchWorkbenchJson(`/api/force-exec?path=${encodeURIComponent(path)}`);
+    if (!data.visor_report) throw new Error('The server returned no micro-visor report');
+    logConsole('UNDER-CONSTRAINED MICRO-VISOR', JSON.stringify(data.visor_report, null, 2));
+    setStatus('MICRO-VISOR ANALYSIS COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('MICRO-VISOR FAILED: ' + error.message, 'var(--danger)');
+    logConsole('MICRO-VISOR FAILED', error.message);
   }
 }
 
 async function runVulnAudit() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
-    const r = await fetch(`/api/vulns?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole(`CWE VULNERABILITY AUDIT (Rating: ${d.risk_rating || 'CLEAN'})`, JSON.stringify(d.vulnerabilities || d, null, 2));
-  } catch (e) {
-    logConsole('CWE VULNERABILITY AUDIT',
-      `Target: ${appData.activeFunctionName} (${appData.format} ${appData.architecture})\n• Stack Canary (__readfsqword(0x28)): PRESENT\n• NX / DEP Stack Protection: ENFORCED\n• Position-Independent Executable (PIE): ENABLED\n• Indirect Jump Table Bounds Guard (0x484d: cmp eax, 0x114; ja 0x5e2a): VERIFIED SAFE`);
+    const data = await fetchWorkbenchJson(`/api/vulns?path=${encodeURIComponent(path)}`);
+    if (!Array.isArray(data.vulnerabilities)) throw new Error('The server returned no vulnerability result set');
+    logConsole(`CWE VULNERABILITY AUDIT (Rating: ${data.risk_rating || 'UNRATED'})`, JSON.stringify(data.vulnerabilities, null, 2));
+    setStatus('VULNERABILITY AUDIT COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('VULNERABILITY AUDIT FAILED: ' + error.message, 'var(--danger)');
+    logConsole('VULNERABILITY AUDIT FAILED', error.message);
   }
 }
 
 async function runYaraGenerator() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
-    const r = await fetch(`/api/yara?path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    const yaraText = (d.detection_bundle && d.detection_bundle.yara_rule_source) || JSON.stringify(d, null, 2);
+    const data = await fetchWorkbenchJson(`/api/yara?path=${encodeURIComponent(path)}`);
+    const yaraText = data.detection_bundle && data.detection_bundle.yara_rule_source;
+    if (!yaraText) throw new Error('The server returned no YARA rule source');
     logConsole('GENERATED YARA & SIGMA DETECTION BUNDLE', yaraText);
-  } catch (e) {
-    const opsHex = (appData.disassemblyLines || []).slice(0, 6).map(i => i.bytes).join(' ');
-    logConsole('GENERATED YARA RULE',
-      `rule RF_Auto_${appData.activeFunctionName.replace(/[^a-zA-Z0-9_]/g,"_")}_v28 {\n  meta:\n    engine = "R3V3R53//F0RG3 v30.0"\n    function = "${appData.activeFunctionName} @ ${appData.activeFunctionVa}"\n  strings:\n    $opcodes = { ${opsHex || "41 57 4c 8d 3d"} }\n    $s1 = "coreutils" ascii\n    $s2 = "/usr/share/locale" ascii\n  condition:\n    any of them\n}`);
+    setStatus('YARA/SIGMA GENERATION COMPLETE', 'var(--success)');
+  } catch (error) {
+    setStatus('YARA GENERATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('YARA GENERATION FAILED', error.message);
   }
 }
 
 async function execNativeRustCmd(cmd) {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
-    const r = await fetch(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
-    const d = await r.json();
-    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`, JSON.stringify(d, null, 2));
-  } catch (e) {
-    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`,
-      JSON.stringify({ engine: `rust_core::${cmd.replace("-","_")}`, status: "executed", target: appData.activeFunctionName, entry_va: appData.activeFunctionVa, rust_modules_active: 55, phases: 200 }, null, 2));
+    const data = await fetchWorkbenchJson(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
+    if (!data.result) throw new Error('The native engine returned no result');
+    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`, JSON.stringify(data.result, null, 2));
+    setStatus(`NATIVE RUST ${cmd.toUpperCase()} COMPLETE`, 'var(--success)');
+  } catch (error) {
+    setStatus('NATIVE RUST OPERATION FAILED: ' + error.message, 'var(--danger)');
+    logConsole('NATIVE RUST OPERATION FAILED', error.message);
   }
 }
 
@@ -3273,48 +3273,55 @@ function exportCHeader() {
 }
 
 function runFullPipeline() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
-  setStatus('QUEUING 12-STAGE PIPELINE (ASYNC WORKER)...', 'var(--warning)');
-  fetch('/api/pipeline?async=1&path=' + encodeURIComponent(path))
-    .then(r => r.json())
-    .then(d => {
-      if (d.status === 'accepted' && d.job_id) {
-        setStatus(`JOB ${d.job_id} QUEUED (0%)...`, 'var(--warning)');
-        const jobId = d.job_id;
-        const interval = setInterval(() => {
-          fetch('/api/jobs?id=' + encodeURIComponent(jobId))
-            .then(res => res.json())
-            .then(jobData => {
-              if (jobData.status === 'ok') {
-                const j = jobData.job;
-                if (j.status === 'RUNNING') {
-                  setStatus(`PIPELINE RUNNING (${j.progress_pct}%)...`, 'var(--warning)');
-                } else if (j.status === 'COMPLETED') {
-                  clearInterval(interval);
-                  logConsole('12-STAGE AUTONOMOUS AUDIT REPORT', j.result.markdown_report);
-                  setStatus('12-STAGE PIPELINE COMPLETE (100%)', 'var(--success)');
-                } else if (j.status === 'FAILED') {
-                  clearInterval(interval);
-                  setStatus('PIPELINE FAILED: ' + j.error, 'var(--danger)');
-                }
-              }
-            })
-            .catch(() => clearInterval(interval));
-        }, 600);
-      } else if (d.status === 'ok') {
-        logConsole('12-STAGE AUTONOMOUS AUDIT REPORT', d.markdown_report);
-        setStatus('12-STAGE PIPELINE COMPLETE', 'var(--success)');
-      } else {
-        setStatus('PIPELINE ERROR: ' + (d.error || 'Execution failed'), 'var(--danger)');
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
+  setStatus('QUEUING 12-STAGE PIPELINE...', 'var(--warning)');
+  fetchWorkbenchJson('/api/pipeline?async=1&path=' + encodeURIComponent(path))
+    .then(data => {
+      if (data.status !== 'accepted' || !data.job_id) {
+        throw new Error(data.error || 'Pipeline job was not accepted');
       }
+      const jobId = data.job_id;
+      setStatus(`JOB ${jobId} QUEUED...`, 'var(--warning)');
+      const interval = setInterval(async () => {
+        try {
+          const jobData = await fetchWorkbenchJson('/api/jobs?id=' + encodeURIComponent(jobId));
+          const job = jobData.job;
+          if (!job) throw new Error('Job status response was empty');
+          if (job.status === 'RUNNING' || job.status === 'QUEUED') {
+            setStatus(`PIPELINE ${job.status} (${job.progress_pct || 0}%)...`, 'var(--warning)');
+          } else if (job.status === 'COMPLETED') {
+            clearInterval(interval);
+            const report = job.result && job.result.markdown_report;
+            if (!report) throw new Error('Pipeline completed without a report');
+            logConsole('12-STAGE AUDIT REPORT', report);
+            setStatus('12-STAGE PIPELINE COMPLETE', 'var(--success)');
+          } else if (job.status === 'FAILED') {
+            clearInterval(interval);
+            throw new Error(job.error || 'Pipeline job failed');
+          }
+        } catch (error) {
+          clearInterval(interval);
+          setStatus('PIPELINE FAILED: ' + error.message, 'var(--danger)');
+          logConsole('PIPELINE FAILED', error.message);
+        }
+      }, 800);
     })
-    .catch(() => {
-      setStatus('12-STAGE PIPELINE RUNNING LOCAL FALLBACK...', 'var(--warning)');
+    .catch(error => {
+      setStatus('PIPELINE FAILED: ' + error.message, 'var(--danger)');
+      logConsole('PIPELINE FAILED', error.message);
     });
 }
 
 function triggerCloudSync() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('SYNCING TO FIREBASE FIRESTORE & STORAGE...', 'var(--warning)');
   fetch('/api/cloud/sync?path=' + encodeURIComponent(path))
     .then(r => r.json())
@@ -3399,7 +3406,11 @@ function renderInvestigationStepper(activeStageIdx, isBlockedHil, isCompleted) {
 
 async function compileInvestigationIntent() {
   const intent = document.getElementById('intent-input-box').value.trim();
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('COMPILING INVESTIGATION SPECIFICATION...', 'var(--warning)');
   try {
     const res = await fetch('/api/investigate/compile', {
@@ -3427,7 +3438,11 @@ async function compileInvestigationIntent() {
 
 async function startIntentInvestigation() {
   const intent = document.getElementById('intent-input-box').value.trim();
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('LAUNCHING INTENT-DRIVEN INVESTIGATION...', 'var(--warning)');
   try {
     const res = await fetch('/api/investigate/start', {
@@ -3609,7 +3624,11 @@ function runSmartQuery() {
     selectAndDecompileFunction(fnMatch.addr, fnMatch.name);
     return;
   }
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   fetch(`/api/query?path=${encodeURIComponent(path)}&q=${encodeURIComponent(q)}`)
     .then(r => r.json())
     .then(data => {
@@ -3622,68 +3641,96 @@ function runSmartQuery() {
 }
 
 function loadBinaryFromServer(path) {
+  if (!path || !String(path).trim()) {
+    setStatus('Select a binary to begin analysis.', 'var(--warning)');
+    return;
+  }
+
   setStatus(`INDEXING ${path}...`, 'var(--warning)');
   fetch('/api/analyze?path=' + encodeURIComponent(path))
-    .then(r => r.json())
-    .then(data => {
-      if (data.status === 'ok') {
-        const d = data.dossier;
-        appData.binaryPath = d.artifact;
-        appData.currentBinaryPath = d.artifact;
-        appData.format = d.format;
-        appData.architecture = d.architecture;
-        appData.entryPoint = d.entry_point;
-        appData.activeFunctionName = d.active_function_name || 'main';
-        appData.activeFunctionVa = d.active_function_va || d.entry_point;
-
-        document.getElementById('binary-format-badge').innerText = `${d.format} · ${d.architecture}`;
-        document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
-        document.getElementById('binary-name-label').innerText = `${d.artifact.split(/[\\/]/).pop()} (${(d.size_bytes / 1024).toFixed(1)} KB)`;
-
-        appData.sections = (d.sections || []).map(s => ({
-          name: s.name || '.sec',
-          vaddr: s.virtual_address || s.address || '0x0',
-          vsize: s.virtual_size || s.raw_size || s.size || 0,
-          perms: s.executable ? 'R-X' : (s.writable ? 'RW-' : 'R--')
-        }));
-        appData.capabilities = d.capabilities || [];
-        appData.xrefs = d.top_xrefs || [];
-        appData.mitigations = d.mitigations || {};
-        appData.cfgBlocks = d.cfg_blocks || [];
-        appData.disassemblyLines = d.disassembly_lines || [];
-        appData.hexRows = d.hex_rows || [];
-        appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\n');
-        appData.pcodeText = d.pcode_ssa_text || '';
-        appData.esilText = d.rizin_esil_text || '';
-        appData.vexText = d.angr_vex_text || '';
-
-        const urls = (d.categorized_strings && d.categorized_strings.urls) || [];
-        const paths = (d.categorized_strings && d.categorized_strings.file_paths) || [];
-        const gen = (d.categorized_strings && d.categorized_strings.general) || [];
-        appData.strings = [...urls, ...paths, ...gen].slice(0, 120).map((s, i) => ({ value: s, addr: '0x' + (0x1a000 + i * 16).toString(16) }));
-
-        if (d.discovered_functions && d.discovered_functions.length > 0) {
-          appData.functions = d.discovered_functions;
-        } else {
-          appData.functions = [{ name: "entry_main", addr: d.entry_point, size: 128, kind: "entry" }];
-        }
-
-        resetGraphZoom();
-        renderAll();
-        setStatus(`INDEXED ${appData.functions.length} FUNCTIONS · ACTIVE: ${appData.activeFunctionName}`, 'var(--success)');
-      } else {
-        setStatus('ERROR: ' + (data.error || 'Failed to load binary'), 'var(--danger)');
+    .then(async response => {
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || `Analysis request failed (HTTP ${response.status})`);
       }
+      return payload;
     })
-    .catch(() => {
-      appData.functions = PRELOADED_FUNCS.slice();
-      CLIENT_BUNDLES = Object.assign({}, PRELOADED_BUNDLES);
-      appData.binaryPath = path || '/bin/ls';
-      appData.currentBinaryPath = path || '/bin/ls';
-      document.getElementById('binary-name-label').innerText = `${path.split('/').pop()} (142.3 KB · 24 Functions Indexed)`;
-      applyFunctionBundleToUI(CLIENT_BUNDLES['0x4730']);
+    .then(data => {
+      if (data.status !== 'ok' || !data.dossier) {
+        throw new Error(data.error || 'Analysis did not return a valid dossier');
+      }
+
+      const d = data.dossier;
+      appData.binaryPath = d.artifact;
+      appData.currentBinaryPath = d.artifact;
+      appData.format = d.format || 'Unknown';
+      appData.architecture = d.architecture || 'Unknown';
+      appData.entryPoint = d.entry_point || '';
+      appData.activeFunctionName = d.active_function_name || 'entry';
+      appData.activeFunctionVa = d.active_function_va || d.entry_point || '';
+
+      document.getElementById('binary-format-badge').innerText = `${appData.format} · ${appData.architecture}`;
+      document.getElementById('active-func-badge').innerText = appData.activeFunctionVa
+        ? `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`
+        : appData.activeFunctionName;
+      document.getElementById('binary-name-label').innerText =
+        `${String(d.artifact || path).split(/[\\/]/).pop()} (${((d.size_bytes || 0) / 1024).toFixed(1)} KB)`;
+
+      appData.sections = (d.sections || []).map(section => ({
+        name: section.name || '.sec',
+        vaddr: section.virtual_address || section.address || '0x0',
+        vsize: section.virtual_size || section.raw_size || section.size || 0,
+        perms: section.executable ? 'R-X' : (section.writable ? 'RW-' : 'R--')
+      }));
+      appData.capabilities = d.capabilities || [];
+      appData.xrefs = d.top_xrefs || [];
+      appData.mitigations = d.mitigations || {};
+      appData.cfgBlocks = d.cfg_blocks || [];
+      appData.disassemblyLines = d.disassembly_lines || [];
+      appData.hexRows = d.hex_rows || [];
+      appData.pseudocode = (d.unified_decompiled_c || d.structured_goto_free_c || d.decompiled_entry_c || '').split('\n');
+
+      const categorized = d.categorized_strings || {};
+      appData.strings = [...(categorized.urls || []), ...(categorized.file_paths || []), ...(categorized.general || [])]
+        .slice(0, 120)
+        .map((value, index) => ({ value, addr: '' }));
+
+      appData.functions = Array.isArray(d.discovered_functions) ? d.discovered_functions : [];
+      appData.pcodeText = d.pcode_ssa_text || '';
+      appData.esilText = d.rizin_esil_text || '';
+      appData.vexText = d.angr_vex_text || '';
+
+      resetGraphZoom();
       renderAll();
-      setStatus(`INDEXED ${appData.functions.length} FUNCTIONS FROM ${path}`, 'var(--success)');
+      setStatus(`INDEXED ${appData.functions.length} FUNCTIONS · ACTIVE: ${appData.activeFunctionName}`, 'var(--success)');
+    })
+    .catch(error => {
+      appData.binaryPath = '';
+      appData.currentBinaryPath = '';
+      appData.format = 'Unknown';
+      appData.architecture = 'Unknown';
+      appData.entryPoint = '';
+      appData.activeFunctionName = '';
+      appData.activeFunctionVa = '';
+      appData.functions = [];
+      appData.strings = [];
+      appData.sections = [];
+      appData.mitigations = {};
+      appData.capabilities = [];
+      appData.xrefs = [];
+      appData.disassemblyLines = [];
+      appData.cfgBlocks = [];
+      appData.hexRows = [];
+      appData.pseudocode = [];
+      appData.pcodeText = '';
+      appData.esilText = '';
+      appData.vexText = '';
+      document.getElementById('binary-name-label').innerText = 'No binary loaded';
+      document.getElementById('binary-format-badge').innerText = 'Unknown';
+      document.getElementById('active-func-badge').innerText = 'No function selected';
+      renderAll();
+      setStatus(`LOAD FAILED: ${error.message || error}`, 'var(--danger)');
+      logConsole('BINARY LOAD FAILED', error.message || String(error));
     });
 }
 
@@ -3744,16 +3791,17 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
-  if (typeof PRELOADED_FUNCS !== 'undefined' && PRELOADED_FUNCS.length > 0) {
-    appData.functions = PRELOADED_FUNCS;
-    if (PRELOADED_BUNDLES['0x4730']) {
-      applyFunctionBundleToUI(PRELOADED_BUNDLES['0x4730']);
-    }
-  }
   renderAll();
   const params = new URLSearchParams(window.location.search);
   const initPath = params.get('path');
-  if (initPath) loadBinaryFromServer(initPath);
+  if (initPath) {
+    loadBinaryFromServer(initPath);
+  } else {
+    setStatus('No binary loaded · select a target to begin.', 'var(--warning)');
+    document.getElementById('binary-name-label').innerText = 'No binary loaded';
+    document.getElementById('binary-format-badge').innerText = 'Unknown';
+    document.getElementById('active-func-badge').innerText = 'No function selected';
+  }
 });
 </script>
 </body>
