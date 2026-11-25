@@ -4146,9 +4146,6 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                         return
                 self._json_response(response)
                 return
-                else:
-                    self._json_response({"status": "error", "error": f"Unsupported annotation action: {act!r}"}, status=400)
-                    return
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=400)
                 return
