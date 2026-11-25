@@ -4120,6 +4120,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 addr = payload.get("address")
                 val = payload.get("value", "")
                 raw_target = payload.get("path")
+                if not raw_target:
+                    self._json_response({"status": "error", "error": "Explicit target path is required for annotations"}, status=400)
+                    return
                 ok, bin_path = self._validate_safe_path(raw_target)
                 if not ok:
                     self._json_response({"status": "error", "error": bin_path}, status=400)
@@ -4128,18 +4131,21 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 if not addr:
                     self._json_response({"status": "error", "error": "Annotation address is required"}, status=400)
                     return
-                if act == "rename":
-                    new_sym = self.project_db.rename_symbol(addr, val)
-                    self._json_response({"status": "ok", "action": "rename", "address": self.project_db._norm_addr(addr), "symbol": new_sym, "binary_sha256": digest})
-                    return
-                elif act == "comment":
-                    self.project_db.set_comment(addr, val)
-                    self._json_response({"status": "ok", "action": "comment", "address": self.project_db._norm_addr(addr), "comment": val, "binary_sha256": digest})
-                    return
-                elif act == "bookmark":
-                    entry = self.project_db.add_bookmark(addr, payload.get("category", "NOTE"), val)
-                    self._json_response({"status": "ok", "action": "bookmark", "bookmark": asdict(entry), "binary_sha256": digest})
-                    return
+                with type(self).project_lock:
+                    if act == "rename":
+                        new_sym = self.project_db.rename_symbol(addr, val)
+                        response = {"status": "ok", "action": "rename", "address": self.project_db._norm_addr(addr), "symbol": new_sym, "binary_sha256": digest}
+                    elif act == "comment":
+                        self.project_db.set_comment(addr, val)
+                        response = {"status": "ok", "action": "comment", "address": self.project_db._norm_addr(addr), "comment": val, "binary_sha256": digest}
+                    elif act == "bookmark":
+                        entry = self.project_db.add_bookmark(addr, payload.get("category", "NOTE"), val)
+                        response = {"status": "ok", "action": "bookmark", "bookmark": asdict(entry), "binary_sha256": digest}
+                    else:
+                        self._json_response({"status": "error", "error": f"Unsupported annotation action: {act!r}"}, status=400)
+                        return
+                self._json_response(response)
+                return
                 else:
                     self._json_response({"status": "error", "error": f"Unsupported annotation action: {act!r}"}, status=400)
                     return
