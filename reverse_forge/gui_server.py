@@ -3129,7 +3129,11 @@ function debuggerToggleBP() {
 }
 
 async function runCPUEmulation() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
     const r = await fetch(`/api/emulate?path=${encodeURIComponent(path)}`);
     const d = await r.json();
@@ -3141,7 +3145,11 @@ async function runCPUEmulation() {
 }
 
 async function runForceExecVisor() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
     const r = await fetch(`/api/force-exec?path=${encodeURIComponent(path)}`);
     const d = await r.json();
@@ -3153,7 +3161,11 @@ async function runForceExecVisor() {
 }
 
 async function runVulnAudit() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
     const r = await fetch(`/api/vulns?path=${encodeURIComponent(path)}`);
     const d = await r.json();
@@ -3165,7 +3177,11 @@ async function runVulnAudit() {
 }
 
 async function runYaraGenerator() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
     const r = await fetch(`/api/yara?path=${encodeURIComponent(path)}`);
     const d = await r.json();
@@ -3179,7 +3195,11 @@ async function runYaraGenerator() {
 }
 
 async function execNativeRustCmd(cmd) {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   try {
     const r = await fetch(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
     const d = await r.json();
@@ -3233,7 +3253,11 @@ function exportCHeader() {
 }
 
 function runFullPipeline() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('QUEUING 12-STAGE PIPELINE (ASYNC WORKER)...', 'var(--warning)');
   fetch('/api/pipeline?async=1&path=' + encodeURIComponent(path))
     .then(r => r.json())
@@ -3274,7 +3298,11 @@ function runFullPipeline() {
 }
 
 function triggerCloudSync() {
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('SYNCING TO FIREBASE FIRESTORE & STORAGE...', 'var(--warning)');
   fetch('/api/cloud/sync?path=' + encodeURIComponent(path))
     .then(r => r.json())
@@ -3359,7 +3387,11 @@ function renderInvestigationStepper(activeStageIdx, isBlockedHil, isCompleted) {
 
 async function compileInvestigationIntent() {
   const intent = document.getElementById('intent-input-box').value.trim();
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('COMPILING INVESTIGATION SPECIFICATION...', 'var(--warning)');
   try {
     const res = await fetch('/api/investigate/compile', {
@@ -3387,7 +3419,11 @@ async function compileInvestigationIntent() {
 
 async function startIntentInvestigation() {
   const intent = document.getElementById('intent-input-box').value.trim();
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   setStatus('LAUNCHING INTENT-DRIVEN INVESTIGATION...', 'var(--warning)');
   try {
     const res = await fetch('/api/investigate/start', {
@@ -3569,7 +3605,11 @@ function runSmartQuery() {
     selectAndDecompileFunction(fnMatch.addr, fnMatch.name);
     return;
   }
-  const path = appData.binaryPath || appData.currentBinaryPath || '/bin/ls';
+  const path = appData.binaryPath || appData.currentBinaryPath;
+  if (!path) {
+    setStatus('Load a binary before running this operation.', 'var(--warning)');
+    return;
+  }
   fetch(`/api/query?path=${encodeURIComponent(path)}&q=${encodeURIComponent(q)}`)
     .then(r => r.json())
     .then(data => {
