@@ -3953,6 +3953,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
     default_binary_path: Optional[str] = None
     project_db: ProjectWorkspaceDB = ProjectWorkspaceDB()
+    project_dbs: Dict[str, ProjectWorkspaceDB] = {}
     active_debugger: Any = None
     MAX_UPLOAD_BYTES: int = 32 * 1024 * 1024
 
@@ -3968,11 +3969,11 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         from reverse_forge.provenance import ProvenanceManager
         digest = ProvenanceManager.compute_hashes(binary_path)["sha256"]
         with type(self).project_lock:
-            project = type(self).project_db
-            if not project.binary_sha256:
-                project.bind_binary(digest, os.path.basename(binary_path))
-            else:
-                project.assert_binary_matches(digest)
+            project = type(self).project_dbs.get(digest)
+            if project is None:
+                project = ProjectWorkspaceDB(digest, os.path.basename(binary_path))
+                type(self).project_dbs[digest] = project
+            type(self).project_db = project
             self.project_db = project
         return digest
 
@@ -4112,6 +4113,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 digest = self._bind_project_to_path(bin_path)
                 candidate.assert_binary_matches(digest)
                 with type(self).project_lock:
+                    type(self).project_dbs[digest] = candidate
                     type(self).project_db = candidate
                     self.project_db = candidate
                 self._json_response({"status": "ok", "project": candidate.to_dict(), "binary_sha256": digest})
@@ -4373,6 +4375,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 return
             addr_s = query.get("addr", [""])[0]
             try:
+                self._bind_project_to_path(bin_path)
                 with open(bin_path, "rb") as f:
                     data = f.read(8 * 1024 * 1024)
                 intel = BinaryIntelEngine(data, filepath=bin_path)
@@ -4666,6 +4669,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             try:
+                self._bind_project_to_path(bin_path)
                 with open(bin_path, "rb") as f:
                     data = f.read(4 * 1024 * 1024)
                 intel = BinaryIntelEngine(data, filepath=bin_path)
