@@ -2191,6 +2191,7 @@ function analyzeBinaryInBrowser(arrayBuffer, fileName) {
 }
 
 let functionSelectionSequence = 0;
+let inspectorRequestSequence = 0;
 
 function normalizeFunctionAddress(value) {
   const raw = String(value == null ? "" : value).trim().toLowerCase();
@@ -2517,6 +2518,7 @@ function loadHexAtOffset(offsetHex) {
 }
 
 function inspectByteOffset(offsetHex) {
+  const requestId = ++inspectorRequestSequence;
   document.getElementById('status-va').innerText = offsetHex;
   const insMatch = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === String(offsetHex).toLowerCase());
   const bHex = (insMatch && insMatch.bytes) ? insMatch.bytes : "";
@@ -2541,6 +2543,8 @@ function inspectByteOffset(offsetHex) {
   fetch(`/api/inspect?path=${encodeURIComponent(path)}&offset=${encodeURIComponent(offsetHex)}`)
     .then(r => r.json())
     .then(data => {
+      if (requestId !== inspectorRequestSequence ||
+          (appData.binaryPath || appData.currentBinaryPath) !== path) return;
       if (data.status === 'ok' && data.inspection) {
         const ins = data.inspection;
         const container = document.getElementById('inspector-rows');
@@ -3771,6 +3775,7 @@ function loadBinaryFromServer(path) {
   }
 
   functionSelectionSequence += 1;
+  inspectorRequestSequence += 1;
   setStatus(`INDEXING ${path}...`, 'var(--warning)');
   fetch('/api/analyze?path=' + encodeURIComponent(path))
     .then(async response => {
