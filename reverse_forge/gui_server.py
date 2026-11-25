@@ -885,8 +885,12 @@ footer {
     </select>
     <button class="btn" onclick="openIdaFormatsCatalogModal()" title="View all 36+ supported IDA Pro file formats &amp; processor loaders"><span>36+ IDA Formats</span></button>
     <input type="file" id="file-upload-input" style="display:none" onchange="uploadBinaryFile(this.files[0])">
+    <input type="file" id="rfdb-import-input" accept=".rfdb,.json,application/json" style="display:none" onchange="importProjectFile(this.files[0])">
     <button class="btn btn-primary" onclick="document.getElementById('file-upload-input').click()"><span>Upload Any File</span></button>
     <button class="btn" onclick="openPathModal()"><span>Open Path</span></button>
+    <button class="btn" onclick="exportProjectFile()"><span>Export .rfdb</span></button>
+    <button class="btn" onclick="document.getElementById('rfdb-import-input').click()"><span>Import .rfdb</span></button>
+    <button class="btn" onclick="openBookmarkModal()"><span>Bookmark VA</span></button>
   </div>
 </header>
 
@@ -2932,10 +2936,96 @@ function closeActionModal() {
 function openPathModal() {
   openActionModal(
     'Open Binary Path on Server',
-    `<div class="modal-field"><label>Server File Path (e.g. /bin/ls, /usr/bin/id):</label><input type="text" id="modal-path-in" value="${escHtml(appData.binaryPath || '/bin/ls')}"></div>`,
+    `<div class="modal-field"><label>Server File Path (e.g. /bin/ls, /usr/bin/id):</label><input type="text" id="modal-path-in" value="${escHtml(appData.binaryPath || '')}"></div>`,
     () => {
       const p = document.getElementById('modal-path-in').value.trim();
       if (p) loadBinaryFromServer(p);
+    }
+  );
+}
+
+function openBookmarkModal() {
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  const address = document.getElementById('status-va').innerText || appData.activeFunctionVa;
+  if (!target || !address) {
+    setStatus('LOAD A BINARY AND SELECT AN ADDRESS BEFORE BOOKMARKING', 'var(--warning)');
+    return;
+  }
+  openActionModal(
+    'Add Analyst Bookmark',
+    `<div class="modal-field"><label>Address:</label><input type="text" id="modal-bm-addr" value="${escHtml(address)}"></div>
+     <div class="modal-field"><label>Category:</label><input type="text" id="modal-bm-category" value="NOTE"></div>
+     <div class="modal-field"><label>Description:</label><input type="text" id="modal-bm-note" value=""></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-bm-token" autocomplete="off"></div>`,
+    async () => {
+      const addr = document.getElementById('modal-bm-addr').value.trim();
+      const category = document.getElementById('modal-bm-category').value.trim();
+      const value = document.getElementById('modal-bm-note').value.trim();
+      const token = document.getElementById('modal-bm-token').value.trim();
+      try {
+        if (!addr || !category || !token) throw new Error('Address, category and bearer token are required');
+        const result = await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'bookmark', address: addr, category, value, path: target})
+        });
+        setStatus('BOOKMARK PERSISTED @ ' + result.bookmark.address, 'var(--success)');
+      } catch (error) {
+        setStatus('BOOKMARK FAILED: ' + error.message, 'var(--danger)');
+      }
+    }
+  );
+}
+
+async function exportProjectFile() {
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  if (!target) { setStatus('LOAD A BINARY BEFORE EXPORTING A PROJECT', 'var(--warning)'); return; }
+  try {
+    const result = await fetchWorkbenchJson('/api/project/export?path=' + encodeURIComponent(target));
+    const blob = new Blob([JSON.stringify(result.project, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (result.project.binary_name || 'analysis') + '.rfdb';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setStatus('PROJECT EXPORTED · SHA-256 ' + result.binary_sha256, 'var(--success)');
+  } catch (error) {
+    setStatus('PROJECT EXPORT FAILED: ' + error.message, 'var(--danger)');
+    logConsole('PROJECT EXPORT FAILED', error.message);
+  }
+}
+
+function importProjectFile(file) {
+  if (!file) return;
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  if (!target) { setStatus('LOAD THE MATCHING BINARY BEFORE IMPORTING A PROJECT', 'var(--warning)'); return; }
+  openActionModal(
+    'Import .rfdb Project',
+    '<div class="modal-field"><label>Verified bearer token:</label><input type="password" id="rfdb-import-token" autocomplete="off"></div><div class="modal-field"><small>The project will only load if its recorded SHA-256 matches the currently loaded binary.</small></div>',
+    async () => {
+      try {
+        const token = document.getElementById('rfdb-import-token').value.trim();
+        if (!token) throw new Error('Bearer token is required');
+        const project = JSON.parse(await file.text());
+        const result = await fetchWorkbenchJson('/api/project/import?path=' + encodeURIComponent(target), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({project})
+        });
+        closeActionModal();
+        await loadBinaryFromServer(target);
+        setStatus('PROJECT IMPORTED · TARGET HASH VERIFIED', 'var(--success)');
+        logConsole('PROJECT IMPORT', JSON.stringify({binary_sha256: result.binary_sha256, symbols: Object.keys(project.symbol_renames || {}).length, comments: Object.keys(project.comments || {}).length, bookmarks: (project.bookmarks || []).length}, null, 2));
+      } catch (error) {
+        setStatus('PROJECT IMPORT FAILED: ' + error.message, 'var(--danger)');
+        logConsole('PROJECT IMPORT FAILED', error.message);
+      } finally {
+        const input = document.getElementById('rfdb-import-input');
+        if (input) input.value = '';
+      }
     }
   );
 }
@@ -2997,25 +3087,32 @@ function openRenameModal() {
   openActionModal(
     'Rename Function / Symbol (N)',
     `<div class="modal-field"><label>Target Address:</label><input type="text" id="modal-ren-addr" value="${escHtml(appData.activeFunctionVa || appData.entryPoint)}"></div>
-     <div class="modal-field"><label>New Symbol Name:</label><input type="text" id="modal-ren-name" value="${escHtml(appData.activeFunctionName || 'decrypt_packet')}"></div>`,
-    () => {
+     <div class="modal-field"><label>New Symbol Name:</label><input type="text" id="modal-ren-name" value="${escHtml(appData.activeFunctionName || 'renamed_function')}"></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-ren-token" autocomplete="off"></div>`,
+    async () => {
       const addr = document.getElementById('modal-ren-addr').value.trim();
       const val = document.getElementById('modal-ren-name').value.trim();
-      if (!addr || !val) return;
-      const norm = addr.toLowerCase();
-      const fnEntry = appData.functions.find(f => String(f.addr).toLowerCase() === norm);
-      if (fnEntry) fnEntry.name = val;
-      if (CLIENT_BUNDLES[norm]) {
-        const oldName = CLIENT_BUNDLES[norm].name;
-        CLIENT_BUNDLES[norm].name = val;
-        CLIENT_BUNDLES[norm].decompiled_c = (CLIENT_BUNDLES[norm].decompiled_c || '').replace(new RegExp(oldName, 'g'), val);
+      const token = document.getElementById('modal-ren-token').value.trim();
+      const target = appData.binaryPath || appData.currentBinaryPath;
+      if (!addr || !val || !target || !token) {
+        setStatus('RENAME BLOCKED: address, name, loaded target and bearer token are required.', 'var(--warning)');
+        return;
       }
-      applyFunctionBundleToUI(CLIENT_BUNDLES[norm] || { name: val, addr: addr, disassembly_lines: appData.disassemblyLines, cfg_blocks: appData.cfgBlocks, decompiled_c: appData.pseudocode.join('\n'), hex_rows: appData.hexRows });
-      fetch('/api/annotate', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'rename', address: addr, value: val, path: appData.binaryPath })
-      }).catch(() => {});
+      try {
+        await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'rename', address: addr, value: val, path: target})
+        });
+        const norm = addr.toLowerCase();
+        const fnEntry = appData.functions.find(fn => String(fn.addr).toLowerCase() === norm);
+        if (fnEntry) fnEntry.name = val;
+        appData.activeFunctionName = val;
+        renderAll();
+        setStatus('SYMBOL RENAMED AND PERSISTED @ ' + addr, 'var(--success)');
+      } catch (error) {
+        setStatus('RENAME FAILED: ' + error.message, 'var(--danger)');
+      }
     }
   );
 }
@@ -3025,19 +3122,30 @@ function openCommentModal() {
   openActionModal(
     'Add Analyst Comment (;)',
     `<div class="modal-field"><label>Instruction Address:</label><input type="text" id="modal-cmt-addr" value="${escHtml(curVa)}"></div>
-     <div class="modal-field"><label>Comment:</label><input type="text" id="modal-cmt-text" value="Verified bounds check"></div>`,
-    () => {
+     <div class="modal-field"><label>Comment:</label><input type="text" id="modal-cmt-text" value=""></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-cmt-token" autocomplete="off"></div>`,
+    async () => {
       const addr = document.getElementById('modal-cmt-addr').value.trim();
       const val = document.getElementById('modal-cmt-text').value.trim();
-      const ins = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === addr.toLowerCase());
-      if (ins) ins.comment = val;
-      renderLinearDisassembly();
-      setStatus(`COMMENT ADDED @ ${addr}`, 'var(--success)');
-      fetch('/api/annotate', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'comment', address: addr, value: val, path: appData.binaryPath })
-      }).catch(() => {});
+      const token = document.getElementById('modal-cmt-token').value.trim();
+      const target = appData.binaryPath || appData.currentBinaryPath;
+      if (!addr || !target || !token) {
+        setStatus('COMMENT BLOCKED: address, loaded target and bearer token are required.', 'var(--warning)');
+        return;
+      }
+      try {
+        await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'comment', address: addr, value: val, path: target})
+        });
+        const ins = (appData.disassemblyLines || []).find(item => String(item.va).toLowerCase() === addr.toLowerCase());
+        if (ins) ins.comment = val;
+        renderLinearDisassembly();
+        setStatus('COMMENT PERSISTED @ ' + addr, 'var(--success)');
+      } catch (error) {
+        setStatus('COMMENT FAILED: ' + error.message, 'var(--danger)');
+      }
     }
   );
 }
@@ -3897,6 +4005,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
     default_binary_path: Optional[str] = None
     project_db: ProjectWorkspaceDB = ProjectWorkspaceDB()
+    project_dbs: Dict[str, ProjectWorkspaceDB] = {}
     active_debugger: Any = None
     MAX_UPLOAD_BYTES: int = 32 * 1024 * 1024
 
@@ -3906,6 +4015,19 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     strict_auth: bool = False
     hil_callback: Any = None
     scope_ledger: Any = None
+    project_lock = threading.RLock()
+
+    def _bind_project_to_path(self, binary_path: str) -> str:
+        from reverse_forge.provenance import ProvenanceManager
+        digest = ProvenanceManager.compute_hashes(binary_path)["sha256"]
+        with type(self).project_lock:
+            project = type(self).project_dbs.get(digest)
+            if project is None:
+                project = ProjectWorkspaceDB(digest, os.path.basename(binary_path))
+                type(self).project_dbs[digest] = project
+            type(self).project_db = project
+            self.project_db = project
+        return digest
 
     def _get_auth_user(self) -> Optional[AuthUserContext]:
         auth_hdr = self.headers.get("Authorization")
@@ -3995,19 +4117,64 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
                 act = payload.get("action", "")
-                addr = payload.get("address", "0x401000")
+                addr = payload.get("address")
                 val = payload.get("value", "")
-                if act == "rename":
-                    new_sym = self.project_db.rename_symbol(addr, val)
-                    self._json_response({"status": "ok", "action": "rename", "address": addr, "symbol": new_sym})
+                raw_target = payload.get("path")
+                if not raw_target:
+                    self._json_response({"status": "error", "error": "Explicit target path is required for annotations"}, status=400)
                     return
-                elif act == "comment":
-                    self.project_db.set_comment(addr, val)
-                    self._json_response({"status": "ok", "action": "comment", "address": addr, "comment": val})
+                ok, bin_path = self._validate_safe_path(raw_target)
+                if not ok:
+                    self._json_response({"status": "error", "error": bin_path}, status=400)
                     return
+                digest = self._bind_project_to_path(bin_path)
+                if not addr:
+                    self._json_response({"status": "error", "error": "Annotation address is required"}, status=400)
+                    return
+                with type(self).project_lock:
+                    if act == "rename":
+                        new_sym = self.project_db.rename_symbol(addr, val)
+                        response = {"status": "ok", "action": "rename", "address": self.project_db._norm_addr(addr), "symbol": new_sym, "binary_sha256": digest}
+                    elif act == "comment":
+                        self.project_db.set_comment(addr, val)
+                        response = {"status": "ok", "action": "comment", "address": self.project_db._norm_addr(addr), "comment": val, "binary_sha256": digest}
+                    elif act == "bookmark":
+                        entry = self.project_db.add_bookmark(addr, payload.get("category", "NOTE"), val)
+                        response = {"status": "ok", "action": "bookmark", "bookmark": asdict(entry), "binary_sha256": digest}
+                    else:
+                        self._json_response({"status": "error", "error": f"Unsupported annotation action: {act!r}"}, status=400)
+                        return
+                self._json_response(response)
+                return
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=400)
                 return
+
+        elif path == "/api/project/import":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Authentication required to import a project"}, status=401)
+                return
+            if not user.can_modify():
+                self._json_response({"status": "error", "error": "Insufficient RBAC role to import a project"}, status=403)
+                return
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                candidate = ProjectWorkspaceDB.from_dict(payload.get("project", payload))
+                digest = self._bind_project_to_path(bin_path)
+                candidate.assert_binary_matches(digest)
+                with type(self).project_lock:
+                    type(self).project_dbs[digest] = candidate
+                    type(self).project_db = candidate
+                    self.project_db = candidate
+                self._json_response({"status": "ok", "project": candidate.to_dict(), "binary_sha256": digest})
+            except Exception as exc:
+                self._json_response({"status": "error", "error": str(exc)}, status=400)
+            return
 
         elif path == "/api/patch":
             user = self._get_auth_user()
@@ -4263,6 +4430,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 return
             addr_s = query.get("addr", [""])[0]
             try:
+                self._bind_project_to_path(bin_path)
                 with open(bin_path, "rb") as f:
                     data = f.read(8 * 1024 * 1024)
                 intel = BinaryIntelEngine(data, filepath=bin_path)
@@ -4503,6 +4671,26 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             })
             return
 
+        elif path == "/api/project/export":
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                digest = self._bind_project_to_path(bin_path)
+                self._json_response({
+                    "status": "ok",
+                    "project": self.project_db.to_dict(),
+                    "binary_sha256": digest,
+                })
+            except Exception as exc:
+                self._json_response({"status": "error", "error": str(exc)}, status=409)
+            return
+
+        elif path == "/api/project/state":
+            self._json_response({"status": "ok", "project": self.project_db.to_dict()})
+            return
+
         elif path == "/api/export-header":
             hdr_text = self.project_db.export_c_header()
             self.send_response(200)
@@ -4536,6 +4724,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             try:
+                self._bind_project_to_path(bin_path)
                 with open(bin_path, "rb") as f:
                     data = f.read(4 * 1024 * 1024)
                 intel = BinaryIntelEngine(data, filepath=bin_path)
@@ -4756,9 +4945,6 @@ class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 def start_gui_workbench(port: int = 8080, open_browser: bool = True, binary_path: Optional[str] = None) -> None:
     """Launch the local 4-Pane Synchronized GUI workbench server."""
-
-    if binary_path is None and os.path.exists("/bin/ls"):
-        binary_path = "/bin/ls"
 
     GUIWorkbenchHandler.default_binary_path = binary_path
     try:
