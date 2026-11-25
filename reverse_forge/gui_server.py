@@ -2499,20 +2499,20 @@ function loadHexAtOffset(offsetHex) {
 function inspectByteOffset(offsetHex) {
   document.getElementById('status-va').innerText = offsetHex;
   const insMatch = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === String(offsetHex).toLowerCase());
-  const bHex = (insMatch && insMatch.bytes) ? insMatch.bytes : "41574c8d3d8f9801";
-  const b0 = parseInt(bHex.slice(0, 2), 16) || 0x41;
-  const b1 = parseInt(bHex.slice(2, 4), 16) || 0x57;
+  const bHex = (insMatch && insMatch.bytes) ? insMatch.bytes : "";
+  const b0 = bHex.length >= 2 ? (parseInt(bHex.slice(0, 2), 16) || 0) : 0;
+  const b1 = bHex.length >= 4 ? (parseInt(bHex.slice(2, 4), 16) || 0) : 0;
   const u16 = b0 | (b1 << 8);
   const container = document.getElementById('inspector-rows');
   if (container) {
     const fields = [
       ['Virtual Address', offsetHex],
       ['Function', `${appData.activeFunctionName} (${appData.activeFunctionVa})`],
-      ['Section', '.text (R-X)'],
+      ['Section', insMatch ? 'Pending server inspection' : 'Unknown'],
       ['uint8 / int8', `${b0} / ${b0 > 127 ? b0 - 256 : b0}`],
       ['uint16_le', `0x${u16.toString(16)} (${u16})`],
       ['Opcode Bytes', bHex],
-      ['Instruction', insMatch ? `${insMatch.mnem} ${insMatch.ops}` : 'push r15']
+      ['Instruction', insMatch ? `${insMatch.mnem} ${insMatch.ops}` : 'No instruction at selected address']
     ];
     container.innerHTML = fields.map(([k, v]) => `<div class="insp-row"><span class="insp-key">${escHtml(k)}</span><span class="insp-val" title="${escHtml(v)}">${escHtml(v)}</span></div>`).join('');
   }
