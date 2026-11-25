@@ -890,6 +890,7 @@ footer {
     <button class="btn" onclick="openPathModal()"><span>Open Path</span></button>
     <button class="btn" onclick="exportProjectFile()"><span>Export .rfdb</span></button>
     <button class="btn" onclick="document.getElementById('rfdb-import-input').click()"><span>Import .rfdb</span></button>
+    <button class="btn" onclick="openBookmarkModal()"><span>Bookmark VA</span></button>
   </div>
 </header>
 
@@ -2939,6 +2940,39 @@ function openPathModal() {
     () => {
       const p = document.getElementById('modal-path-in').value.trim();
       if (p) loadBinaryFromServer(p);
+    }
+  );
+}
+
+function openBookmarkModal() {
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  const address = document.getElementById('status-va').innerText || appData.activeFunctionVa;
+  if (!target || !address) {
+    setStatus('LOAD A BINARY AND SELECT AN ADDRESS BEFORE BOOKMARKING', 'var(--warning)');
+    return;
+  }
+  openActionModal(
+    'Add Analyst Bookmark',
+    `<div class="modal-field"><label>Address:</label><input type="text" id="modal-bm-addr" value="${escHtml(address)}"></div>
+     <div class="modal-field"><label>Category:</label><input type="text" id="modal-bm-category" value="NOTE"></div>
+     <div class="modal-field"><label>Description:</label><input type="text" id="modal-bm-note" value=""></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-bm-token" autocomplete="off"></div>`,
+    async () => {
+      const addr = document.getElementById('modal-bm-addr').value.trim();
+      const category = document.getElementById('modal-bm-category').value.trim();
+      const value = document.getElementById('modal-bm-note').value.trim();
+      const token = document.getElementById('modal-bm-token').value.trim();
+      try {
+        if (!addr || !category || !token) throw new Error('Address, category and bearer token are required');
+        const result = await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'bookmark', address: addr, category, value, path: target})
+        });
+        setStatus('BOOKMARK PERSISTED @ ' + result.bookmark.address, 'var(--success)');
+      } catch (error) {
+        setStatus('BOOKMARK FAILED: ' + error.message, 'var(--danger)');
+      }
     }
   );
 }
