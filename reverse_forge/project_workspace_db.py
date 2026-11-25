@@ -1,15 +1,7 @@
-"""
-R3V3R53//F0RG3 — Phase 50: Persistent `.rfdb` Project Database, Analyst Annotations & Interop Exporter
-Modeled on IDA Pro `.idb`/`.i64`, Ghidra `.gpr`, and Binary Ninja `.bndb` project databases.
-Allows reverse engineers to persist their analysis state across sessions and export interoperability artifacts:
-  1. `rename_symbol(address, new_name)`     — Rename stripped functions (`sub_401000 -> decrypt_packet`)
-  2. `set_comment(address, comment)`        — Attach inline analyst notes/annotations to any VA
-  3. `add_bookmark(address, tag, note)`     — Bookmark key addresses (e.g. `CRYPTO_KEY`, `VULN_SINK`, `C2_URL`)
-  4. `define_custom_struct(name, c_def)`    — Store custom C struct definitions inside the project
-  5. `save_project(path)` / `load_project()`— Save and reload portable `.rfdb` JSON project databases
-  6. `export_c_header()`                    — Export recovered structs and renamed function prototypes as a `.h` header
-  7. `export_idapython_script()`            — Generate an IDAPython (`idaapi`/`idc`) script to import renames & comments into IDA Pro
-  8. `export_ghidra_script()`               — Generate a Ghidra Python script to import renames & comments into Ghidra
+"""Portable, versioned reverse-engineering project state (.rfdb).
+
+The project file stores analyst-authored annotations, not the target binary.
+Every project is bound to the SHA-256 of the exact binary it describes.
 """
 
 from __future__ import annotations
@@ -17,8 +9,16 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 import json
 import os
+import re
+import tempfile
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
+
+CURRENT_RFDB_VERSION = "1.0"
+SUPPORTED_RFDB_VERSIONS = {CURRENT_RFDB_VERSION, "8.0.0-omniscient"}
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_SYMBOL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 
 
 @dataclass
@@ -30,100 +30,182 @@ class BookmarkEntry:
 
 
 class ProjectWorkspaceDB:
-    """
-    Portable `.rfdb` reverse-engineering project database storing symbol renames,
-    analyst comments, bookmarks, and custom C structs with C-header/IDA/Ghidra export.
-    """
+    """Persist symbols, comments, bookmarks and recovered type definitions."""
 
     def __init__(self, binary_sha256: str = "", binary_name: str = "target.bin"):
-        self.binary_sha256 = binary_sha256
-        self.binary_name = binary_name
-        self.symbol_renames: Dict[str, str] = {}        # norm_addr_hex -> new_symbol_name
-        self.comments: Dict[str, str] = {}              # norm_addr_hex -> analyst_comment
+        self.binary_sha256 = binary_sha256.lower().strip()
+        self.binary_name = os.path.basename(binary_name) or "target.bin"
+        self.symbol_renames: Dict[str, str] = {}
+        self.comments: Dict[str, str] = {}
         self.bookmarks: List[BookmarkEntry] = []
-        self.custom_structs: Dict[str, str] = {}        # struct_name -> c_struct_source
+        self.custom_structs: Dict[str, str] = {}
 
     @staticmethod
     def _norm_addr(addr: str | int) -> str:
+        if isinstance(addr, bool):
+            raise ValueError("Address must be an integer or numeric string")
         if isinstance(addr, int):
-            return hex(addr).lower()
-        s = str(addr).strip().lower()
-        return hex(int(s, 16)) if s.startswith("0x") else hex(int(s, 10))
+            value = addr
+        else:
+            raw = str(addr).strip().lower()
+            if not raw:
+                raise ValueError("Address is required")
+            try:
+                value = int(raw, 16) if raw.startswith("0x") else int(raw, 10)
+            except ValueError as exc:
+                raise ValueError(f"Invalid address: {addr!r}") from exc
+        if value < 0 or value > 0xFFFFFFFFFFFFFFFF:
+            raise ValueError("Address is outside the supported 64-bit range")
+        return hex(value)
+
+    @staticmethod
+    def _validate_sha256(value: str) -> str:
+        normalized = str(value or "").strip().lower()
+        if normalized and not _SHA256_RE.fullmatch(normalized):
+            raise ValueError("binary_sha256 must be a 64-character SHA-256 hex digest")
+        return normalized
+
+    def bind_binary(self, binary_sha256: str, binary_name: str) -> None:
+        digest = self._validate_sha256(binary_sha256)
+        if not digest:
+            raise ValueError("A target SHA-256 is required to bind a project")
+        self.binary_sha256 = digest
+        self.binary_name = os.path.basename(binary_name) or "target.bin"
+
+    def assert_binary_matches(self, binary_sha256: str) -> None:
+        expected = self._validate_sha256(self.binary_sha256)
+        actual = self._validate_sha256(binary_sha256)
+        if not expected:
+            raise ValueError("Project is not bound to a target binary")
+        if expected != actual:
+            raise ValueError("Project target hash mismatch; refusing to apply annotations")
 
     def rename_symbol(self, address: str | int, new_name: str) -> str:
         norm = self._norm_addr(address)
-        sanitized = "".join(c if (c.isalnum() or c == "_") else "_" for c in new_name.strip())
-        self.symbol_renames[norm] = sanitized
-        return sanitized
+        candidate = str(new_name).strip()
+        if not _SYMBOL_RE.fullmatch(candidate):
+            raise ValueError("Symbol name must be a valid identifier of at most 128 characters")
+        self.symbol_renames[norm] = candidate
+        return candidate
 
     def set_comment(self, address: str | int, comment_text: str) -> None:
         norm = self._norm_addr(address)
-        self.comments[norm] = comment_text.strip()
+        comment = str(comment_text).strip()
+        if len(comment) > 8192:
+            raise ValueError("Comment exceeds 8192 characters")
+        if comment:
+            self.comments[norm] = comment
+        else:
+            self.comments.pop(norm, None)
 
     def add_bookmark(self, address: str | int, category: str, description: str) -> BookmarkEntry:
         norm = self._norm_addr(address)
-        entry = BookmarkEntry(address=norm, category=category.upper(), description=description.strip())
+        tag = str(category).strip().upper()
+        note = str(description).strip()
+        if not tag or len(tag) > 64:
+            raise ValueError("Bookmark category must contain 1–64 characters")
+        if len(note) > 2048:
+            raise ValueError("Bookmark description exceeds 2048 characters")
+        entry = BookmarkEntry(address=norm, category=tag, description=note)
         self.bookmarks.append(entry)
         return entry
 
     def define_custom_struct(self, struct_name: str, c_struct_definition: str) -> None:
-        self.custom_structs[struct_name.strip()] = c_struct_definition.strip()
+        name = str(struct_name).strip()
+        definition = str(c_struct_definition).strip()
+        if not _SYMBOL_RE.fullmatch(name):
+            raise ValueError("Struct name must be a valid identifier")
+        if not definition or len(definition) > 32768:
+            raise ValueError("Struct definition must contain 1–32768 characters")
+        self.custom_structs[name] = definition
 
     def apply_annotations_to_c_code(self, c_code: str) -> str:
-        """Replace generic `sub_401000` names in decompiled C with the analyst's renamed symbols."""
         annotated = c_code
         for addr_hex, custom_name in self.symbol_renames.items():
             raw_hex = addr_hex[2:]
             annotated = annotated.replace(f"sub_{raw_hex}", custom_name)
-            annotated = annotated.replace(addr_hex, f"{custom_name} /* {addr_hex} */")
         return annotated
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "rfdb_version": "8.0.0-omniscient",
+            "rfdb_version": CURRENT_RFDB_VERSION,
             "binary_name": self.binary_name,
             "binary_sha256": self.binary_sha256,
             "symbol_renames": dict(self.symbol_renames),
             "comments": dict(self.comments),
-            "bookmarks": [asdict(b) for b in self.bookmarks],
+            "bookmarks": [asdict(bookmark) for bookmark in self.bookmarks],
             "custom_structs": dict(self.custom_structs),
         }
 
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ProjectWorkspaceDB":
+        if not isinstance(data, dict):
+            raise ValueError("Project payload must be a JSON object")
+        version = str(data.get("rfdb_version", ""))
+        if version not in SUPPORTED_RFDB_VERSIONS:
+            raise ValueError(f"Unsupported .rfdb version: {version or 'missing'}")
+
+        project = cls(
+            binary_sha256=cls._validate_sha256(data.get("binary_sha256", "")),
+            binary_name=str(data.get("binary_name", "target.bin")),
+        )
+        for field_name in ("symbol_renames", "comments", "custom_structs"):
+            value = data.get(field_name, {})
+            if not isinstance(value, dict):
+                raise ValueError(f"{field_name} must be an object")
+        for address, name in data.get("symbol_renames", {}).items():
+            project.rename_symbol(address, name)
+        for address, comment in data.get("comments", {}).items():
+            project.set_comment(address, comment)
+        for name, definition in data.get("custom_structs", {}).items():
+            project.define_custom_struct(name, definition)
+
+        bookmarks = data.get("bookmarks", [])
+        if not isinstance(bookmarks, list) or len(bookmarks) > 10000:
+            raise ValueError("bookmarks must be a list containing at most 10000 entries")
+        for item in bookmarks:
+            if not isinstance(item, dict):
+                raise ValueError("Each bookmark must be an object")
+            entry = project.add_bookmark(
+                item.get("address", ""),
+                item.get("category", ""),
+                item.get("description", ""),
+            )
+            created_at = item.get("created_at", entry.created_at)
+            if not isinstance(created_at, int) or created_at < 0:
+                raise ValueError("Bookmark created_at must be a non-negative integer")
+            entry.created_at = created_at
+        return project
+
     def save_project(self, filepath: str) -> str:
-        out_path = os.path.abspath(filepath)
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2)
+        out_path = os.path.abspath(os.fspath(filepath))
+        parent = os.path.dirname(out_path) or os.curdir
+        os.makedirs(parent, exist_ok=True)
+        fd, temp_path = tempfile.mkstemp(prefix=".rfdb-", suffix=".tmp", dir=parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(self.to_dict(), stream, indent=2, ensure_ascii=False)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp_path, out_path)
+        except Exception:
+            try:
+                os.unlink(temp_path)
+            except OSError:
+                pass
+            raise
         return out_path
 
     @classmethod
     def load_project(cls, filepath: str) -> "ProjectWorkspaceDB":
-        with open(filepath, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        proj = cls(
-            binary_sha256=data.get("binary_sha256", ""),
-            binary_name=data.get("binary_name", "target.bin"),
-        )
-        proj.symbol_renames = dict(data.get("symbol_renames", {}))
-        proj.comments = dict(data.get("comments", {}))
-        proj.custom_structs = dict(data.get("custom_structs", {}))
-        for b in data.get("bookmarks", []):
-            proj.bookmarks.append(
-                BookmarkEntry(
-                    address=b["address"],
-                    category=b["category"],
-                    description=b["description"],
-                    created_at=b.get("created_at", 0),
-                )
-            )
-        return proj
+        with open(filepath, "r", encoding="utf-8") as stream:
+            data = json.load(stream)
+        return cls.from_dict(data)
 
     def export_c_header(self) -> str:
-        """Export all custom structs and renamed function prototypes as a standard C `.h` header file."""
         lines = [
-            "/* ==========================================================================",
-            f" * Auto-Generated C Header by R3V3R53//F0RG3 Project Database",
-            f" * Target Binary: {self.binary_name} (SHA-256: {self.binary_sha256 or 'N/A'})",
-            " * ========================================================================== */",
+            "/* Auto-generated Reverse Forge recovered types */",
+            f"/* Target: {self.binary_name} SHA-256: {self.binary_sha256 or 'unbound'} */",
             "#ifndef REVERSE_FORGE_RECOVERED_TYPES_H",
             "#define REVERSE_FORGE_RECOVERED_TYPES_H",
             "",
@@ -131,48 +213,31 @@ class ProjectWorkspaceDB:
             "#include <stddef.h>",
             "",
         ]
-        if self.custom_structs:
-            lines.append("/* --- Reconstructed Structures --- */")
-            for s_name, s_def in sorted(self.custom_structs.items()):
-                lines.append(s_def if s_def.endswith(";") else s_def + ";")
-                lines.append("")
-
-        if self.symbol_renames:
-            lines.append("/* --- Renamed Function Prototypes --- */")
-            for addr_hex, fn_name in sorted(self.symbol_renames.items()):
-                comment = f" /* {self.comments[addr_hex]} */" if addr_hex in self.comments else ""
-                lines.append(f"int64_t {fn_name}(int64_t arg1, int64_t arg2, int64_t arg3); /* VA: {addr_hex} */{comment}")
+        for name, definition in sorted(self.custom_structs.items()):
+            lines.append(definition if definition.endswith(";") else definition + ";")
             lines.append("")
-
-        lines.append("#endif /* REVERSE_FORGE_RECOVERED_TYPES_H */")
+        if self.symbol_renames:
+            lines.append("/* Analyst-renamed function declarations (prototypes are placeholders). */")
+            for address, name in sorted(self.symbol_renames.items()):
+                lines.append(f"/* VA: {address} */ int64_t {name}(void);")
+        lines.extend(["", "#endif"])
         return "\n".join(lines)
 
     def export_idapython_script(self) -> str:
-        """Generate an IDAPython script (`idc.set_name`, `idc.set_cmt`) to synchronize findings with IDA Pro."""
-        lines = [
-            "# Auto-Generated IDAPython Synchronization Script from R3V3R53//F0RG3",
-            "import idc",
-            "",
-            "def apply_reverse_forge_annotations():",
-        ]
-        for addr_hex, fn_name in sorted(self.symbol_renames.items()):
-            lines.append(f"    idc.set_name({addr_hex}, {json.dumps(fn_name)}, idc.SN_NOWARN)")
-        for addr_hex, cmt in sorted(self.comments.items()):
-            lines.append(f"    idc.set_cmt({addr_hex}, {json.dumps(cmt)}, 0)")
+        lines = ["# Reverse Forge annotation import", "import idc", ""]
+        lines.append("def apply_reverse_forge_annotations():")
+        for address, name in sorted(self.symbol_renames.items()):
+            lines.append(f"    idc.set_name({address}, {json.dumps(name)}, idc.SN_NOWARN)")
+        for address, comment in sorted(self.comments.items()):
+            lines.append(f"    idc.set_cmt({address}, {json.dumps(comment)}, 0)")
         if not self.symbol_renames and not self.comments:
             lines.append("    pass")
-        lines.extend([
-            "",
-            "if __name__ == '__main__':",
-            "    apply_reverse_forge_annotations()",
-            "    print('[+] Applied R3V3R53//F0RG3 annotations to IDA database.')",
-        ])
+        lines.extend(["", "if __name__ == '__main__':", "    apply_reverse_forge_annotations()"])
         return "\n".join(lines)
 
     def export_ghidra_script(self) -> str:
-        """Generate a Ghidra headless/GUI Python script to synchronize renames and comments into Ghidra."""
         lines = [
-            "# Auto-Generated Ghidra Synchronization Script from R3V3R53//F0RG3",
+            "# Reverse Forge annotation import",
             "# @category ReverseForge",
             "from ghidra.program.model.symbol import SourceType",
             "",
@@ -180,15 +245,14 @@ class ProjectWorkspaceDB:
             "    fm = currentProgram.getFunctionManager()",
             "    listing = currentProgram.getListing()",
         ]
-        for addr_hex, fn_name in sorted(self.symbol_renames.items()):
-            lines.append(f"    addr = toAddr({json.dumps(addr_hex)})")
-            lines.append("    fn = fm.getFunctionAt(addr)")
-            lines.append("    if fn is not None:")
-            lines.append(f"        fn.setName({json.dumps(fn_name)}, SourceType.USER_DEFINED)")
-        for addr_hex, cmt in sorted(self.comments.items()):
-            lines.append(f"    listing.setComment(toAddr({json.dumps(addr_hex)}), 0, {json.dumps(cmt)})")
-        lines.extend([
-            "",
-            "apply_annotations()",
-        ])
+        for address, name in sorted(self.symbol_renames.items()):
+            lines.extend([
+                f"    addr = toAddr({json.dumps(address)})",
+                "    fn = fm.getFunctionAt(addr)",
+                "    if fn is not None:",
+                f"        fn.setName({json.dumps(name)}, SourceType.USER_DEFINED)",
+            ])
+        for address, comment in sorted(self.comments.items()):
+            lines.append(f"    listing.setComment(toAddr({json.dumps(address)}), 0, {json.dumps(comment)})")
+        lines.extend(["", "apply_annotations()"])
         return "\n".join(lines)
