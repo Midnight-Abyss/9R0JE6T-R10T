@@ -540,14 +540,14 @@ class InvestigationWorkflowEngine:
         ev_id = f"ev_{uuid.uuid4().hex[:8]}"
         state.evidence[ev_id] = EvidenceItem(
             evidence_id=ev_id,
-            stage_name="Stage 6: Sandboxed Execution",
+            stage_name="Stage 6: In-Memory Emulation",
             source_tool_id="underconstrained_visor",
-            address_va=_safe_va_str(entry_va or 0x401000),
+            address_va=_safe_va_str(entry_va) if entry_va else "",
             observation_summary=(
                 f"In-memory emulation returned {steps} steps across "
                 f"{v_rep.total_paths_explored} explored paths."
                 if v_rep.explored_paths else
-                "In-memory emulation produced no explored paths; execution outcome is inconclusive."
+                "In-memory emulation returned 0 steps across 0 explored paths; outcome is inconclusive."
             ),
             raw_snippet=f"Final RAX: {rax_val}, Halt: {halt_reason}",
             confidence=0.7 if v_rep.explored_paths else 0.0,
@@ -557,10 +557,6 @@ class InvestigationWorkflowEngine:
         # Preserve hypothesis status until a claim-specific validator evaluates it.
 
     def _run_stage7_deeper_investigation(self, state: InvestigationState) -> None:
-        target = state.spec.target_artifact_path
-        with open(target, "rb") as f:
-            data = f.read(4 * 1024 * 1024)
-
         # The taint engine currently accepts an instruction trace, but this workflow
         # has no binary-to-trace adapter. Never feed it a fabricated instruction list.
         ev_id = f"ev_{uuid.uuid4().hex[:8]}"
