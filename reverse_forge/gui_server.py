@@ -3053,25 +3053,32 @@ function openRenameModal() {
   openActionModal(
     'Rename Function / Symbol (N)',
     `<div class="modal-field"><label>Target Address:</label><input type="text" id="modal-ren-addr" value="${escHtml(appData.activeFunctionVa || appData.entryPoint)}"></div>
-     <div class="modal-field"><label>New Symbol Name:</label><input type="text" id="modal-ren-name" value="${escHtml(appData.activeFunctionName || 'decrypt_packet')}"></div>`,
-    () => {
+     <div class="modal-field"><label>New Symbol Name:</label><input type="text" id="modal-ren-name" value="${escHtml(appData.activeFunctionName || 'renamed_function')}"></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-ren-token" autocomplete="off"></div>`,
+    async () => {
       const addr = document.getElementById('modal-ren-addr').value.trim();
       const val = document.getElementById('modal-ren-name').value.trim();
-      if (!addr || !val) return;
-      const norm = addr.toLowerCase();
-      const fnEntry = appData.functions.find(f => String(f.addr).toLowerCase() === norm);
-      if (fnEntry) fnEntry.name = val;
-      if (CLIENT_BUNDLES[norm]) {
-        const oldName = CLIENT_BUNDLES[norm].name;
-        CLIENT_BUNDLES[norm].name = val;
-        CLIENT_BUNDLES[norm].decompiled_c = (CLIENT_BUNDLES[norm].decompiled_c || '').replace(new RegExp(oldName, 'g'), val);
+      const token = document.getElementById('modal-ren-token').value.trim();
+      const target = appData.binaryPath || appData.currentBinaryPath;
+      if (!addr || !val || !target || !token) {
+        setStatus('RENAME BLOCKED: address, name, loaded target and bearer token are required.', 'var(--warning)');
+        return;
       }
-      applyFunctionBundleToUI(CLIENT_BUNDLES[norm] || { name: val, addr: addr, disassembly_lines: appData.disassemblyLines, cfg_blocks: appData.cfgBlocks, decompiled_c: appData.pseudocode.join('\n'), hex_rows: appData.hexRows });
-      fetch('/api/annotate', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'rename', address: addr, value: val, path: appData.binaryPath })
-      }).catch(() => {});
+      try {
+        await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'rename', address: addr, value: val, path: target})
+        });
+        const norm = addr.toLowerCase();
+        const fnEntry = appData.functions.find(fn => String(fn.addr).toLowerCase() === norm);
+        if (fnEntry) fnEntry.name = val;
+        appData.activeFunctionName = val;
+        renderAll();
+        setStatus('SYMBOL RENAMED AND PERSISTED @ ' + addr, 'var(--success)');
+      } catch (error) {
+        setStatus('RENAME FAILED: ' + error.message, 'var(--danger)');
+      }
     }
   );
 }
@@ -3081,19 +3088,30 @@ function openCommentModal() {
   openActionModal(
     'Add Analyst Comment (;)',
     `<div class="modal-field"><label>Instruction Address:</label><input type="text" id="modal-cmt-addr" value="${escHtml(curVa)}"></div>
-     <div class="modal-field"><label>Comment:</label><input type="text" id="modal-cmt-text" value="Verified bounds check"></div>`,
-    () => {
+     <div class="modal-field"><label>Comment:</label><input type="text" id="modal-cmt-text" value=""></div>
+     <div class="modal-field"><label>Verified Bearer Token:</label><input type="password" id="modal-cmt-token" autocomplete="off"></div>`,
+    async () => {
       const addr = document.getElementById('modal-cmt-addr').value.trim();
       const val = document.getElementById('modal-cmt-text').value.trim();
-      const ins = (appData.disassemblyLines || []).find(i => String(i.va).toLowerCase() === addr.toLowerCase());
-      if (ins) ins.comment = val;
-      renderLinearDisassembly();
-      setStatus(`COMMENT ADDED @ ${addr}`, 'var(--success)');
-      fetch('/api/annotate', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'comment', address: addr, value: val, path: appData.binaryPath })
-      }).catch(() => {});
+      const token = document.getElementById('modal-cmt-token').value.trim();
+      const target = appData.binaryPath || appData.currentBinaryPath;
+      if (!addr || !target || !token) {
+        setStatus('COMMENT BLOCKED: address, loaded target and bearer token are required.', 'var(--warning)');
+        return;
+      }
+      try {
+        await fetchWorkbenchJson('/api/annotate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({action: 'comment', address: addr, value: val, path: target})
+        });
+        const ins = (appData.disassemblyLines || []).find(item => String(item.va).toLowerCase() === addr.toLowerCase());
+        if (ins) ins.comment = val;
+        renderLinearDisassembly();
+        setStatus('COMMENT PERSISTED @ ' + addr, 'var(--success)');
+      } catch (error) {
+        setStatus('COMMENT FAILED: ' + error.message, 'var(--danger)');
+      }
     }
   );
 }
