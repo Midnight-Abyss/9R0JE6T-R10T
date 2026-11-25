@@ -2,7 +2,7 @@
 
 ## Objective
 
-Introduce a reference-backed audit path for the existing x86/x86-64 decoder and remove a host-dependent function-indexer test assumption.
+Introduce a reference-backed audit path for the existing x86-64 decoder and remove a host-dependent function-indexer test assumption.
 
 ## Implementation
 
@@ -23,7 +23,7 @@ Introduce a reference-backed audit path for the existing x86/x86-64 decoder and 
 
 ## Scope and limitations
 
-- The differential utility currently supports x86 and x86-64 only.
+- The differential utility currently supports x86-64 only.
 - Linear decoding is used for comparison; it does not establish control-flow reachability or function boundaries.
 - Capstone is a reference implementation, not an architectural specification. A disagreement is evidence requiring triage, not automatic proof that either decoder is correct.
 - Operand text and semantic flag effects are not yet compared.

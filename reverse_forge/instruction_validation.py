@@ -32,15 +32,14 @@ def validate_x86_stream(
     except ImportError as exc:
         raise RuntimeError("Capstone is required for differential validation") from exc
 
-    if mode not in ("x86", "x64"):
-        raise ValueError("mode must be 'x86' or 'x64'")
+    if mode != "x64":
+        raise ValueError("Only x64 differential validation is currently supported")
     if not isinstance(code, bytes):
         raise TypeError("code must be bytes")
     if base_va < 0:
         raise ValueError("base_va must be non-negative")
 
-    cs_mode = capstone.CS_MODE_32 if mode == "x86" else capstone.CS_MODE_64
-    reference = capstone.Cs(capstone.CS_ARCH_X86, cs_mode)
+    reference = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
     reference_by_va = {ins.address: ins for ins in reference.disasm(code, base_va)}
     decoder = RecursiveDescentDisassembler(arch=mode)
     results: List[Dict[str, Any]] = []
