@@ -951,8 +951,20 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
         )
         completed = eng.run_to_completion_or_hil(state.investigation_id)
         self.assertEqual(completed.status, "COMPLETED")
+        stage6_evidence = [
+            ev for ev in completed.evidence.values()
+            if ev.stage_name == "Stage 6: In-Memory Emulation"
+        ]
         self.assertTrue(
-            any("In-Memory Emulation" in ev.observation_summary for ev in completed.evidence.values())
+            stage6_evidence,
+            "A completed dynamic-analysis workflow must record Stage 6 evidence",
+        )
+        self.assertTrue(
+            any(
+                "emulation" in ev.observation_summary.lower()
+                for ev in stage6_evidence
+            ),
+            "Stage 6 evidence must describe the in-memory emulation outcome",
         )
 
     def test_p41_gui_workbench_endpoints_reject_unauthenticated_and_unauthorized_requests(self):
