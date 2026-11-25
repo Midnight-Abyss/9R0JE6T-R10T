@@ -885,8 +885,11 @@ footer {
     </select>
     <button class="btn" onclick="openIdaFormatsCatalogModal()" title="View all 36+ supported IDA Pro file formats &amp; processor loaders"><span>36+ IDA Formats</span></button>
     <input type="file" id="file-upload-input" style="display:none" onchange="uploadBinaryFile(this.files[0])">
+    <input type="file" id="rfdb-import-input" accept=".rfdb,.json,application/json" style="display:none" onchange="importProjectFile(this.files[0])">
     <button class="btn btn-primary" onclick="document.getElementById('file-upload-input').click()"><span>Upload Any File</span></button>
     <button class="btn" onclick="openPathModal()"><span>Open Path</span></button>
+    <button class="btn" onclick="exportProjectFile()"><span>Export .rfdb</span></button>
+    <button class="btn" onclick="document.getElementById('rfdb-import-input').click()"><span>Import .rfdb</span></button>
   </div>
 </header>
 
@@ -2932,10 +2935,63 @@ function closeActionModal() {
 function openPathModal() {
   openActionModal(
     'Open Binary Path on Server',
-    `<div class="modal-field"><label>Server File Path (e.g. /bin/ls, /usr/bin/id):</label><input type="text" id="modal-path-in" value="${escHtml(appData.binaryPath || '/bin/ls')}"></div>`,
+    `<div class="modal-field"><label>Server File Path (e.g. /bin/ls, /usr/bin/id):</label><input type="text" id="modal-path-in" value="${escHtml(appData.binaryPath || '')}"></div>`,
     () => {
       const p = document.getElementById('modal-path-in').value.trim();
       if (p) loadBinaryFromServer(p);
+    }
+  );
+}
+
+async function exportProjectFile() {
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  if (!target) { setStatus('LOAD A BINARY BEFORE EXPORTING A PROJECT', 'var(--warning)'); return; }
+  try {
+    const result = await fetchWorkbenchJson('/api/project/export?path=' + encodeURIComponent(target));
+    const blob = new Blob([JSON.stringify(result.project, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (result.project.binary_name || 'analysis') + '.rfdb';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setStatus('PROJECT EXPORTED · SHA-256 ' + result.binary_sha256, 'var(--success)');
+  } catch (error) {
+    setStatus('PROJECT EXPORT FAILED: ' + error.message, 'var(--danger)');
+    logConsole('PROJECT EXPORT FAILED', error.message);
+  }
+}
+
+function importProjectFile(file) {
+  if (!file) return;
+  const target = appData.binaryPath || appData.currentBinaryPath;
+  if (!target) { setStatus('LOAD THE MATCHING BINARY BEFORE IMPORTING A PROJECT', 'var(--warning)'); return; }
+  openActionModal(
+    'Import .rfdb Project',
+    '<div class="modal-field"><label>Verified bearer token:</label><input type="password" id="rfdb-import-token" autocomplete="off"></div><div class="modal-field"><small>The project will only load if its recorded SHA-256 matches the currently loaded binary.</small></div>',
+    async () => {
+      try {
+        const token = document.getElementById('rfdb-import-token').value.trim();
+        if (!token) throw new Error('Bearer token is required');
+        const project = JSON.parse(await file.text());
+        const result = await fetchWorkbenchJson('/api/project/import?path=' + encodeURIComponent(target), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+          body: JSON.stringify({project})
+        });
+        closeActionModal();
+        await loadBinaryFromServer(target);
+        setStatus('PROJECT IMPORTED · TARGET HASH VERIFIED', 'var(--success)');
+        logConsole('PROJECT IMPORT', JSON.stringify({binary_sha256: result.binary_sha256, symbols: Object.keys(project.symbol_renames || {}).length, comments: Object.keys(project.comments || {}).length, bookmarks: (project.bookmarks || []).length}, null, 2));
+      } catch (error) {
+        setStatus('PROJECT IMPORT FAILED: ' + error.message, 'var(--danger)');
+        logConsole('PROJECT IMPORT FAILED', error.message);
+      } finally {
+        const input = document.getElementById('rfdb-import-input');
+        if (input) input.value = '';
+      }
     }
   );
 }
@@ -4830,9 +4886,6 @@ class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 def start_gui_workbench(port: int = 8080, open_browser: bool = True, binary_path: Optional[str] = None) -> None:
     """Launch the local 4-Pane Synchronized GUI workbench server."""
-
-    if binary_path is None and os.path.exists("/bin/ls"):
-        binary_path = "/bin/ls"
 
     GUIWorkbenchHandler.default_binary_path = binary_path
     try:
