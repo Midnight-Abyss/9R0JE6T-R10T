@@ -30,6 +30,33 @@ Ten browser actions used `/bin/ls` when neither `appData.binaryPath` nor `appDat
 
 **Remediation in this branch:** These actions now require an explicitly loaded target and stop with a visible precondition message if none exists.
 
+
+### WF-004 — Analysis actions substituted fabricated reports on network failure
+
+The CPU emulation, micro-visor, CWE audit, YARA generation, and native Rust UI handlers previously caught request failures and wrote hard-coded example output into the console. The output could be mistaken for a result produced from the selected binary.
+
+**Remediation in this branch:** These actions now use a shared HTTP/JSON response validator and surface failures explicitly. They require a loaded target and no longer synthesize successful-looking reports.
+
+### WF-005 — Function navigation could display an embedded demo bundle
+
+Function selection previously applied an embedded client-side bundle before requesting the selected function from the server. When no target was loaded, it could synthesize a bundle from embedded sample bytes.
+
+**Remediation in this branch:** Function navigation now requires a loaded target, waits for the server response, updates the synchronized panes from that response, and reports failures without retaining a demo result.
+
+### WF-006 — Patch UI reported a local visual mutation as an applied binary patch
+
+The patch dialog previously changed the browser's disassembly model immediately, logged “LIVE BINARY PATCH APPLIED”, and then attempted an unauthenticated background POST whose failure was silently ignored.
+
+**Impact:** The UI could imply that the on-disk artifact had been modified when no server-side patch had occurred.
+
+**Remediation in this branch:** The dialog no longer mutates local disassembly. It requires a bearer token and single-use HIL grant, submits the operation to the server, and reloads the artifact only after a successful server response. Server-side authorization, scope, hash, and grant validation remain authoritative.
+
+### WF-007 — Inspector displayed fabricated sample bytes for unmapped addresses
+
+The inspector substituted a fixed byte sequence, a .text section label, and a push r15 instruction when no matching instruction existed.
+
+**Remediation in this branch:** Empty/unknown values are shown until the server inspection response supplies actual evidence.
+
 ## Verification added
 
 `tests/test_workbench_truthful_loading.py` adds source-contract regression tests for:
