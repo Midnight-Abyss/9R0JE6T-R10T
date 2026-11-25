@@ -2377,7 +2377,7 @@ function selectAndDecompileFunction(va, nameHint) {
       document.getElementById('active-func-badge').innerText = `${appData.activeFunctionName} @ ${appData.activeFunctionVa}`;
       appData.disassemblyLines = fn.disassembly_lines || [];
       appData.cfgBlocks = fn.cfg_blocks || [];
-      appData.pseudocode = (fn.decompiled_c || '').split('\\n');
+      appData.pseudocode = (fn.decompiled_c || '').split('\n');
       appData.pcodeText = fn.pcode_ssa_text || '';
       appData.esilText = fn.rizin_esil_text || '';
       appData.vexText = fn.angr_vex_text || '';
