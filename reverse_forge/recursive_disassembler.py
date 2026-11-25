@@ -577,14 +577,19 @@ class RecursiveDescentDisassembler:
         base_va: int = 0x401000,
         entry_va: Optional[int] = None,
         non_returning_vas: Optional[Set[int]] = None,
+        follow_calls: bool = True,
+        stop_vas: Optional[Set[int]] = None,
     ) -> Dict[int, DecodedInstruction]:
         """
-        Recursive-descent flow disassembler that follows executable control-flow edges
-        from `entry_va` and stops at `ret`, unconditional `jmp`, or non-returning calls,
-        skipping inline data pools and alignment padding between functions.
+        Recursive-descent traversal over one bounded code region.
+
+        Calls are followed by default for backwards compatibility. Function-level
+        analysis sets follow_calls=False so a caller's CFG does not absorb callees.
+        stop_vas are hard function-boundary sentinels.
         """
         start_va = entry_va if entry_va is not None else base_va
         non_ret = set(non_returning_vas or set())
+        stops = set(stop_vas or set())
         decoded_map: Dict[int, DecodedInstruction] = {}
         worklist: List[int] = [start_va]
         visited_starts: Set[int] = set()
@@ -596,14 +601,14 @@ class RecursiveDescentDisassembler:
             visited_starts.add(curr_va)
 
             while True:
-                if curr_va in decoded_map:
+                if curr_va in stops or curr_va in decoded_map:
                     break
                 off = curr_va - base_va
                 if off < 0 or off >= len(code):
                     break
 
                 ins = self.decode_one(code, off, curr_va)
-                if ins is None:
+                if ins is None or ins.size <= 0 or off + ins.size > len(code):
                     break
                 decoded_map[curr_va] = ins
 
@@ -611,14 +616,16 @@ class RecursiveDescentDisassembler:
                     break
 
                 if ins.is_call and ins.branch_target is not None:
-                    if base_va <= ins.branch_target < base_va + len(code):
-                        worklist.append(ins.branch_target)
+                    if follow_calls and base_va <= ins.branch_target < base_va + len(code):
+                        if ins.branch_target not in stops:
+                            worklist.append(ins.branch_target)
                     if ins.branch_target in non_ret:
                         break
 
                 if ins.is_branch:
                     if ins.branch_target is not None and base_va <= ins.branch_target < base_va + len(code):
-                        worklist.append(ins.branch_target)
+                        if ins.branch_target not in stops:
+                            worklist.append(ins.branch_target)
                     if ins.mnemonic in ("jmp", "b"):
                         break
 
