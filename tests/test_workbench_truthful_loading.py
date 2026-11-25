@@ -74,3 +74,20 @@ def test_function_navigation_does_not_apply_embedded_demo_bundles():
     assert "synthesizeBundleFromBytes" not in navigation
     assert "fetchWorkbenchJson" in navigation
     assert "FUNCTION ANALYSIS FAILED:" in navigation
+
+
+def test_patch_ui_requires_server_authorization_and_never_mutates_local_disassembly():
+    patch_ui = _slice_between(HTML_TEMPLATE, "function openPatchModal()", "\nfunction ")
+    assert "Authorization" in patch_ui
+    assert "approval_grant" in patch_ui
+    assert "fetchWorkbenchJson" in patch_ui
+    assert "ins.mnem =" not in patch_ui
+    assert "PATCH REJECTED:" in patch_ui
+    assert "loadBinaryFromServer(path)" in patch_ui
+
+
+def test_inspector_does_not_invent_bytes_or_instructions():
+    inspector = _slice_between(HTML_TEMPLATE, "function inspectByteOffset(offsetHex)", "\nfunction ")
+    assert "41574c8d3d8f9801" not in inspector
+    assert "'push r15'" not in inspector
+    assert "No instruction at selected address" in inspector
