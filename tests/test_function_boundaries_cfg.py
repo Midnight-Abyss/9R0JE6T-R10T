@@ -16,7 +16,9 @@ def make_indexer(code: bytes) -> WholeBinaryFunctionIndexer:
 
 def test_raw_call_opcode_inside_mov_immediate_is_not_a_function_candidate():
     # B8 imm32 contains the byte 0xE8, but it is not an instruction boundary.
-    code = bytes.fromhex("B8 E8 04 00 00 00 C3 90 90 90 55 48 89 E5 C3")
+    # The embedded E8 encodes a plausible rel32 target at the fake prologue,
+    # but the decoder must treat it as part of MOVABS's 64-bit immediate.
+    code = bytes.fromhex("48 B8 E8 05 00 00 00 00 00 00 C3 90 55 48 89 E5 C3")
     entries = make_indexer(code).discover_all_functions()
     starts = {entry.va for entry in entries if entry.kind != "plt_import"}
 
