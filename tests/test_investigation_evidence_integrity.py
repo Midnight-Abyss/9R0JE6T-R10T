@@ -82,7 +82,7 @@ def test_stage6_empty_emulation_result_is_not_a_successful_one_step_run(tmp_path
     monkeypatch.setattr(
         workflow.CorrelationEngine,
         "_resolve_disassembly_slice",
-        staticmethod(lambda *_args, **_kwargs: (b"", 0)),
+        staticmethod(lambda *_args, **_kwargs: (b"\\x90", 0x1000)),
     )
 
     hypothesis = workflow.Hypothesis(
