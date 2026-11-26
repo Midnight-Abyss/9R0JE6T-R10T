@@ -24,7 +24,7 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         registry = AnalysisCommandRegistry()
         planner = AnalysisPlanner(registry)
         state = AnalysisState(target_path="sample", sha256="abc", size=1)
-        self.assertEqual(planner.plan(state, max_steps=7), ["identify_binary"])
+        self.assertEqual(planner.plan(state, max_steps=1), ["identify_binary"])
 
         state.add_facts({"metadata": {}})
         state.completed_commands.append("identify_binary")

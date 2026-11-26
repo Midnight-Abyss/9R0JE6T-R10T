@@ -24,7 +24,7 @@ def test_workbench_exposes_project_import_export_and_bookmark_actions():
     assert "exportProjectFile()" in HTML_TEMPLATE
     assert "importProjectFile(this.files[0])" in HTML_TEMPLATE
     assert "openBookmarkModal()" in HTML_TEMPLATE
-    assert "Authorization: 'Bearer ' + token" in HTML_TEMPLATE
+    assert "'Authorization': 'Bearer ' + token" in HTML_TEMPLATE
 
 
 def test_annotation_ui_waits_for_server_confirmation():

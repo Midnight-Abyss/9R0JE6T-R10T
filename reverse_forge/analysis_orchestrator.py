@@ -150,6 +150,21 @@ class AnalysisState:
                         f"  {chain.get('register')}: {chain.get('definition_va')} -> "
                         f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
                     )
+        lines += ["CFG-AWARE STACK-SLOT DATAFLOW"]
+        for analysis in analyses[:12]:
+            flow = analysis.get("cfg_stack_dataflow", {})
+            if flow:
+                lines.append(
+                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
+                    f"stack-slot def-use observations across {flow.get('reachable_blocks', 0)} "
+                    f"reachable blocks; converged={flow.get('converged', False)}"
+                )
+                for chain in flow.get("chains", [])[:3]:
+                    lines.append(
+                        f"  {chain.get('slot')}: {chain.get('definition_va')} -> "
+                        f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
+                    )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -778,6 +793,181 @@ class AnalysisCommandRegistry:
         }
 
     @staticmethod
+    def _trace_cfg_stack_dataflow(
+        cfg_blocks: List[Dict[str, Any]],
+        disassembly_lines: List[Dict[str, Any]],
+        arch: str = "x64",
+    ) -> Dict[str, Any]:
+        """Track conservative stack-slot reaching definitions over a recovered CFG."""
+        if str(arch).lower() not in {"x86", "x64", "amd64", "i386"}:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["Stack-slot tracking currently supports x86/x64 only."]}
+        if not cfg_blocks:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["No CFG blocks were recovered."]}
+
+        def parse_va(value: Any) -> Optional[int]:
+            try:
+                return int(str(value).strip(), 16)
+            except (TypeError, ValueError):
+                return None
+
+        stack_mem = re.compile(
+            r"(?:(?:byte|word|dword|qword|xmmword)\s+ptr\s*)?\[\s*"
+            r"(rbp|ebp|rsp|esp)\s*(?:([+-])\s*(0x[0-9a-f]+|[0-9]+))?\s*\]",
+            re.IGNORECASE,
+        )
+        def slot_for(operand: str) -> Optional[str]:
+            match = stack_mem.fullmatch(operand.strip().lower())
+            if not match:
+                return None
+            base = "rbp" if match.group(1) in {"rbp", "ebp"} else "rsp"
+            sign = match.group(2) or "+"
+            raw = match.group(3) or "0"
+            try:
+                offset = int(raw, 16 if raw.startswith("0x") else 10)
+            except ValueError:
+                return None
+            if sign == "-":
+                offset = -offset
+            return "{}:{:+#x}".format(base, offset)
+
+        instructions = []
+        for row in disassembly_lines:
+            if isinstance(row, dict):
+                va = parse_va(row.get("va"))
+                if va is not None:
+                    instructions.append((va, row))
+        instructions.sort(key=lambda item: item[0])
+        blocks = sorted(
+            [(parse_va(block.get("addr")), block) for block in cfg_blocks
+             if isinstance(block, dict) and parse_va(block.get("addr")) is not None],
+            key=lambda item: item[0],
+        )
+        if not blocks:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["CFG block addresses were not parseable."]}
+
+        addr_to_id = {addr: str(block.get("addr")) for addr, block in blocks}
+        block_insns: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+        for index, (start, block) in enumerate(blocks):
+            end = blocks[index + 1][0] if index + 1 < len(blocks) else None
+            block_id = str(block.get("addr"))
+            block_insns[block_id] = [
+                (va, row) for va, row in instructions
+                if va >= start and (end is None or va < end)
+            ]
+
+        successors: Dict[str, Set[str]] = {key: set() for key in block_insns}
+        for _, block in blocks:
+            source = str(block.get("addr"))
+            for target in block.get("successors", []) or []:
+                target_va = parse_va(target)
+                if target_va in addr_to_id:
+                    successors[source].add(addr_to_id[target_va])
+        entry = str(blocks[0][1].get("addr"))
+        reachable: Set[str] = set()
+        queue = [entry]
+        while queue:
+            current = queue.pop(0)
+            if current in reachable:
+                continue
+            reachable.add(current)
+            queue.extend(sorted(successors[current] - reachable))
+        predecessors: Dict[str, Set[str]] = {key: set() for key in reachable}
+        for source in reachable:
+            for target in successors[source]:
+                if target in reachable:
+                    predecessors[target].add(source)
+
+        def effects(row: Dict[str, Any]) -> Tuple[Set[str], Set[str]]:
+            mnemonic = str(row.get("mnem", "")).lower()
+            operands = [part.strip() for part in str(row.get("ops", "")).split(",") if part.strip()]
+            if mnemonic == "lea" or not operands:
+                return set(), set()
+            slots = [slot_for(part) for part in operands]
+            reads: Set[str] = set()
+            writes: Set[str] = set()
+            if slots and slots[0] and len(operands) > 1:
+                if mnemonic in {"mov", "movzx", "movsx", "movsxd"}:
+                    writes.add(slots[0])
+                elif mnemonic in {"add", "sub", "and", "or", "xor", "inc", "dec", "neg", "not"}:
+                    reads.add(slots[0])
+                    writes.add(slots[0])
+                else:
+                    reads.add(slots[0])
+            for slot in slots[1:]:
+                if slot:
+                    reads.add(slot)
+            if mnemonic in {"cmp", "test"}:
+                reads.update(slot for slot in slots if slot)
+            return reads, writes
+
+        Definition = Tuple[str, str, str]
+        in_state: Dict[str, Set[Definition]] = {key: set() for key in reachable}
+        out_state: Dict[str, Set[Definition]] = {key: set() for key in reachable}
+        def transfer(block_id: str, incoming: Set[Definition]) -> Set[Definition]:
+            state = set(incoming)
+            for va, row in block_insns.get(block_id, []):
+                _, writes = effects(row)
+                for slot in writes:
+                    state = {item for item in state if item[0] != slot}
+                    state.add((slot, hex(va), str(row.get("mnem", "")).lower()))
+            return state
+
+        changed = True
+        iterations = 0
+        max_iterations = max(20, len(reachable) * 4)
+        while changed and iterations < max_iterations:
+            changed = False
+            iterations += 1
+            for block_id in sorted(reachable, key=lambda value: parse_va(value) or 0):
+                incoming: Set[Definition] = set()
+                for predecessor in predecessors[block_id]:
+                    incoming.update(out_state[predecessor])
+                outgoing = transfer(block_id, incoming)
+                if incoming != in_state[block_id] or outgoing != out_state[block_id]:
+                    in_state[block_id] = incoming
+                    out_state[block_id] = outgoing
+                    changed = True
+
+        chains: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
+        for block_id in sorted(reachable, key=lambda value: parse_va(value) or 0):
+            state = set(in_state[block_id])
+            for va, row in block_insns.get(block_id, []):
+                reads, writes = effects(row)
+                for slot in reads:
+                    for defined_slot, definition_va, definition_mnemonic in state:
+                        if slot == defined_slot:
+                            key = (slot, definition_va, hex(va), str(row.get("mnem", "")).lower())
+                            chains[key] = {
+                                "slot": slot, "definition_va": definition_va, "use_va": hex(va),
+                                "definition_mnemonic": definition_mnemonic,
+                                "use_mnemonic": str(row.get("mnem", "")).lower(),
+                                "block": block_id, "confidence": "heuristic",
+                                "evidence": "stack-slot definition reaches a stack-slot read through CFG states",
+                            }
+                for slot in writes:
+                    state = {item for item in state if item[0] != slot}
+                    state.add((slot, hex(va), str(row.get("mnem", "")).lower()))
+
+        return {
+            "chains": list(chains.values())[:1000],
+            "chain_count": len(chains),
+            "reachable_blocks": len(reachable),
+            "iterations": iterations,
+            "converged": not changed,
+            "tracked_stack_bases": sorted({item["slot"].split(":", 1)[0] for item in chains.values()}),
+            "limitations": [
+                "Only constant-displacement RBP/EBP and RSP/ESP stack operands are tracked; indexed and indirect forms are excluded.",
+                "RSP-relative offsets are syntactic offsets and are not normalized across push/pop, calls, alignment, or dynamic stack adjustments.",
+                "Implicit stack effects of push, pop, call, ret, and string instructions are not modeled.",
+                "Memory outside recognized stack slots, object sizes, aliasing, and interprocedural stack arguments are not modeled.",
+                "CFG join unions are may-analysis; observations are heuristic and do not prove runtime value flow or a vulnerability.",
+            ],
+        }
+
+    @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
@@ -795,6 +985,9 @@ class AnalysisCommandRegistry:
                         bundle.disassembly_lines, bundle.arch
                     ),
                     "cfg_register_dataflow": AnalysisCommandRegistry._trace_cfg_register_dataflow(
+                        bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
+                    ),
+                    "cfg_stack_dataflow": AnalysisCommandRegistry._trace_cfg_stack_dataflow(
                         bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
                     ),
                     "called_functions": bundle.called_functions,
