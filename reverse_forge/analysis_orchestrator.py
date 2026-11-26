@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from reverse_forge.binary_intel_engine import BinaryIntelEngine
 from reverse_forge.correlation_engine import CorrelationEngine
@@ -134,6 +135,20 @@ class AnalysisState:
                         f"  {chain.get('register')}: {chain.get('definition_va')} "
                         f"({chain.get('definition_mnemonic')}) -> {chain.get('use_va')} "
                         f"({chain.get('use_mnemonic')}) [heuristic]"
+                    )
+        lines += ["CFG-AWARE REACHING DEFINITIONS"]
+        for analysis in analyses[:12]:
+            flow = analysis.get("cfg_register_dataflow", {})
+            if flow:
+                lines.append(
+                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
+                    f"reaching-definition observations across {flow.get('reachable_blocks', 0)} "
+                    f"reachable blocks; converged={flow.get('converged', False)}"
+                )
+                for chain in flow.get("chains", [])[:3]:
+                    lines.append(
+                        f"  {chain.get('register')}: {chain.get('definition_va')} -> "
+                        f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
                     )
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
@@ -565,6 +580,204 @@ class AnalysisCommandRegistry:
         }
 
     @staticmethod
+    def _trace_cfg_register_dataflow(
+        cfg_blocks: List[Dict[str, Any]],
+        disassembly_lines: List[Dict[str, Any]],
+        arch: str = "x64",
+    ) -> Dict[str, Any]:
+        """Compute bounded reaching-register definitions over the recovered CFG."""
+        if str(arch).lower() not in {"x86", "x64", "amd64"}:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["CFG register tracking currently supports x86/x64 only."]}
+        if not cfg_blocks:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["No CFG blocks were recovered."]}
+
+        aliases = {
+            "rax": "rax", "eax": "rax", "ax": "rax", "al": "rax", "ah": "rax",
+            "rbx": "rbx", "ebx": "rbx", "bx": "rbx", "bl": "rbx", "bh": "rbx",
+            "rcx": "rcx", "ecx": "rcx", "cx": "rcx", "cl": "rcx", "ch": "rcx",
+            "rdx": "rdx", "edx": "rdx", "dx": "rdx", "dl": "rdx", "dh": "rdx",
+            "rsi": "rsi", "esi": "rsi", "si": "rsi", "sil": "rsi",
+            "rdi": "rdi", "edi": "rdi", "di": "rdi", "dil": "rdi",
+            "rbp": "rbp", "ebp": "rbp", "bp": "rbp", "bpl": "rbp",
+            "rsp": "rsp", "esp": "rsp", "sp": "rsp", "spl": "rsp",
+        }
+        for number in range(8, 16):
+            base = f"r{number}"
+            aliases.update({base: base, f"{base}d": base, f"{base}w": base, f"{base}b": base})
+        register_pattern = re.compile(
+            r"(?<![A-Za-z0-9_])(" + "|".join(sorted(aliases, key=len, reverse=True)) + r")(?![A-Za-z0-9_])",
+            re.IGNORECASE,
+        )
+        transfer_ops = {"mov", "movzx", "movsx", "movsxd", "lea"}
+        arithmetic_ops = {"add", "sub", "and", "or", "xor", "imul", "shl", "shr", "sar"}
+        unary_ops = {"inc", "dec", "neg", "not"}
+        volatile = {"rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"}
+
+        def parse_va(value: Any) -> Optional[int]:
+            try:
+                return int(str(value), 16)
+            except (TypeError, ValueError):
+                return None
+
+        instructions = []
+        for row in disassembly_lines:
+            if not isinstance(row, dict):
+                continue
+            va = parse_va(row.get("va"))
+            if va is not None:
+                instructions.append((va, row))
+        instructions.sort(key=lambda item: item[0])
+        block_rows = sorted(
+            [(parse_va(block.get("addr")), block) for block in cfg_blocks if parse_va(block.get("addr")) is not None],
+            key=lambda item: item[0],
+        )
+        if not block_rows:
+            return {"chains": [], "chain_count": 0, "reachable_blocks": 0,
+                    "limitations": ["CFG block addresses were not parseable."]}
+
+        block_ids = {addr: str(block.get("addr")) for addr, block in block_rows}
+        block_instructions: Dict[str, List[Tuple[int, Dict[str, Any]]]] = {}
+        for index, (start, block) in enumerate(block_rows):
+            end = block_rows[index + 1][0] if index + 1 < len(block_rows) else None
+            block_id = str(block.get("addr"))
+            block_instructions[block_id] = [
+                (va, row) for va, row in instructions
+                if va >= start and (end is None or va < end)
+            ]
+
+        successors: Dict[str, Set[str]] = {block_id: set() for block_id in block_instructions}
+        for _, block in block_rows:
+            block_id = str(block.get("addr"))
+            for successor in block.get("successors", []) or []:
+                successor_va = parse_va(successor)
+                if successor_va is not None and successor_va in block_ids:
+                    successors[block_id].add(block_ids[successor_va])
+
+        entry = str(block_rows[0][1].get("addr"))
+        reachable: Set[str] = set()
+        queue = [entry]
+        while queue:
+            current = queue.pop(0)
+            if current in reachable:
+                continue
+            reachable.add(current)
+            queue.extend(sorted(successors.get(current, set()) - reachable))
+
+        predecessors: Dict[str, Set[str]] = {block_id: set() for block_id in reachable}
+        for source in reachable:
+            for destination in successors.get(source, set()):
+                if destination in reachable:
+                    predecessors[destination].add(source)
+
+        def registers_in(text: str) -> Set[str]:
+            return {
+                aliases[name.lower()]
+                for name in register_pattern.findall(text)
+            }
+
+        def instruction_effect(row: Dict[str, Any]) -> Tuple[Set[str], Optional[str]]:
+            mnemonic = str(row.get("mnem", "")).lower()
+            operands = [part.strip().lower() for part in str(row.get("ops", "")).split(",") if part.strip()]
+            if not operands:
+                return set(), None
+            destination = operands[0]
+            destination_match = register_pattern.fullmatch(destination)
+            write = aliases[destination_match.group(1).lower()] if destination_match else None
+
+            if mnemonic in transfer_ops and len(operands) >= 2:
+                reads = set().union(*(registers_in(part) for part in operands[1:]))
+                if not write:
+                    reads.update(registers_in(destination))
+                return reads, write
+            if mnemonic in arithmetic_ops and len(operands) >= 2:
+                reads = set().union(*(registers_in(part) for part in operands))
+                if mnemonic in {"xor", "sub"} and len(operands) == 2:
+                    left = register_pattern.fullmatch(operands[0])
+                    right = register_pattern.fullmatch(operands[1])
+                    if left and right and aliases[left.group(1).lower()] == aliases[right.group(1).lower()]:
+                        reads.discard(aliases[left.group(1).lower()])
+                return reads, write
+            if mnemonic in unary_ops:
+                return registers_in(destination), write
+            if mnemonic == "pop":
+                return (registers_in(destination) if not write else set()), write
+            return registers_in(" ".join(operands)), None
+
+        Definition = Tuple[str, str, str]
+        in_state: Dict[str, Set[Definition]] = {block_id: set() for block_id in reachable}
+        out_state: Dict[str, Set[Definition]] = {block_id: set() for block_id in reachable}
+
+        def transfer(block_id: str, incoming: Set[Definition]) -> Set[Definition]:
+            state = set(incoming)
+            for va, row in block_instructions.get(block_id, []):
+                reads, write = instruction_effect(row)
+                mnemonic = str(row.get("mnem", "")).lower()
+                if write:
+                    state = {item for item in state if item[0] != write}
+                    state.add((write, hex(va), mnemonic))
+                if bool(row.get("is_call")) or mnemonic in {"call", "callq"}:
+                    state = {item for item in state if item[0] not in volatile}
+            return state
+
+        changed = True
+        iterations = 0
+        max_iterations = max(20, len(reachable) * 4)
+        while changed and iterations < max_iterations:
+            changed = False
+            iterations += 1
+            for block_id in sorted(reachable, key=lambda value: parse_va(value) or 0):
+                incoming: Set[Definition] = set()
+                for predecessor in predecessors[block_id]:
+                    incoming.update(out_state[predecessor])
+                outgoing = transfer(block_id, incoming)
+                if incoming != in_state[block_id] or outgoing != out_state[block_id]:
+                    in_state[block_id] = incoming
+                    out_state[block_id] = outgoing
+                    changed = True
+
+        chains: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
+        for block_id in sorted(reachable, key=lambda value: parse_va(value) or 0):
+            state = set(in_state[block_id])
+            for va, row in block_instructions.get(block_id, []):
+                reads, write = instruction_effect(row)
+                mnemonic = str(row.get("mnem", "")).lower()
+                for register, definition_va, definition_mnemonic in state:
+                    if register in reads:
+                        key = (register, definition_va, hex(va), mnemonic)
+                        chains[key] = {
+                            "register": register,
+                            "definition_va": definition_va,
+                            "use_va": hex(va),
+                            "definition_mnemonic": definition_mnemonic,
+                            "use_mnemonic": mnemonic,
+                            "block": block_id,
+                            "evidence": "reaching definition propagated through CFG predecessor states",
+                            "confidence": "heuristic",
+                        }
+                if write:
+                    state = {item for item in state if item[0] != write}
+                    state.add((write, hex(va), mnemonic))
+                if bool(row.get("is_call")) or mnemonic in {"call", "callq"}:
+                    state = {item for item in state if item[0] not in volatile}
+
+        return {
+            "chains": list(chains.values())[:1000],
+            "chain_count": len(chains),
+            "reachable_blocks": len(reachable),
+            "iterations": iterations,
+            "converged": not changed,
+            "limitations": [
+                "Uses the recovered CFG; missing or incorrect edges affect reaching definitions.",
+                "Register aliases are grouped by base register, but partial-width and zero-extension semantics are not modeled precisely.",
+                "Stack and memory contents, flags, path predicates, and interprocedural parameter flow are not modeled.",
+                "Join points union reaching definitions; this is may-analysis, not proof that every path is feasible.",
+                "A def-use chain is heuristic evidence, not proof of runtime value propagation or vulnerability.",
+            ],
+        }
+
+    @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
@@ -580,6 +793,9 @@ class AnalysisCommandRegistry:
                     "cfg_blocks": len(bundle.cfg_blocks),
                     "register_dataflow": AnalysisCommandRegistry._trace_register_dataflow(
                         bundle.disassembly_lines, bundle.arch
+                    ),
+                    "cfg_register_dataflow": AnalysisCommandRegistry._trace_cfg_register_dataflow(
+                        bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
                     ),
                     "called_functions": bundle.called_functions,
                     "referenced_strings": bundle.referenced_strings,
