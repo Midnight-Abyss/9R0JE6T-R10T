@@ -50,5 +50,53 @@ class TestPhase15MemoryAPITriage(unittest.TestCase):
         self.assertIn("x86/x64", result["limitations"][0])
 
 
+    def test_malloc_alias_and_memcpy_length_within_capacity(self):
+        instructions = [
+            {"va": "0x5000", "mnem": "mov", "ops": "edi, 64"},
+            {"va": "0x5004", "mnem": "call", "ops": "malloc"},
+            {"va": "0x5008", "mnem": "mov", "ops": "rbx, rax"},
+            {"va": "0x500c", "mnem": "mov", "ops": "rdi, rbx"},
+            {"va": "0x5010", "mnem": "mov", "ops": "rsi, r12"},
+            {"va": "0x5014", "mnem": "mov", "ops": "edx, 32"},
+            {"va": "0x5018", "mnem": "call", "ops": "memcpy"},
+        ]
+        memory = AnalysisCommandRegistry._analyze_memory_api_call_sites(instructions)
+        result = AnalysisCommandRegistry._correlate_object_capacity(instructions, memory_api=memory)
+        self.assertEqual(result["correlation_count"], 1)
+        item = result["correlations"][0]
+        self.assertEqual(item["status"], "WITHIN_RECOVERED_CAPACITY")
+        self.assertEqual(item["capacity"], 64)
+        self.assertEqual(item["copy_length"], 32)
+
+    def test_malloc_alias_and_memcpy_length_over_capacity_is_review_lead(self):
+        instructions = [
+            {"va": "0x6000", "mnem": "mov", "ops": "edi, 32"},
+            {"va": "0x6004", "mnem": "call", "ops": "malloc@plt"},
+            {"va": "0x6008", "mnem": "mov", "ops": "rbx, rax"},
+            {"va": "0x600c", "mnem": "mov", "ops": "rdi, rbx"},
+            {"va": "0x6010", "mnem": "mov", "ops": "edx, 64"},
+            {"va": "0x6014", "mnem": "call", "ops": "memcpy"},
+        ]
+        memory = AnalysisCommandRegistry._analyze_memory_api_call_sites(instructions)
+        result = AnalysisCommandRegistry._correlate_object_capacity(instructions, memory_api=memory)
+        item = result["correlations"][0]
+        self.assertEqual(item["status"], "POTENTIAL_CAPACITY_MISMATCH")
+        self.assertEqual(item["capacity"], 32)
+        self.assertEqual(item["copy_length"], 64)
+        self.assertIn("manual validation", item["triage"])
+
+    def test_unknown_destination_capacity_is_not_promoted_to_overflow(self):
+        instructions = [
+            {"va": "0x7000", "mnem": "mov", "ops": "rdi, rbx"},
+            {"va": "0x7004", "mnem": "mov", "ops": "edx, 128"},
+            {"va": "0x7008", "mnem": "call", "ops": "memcpy"},
+        ]
+        memory = AnalysisCommandRegistry._analyze_memory_api_call_sites(instructions)
+        result = AnalysisCommandRegistry._correlate_object_capacity(instructions, memory_api=memory)
+        item = result["correlations"][0]
+        self.assertEqual(item["status"], "UNKNOWN_CAPACITY")
+        self.assertEqual(item["capacity"], None)
+
+
 if __name__ == "__main__":
     unittest.main()
