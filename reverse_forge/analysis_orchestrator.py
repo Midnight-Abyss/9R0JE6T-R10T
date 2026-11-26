@@ -53,7 +53,6 @@ class AnalysisState:
     target_path: str
     sha256: str
     size: int
-    objective: str = "general"
     format: str = "Unknown"
     architecture: str = "Unknown"
     entry_point: Any = None
@@ -63,6 +62,7 @@ class AnalysisState:
     completed_commands: List[str] = field(default_factory=list)
     failed_commands: List[str] = field(default_factory=list)
     results: List[CommandResult] = field(default_factory=list)
+    objective: str = "general"
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -361,8 +361,8 @@ class AnalysisCommandRegistry:
                 ranges.append((start_va, start_va + size, fn))
 
         # Attribute instruction-level references to the containing function.
-        local_evidence: Dict[str, List[str]] = {str(fn.get("name", "")): [] for fn in functions}
-        local_xref_counts: Dict[str, int] = {str(fn.get("name", "")): 0 for fn in functions}
+        local_evidence: Dict[int, List[str]] = {id(fn): [] for fn in functions}
+        local_xref_counts: Dict[int, int] = {id(fn): 0 for fn in functions}
         for xref in xrefs:
             source_va = AnalysisCommandRegistry._parse_address(xref.get("from_va"))
             if source_va is None:
@@ -370,15 +370,15 @@ class AnalysisCommandRegistry:
             owner = next((fn for lo, hi, fn in ranges if lo <= source_va < hi), None)
             if owner is None:
                 continue
-            owner_name = str(owner.get("name", ""))
-            local_xref_counts[owner_name] = local_xref_counts.get(owner_name, 0) + 1
+            owner_key = id(owner)
+            local_xref_counts[owner_key] = local_xref_counts.get(owner_key, 0) + 1
             preview = " ".join(str(xref.get(k, "")) for k in
                 ("resolved_target_preview", "instruction", "xref_type")).lower()
             matched = sorted(term for term in terms if term in preview)
             for term in matched:
                 evidence = f"xref:{term} at {xref.get('from_va', '?')}"
-                if evidence not in local_evidence.setdefault(owner_name, []):
-                    local_evidence[owner_name].append(evidence)
+                if evidence not in local_evidence.setdefault(owner_key, []):
+                    local_evidence[owner_key].append(evidence)
 
         targets = []
         for fn in functions:
@@ -398,11 +398,12 @@ class AnalysisCommandRegistry:
             if name_matches:
                 score += min(40, 20 * len(name_matches))
                 reasons.extend(f"name:{term}" for term in name_matches[:3])
-            evidence = local_evidence.get(name, [])
+            function_key = id(fn)
+            evidence = local_evidence.get(function_key, [])
             if evidence:
                 score += min(60, 30 * len(evidence))
                 reasons.extend(evidence[:4])
-            xref_count = local_xref_counts.get(name, 0)
+            xref_count = local_xref_counts.get(function_key, 0)
             if xref_count:
                 score += min(10, xref_count)
                 reasons.append(f"{xref_count} local xrefs")
