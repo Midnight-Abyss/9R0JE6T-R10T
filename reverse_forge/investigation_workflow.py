@@ -562,7 +562,8 @@ class InvestigationWorkflowEngine:
                 f"In-memory emulation returned {steps} steps across "
                 f"{v_rep.total_paths_explored} explored paths."
                 if v_rep.explored_paths else
-                "In-memory emulation returned 0 steps across 0 explored paths; outcome is inconclusive."
+                "In-memory emulation returned 0 steps across 0 explored paths; "
+                "no explored paths were available for validation, so the outcome is inconclusive."
             ),
             raw_snippet=f"Final RAX: {rax_val}, Halt: {halt_reason}",
             confidence=0.7 if v_rep.explored_paths else 0.0,
