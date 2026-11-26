@@ -202,6 +202,19 @@ class AnalysisState:
                     f"[{edge.get('confidence', 'unknown')}]"
                 )
 
+        evidence_queries = self.facts.get("evidence_queries", {})
+        if evidence_queries:
+            lines += ["EVIDENCE GRAPH QUERIES"]
+            lines.append(
+                f"- object→API paths: {evidence_queries.get('summary', {}).get('object_api_paths', 0)}; "
+                f"alias chains: {evidence_queries.get('summary', {}).get('alias_chains', 0)}"
+            )
+            for item in evidence_queries.get("object_api_paths", [])[:8]:
+                lines.append(
+                    f"- {' -> '.join(item.get('path', []))} "
+                    f"[{item.get('confidence', 'unknown')}]"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -330,9 +343,16 @@ class AnalysisCommandRegistry:
             runner=self._build_evidence_graph,
         ))
         self.register(AnalysisCommand(
+            "query_evidence_graph",
+            "Run bounded deterministic queries over normalized evidence relationships.",
+            requires={"evidence_graph"},
+            produces={"evidence_queries"},
+            runner=self._query_evidence_graph,
+        ))
+        self.register(AnalysisCommand(
             "correlate_function_flows",
             "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
-            requires={"function_analyses", "analysis_targets", "evidence_graph"},
+            requires={"function_analyses", "analysis_targets"},
             produces={"function_relationships", "function_api_evidence", "source_sink_paths"},
             runner=self._correlate_function_flows,
         ))
@@ -1698,6 +1718,100 @@ class AnalysisCommandRegistry:
         )
         return {"evidence_graph": graph}
 
+
+    @staticmethod
+    def _query_evidence_graph(state: AnalysisState) -> Dict[str, Any]:
+        """Run bounded, deterministic queries over the normalized evidence graph.
+
+        Queries are deliberately conservative: they traverse only explicit graph
+        edges already produced by earlier static analysis phases.
+        """
+        graph = state.facts.get("evidence_graph", {}) or {}
+        nodes = {node.get("id"): node for node in graph.get("nodes", []) if node.get("id")}
+        adjacency: Dict[str, List[Dict[str, Any]]] = {}
+        for edge in graph.get("edges", []) or []:
+            source = edge.get("source")
+            if source:
+                adjacency.setdefault(source, []).append(edge)
+        for edges in adjacency.values():
+            edges.sort(key=lambda e: (str(e.get("kind", "")), str(e.get("target", ""))))
+
+        def bounded_paths(
+            starts: List[str],
+            target_types: Set[str],
+            allowed_kinds: Set[str],
+            max_depth: int = 6,
+        ) -> List[Dict[str, Any]]:
+            results: List[Dict[str, Any]] = []
+            seen_paths: Set[Tuple[str, ...]] = set()
+            for start in sorted(starts):
+                queue: List[Tuple[str, List[str], List[Dict[str, Any]]]] = [(start, [start], [])]
+                while queue:
+                    current, path, path_edges = queue.pop(0)
+                    if len(path_edges) >= max_depth:
+                        continue
+                    for edge in adjacency.get(current, []):
+                        if edge.get("kind") not in allowed_kinds:
+                            continue
+                        target = edge.get("target")
+                        if not target or target in path:
+                            continue
+                        next_path = path + [target]
+                        next_edges = path_edges + [edge]
+                        target_type = nodes.get(target, {}).get("type")
+                        if target_type in target_types:
+                            key = tuple(next_path)
+                            if key not in seen_paths:
+                                seen_paths.add(key)
+                                results.append({
+                                    "path": next_path,
+                                    "edges": next_edges,
+                                    "confidence": min(
+                                        (str(item.get("confidence", "heuristic")) for item in next_edges),
+                                        key=lambda value: {"high": 0, "medium": 1, "heuristic": 2, "low": 3, "unknown": 4}.get(value, 5),
+                                        default="unknown",
+                                    ),
+                                })
+                            continue
+                        queue.append((target, next_path, next_edges))
+            return sorted(results, key=lambda item: tuple(item["path"]))
+
+        object_starts = sorted(
+            node_id for node_id, node in nodes.items() if node.get("type") == "object"
+        )
+        alias_paths = bounded_paths(
+            object_starts,
+            {"object"},
+            {"aliases", "passes_to"},
+            max_depth=4,
+        )
+        object_api_paths = bounded_paths(
+            object_starts,
+            {"api"},
+            {"aliases", "passes_to", "calls"},
+            max_depth=6,
+        )
+
+        result = {
+            "version": 1,
+            "object_api_paths": object_api_paths,
+            "alias_chains": alias_paths,
+            "summary": {
+                "object_api_paths": len(object_api_paths),
+                "alias_chains": len(alias_paths),
+            },
+            "limitations": [
+                "Queries traverse explicit graph edges only; they do not infer new pointer aliases or runtime taint.",
+                "A path is an evidence relationship, not proof of runtime data flow or exploitability.",
+                "Traversal is bounded to keep results deterministic and prevent graph explosion.",
+            ],
+        }
+        state.observations.append(
+            f"Queried evidence graph: {len(object_api_paths)} object-to-API path(s), "
+            f"{len(alias_paths)} alias chain(s)."
+        )
+        return {"evidence_queries": result}
+
     @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
@@ -1942,9 +2056,10 @@ class AnalysisPlanner:
             "prioritize_functions": 60,
             "deep_analyze_functions": 70,
             "build_evidence_graph": 80,
-            "correlate_function_flows": 90,
-            "build_context": 100,
-            "build_dossier": 110,
+            "query_evidence_graph": 90,
+            "correlate_function_flows": 100,
+            "build_context": 110,
+            "build_dossier": 120,
         }
         return min(runnable, key=lambda c: priority.get(c.command_id, 1000))
 
@@ -1956,8 +2071,8 @@ class AnalysisPlanner:
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
-            "build_evidence_graph": 80, "correlate_function_flows": 90,
-            "build_context": 100, "build_dossier": 110,
+            "build_evidence_graph": 80, "query_evidence_graph": 90,
+            "correlate_function_flows": 100, "build_context": 110, "build_dossier": 120,
         }
         for _ in range(max_steps):
             candidates = [
