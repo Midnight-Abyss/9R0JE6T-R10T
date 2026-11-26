@@ -28,12 +28,13 @@ class TestAnalysisOrchestrator(unittest.TestCase):
 
         state.add_facts({"metadata": {}})
         state.completed_commands.append("identify_binary")
-        plan = planner.plan(state, max_steps=9)
+        plan = planner.plan(state, max_steps=10)
         self.assertEqual(
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
              "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-             "build_evidence_graph", "correlate_function_flows", "build_context"],
+             "build_evidence_graph", "query_evidence_graph",
+             "correlate_function_flows", "build_context"],
         )
 
     def test_end_to_end_fixture(self):
