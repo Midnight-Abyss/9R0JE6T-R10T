@@ -301,22 +301,25 @@ class AnalysisPlanner:
 
     def plan(self, state: AnalysisState, max_steps: int = 100) -> List[str]:
         planned: List[str] = []
-        simulated = set(state.completed_commands)
+        simulated_commands = set(state.completed_commands)
+        simulated_facts = set(state.facts.keys())
+        priority = {
+            "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
+            "detect_capabilities": 40, "extract_xrefs": 50,
+            "build_context": 60, "build_dossier": 70,
+        }
         for _ in range(max_steps):
             candidates = [
                 c for c in self.registry.list()
-                if c.command_id not in simulated
-                and c.requires.issubset(state.facts.keys())
+                if c.command_id not in simulated_commands
+                and c.requires.issubset(simulated_facts)
             ]
             if not candidates:
                 break
-            cmd = min(candidates, key=lambda c: {
-                "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
-                "detect_capabilities": 40, "extract_xrefs": 50,
-                "build_context": 60, "build_dossier": 70,
-            }.get(c.command_id, 1000))
+            cmd = min(candidates, key=lambda c: priority.get(c.command_id, 1000))
             planned.append(cmd.command_id)
-            simulated.add(cmd.command_id)
+            simulated_commands.add(cmd.command_id)
+            simulated_facts.update(cmd.produces)
         return planned
 
 
