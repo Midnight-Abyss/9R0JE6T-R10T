@@ -121,6 +121,20 @@ class AnalysisState:
                 f"instructions={analysis.get('instruction_count', 0)} "
                 f"cfg_blocks={analysis.get('cfg_blocks', 0)}"
             )
+        lines += ["INTRA-PROCEDURAL REGISTER DATAFLOW"]
+        for analysis in analyses[:12]:
+            flow = analysis.get("register_dataflow", {})
+            if flow:
+                lines.append(
+                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
+                    "linear-order register def-use observations"
+                )
+                for chain in flow.get("chains", [])[:2]:
+                    lines.append(
+                        f"  {chain.get('register')}: {chain.get('definition_va')} "
+                        f"({chain.get('definition_mnemonic')}) -> {chain.get('use_va')} "
+                        f"({chain.get('use_mnemonic')}) [heuristic]"
+                    )
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
