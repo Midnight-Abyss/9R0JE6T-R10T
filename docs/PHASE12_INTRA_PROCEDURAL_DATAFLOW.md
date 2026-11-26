@@ -1,7 +1,8 @@
 # Phase 12 — Intra-Procedural Register Dataflow
 
-Phase 12 adds a bounded register def-use pass over each function's decoded instruction
-listing. It records a prior register definition when a later instruction reads that
+Phase 12 adds a bounded x86/x64 register def-use pass over each function's decoded instruction
+listing. Other architectures return an explicit unsupported-architecture limitation rather than
+being interpreted using x86 register rules. It records a prior register definition when a later instruction reads that
 register, and invalidates common volatile register definitions at call boundaries.
 
 ## Output
