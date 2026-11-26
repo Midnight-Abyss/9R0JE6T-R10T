@@ -157,6 +157,12 @@ def main():
     )
     analyze_p.add_argument("--input", "-i", required=True, help="Target binary artifact")
     analyze_p.add_argument("--max-steps", type=int, default=100, help="Maximum orchestration steps")
+    analyze_p.add_argument(
+        "--objective",
+        choices=["general", "network", "persistence", "credential-access", "vulnerability-research"],
+        default="general",
+        help="Analysis focus used to rank functions from local static evidence",
+    )
     analyze_p.add_argument("--output", "-o", help="Path to write orchestration state JSON")
 
     # pipeline (12-stage state machine)
@@ -696,7 +702,7 @@ def main():
 
     elif args.command == "analyze":
         _require_existing_file(args.input)
-        state = AnalysisOrchestrator(args.input).run(max_steps=max(1, args.max_steps))
+        state = AnalysisOrchestrator(args.input, objective=args.objective).run(max_steps=max(1, args.max_steps))
         result = state.to_dict()
         _write_or_print(result, args.output, "Automated Analysis State")
 
