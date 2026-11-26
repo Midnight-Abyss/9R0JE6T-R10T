@@ -186,6 +186,22 @@ class AnalysisState:
                     f"{item.get('triage')}"
                 )
 
+        graph = self.facts.get("evidence_graph", {})
+        if graph:
+            lines += ["STATIC EVIDENCE GRAPH"]
+            lines.append(
+                f"- nodes: {graph.get('node_count', 0)}; edges: {graph.get('edge_count', 0)}; "
+                f"functions={graph.get('node_counts', {}).get('function', 0)}; "
+                f"instructions={graph.get('node_counts', {}).get('instruction', 0)}; "
+                f"objects={graph.get('node_counts', {}).get('object', 0)}; "
+                f"apis={graph.get('node_counts', {}).get('api', 0)}"
+            )
+            for edge in graph.get("edges", [])[:12]:
+                lines.append(
+                    f"- {edge.get('source')} -[{edge.get('kind')}]-> {edge.get('target')} "
+                    f"[{edge.get('confidence', 'unknown')}]"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -307,16 +323,23 @@ class AnalysisCommandRegistry:
             runner=self._deep_analyze_functions,
         ))
         self.register(AnalysisCommand(
+            "build_evidence_graph",
+            "Normalize accumulated static analysis observations into a deterministic evidence graph.",
+            requires={"function_analyses", "strings", "xrefs"},
+            produces={"evidence_graph"},
+            runner=self._build_evidence_graph,
+        ))
+        self.register(AnalysisCommand(
             "correlate_function_flows",
             "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
-            requires={"function_analyses", "analysis_targets"},
+            requires={"function_analyses", "analysis_targets", "evidence_graph"},
             produces={"function_relationships", "function_api_evidence", "source_sink_paths"},
             runner=self._correlate_function_flows,
         ))
         self.register(AnalysisCommand(
             "build_context",
             "Recompute the analyst context packet from accumulated facts.",
-            requires={"metadata", "strings", "functions", "capabilities", "xrefs", "function_relationships"},
+            requires={"metadata", "strings", "functions", "capabilities", "xrefs", "evidence_graph", "function_relationships"},
             produces={"context"},
             runner=self._build_context,
         ))
@@ -1382,6 +1405,299 @@ class AnalysisCommandRegistry:
             ],
         }
 
+
+    @staticmethod
+    def _build_evidence_graph(state: AnalysisState) -> Dict[str, Any]:
+        """Normalize existing static observations into a deterministic evidence graph.
+
+        The graph is a provenance layer, not a new taint or pointer-analysis engine.
+        It intentionally consumes evidence already produced by earlier phases.
+        """
+        nodes: Dict[str, Dict[str, Any]] = {}
+        edges: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+
+        def add_node(node_id: str, node_type: str, label: str, **extra: Any) -> None:
+            if node_id not in nodes:
+                nodes[node_id] = {
+                    "id": node_id,
+                    "type": node_type,
+                    "label": label,
+                    **extra,
+                }
+
+        def add_edge(
+            source: str,
+            kind: str,
+            target: str,
+            evidence: str,
+            confidence: str = "heuristic",
+            provenance: Optional[Dict[str, Any]] = None,
+        ) -> None:
+            key = (source, kind, target)
+            if key in edges:
+                return
+            edges[key] = {
+                "source": source,
+                "kind": kind,
+                "target": target,
+                "evidence": evidence,
+                "confidence": confidence,
+                "provenance": provenance or {},
+            }
+
+        def instruction_id(va: Any) -> str:
+            return f"instruction:{str(va).strip().lower()}"
+
+        analyses = [
+            item for item in state.facts.get("function_analyses", [])
+            if isinstance(item, dict) and item.get("status") != "FAILED"
+        ]
+
+        for analysis in sorted(analyses, key=lambda x: (str(x.get("name", "")), str(x.get("va", "")))):
+            function_name = str(analysis.get("name", "")).strip()
+            if not function_name:
+                continue
+            function_id = f"function:{function_name}"
+            add_node(
+                function_id,
+                "function",
+                function_name,
+                va=analysis.get("va"),
+                provenance={"source": "function_analyses", "function": function_name},
+            )
+
+            for chain_type, flow_key, source_kind, target_kind in (
+                ("register", "register_dataflow", "instruction", "register"),
+                ("cfg_register", "cfg_register_dataflow", "instruction", "register"),
+                ("stack", "cfg_stack_dataflow", "instruction", "stack_slot"),
+            ):
+                flow = analysis.get(flow_key, {}) or {}
+                for chain in flow.get("chains", []) or []:
+                    definition_va = chain.get("definition_va")
+                    use_va = chain.get("use_va")
+                    if definition_va is None or use_va is None:
+                        continue
+                    def_id = instruction_id(definition_va)
+                    use_id = instruction_id(use_va)
+                    add_node(def_id, "instruction", str(definition_va), function=function_name)
+                    add_node(use_id, "instruction", str(use_va), function=function_name)
+                    add_edge(
+                        function_id, "contains", def_id,
+                        f"{chain_type} definition observed in function analysis",
+                        chain.get("confidence", "heuristic"),
+                        {"source": flow_key, "function": function_name},
+                    )
+                    add_edge(
+                        function_id, "contains", use_id,
+                        f"{chain_type} use observed in function analysis",
+                        chain.get("confidence", "heuristic"),
+                        {"source": flow_key, "function": function_name},
+                    )
+                    if chain_type in {"register", "cfg_register"}:
+                        register = str(chain.get("register", "")).strip().lower()
+                        if register:
+                            register_id = f"register:{register}"
+                            add_node(register_id, "register", register)
+                            add_edge(
+                                def_id, "defines", register_id,
+                                "register definition observed",
+                                chain.get("confidence", "heuristic"),
+                                {"source": flow_key, "definition_va": definition_va},
+                            )
+                            add_edge(
+                                register_id, "uses", use_id,
+                                "register use observed",
+                                chain.get("confidence", "heuristic"),
+                                {"source": flow_key, "use_va": use_va},
+                            )
+                    else:
+                        slot = str(chain.get("slot", "")).strip()
+                        if slot:
+                            slot_id = f"stack:{slot}"
+                            add_node(slot_id, "stack_slot", slot)
+                            add_edge(
+                                def_id, "defines", slot_id,
+                                "stack-slot definition observed",
+                                chain.get("confidence", "heuristic"),
+                                {"source": flow_key, "definition_va": definition_va},
+                            )
+                            add_edge(
+                                slot_id, "uses", use_id,
+                                "stack-slot use observed",
+                                "heuristic",
+                                {"source": flow_key, "use_va": use_va},
+                            )
+
+            memory = analysis.get("memory_api_call_sites", {}) or {}
+            capacity = analysis.get("object_capacity_correlation", {}) or {}
+
+            for site in memory.get("call_sites", []) or []:
+                call_va = site.get("call_va")
+                if call_va is None:
+                    continue
+                call_id = instruction_id(call_va)
+                add_node(call_id, "instruction", str(call_va), function=function_name)
+                add_edge(
+                    function_id, "contains", call_id,
+                    "memory API call-site evidence",
+                    site.get("confidence", "heuristic"),
+                    {"source": "memory_api_call_sites", "call_va": call_va},
+                )
+                api = str(site.get("api", "")).strip()
+                if api:
+                    api_id = f"api:{api.lower()}"
+                    add_node(api_id, "api", api)
+                    add_edge(
+                        call_id, "calls", api_id,
+                        "decoded memory API call target",
+                        site.get("confidence", "heuristic"),
+                        {"source": "memory_api_call_sites", "call_va": call_va},
+                    )
+
+            for allocation in capacity.get("allocations", []) or []:
+                allocation_va = allocation.get("call_va")
+                if allocation_va is None:
+                    continue
+                object_id = f"object:{function_name}:{allocation_va}"
+                allocator = str(allocation.get("allocator", "allocator")).strip()
+                add_node(
+                    object_id,
+                    "object",
+                    f"{allocator}@{allocation_va}",
+                    capacity=allocation.get("constant_size"),
+                    capacity_expression=allocation.get("size_expression"),
+                    function=function_name,
+                    provenance={
+                        "source": "object_capacity_correlation",
+                        "allocation_va": allocation_va,
+                    },
+                )
+                allocation_instruction = instruction_id(allocation_va)
+                add_node(
+                    allocation_instruction, "instruction", str(allocation_va),
+                    function=function_name,
+                )
+                add_edge(
+                    function_id, "contains", allocation_instruction,
+                    "allocator call-site evidence",
+                    allocation.get("capacity_confidence", "heuristic"),
+                    {"source": "object_capacity_correlation"},
+                )
+                add_edge(
+                    allocation_instruction, "allocates", object_id,
+                    "allocator return represents recovered object capacity",
+                    allocation.get("capacity_confidence", "heuristic"),
+                    {"source": "object_capacity_correlation"},
+                )
+                for alias in allocation.get("pointer_aliases", []) or []:
+                    register = str(alias.get("register", "")).strip().lower()
+                    definition_va = alias.get("definition_va")
+                    if register and definition_va is not None:
+                        register_id = f"register:{register}"
+                        alias_instruction = instruction_id(definition_va)
+                        add_node(alias_instruction, "instruction", str(definition_va), function=function_name)
+                        add_node(register_id, "register", register)
+                        add_edge(
+                            alias_instruction, "defines", register_id,
+                            "allocator return alias observed",
+                            "heuristic",
+                            {"source": "object_capacity_correlation", "definition_va": definition_va},
+                        )
+                        add_edge(
+                            register_id, "aliases", object_id,
+                            "register aliases recovered allocator object",
+                            "heuristic",
+                            {"source": "object_capacity_correlation", "allocation_va": allocation_va},
+                        )
+
+            for correlation in capacity.get("correlations", []) or []:
+                call_va = correlation.get("call_va")
+                allocation_va = correlation.get("allocation_va")
+                if call_va is None or allocation_va is None:
+                    continue
+                object_id = f"object:{function_name}:{allocation_va}"
+                if object_id in nodes:
+                    add_edge(
+                        object_id, "passes_to", instruction_id(call_va),
+                        f"{correlation.get('status', 'UNKNOWN')} destination correlation",
+                        correlation.get("confidence", "heuristic"),
+                        {"source": "object_capacity_correlation", "call_va": call_va},
+                    )
+
+            for callee in analysis.get("called_functions", []) or []:
+                name = str(callee).strip()
+                if not name:
+                    continue
+                callee_id = f"function:{name}"
+                add_node(callee_id, "function", name, provenance={"source": "called_functions"})
+                add_edge(
+                    function_id, "calls", callee_id,
+                    "decoded function call target",
+                    "heuristic",
+                    {"source": "called_functions", "caller": function_name},
+                )
+
+            for string_ref in analysis.get("referenced_strings", []) or []:
+                if not isinstance(string_ref, dict) or not string_ref.get("value"):
+                    continue
+                value = str(string_ref.get("value"))[:240]
+                string_va = string_ref.get("va")
+                string_id = f"string:{string_va}:{value}"
+                add_node(
+                    string_id, "string", value,
+                    va=string_va,
+                    provenance={"source": "referenced_strings", "function": function_name},
+                )
+                add_edge(
+                    function_id, "references", string_id,
+                    "RIP-relative string reference",
+                    "heuristic",
+                    {"source": "referenced_strings", "va": string_va},
+                )
+
+        for xref in state.facts.get("xrefs", []) or []:
+            if not isinstance(xref, dict):
+                continue
+            source = xref.get("source_va", xref.get("from_va", xref.get("va")))
+            target = xref.get("target_va", xref.get("to_va", xref.get("target")))
+            if source is None or target is None:
+                continue
+            source_id = instruction_id(source)
+            target_id = instruction_id(target)
+            add_node(source_id, "instruction", str(source))
+            add_node(target_id, "instruction", str(target))
+            kind = str(xref.get("kind", "xref")).strip().lower()
+            add_edge(
+                source_id, f"xref:{kind}", target_id,
+                "static cross-reference evidence",
+                str(xref.get("confidence", "heuristic")),
+                {"source": "xrefs", "xref": xref},
+            )
+
+        node_list = sorted(nodes.values(), key=lambda n: (n["type"], n["id"]))
+        edge_list = sorted(edges.values(), key=lambda e: (e["source"], e["kind"], e["target"]))
+        node_counts: Dict[str, int] = {}
+        for node in node_list:
+            node_counts[node["type"]] = node_counts.get(node["type"], 0) + 1
+
+        graph = {
+            "version": 1,
+            "node_count": len(node_list),
+            "edge_count": len(edge_list),
+            "node_counts": node_counts,
+            "nodes": node_list,
+            "edges": edge_list,
+            "limitations": [
+                "The graph normalizes existing static evidence; it does not add dynamic taint analysis.",
+                "Pointer arithmetic, aliasing beyond existing phase outputs, indirect calls, and runtime execution are not inferred.",
+                "Multiple observations of the same graph relation are deduplicated while preserving the first deterministic provenance record.",
+            ],
+        }
+        state.observations.append(
+            f"Built static evidence graph with {len(node_list)} node(s) and {len(edge_list)} edge(s)."
+        )
+        return {"evidence_graph": graph}
+
     @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
@@ -1625,9 +1941,10 @@ class AnalysisPlanner:
             "extract_xrefs": 50,
             "prioritize_functions": 60,
             "deep_analyze_functions": 70,
-            "correlate_function_flows": 80,
-            "build_context": 90,
-            "build_dossier": 100,
+            "build_evidence_graph": 80,
+            "correlate_function_flows": 90,
+            "build_context": 100,
+            "build_dossier": 110,
         }
         return min(runnable, key=lambda c: priority.get(c.command_id, 1000))
 
@@ -1639,7 +1956,8 @@ class AnalysisPlanner:
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
-            "correlate_function_flows": 80, "build_context": 90, "build_dossier": 100,
+            "build_evidence_graph": 80, "correlate_function_flows": 90,
+            "build_context": 100, "build_dossier": 110,
         }
         for _ in range(max_steps):
             candidates = [
