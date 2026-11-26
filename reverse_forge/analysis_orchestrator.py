@@ -175,6 +175,17 @@ class AnalysisState:
                     f"length={call_site.get('constant_length')}; {call_site.get('triage')}"
                 )
 
+        lines += ["OBJECT CAPACITY CORRELATION"]
+        for analysis in analyses[:12]:
+            capacity = analysis.get("object_capacity_correlation", {})
+            for item in capacity.get("correlations", [])[:5]:
+                lines.append(
+                    f"- {analysis.get('name')} @ {item.get('call_va')}: "
+                    f"{item.get('api')} status={item.get('status')}; "
+                    f"capacity={item.get('capacity')}; length={item.get('copy_length')}; "
+                    f"{item.get('triage')}"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -1004,6 +1015,14 @@ class AnalysisCommandRegistry:
                         bundle.disassembly_lines, bundle.arch,
                         str(state.facts.get("abi", "sysv"))
                     ),
+                    "object_capacity_correlation": AnalysisCommandRegistry._correlate_object_capacity(
+                        bundle.disassembly_lines, bundle.arch,
+                        str(state.facts.get("abi", "sysv")),
+                        AnalysisCommandRegistry._analyze_memory_api_call_sites(
+                            bundle.disassembly_lines, bundle.arch,
+                            str(state.facts.get("abi", "sysv"))
+                        ),
+                    ),
                     "called_functions": bundle.called_functions,
                     "referenced_strings": bundle.referenced_strings,
                     "boundary_source": bundle.boundary_source,
@@ -1155,6 +1174,211 @@ class AnalysisCommandRegistry:
                 "Argument recovery uses an explicit ABI assumption; select win64 for Windows x64 binaries.",
                 "x86 stack arguments and non-x86 architectures are not analyzed.",
                 "A constant copy length without destination capacity is not evidence of an overflow.",
+            ],
+        }
+
+    @staticmethod
+    def _correlate_object_capacity(
+        disassembly_lines: List[Dict[str, Any]],
+        arch: str = "x64",
+        abi: str = "sysv",
+        memory_api: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Correlate conservative allocation-size evidence with memory API destinations."""
+        if str(arch).lower() not in {"x64", "amd64"}:
+            return {
+                "allocations": [],
+                "correlations": [],
+                "correlation_count": 0,
+                "limitations": ["Object-capacity correlation currently supports x64 only."],
+            }
+
+        def register_family(value: str) -> Optional[str]:
+            name = value.strip().lower()
+            aliases = {
+                "rax": "rax", "eax": "rax", "ax": "rax",
+                "rcx": "rcx", "ecx": "rcx", "cx": "rcx",
+                "rdx": "rdx", "edx": "rdx", "dx": "rdx",
+                "rsi": "rsi", "esi": "rsi", "si": "rsi",
+                "rdi": "rdi", "edi": "rdi", "di": "rdi",
+                "rbx": "rbx", "ebx": "rbx", "bx": "rbx",
+                "rbp": "rbp", "ebp": "rbp", "rsp": "rsp", "esp": "rsp",
+            }
+            if name in aliases:
+                return aliases[name]
+            match = re.fullmatch(r"(r(?:8|9|1[0-5]))[dwb]?", name)
+            return match.group(1) if match else None
+
+        def parse_integer(value: str) -> Optional[int]:
+            raw = value.strip().lower()
+            try:
+                if re.fullmatch(r"-?0x[0-9a-f]+", raw):
+                    return int(raw, 16)
+                if re.fullmatch(r"-?[0-9]+", raw):
+                    return int(raw, 10)
+            except ValueError:
+                return None
+            return None
+
+        rows = [row for row in disassembly_lines if isinstance(row, dict)]
+        rows.sort(
+            key=lambda row: int(str(row.get("va", "0")), 16)
+            if re.fullmatch(r"(?:0x)?[0-9a-fA-F]+", str(row.get("va", ""))) else 0
+        )
+        if str(abi).lower() in {"win64", "windows", "ms"}:
+            allocation_registers = ["rcx", "rdx", "r8", "r9"]
+            abi_name = "win64"
+        else:
+            allocation_registers = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"]
+            abi_name = "sysv"
+
+        allocations: List[Dict[str, Any]] = []
+        aliases: Dict[str, Dict[str, Any]] = {}
+        for index, row in enumerate(rows):
+            mnemonic = str(row.get("mnem", "")).lower()
+            if mnemonic not in {"call", "callq"}:
+                continue
+            target = str(row.get("ops", "")).strip()
+            normalized = target.lower().split("@")[0].split("<")[-1].rstrip("> ")
+            normalized = normalized.rsplit("!", 1)[-1]
+            if normalized not in {"malloc", "calloc"}:
+                continue
+
+            size = None
+            size_expression = None
+            if normalized == "malloc":
+                if allocation_registers:
+                    prior = None
+                    for candidate in reversed(rows[max(0, index - 8):index]):
+                        operands = [part.strip() for part in str(candidate.get("ops", "")).split(",") if part.strip()]
+                        if len(operands) < 2:
+                            continue
+                        family = register_family(operands[0])
+                        if family == allocation_registers[0]:
+                            prior = candidate
+                            break
+                    if prior is not None:
+                        size = parse_integer(str(prior.get("ops", "")).split(",", 1)[1])
+                        size_expression = str(prior.get("ops", "")).split(",", 1)[1].strip()
+            else:
+                count = None
+                element_size = None
+                for candidate in reversed(rows[max(0, index - 8):index]):
+                    operands = [part.strip() for part in str(candidate.get("ops", "")).split(",") if part.strip()]
+                    if len(operands) < 2:
+                        continue
+                    family = register_family(operands[0])
+                    if family == allocation_registers[0] and count is None:
+                        count = parse_integer(operands[1])
+                    elif family == allocation_registers[1] and element_size is None:
+                        element_size = parse_integer(operands[1])
+                if count is not None and element_size is not None:
+                    size = count * element_size
+                    size_expression = f"{count} * {element_size}"
+
+            allocation = {
+                "allocator": normalized,
+                "call_va": row.get("va"),
+                "abi_assumption": abi_name,
+                "constant_size": size,
+                "size_expression": size_expression,
+                "capacity_confidence": "high" if size is not None else "unknown",
+                "pointer_aliases": [],
+                "limitations": [
+                    "Only constant malloc/calloc sizes are modeled.",
+                    "Alias recovery is same-function and limited to direct register moves from rax.",
+                    "Allocator wrappers and interprocedural return-value flow are not inferred.",
+                ],
+            }
+            allocations.append(allocation)
+
+            for later in rows[index + 1:index + 17]:
+                operands = [part.strip() for part in str(later.get("ops", "")).split(",") if part.strip()]
+                if len(operands) < 2:
+                    continue
+                destination = register_family(operands[0])
+                source = register_family(operands[1])
+                if source == "rax" and destination is not None:
+                    alias = {
+                        "register": destination,
+                        "definition_va": later.get("va"),
+                        "source": "rax allocator return",
+                    }
+                    allocation["pointer_aliases"].append(alias)
+                    aliases[destination] = {
+                        "allocation": allocation,
+                        "definition_va": later.get("va"),
+                    }
+                    break
+
+        correlations: List[Dict[str, Any]] = []
+        for site in (memory_api or {}).get("call_sites", []):
+            if site.get("kind") not in {"bounded_copy", "bounded_write", "bounded_string_copy", "bounded_string_append"}:
+                continue
+            destination = (site.get("recovered_arguments", {}) or {}).get(
+                "rdi" if abi_name == "sysv" else "rcx", {}
+            )
+            destination_value = str(destination.get("value", "")).strip()
+            destination_register = register_family(destination_value)
+            if destination_register is None or destination_register not in aliases:
+                correlations.append({
+                    "call_va": site.get("call_va"),
+                    "api": site.get("api"),
+                    "status": "UNKNOWN_CAPACITY",
+                    "destination": destination_value or None,
+                    "copy_length": site.get("constant_length"),
+                    "capacity": None,
+                    "triage": "destination capacity could not be proven from local allocation evidence",
+                    "confidence": "low",
+                })
+                continue
+
+            allocation = aliases[destination_register]["allocation"]
+            capacity = allocation.get("constant_size")
+            length = site.get("constant_length")
+            if capacity is None:
+                status = "UNKNOWN_CAPACITY"
+                triage = "allocation identified but its capacity is not constant/recoverable"
+            elif length is None:
+                status = "UNKNOWN_LENGTH"
+                triage = "destination capacity recovered; copy length is not constant"
+            elif length <= capacity:
+                status = "WITHIN_RECOVERED_CAPACITY"
+                triage = "constant copy length is within recovered allocation capacity"
+            else:
+                status = "POTENTIAL_CAPACITY_MISMATCH"
+                triage = "constant copy length exceeds recovered allocation capacity; manual validation required"
+
+            correlations.append({
+                "call_va": site.get("call_va"),
+                "api": site.get("api"),
+                "status": status,
+                "destination": destination_value,
+                "destination_register": destination_register,
+                "allocator": allocation.get("allocator"),
+                "allocation_va": allocation.get("call_va"),
+                "capacity": capacity,
+                "copy_length": length,
+                "triage": triage,
+                "confidence": "high" if status == "POTENTIAL_CAPACITY_MISMATCH" else "medium",
+                "evidence": {
+                    "allocation_size": allocation.get("size_expression"),
+                    "pointer_alias_va": aliases[destination_register]["definition_va"],
+                },
+            })
+
+        return {
+            "allocations": allocations,
+            "correlations": correlations,
+            "correlation_count": len(correlations),
+            "potential_capacity_mismatch_count": sum(
+                1 for item in correlations if item["status"] == "POTENTIAL_CAPACITY_MISMATCH"
+            ),
+            "limitations": [
+                "Stack-local object sizes are not inferred from frame size or pointer offsets.",
+                "Only direct same-function malloc/calloc return-value aliases are correlated.",
+                "A capacity mismatch is a static review lead, not proof of an exploitable overflow.",
+                "Pointer arithmetic, field offsets, realloc, custom allocators, and interprocedural aliases remain unresolved.",
             ],
         }
 
