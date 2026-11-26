@@ -227,7 +227,12 @@ class ProjectWorkspaceDB:
         if self.symbol_renames:
             lines.append("/* Analyst-renamed function declarations (prototypes are placeholders). */")
             for address, name in sorted(self.symbol_renames.items()):
-                lines.append(f"/* VA: {address} */ int64_t {name}(void);")
+                comment = self.comments.get(address)
+                if comment:
+                    safe_comment = comment.replace("*/", "* /")
+                    lines.append(f"/* VA: {address} */")
+                    lines.append(f"/* Analyst comment: {safe_comment} */")
+                lines.append(f"int64_t {name}(void);")
         lines.extend(["", "#endif"])
         return "\n".join(lines)
 
