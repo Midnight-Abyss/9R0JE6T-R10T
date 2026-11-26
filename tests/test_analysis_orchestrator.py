@@ -33,7 +33,7 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
              "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-             "correlate_function_flows"],
+             "correlate_function_flows", "build_context"],
         )
 
     def test_end_to_end_fixture(self):

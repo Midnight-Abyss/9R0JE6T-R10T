@@ -165,6 +165,16 @@ class AnalysisState:
                         f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
                     )
 
+        lines += ["MEMORY API / BOUNDS TRIAGE"]
+        for analysis in analyses[:12]:
+            triage = analysis.get("memory_api_call_sites", {})
+            for call_site in triage.get("call_sites", [])[:5]:
+                lines.append(
+                    f"- {analysis.get('name')} @ {call_site.get('call_va')}: "
+                    f"{call_site.get('api')} ({call_site.get('kind')}); "
+                    f"length={call_site.get('constant_length')}; {call_site.get('triage')}"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -990,6 +1000,10 @@ class AnalysisCommandRegistry:
                     "cfg_stack_dataflow": AnalysisCommandRegistry._trace_cfg_stack_dataflow(
                         bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
                     ),
+                    "memory_api_call_sites": AnalysisCommandRegistry._analyze_memory_api_call_sites(
+                        bundle.disassembly_lines, bundle.arch,
+                        str(state.facts.get("abi", "sysv"))
+                    ),
                     "called_functions": bundle.called_functions,
                     "referenced_strings": bundle.referenced_strings,
                     "boundary_source": bundle.boundary_source,
@@ -1006,6 +1020,143 @@ class AnalysisCommandRegistry:
                 })
         state.observations.append(f"Deep-analyzed {len(analyses)} prioritized functions.")
         return {"function_analyses": analyses}
+
+    @staticmethod
+    def _analyze_memory_api_call_sites(
+        disassembly_lines: List[Dict[str, Any]],
+        arch: str = "x64",
+        abi: str = "sysv",
+    ) -> Dict[str, Any]:
+        """Collect conservative call-site argument evidence for memory APIs."""
+        api_specs = {
+            "memcpy": {"kind": "bounded_copy", "length_arg": 2},
+            "memmove": {"kind": "bounded_copy", "length_arg": 2},
+            "memset": {"kind": "bounded_write", "length_arg": 2},
+            "strncpy": {"kind": "bounded_string_copy", "length_arg": 2},
+            "strncat": {"kind": "bounded_string_append", "length_arg": 2},
+            "snprintf": {"kind": "bounded_format", "length_arg": 1},
+            "vsnprintf": {"kind": "bounded_format", "length_arg": 1},
+            "strcpy": {"kind": "unbounded_string_copy"},
+            "strcat": {"kind": "unbounded_string_append"},
+            "sprintf": {"kind": "unbounded_format"},
+            "vsprintf": {"kind": "unbounded_format"},
+            "gets": {"kind": "unbounded_input"},
+        }
+        if str(arch).lower() not in {"x86", "x64", "amd64", "i386"}:
+            return {"call_sites": [], "call_site_count": 0,
+                    "limitations": ["Memory API argument recovery currently supports x86/x64 only."]}
+
+        def register_family(value: str) -> Optional[str]:
+            name = value.strip().lower()
+            aliases = {
+                "rax": "rax", "eax": "rax", "ax": "rax", "al": "rax", "ah": "rax",
+                "rbx": "rbx", "ebx": "rbx", "bx": "rbx", "bl": "rbx", "bh": "rbx",
+                "rcx": "rcx", "ecx": "rcx", "cx": "rcx", "cl": "rcx", "ch": "rcx",
+                "rdx": "rdx", "edx": "rdx", "dx": "rdx", "dl": "rdx", "dh": "rdx",
+                "rsi": "rsi", "esi": "rsi", "si": "rsi", "sil": "rsi",
+                "rdi": "rdi", "edi": "rdi", "di": "rdi", "dil": "rdi",
+                "rbp": "rbp", "ebp": "rbp", "rsp": "rsp", "esp": "rsp",
+            }
+            if name in aliases:
+                return aliases[name]
+            match = re.fullmatch(r"(r(?:8|9|1[0-5]))[dwb]?", name)
+            return match.group(1) if match else None
+
+        def parse_integer(value: str) -> Optional[int]:
+            raw = value.strip().lower()
+            try:
+                if re.fullmatch(r"-?0x[0-9a-f]+", raw):
+                    return int(raw, 16)
+                if re.fullmatch(r"-?[0-9]+", raw):
+                    return int(raw, 10)
+            except ValueError:
+                return None
+            return None
+
+        rows = [row for row in disassembly_lines if isinstance(row, dict)]
+        rows.sort(key=lambda row: int(str(row.get("va", "0")), 16)
+                  if re.fullmatch(r"(?:0x)?[0-9a-fA-F]+", str(row.get("va", ""))) else 0)
+        if str(arch).lower() in {"x86", "i386"}:
+            arg_registers = []
+        elif str(abi).lower() in {"win64", "windows", "ms"}:
+            arg_registers = ["rcx", "rdx", "r8", "r9"]
+        else:
+            arg_registers = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"]
+
+        call_sites = []
+        for index, row in enumerate(rows):
+            mnemonic = str(row.get("mnem", "")).lower()
+            if mnemonic not in {"call", "callq"}:
+                continue
+            target = str(row.get("ops", "")).strip()
+            normalized = target.lower().split("@")[0].split("<")[-1].rstrip("> ")
+            normalized = normalized.rsplit("!", 1)[-1]
+            api = next((name for name in api_specs if normalized == name or normalized.endswith("!" + name)), None)
+            if api is None:
+                continue
+            spec = api_specs[api]
+            recovered = {}
+            unresolved = []
+            if arg_registers:
+                found = set()
+                for prior in reversed(rows[max(0, index - 16):index]):
+                    prior_mnemonic = str(prior.get("mnem", "")).lower()
+                    operands = [part.strip() for part in str(prior.get("ops", "")).split(",") if part.strip()]
+                    if len(operands) < 2:
+                        continue
+                    family = register_family(operands[0])
+                    if family not in arg_registers or family in found:
+                        continue
+                    value = operands[1]
+                    immediate = parse_integer(value)
+                    if immediate is not None:
+                        recovered[family] = {"value": value, "constant": immediate, "definition_va": prior.get("va")}
+                    elif prior_mnemonic == "lea" or "[" in value or register_family(value):
+                        recovered[family] = {"value": value, "constant": None, "definition_va": prior.get("va")}
+                    else:
+                        continue
+                    found.add(family)
+            else:
+                unresolved.append("x86 stack-passed arguments are not recovered by this phase")
+            length = None
+            if spec.get("length_arg") is not None and arg_registers:
+                length_index = spec["length_arg"]
+                if length_index < len(arg_registers):
+                    length = recovered.get(arg_registers[length_index], {}).get("constant")
+            call_sites.append({
+                "api": api,
+                "kind": spec["kind"],
+                "call_va": row.get("va"),
+                "target_operand": target,
+                "abi_assumption": "win64" if str(abi).lower() in {"win64", "windows", "ms"} else "sysv",
+                "argument_registers": arg_registers,
+                "recovered_arguments": recovered,
+                "constant_length": length,
+                "length_argument_index": spec.get("length_arg"),
+                "triage": (
+                    "unbounded API: review destination capacity and input provenance"
+                    if spec["kind"].startswith("unbounded") else
+                    "constant length recovered; destination capacity is unknown"
+                    if length is not None else
+                    "API call observed; argument or capacity evidence incomplete"
+                ),
+                "confidence": "heuristic",
+                "limitations": unresolved + [
+                    "Backward argument scan is bounded and does not model clobbers, aliases, spills, interprocedural values, or all instruction semantics.",
+                    "No destination object size or source provenance is inferred; this is triage evidence, not a bounds-violation finding.",
+                ],
+            })
+        return {
+            "call_sites": call_sites,
+            "call_site_count": len(call_sites),
+            "unbounded_api_count": sum(1 for item in call_sites if item["kind"].startswith("unbounded")),
+            "constant_length_call_count": sum(1 for item in call_sites if item["constant_length"] is not None),
+            "limitations": [
+                "Argument recovery uses an explicit ABI assumption; select win64 for Windows x64 binaries.",
+                "x86 stack arguments and non-x86 architectures are not analyzed.",
+                "A constant copy length without destination capacity is not evidence of an overflow.",
+            ],
+        }
 
     @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
