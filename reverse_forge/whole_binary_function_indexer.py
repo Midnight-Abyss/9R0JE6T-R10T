@@ -81,7 +81,8 @@ class WholeBinaryFunctionIndexer:
         self.symbol_sizes: Dict[int, int] = {}
         self.function_symbol_vas: Set[int] = set()
         self.discovered_function_starts: Set[int] = set()
-        self.text_range: Tuple[int, int, int] = (0, min(len(data), 65536), 0x401000)  # (file_off, size, base_va)
+        self.text_range: Tuple[int, int, int] = (0, min(len(data), 65536), 0x401000)  # legacy primary text range
+        self.executable_ranges: List[Tuple[int, int, int]] = []  # (file_off, size, base_va)
         self.main_va: Optional[int] = None
         self.entry_va: int = 0x401000
 
@@ -126,13 +127,17 @@ class WholeBinaryFunctionIndexer:
                 if sz > 0 and 0 <= foff < len(self.data):
                     self.segments.append((vaddr, vaddr + sz, foff))
                     if sec.get("executable") or str(sec.get("name", "")).startswith(".text"):
-                        self.text_range = (foff, min(sz, len(self.data) - foff), vaddr)
+                        exec_size = min(sz, len(self.data) - foff)
+                        self.executable_ranges.append((foff, exec_size, vaddr))
+                        if str(sec.get("name", "")) == ".text":
+                            self.text_range = (foff, exec_size, vaddr)
                         if img_base and self.entry_va < img_base:
                             self.entry_va += img_base
 
         if not self.segments:
             self.segments.append((self.entry_va, self.entry_va + len(self.data), 0))
-            self.text_range = (0, len(self.data), self.entry_va)
+        if not self.executable_ranges:
+            self.executable_ranges.append((self.text_range[0], self.text_range[1], self.text_range[2]))
 
         # 2. Trace _start to automatically locate `main` (`lea rdi, [rip + disp32]; call __libc_start_main`)
         self._detect_main_from_entry()
@@ -178,8 +183,11 @@ class WholeBinaryFunctionIndexer:
                     "flags": sh_flags,
                 }
                 sections[name] = sec_info
-                if name == ".text" and sh_size > 0 and sh_offset < len(d):
-                    self.text_range = (sh_offset, min(sh_size, len(d) - sh_offset), sh_addr)
+                if (sh_flags & 0x4) and sh_size > 0 and sh_offset < len(d):
+                    exec_size = min(sh_size, len(d) - sh_offset)
+                    self.executable_ranges.append((sh_offset, exec_size, sh_addr))
+                    if name == ".text":
+                        self.text_range = (sh_offset, exec_size, sh_addr)
 
             # Parse .dynsym + .dynstr and .symtab + .strtab
             for sym_sec_name, str_sec_name in ((".dynsym", ".dynstr"), (".symtab", ".strtab")):
@@ -263,6 +271,15 @@ class WholeBinaryFunctionIndexer:
             return raw.decode("ascii", "ignore")
         return None
 
+    def _executable_range_for_va(self, va: int) -> Optional[Tuple[int, int, int]]:
+        for foff, size, base_va in self.executable_ranges:
+            if base_va <= va < base_va + size:
+                return foff, size, base_va
+        return None
+
+    def _is_executable_va(self, va: int) -> bool:
+        return self._executable_range_for_va(va) is not None
+
     def _detect_main_from_entry(self) -> None:
         if self.main_va is not None:
             return
@@ -275,18 +292,18 @@ class WholeBinaryFunctionIndexer:
             if stub[i] == 0x48 and stub[i + 1] == 0x8D and stub[i + 2] == 0x3D:
                 disp = struct.unpack_from("<i", stub, i + 3)[0]
                 cand_main = (self.entry_va + i + 7 + disp) & 0xFFFFFFFFFFFFFFFF
-                t_off, t_sz, t_va = self.text_range
-                if t_va <= cand_main < t_va + t_sz:
+                if self._is_executable_va(cand_main):
                     self.main_va = cand_main
                     self.symtab_symbols[cand_main] = "main"
                     break
 
     def _function_extent(self, va: int, known_starts: Optional[Set[int]] = None) -> Tuple[int, str, str]:
         """Return a conservative file-backed extent and its provenance."""
-        t_off, t_size, t_va = self.text_range
+        exec_range = self._executable_range_for_va(va)
+        if exec_range is None:
+            raise ValueError(f"Function address {hex(va)} is outside the executable text ranges")
+        t_off, t_size, t_va = exec_range
         text_end = t_va + t_size
-        if not (t_va <= va < text_end):
-            raise ValueError(f"Function address {hex(va)} is outside the executable text range")
         foff = self.va_to_file_offset(va)
         if foff is None or not (t_off <= foff < t_off + t_size):
             raise ValueError(f"Function address {hex(va)} is not backed by executable file bytes")
@@ -306,15 +323,13 @@ class WholeBinaryFunctionIndexer:
         return size, "next_function_or_text_end", "low"
 
     def discover_all_functions(self, max_functions: int = 160) -> List[DiscoveredFunctionEntry]:
-        t_off, t_size, t_va = self.text_range
-        text_end = t_va + t_size
         seeds: Set[int] = {
             va for va in self.function_symbol_vas
-            if t_va <= va < text_end and self.va_to_file_offset(va) is not None
+            if self._is_executable_va(va) and self.va_to_file_offset(va) is not None
         }
-        if t_va <= self.entry_va < text_end:
+        if self._is_executable_va(self.entry_va):
             seeds.add(self.entry_va)
-        if self.main_va is not None and t_va <= self.main_va < text_end:
+        if self.main_va is not None and self._is_executable_va(self.main_va):
             seeds.add(self.main_va)
 
         processed: Set[int] = set()
@@ -345,7 +360,7 @@ class WholeBinaryFunctionIndexer:
                 if not ins.is_call or ins.branch_target is None:
                     continue
                 target = ins.branch_target
-                if not (t_va <= target < text_end) or target == va:
+                if not self._is_executable_va(target) or target == va:
                     continue
                 call_counts[target] = call_counts.get(target, 0) + 1
                 if target not in seeds and self.va_to_file_offset(target) is not None:
