@@ -49,5 +49,5 @@ class TestObjectiveAwarePrioritization(unittest.TestCase):
         self.assertEqual(state.to_dict()["objective"], "network")
 
 
-if __Test__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
