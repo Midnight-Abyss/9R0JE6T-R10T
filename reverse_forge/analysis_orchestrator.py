@@ -104,6 +104,21 @@ class AnalysisState:
                 f"- {cap.get('name', cap.get('capability_id', '?'))} "
                 f"[{cap.get('severity', 'INFO')}]"
             )
+        targets = self.facts.get("analysis_targets", [])
+        lines += ["PRIORITIZED FUNCTIONS"]
+        for target in targets[:12]:
+            lines.append(
+                f"- {target.get('name')} @ {target.get('addr')} "
+                f"score={target.get('score')} reason={'; '.join(target.get('reasons', []))}"
+            )
+        analyses = self.facts.get("function_analyses", [])
+        lines += ["DEEP ANALYSIS"]
+        for analysis in analyses[:12]:
+            lines.append(
+                f"- {analysis.get('name')} @ {analysis.get('addr')} "
+                f"instructions={analysis.get('instruction_count', 0)} "
+                f"cfg_blocks={analysis.get('cfg_blocks', 0)}"
+            )
         lines += ["OBSERVATIONS"]
         lines.extend(f"- {x}" for x in self.observations[-20:])
         lines += ["UNRESOLVED QUESTIONS"]
@@ -194,6 +209,20 @@ class AnalysisCommandRegistry:
             runner=self._extract_xrefs,
         ))
         self.register(AnalysisCommand(
+            "prioritize_functions",
+            "Rank functions for deep analysis using accumulated static evidence.",
+            requires={"metadata", "functions", "capabilities", "xrefs"},
+            produces={"analysis_targets"},
+            runner=self._prioritize_functions,
+        ))
+        self.register(AnalysisCommand(
+            "deep_analyze_functions",
+            "Run bounded multi-IR analysis on prioritized functions.",
+            requires={"metadata", "functions", "analysis_targets"},
+            produces={"function_analyses"},
+            runner=self._deep_analyze_functions,
+        ))
+        self.register(AnalysisCommand(
             "build_context",
             "Recompute the analyst context packet from accumulated facts.",
             requires={"metadata", "strings", "functions", "capabilities", "xrefs"},
@@ -264,6 +293,88 @@ class AnalysisCommandRegistry:
         return {"xrefs": xrefs}
 
     @staticmethod
+    def _prioritize_functions(state: AnalysisState) -> Dict[str, Any]:
+        functions = list(state.facts.get("functions", []))
+        metadata = state.facts.get("metadata", {})
+        interesting_terms = {
+            "virtualalloc", "virtualprotect", "writeprocessmemory", "createremotethread",
+            "winhttp", "wininet", "ws2_", "connect", "recv", "send", "crypt",
+            "regopen", "regset", "createfile", "loadlibrary", "getprocaddress",
+            "ptrace", "mmap", "mprotect", "dlopen", "execve",
+        }
+        targets = []
+        for fn in functions:
+            name = str(fn.get("name", ""))
+            lname = name.lower()
+            score = 0
+            reasons = []
+            if fn.get("kind") in {"main", "entry", "export"}:
+                score += 35
+                reasons.append(str(fn.get("kind")))
+            calls = int(fn.get("call_count", 0) or 0)
+            score += min(calls, 20)
+            if calls:
+                reasons.append(f"{calls} call sites")
+            for term in interesting_terms:
+                if term in lname:
+                    score += 30
+                    reasons.append(f"name:{term}")
+            va = str(fn.get("addr", fn.get("va", ""))).lower()
+            related = sum(
+                1 for xr in state.facts.get("xrefs", [])
+                if isinstance(xr, dict) and va and va == str(xr.get("to_va", "")).lower()
+            )
+            if related:
+                score += min(related * 3, 15)
+                reasons.append(f"{related} xrefs")
+            if any(term in str(metadata.get("imported_symbols", [])).lower() for term in interesting_terms):
+                score += 5
+            targets.append({
+                "name": name, "va": fn.get("va"), "addr": fn.get("addr"),
+                "size": fn.get("size", 0), "score": score,
+                "reasons": reasons or ["baseline static coverage"],
+            })
+        targets.sort(key=lambda x: (-int(x["score"]), str(x["name"])))
+        selected = targets[:12]
+        state.observations.append(f"Prioritized {len(selected)} functions for bounded deep analysis.")
+        state.unresolved_questions.extend(
+            f"What behavior is implemented by {x['name']} @ {x['addr']}?"
+            for x in selected[:5]
+        )
+        return {"analysis_targets": selected}
+
+    @staticmethod
+    def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
+        with open(state.target_path, "rb") as fh:
+            data = fh.read()
+        indexer = WholeBinaryFunctionIndexer(data, state.facts["metadata"])
+        analyses = []
+        for target in state.facts.get("analysis_targets", [])[:12]:
+            try:
+                bundle = indexer.analyze_function(target_va=target.get("va"))
+                analyses.append({
+                    "name": bundle.name, "va": bundle.va, "addr": bundle.addr,
+                    "size": bundle.size, "arch": bundle.arch,
+                    "instruction_count": len(bundle.disassembly_lines),
+                    "cfg_blocks": len(bundle.cfg_blocks),
+                    "called_functions": bundle.called_functions,
+                    "referenced_strings": bundle.referenced_strings,
+                    "boundary_source": bundle.boundary_source,
+                    "boundary_confidence": bundle.boundary_confidence,
+                    "decompiled_c": bundle.decompiled_c,
+                    "pcode_ssa_text": bundle.pcode_ssa_text,
+                    "rizin_esil_text": bundle.rizin_esil_text,
+                    "angr_vex_text": bundle.angr_vex_text,
+                })
+            except Exception as exc:
+                analyses.append({
+                    "name": target.get("name"), "va": target.get("va"),
+                    "status": "FAILED", "error": str(exc),
+                })
+        state.observations.append(f"Deep-analyzed {len(analyses)} prioritized functions.")
+        return {"function_analyses": analyses}
+
+    @staticmethod
     def _build_context(state: AnalysisState) -> Dict[str, Any]:
         return {"context": state.context_packet()}
 
@@ -294,8 +405,10 @@ class AnalysisPlanner:
             "index_functions": 30,
             "detect_capabilities": 40,
             "extract_xrefs": 50,
-            "build_context": 60,
-            "build_dossier": 70,
+            "prioritize_functions": 60,
+            "deep_analyze_functions": 70,
+            "build_context": 80,
+            "build_dossier": 90,
         }
         return min(runnable, key=lambda c: priority.get(c.command_id, 1000))
 
