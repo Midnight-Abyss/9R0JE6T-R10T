@@ -22,19 +22,30 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
         self.assertIn("selectAndDecompileFunction", HTML_TEMPLATE)
 
     def test_whole_binary_function_indexer_and_api_function_endpoint(self):
-        target_bin = "/bin/ls" if os.path.exists("/bin/ls") else None
-        if target_bin:
-            with open(target_bin, "rb") as f:
-                data = f.read()
-            idx = WholeBinaryFunctionIndexer(data)
-            funcs = idx.discover_all_functions()
-            self.assertGreater(len(funcs), 50)
-            self.assertEqual(funcs[0].name, "main")
-            bundle = idx.analyze_function()
-            self.assertEqual(bundle.name, "main")
-            self.assertIn("setlocale", bundle.decompiled_c)
-            self.assertIn("bindtextdomain", bundle.decompiled_c)
-            self.assertIn("coreutils", bundle.decompiled_c)
+        fixture_path = os.path.join(
+            os.path.dirname(__file__), "fixtures", "known_control_flow_unstripped.elf"
+        )
+        with open(fixture_path, "rb") as f:
+            data = f.read()
+
+        idx = WholeBinaryFunctionIndexer(data)
+        funcs = idx.discover_all_functions(max_functions=100000)
+        names = {fn.name for fn in funcs}
+        expected = {
+            "arithmetic_mem",
+            "target_add",
+            "target_sub",
+            "call_dispatch",
+            "switch_jump_table",
+            "tail_helper",
+            "tail_call_entry",
+            "main",
+        }
+        self.assertTrue(expected.issubset(names))
+        self.assertEqual(funcs[0].name, "main")
+        bundle = idx.analyze_function()
+        self.assertEqual(bundle.name, "main")
+        self.assertGreater(len(bundle.disassembly_lines), 0)
 
         class QuietServer(socketserver.TCPServer):
             allow_reuse_address = True
@@ -50,10 +61,11 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
             self.assertEqual(nr_doc["status"], "ok")
             self.assertEqual(nr_doc["command"], "omni-audit")
 
-            if target_bin:
-                with urllib.request.urlopen(f"{base_url}/api/function?path={target_bin}&addr=0x4730") as r_fn:
-                    fn_doc = json.loads(r_fn.read().decode("utf-8"))
-                self.assertEqual(fn_doc["status"], "ok")
+            with urllib.request.urlopen(
+                f"{base_url}/api/function?path={urllib.parse.quote(fixture_path)}&addr={hex(bundle.va)}"
+            ) as r_fn:
+                fn_doc = json.loads(r_fn.read().decode("utf-8"))
+            self.assertEqual(fn_doc["status"], "ok")
                 self.assertIn("decompiled_c", fn_doc["function"])
                 self.assertIn("pcode_ssa_text", fn_doc["function"])
                 self.assertIn("rizin_esil_text", fn_doc["function"])
