@@ -174,7 +174,8 @@ class AnalysisState:
                     f"{call_site.get('api')} ({call_site.get('kind')}); "
                     f"length={call_site.get('constant_length')}; {call_site.get('triage')}"
                 )
-\n        relationship_summary = self.facts.get("relationship_summary", {})
+
+        relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
             lines.append(
