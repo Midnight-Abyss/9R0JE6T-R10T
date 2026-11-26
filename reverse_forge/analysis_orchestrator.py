@@ -121,6 +121,22 @@ class AnalysisState:
                 f"instructions={analysis.get('instruction_count', 0)} "
                 f"cfg_blocks={analysis.get('cfg_blocks', 0)}"
             )
+        relationship_summary = self.facts.get("relationship_summary", {})
+        if relationship_summary:
+            lines += ["INTERPROCEDURAL EVIDENCE"]
+            lines.append(
+                f"- call edges: {relationship_summary.get('call_relationships', 0)} "
+                f"(internal={relationship_summary.get('internal_call_edges', 0)})"
+            )
+            lines.append(
+                f"- candidate source-to-sink paths: {relationship_summary.get('candidate_paths', 0)}"
+            )
+            for path in self.facts.get("source_sink_paths", [])[:8]:
+                lines.append(
+                    f"- {path.get('source_function')} -> {path.get('sink_function')} "
+                    f"via {' -> '.join(path.get('function_path', []))} "
+                    f"[{path.get('confidence', 'unknown')}]"
+                )
         lines += ["OBSERVATIONS"]
         lines.extend(f"- {x}" for x in self.observations[-20:])
         lines += ["UNRESOLVED QUESTIONS"]
@@ -226,9 +242,16 @@ class AnalysisCommandRegistry:
             runner=self._deep_analyze_functions,
         ))
         self.register(AnalysisCommand(
+            "correlate_function_flows",
+            "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
+            requires={"function_analyses", "analysis_targets"},
+            produces={"function_relationships", "function_api_evidence", "source_sink_paths"},
+            runner=self._correlate_function_flows,
+        ))
+        self.register(AnalysisCommand(
             "build_context",
             "Recompute the analyst context packet from accumulated facts.",
-            requires={"metadata", "strings", "functions", "capabilities", "xrefs"},
+            requires={"metadata", "strings", "functions", "capabilities", "xrefs", "function_relationships"},
             produces={"context"},
             runner=self._build_context,
         ))
@@ -475,6 +498,216 @@ class AnalysisCommandRegistry:
         return {"function_analyses": analyses}
 
     @staticmethod
+    def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
+        """Correlate selected-function calls and API roles without claiming runtime flow."""
+        objective = state.objective
+        profiles = {
+            "general": {
+                "sources": {"recv", "recvfrom", "read", "readfile", "winhttpreaddata",
+                    "internetreadfile", "getenvironmentvariable", "getcommandlinea",
+                    "getcommandlinew", "getmodulefilenamea", "getmodulefilenamew"},
+                "sinks": {"connect", "send", "sendto", "writefile", "createprocessa",
+                    "createprocessw", "system", "execve", "virtualprotect", "regsetvalueexw",
+                    "createservicew", "memcpy", "strcpy", "strcat", "sprintf"},
+            },
+            "network": {
+                "sources": {"recv", "recvfrom", "read", "winhttpreaddata",
+                    "internetreadfile", "curl_easy_perform"},
+                "sinks": {"connect", "wsaconnect", "send", "sendto", "winhttpsendrequest",
+                    "httpsendrequesta", "httpsendrequestw", "internetconnect"},
+            },
+            "persistence": {
+                "sources": {"getenvironmentvariablea", "getenvironmentvariablew",
+                    "getmodulefilenamea", "getmodulefilenamew", "getcommandlinea",
+                    "getcommandlinew"},
+                "sinks": {"regsetvalueexa", "regsetvalueexw", "regcreatekeyexa",
+                    "regcreatekeyexw", "createservicea", "createservicew",
+                    "startservicea", "startservicew", "system", "execve"},
+            },
+            "credential-access": {
+                "sources": {"readprocessmemory", "minidumpwritedump", "credreadw",
+                    "credread", "cryptunprotectdata", "lsaopenpolicy", "samopenuser",
+                    "logonusera", "logonuserw"},
+                "sinks": {"send", "sendto", "winhttpsendrequest", "writefile",
+                    "regsetvalueexa", "regsetvalueexw"},
+            },
+            "vulnerability-research": {
+                "sources": {"recv", "recvfrom", "read", "readfile", "winhttpreaddata",
+                    "internetreadfile", "fread", "gets", "scanf", "deserialize"},
+                "sinks": {"memcpy", "memmove", "strcpy", "strncpy", "strcat",
+                    "sprintf", "vsprintf", "snprintf", "heapalloc", "malloc",
+                    "realloc", "virtualalloc", "mmap"},
+            },
+        }
+        profile = profiles.get(objective, profiles["general"])
+        analyses = [
+            item for item in state.facts.get("function_analyses", [])
+            if isinstance(item, dict) and item.get("status") != "FAILED"
+        ]
+        targets = state.facts.get("analysis_targets", [])
+        target_by_name = {
+            str(item.get("name", "")).lower(): item
+            for item in targets if isinstance(item, dict) and item.get("name")
+        }
+        target_by_va = {}
+        for item in targets:
+            if not isinstance(item, dict):
+                continue
+            va = AnalysisCommandRegistry._parse_address(item.get("va", item.get("addr")))
+            if va is not None:
+                target_by_va[va] = item
+
+        analysis_by_name = {
+            str(item.get("name", "")).lower(): item
+            for item in analyses if item.get("name")
+        }
+        analysis_by_va = {}
+        for item in analyses:
+            va = AnalysisCommandRegistry._parse_address(item.get("va", item.get("addr")))
+            if va is not None:
+                analysis_by_va[va] = item
+
+        relationships = []
+        adjacency: Dict[str, Set[str]] = {
+            str(item.get("name")): set() for item in analyses if item.get("name")
+        }
+        api_evidence = []
+        function_roles: Dict[str, Dict[str, List[Dict[str, str]]]] = {}
+
+        for analysis in analyses:
+            caller = str(analysis.get("name", ""))
+            if not caller:
+                continue
+            roles = {"sources": [], "sinks": []}
+            for raw_callee in analysis.get("called_functions", []) or []:
+                callee = str(raw_callee).strip()
+                if not callee:
+                    continue
+                normalized = callee.lower().split("@")[0]
+                internal_target = target_by_name.get(normalized)
+                if internal_target is None and normalized.startswith("sub_"):
+                    callee_va = AnalysisCommandRegistry._parse_address(
+                        "0x" + normalized[4:] if not normalized[4:].startswith("0x") else normalized[4:]
+                    )
+                    if callee_va is not None:
+                        internal_target = target_by_va.get(callee_va)
+                if internal_target is None:
+                    internal_target = target_by_name.get(normalized.replace("@plt", ""))
+                if internal_target is not None:
+                    callee_name = str(internal_target.get("name", callee))
+                    if callee_name in adjacency:
+                        adjacency[caller].add(callee_name)
+                    relationships.append({
+                        "caller": caller,
+                        "callee": callee_name,
+                        "kind": "direct_or_resolved_call",
+                        "evidence": "decoded call target resolved to an indexed analysis target",
+                        "confidence": "medium",
+                    })
+                else:
+                    relationships.append({
+                        "caller": caller,
+                        "callee": callee,
+                        "kind": "external_or_unresolved_call",
+                        "evidence": "callee name recovered from function disassembly",
+                        "confidence": "medium" if not normalized.startswith("sub_") else "low",
+                    })
+                api_name = normalized.replace(" ", "")
+                for role in ("sources", "sinks"):
+                    if api_name in profile[role]:
+                        evidence = {
+                            "function": caller,
+                            "api": callee,
+                            "role": role[:-1],
+                            "objective": objective,
+                            "evidence": "decoded call target in function analysis",
+                            "confidence": "medium",
+                        }
+                        roles[role].append(evidence)
+                        api_evidence.append(evidence)
+            function_roles[caller] = roles
+
+        def find_path(start: str, goal: str) -> Optional[List[str]]:
+            queue = [[start]]
+            visited = {start}
+            while queue:
+                path = queue.pop(0)
+                current = path[-1]
+                if current == goal:
+                    return path
+                for neighbor in sorted(adjacency.get(current, set())):
+                    if neighbor not in visited:
+                        visited.add(neighbor)
+                        queue.append(path + [neighbor])
+            return None
+
+        source_functions = [
+            name for name, roles in function_roles.items() if roles["sources"]
+        ]
+        sink_functions = [
+            name for name, roles in function_roles.items() if roles["sinks"]
+        ]
+        paths = []
+        for source_name in source_functions:
+            for sink_name in sink_functions:
+                path = find_path(source_name, sink_name)
+                if path is None:
+                    continue
+                paths.append({
+                    "objective": objective,
+                    "source_function": source_name,
+                    "sink_function": sink_name,
+                    "function_path": path,
+                    "source_evidence": function_roles[source_name]["sources"],
+                    "sink_evidence": function_roles[sink_name]["sinks"],
+                    "confidence": "heuristic",
+                    "interpretation": (
+                        "Static call-graph reachability only; this does not prove that "
+                        "source data reaches the sink at runtime."
+                    ),
+                })
+
+        # Referenced strings are retained as contextual evidence, never mislabeled as
+        # tainted inputs or proof of a data-flow edge.
+        string_context = []
+        for analysis in analyses:
+            for item in analysis.get("referenced_strings", []) or []:
+                if isinstance(item, dict) and item.get("value"):
+                    string_context.append({
+                        "function": analysis.get("name"),
+                        "va": item.get("va"),
+                        "value": str(item.get("value"))[:240],
+                        "evidence": "RIP-relative string reference",
+                    })
+
+        summary = {
+            "objective": objective,
+            "analyzed_functions": len(analyses),
+            "call_relationships": len(relationships),
+            "internal_call_edges": sum(1 for edge in relationships if edge["kind"] == "direct_or_resolved_call"),
+            "source_functions": len(source_functions),
+            "sink_functions": len(sink_functions),
+            "candidate_paths": len(paths),
+            "string_context_items": len(string_context),
+            "limitations": [
+                "Only prioritized functions are included in the current graph.",
+                "Indirect calls and unresolved targets may be missing.",
+                "Call-graph reachability is not proof of runtime execution or taint propagation.",
+            ],
+        }
+        state.observations.append(
+            f"Correlated {len(relationships)} call relationships and "
+            f"{len(paths)} heuristic source-to-sink path(s) for '{objective}'."
+        )
+        return {
+            "function_relationships": relationships,
+            "function_api_evidence": api_evidence,
+            "source_sink_paths": paths,
+            "function_string_context": string_context,
+            "relationship_summary": summary,
+        }
+
+    @staticmethod
     def _build_context(state: AnalysisState) -> Dict[str, Any]:
         return {"context": state.context_packet()}
 
@@ -507,8 +740,9 @@ class AnalysisPlanner:
             "extract_xrefs": 50,
             "prioritize_functions": 60,
             "deep_analyze_functions": 70,
-            "build_context": 80,
-            "build_dossier": 90,
+            "correlate_function_flows": 80,
+            "build_context": 90,
+            "build_dossier": 100,
         }
         return min(runnable, key=lambda c: priority.get(c.command_id, 1000))
 
@@ -520,7 +754,7 @@ class AnalysisPlanner:
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
-            "build_context": 80, "build_dossier": 90,
+            "correlate_function_flows": 80, "build_context": 90, "build_dossier": 100,
         }
         for _ in range(max_steps):
             candidates = [
