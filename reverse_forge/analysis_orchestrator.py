@@ -62,6 +62,7 @@ class AnalysisState:
     completed_commands: List[str] = field(default_factory=list)
     failed_commands: List[str] = field(default_factory=list)
     results: List[CommandResult] = field(default_factory=list)
+    objective: str = "general"
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -80,6 +81,7 @@ class AnalysisState:
             f"- path: {self.target_path}",
             f"- sha256: {self.sha256}",
             f"- size: {self.size} bytes",
+            f"- objective: {self.objective}",
             f"- format: {self.format}",
             f"- architecture: {self.architecture}",
             f"- entry: {self.entry_point}",
@@ -132,6 +134,7 @@ class AnalysisState:
             "target_path": self.target_path,
             "sha256": self.sha256,
             "size": self.size,
+            "objective": self.objective,
             "format": self.format,
             "architecture": self.architecture,
             "entry_point": self.entry_point,
@@ -293,55 +296,152 @@ class AnalysisCommandRegistry:
         return {"xrefs": xrefs}
 
     @staticmethod
+    def _parse_address(value: Any) -> Optional[int]:
+        if value is None:
+            return None
+        if isinstance(value, int):
+            return value
+        text = str(value).strip()
+        try:
+            return int(text, 16 if text.lower().startswith("0x") else 10)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
     def _prioritize_functions(state: AnalysisState) -> Dict[str, Any]:
-        functions = list(state.facts.get("functions", []))
-        metadata = state.facts.get("metadata", {})
-        interesting_terms = {
-            "virtualalloc", "virtualprotect", "writeprocessmemory", "createremotethread",
-            "winhttp", "wininet", "ws2_", "connect", "recv", "send", "crypt",
-            "regopen", "regset", "createfile", "loadlibrary", "getprocaddress",
-            "ptrace", "mmap", "mprotect", "dlopen", "execve",
+        profiles = {
+            "general": {
+                "terms": {"virtualalloc", "virtualprotect", "writeprocessmemory",
+                    "createremotethread", "winhttp", "wininet", "ws2_", "connect",
+                    "recv", "send", "crypt", "regopen", "regset", "createfile",
+                    "loadlibrary", "getprocaddress", "ptrace", "mmap", "mprotect",
+                    "dlopen", "execve"},
+                "capabilities": set(),
+            },
+            "network": {
+                "terms": {"socket", "connect", "bind", "listen", "accept", "send",
+                    "recv", "ws2_", "winhttp", "wininet", "internetopen",
+                    "internetconnect", "httpsendrequest", "urlmon", "curl_easy",
+                    "getaddrinfo", "gethostbyname", "dns", "ssl", "tls", "websocket"},
+                "capabilities": {"network", "socket", "http", "communication"},
+            },
+            "persistence": {
+                "terms": {"regsetvalue", "regcreatekey", "createservice",
+                    "startservice", "changeserviceconfig", "schtasks", "taskschd",
+                    "systemd", "launchd", "crontab", "autorun", "runonce",
+                    "startup", "setwindowsservice", "writeprofile"},
+                "capabilities": {"persistence", "registry", "service", "scheduled task"},
+            },
+            "credential-access": {
+                "terms": {"lsass", "samdatabase", "lsaopen", "credread",
+                    "credwrite", "cryptunprotect", "logonuser", "getaduser",
+                    "dpapi", "keychain", "kerberos", "sekurlsa", "credential",
+                    "password", "tokenprivileges"},
+                "capabilities": {"credential", "password", "authentication", "account"},
+            },
+            "vulnerability-research": {
+                "terms": {"memcpy", "memmove", "strcpy", "strcat", "sprintf",
+                    "snprintf", "gets", "scanf", "recv", "read", "readfile",
+                    "malloc", "realloc", "free", "heapalloc", "virtualalloc",
+                    "mmap", "mprotect", "deserialize", "parser", "decode",
+                    "packet", "bounds", "buffer", "copy"},
+                "capabilities": {"memory", "buffer", "parser", "input"},
+            },
         }
+        objective = state.objective if state.objective in profiles else "general"
+        profile = profiles[objective]
+        terms = profile["terms"]
+        functions = list(state.facts.get("functions", []))
+        xrefs = [x for x in state.facts.get("xrefs", []) if isinstance(x, dict)]
+        ranges = []
+        for fn in functions:
+            start_va = AnalysisCommandRegistry._parse_address(fn.get("va", fn.get("addr")))
+            size = AnalysisCommandRegistry._parse_address(fn.get("size")) or 0
+            if start_va is not None and size > 0:
+                ranges.append((start_va, start_va + size, fn))
+
+        # Attribute instruction-level references to the containing function.
+        local_evidence: Dict[int, List[str]] = {id(fn): [] for fn in functions}
+        local_xref_counts: Dict[int, int] = {id(fn): 0 for fn in functions}
+        for xref in xrefs:
+            source_va = AnalysisCommandRegistry._parse_address(xref.get("from_va"))
+            if source_va is None:
+                continue
+            owner = next((fn for lo, hi, fn in ranges if lo <= source_va < hi), None)
+            if owner is None:
+                continue
+            owner_key = id(owner)
+            local_xref_counts[owner_key] = local_xref_counts.get(owner_key, 0) + 1
+            preview = " ".join(str(xref.get(k, "")) for k in
+                ("resolved_target_preview", "instruction", "xref_type")).lower()
+            matched = sorted(term for term in terms if term in preview)
+            for term in matched:
+                evidence = f"xref:{term} at {xref.get('from_va', '?')}"
+                if evidence not in local_evidence.setdefault(owner_key, []):
+                    local_evidence[owner_key].append(evidence)
+
         targets = []
         for fn in functions:
             name = str(fn.get("name", ""))
             lname = name.lower()
             score = 0
             reasons = []
-            if fn.get("kind") in {"main", "entry", "export"}:
-                score += 35
-                reasons.append(str(fn.get("kind")))
-            calls = int(fn.get("call_count", 0) or 0)
-            score += min(calls, 20)
+            kind = str(fn.get("kind", "")).lower()
+            if kind in {"main", "entry", "export"}:
+                score += 25
+                reasons.append(f"function-kind:{kind}")
+            calls = max(0, int(fn.get("call_count", 0) or 0))
             if calls:
-                reasons.append(f"{calls} call sites")
-            for term in interesting_terms:
-                if term in lname:
-                    score += 30
-                    reasons.append(f"name:{term}")
-            va = str(fn.get("addr", fn.get("va", ""))).lower()
-            related = sum(
-                1 for xr in state.facts.get("xrefs", [])
-                if isinstance(xr, dict) and va and va == str(xr.get("to_va", "")).lower()
-            )
-            if related:
-                score += min(related * 3, 15)
-                reasons.append(f"{related} xrefs")
-            if any(term in str(metadata.get("imported_symbols", [])).lower() for term in interesting_terms):
-                score += 5
+                score += min(calls, 15)
+                reasons.append(f"{calls} incoming call references")
+            name_matches = sorted(term for term in terms if term in lname)
+            if name_matches:
+                score += min(40, 20 * len(name_matches))
+                reasons.extend(f"name:{term}" for term in name_matches[:3])
+            function_key = id(fn)
+            evidence = local_evidence.get(function_key, [])
+            if evidence:
+                score += min(60, 30 * len(evidence))
+                reasons.extend(evidence[:4])
+            xref_count = local_xref_counts.get(function_key, 0)
+            if xref_count:
+                score += min(10, xref_count)
+                reasons.append(f"{xref_count} local xrefs")
             targets.append({
-                "name": name, "va": fn.get("va"), "addr": fn.get("addr"),
-                "size": fn.get("size", 0), "score": score,
+                "name": name,
+                "va": fn.get("va"),
+                "addr": fn.get("addr"),
+                "size": fn.get("size", 0),
+                "score": score,
+                "objective": objective,
+                "objective_evidence": evidence,
                 "reasons": reasons or ["baseline static coverage"],
             })
-        targets.sort(key=lambda x: (-int(x["score"]), str(x["name"])))
+
+        targets.sort(key=lambda item: (-int(item["score"]), str(item["name"])))
         selected = targets[:12]
-        state.observations.append(f"Prioritized {len(selected)} functions for bounded deep analysis.")
-        state.unresolved_questions.extend(
-            f"What behavior is implemented by {x['name']} @ {x['addr']}?"
-            for x in selected[:5]
+        matching_capabilities = [
+            cap for cap in state.facts.get("capabilities", [])
+            if any(term in str(cap.get("name", "")).lower() for term in profile["capabilities"])
+        ]
+        state.observations.append(
+            f"Prioritized {len(selected)} functions for objective '{objective}' "
+            f"using function-local evidence."
         )
-        return {"analysis_targets": selected}
+        if matching_capabilities:
+            state.observations.append(
+                f"Objective context includes {len(matching_capabilities)} matching capability indicators; "
+                "these are contextual signals, not attributed to individual functions."
+            )
+        state.unresolved_questions.extend(
+            f"What {objective} behavior is implemented by {item['name']} @ {item['addr']}?"
+            for item in selected[:5]
+        )
+        return {
+            "analysis_objective": objective,
+            "analysis_targets": selected,
+            "objective_capabilities": matching_capabilities,
+        }
 
     @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
@@ -419,7 +519,8 @@ class AnalysisPlanner:
         priority = {
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
-            "build_context": 60, "build_dossier": 70,
+            "prioritize_functions": 60, "deep_analyze_functions": 70,
+            "build_context": 80, "build_dossier": 90,
         }
         for _ in range(max_steps):
             candidates = [
@@ -444,16 +545,21 @@ class AnalysisOrchestrator:
         target_path: str,
         registry: Optional[AnalysisCommandRegistry] = None,
         planner: Optional[AnalysisPlanner] = None,
+        objective: str = "general",
     ) -> None:
         target_path = os.path.abspath(target_path)
         if not os.path.isfile(target_path):
             raise FileNotFoundError(f"Artifact not found: {target_path}")
         with open(target_path, "rb") as fh:
             data = fh.read()
+        valid_objectives = {"general", "network", "persistence", "credential-access", "vulnerability-research"}
+        if objective not in valid_objectives:
+            raise ValueError(f"Unsupported analysis objective: {objective}")
         self.state = AnalysisState(
             target_path=target_path,
             sha256=hashlib.sha256(data).hexdigest(),
             size=len(data),
+            objective=objective,
         )
         self.registry = registry or AnalysisCommandRegistry()
         self.planner = planner or AnalysisPlanner(self.registry)
