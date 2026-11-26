@@ -487,6 +487,12 @@ class AnalysisCommandRegistry:
         """Build conservative linear-order register def-use chains from decoded instructions."""
         definitions: Dict[str, Dict[str, Any]] = {}
         chains: List[Dict[str, Any]] = []
+        if str(arch).lower() not in {"x86", "x64", "amd64"}:
+            return {
+                "chains": [],
+                "chain_count": 0,
+                "limitations": ["Register tracking currently supports x86/x64 instruction listings only."],
+            }
         transfer_ops = {"mov", "movzx", "movsx", "movsxd", "lea"}
         read_modify_write = {"add", "sub", "and", "or", "xor", "imul", "shl", "shr", "sar"}
         unary_write = {"inc", "dec", "neg", "not"}
