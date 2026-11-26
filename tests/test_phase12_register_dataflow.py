@@ -24,6 +24,13 @@ class TestPhase12RegisterDataflow(unittest.TestCase):
         ])
         self.assertEqual(result["chain_count"], 0)
 
+    def test_non_x86_architecture_is_not_misinterpreted(self):
+        result = AnalysisCommandRegistry._trace_register_dataflow([
+            {"va": "0x1000", "mnem": "mov", "ops": "x0, x1"},
+        ], arch="arm64")
+        self.assertEqual(result["chain_count"], 0)
+        self.assertIn("x86/x64", result["limitations"][0])
+
     def test_reports_path_sensitivity_and_memory_limitations(self):
         result = AnalysisCommandRegistry._trace_register_dataflow([])
         self.assertTrue(any("path-sensitive" in item for item in result["limitations"]))
