@@ -121,6 +121,20 @@ class AnalysisState:
                 f"instructions={analysis.get('instruction_count', 0)} "
                 f"cfg_blocks={analysis.get('cfg_blocks', 0)}"
             )
+        lines += ["INTRA-PROCEDURAL REGISTER DATAFLOW"]
+        for analysis in analyses[:12]:
+            flow = analysis.get("register_dataflow", {})
+            if flow:
+                lines.append(
+                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
+                    "linear-order register def-use observations"
+                )
+                for chain in flow.get("chains", [])[:2]:
+                    lines.append(
+                        f"  {chain.get('register')}: {chain.get('definition_va')} "
+                        f"({chain.get('definition_mnemonic')}) -> {chain.get('use_va')} "
+                        f"({chain.get('use_mnemonic')}) [heuristic]"
+                    )
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -467,6 +481,90 @@ class AnalysisCommandRegistry:
         }
 
     @staticmethod
+    def _trace_register_dataflow(
+        disassembly_lines: List[Dict[str, Any]], arch: str = "x64"
+    ) -> Dict[str, Any]:
+        """Build conservative linear-order register def-use chains from decoded instructions."""
+        definitions: Dict[str, Dict[str, Any]] = {}
+        chains: List[Dict[str, Any]] = []
+        if str(arch).lower() not in {"x86", "x64", "amd64"}:
+            return {
+                "chains": [],
+                "chain_count": 0,
+                "limitations": ["Register tracking currently supports x86/x64 instruction listings only."],
+            }
+        transfer_ops = {"mov", "movzx", "movsx", "movsxd", "lea"}
+        read_modify_write = {"add", "sub", "and", "or", "xor", "imul", "shl", "shr", "sar"}
+        unary_write = {"inc", "dec", "neg", "not"}
+        for ins in disassembly_lines:
+            if not isinstance(ins, dict):
+                continue
+            mnemonic = str(ins.get("mnem", "")).lower()
+            operands = [part.strip().lower() for part in str(ins.get("ops", "")).split(",") if part.strip()]
+            address = str(ins.get("va", ""))
+            if not operands:
+                continue
+            if mnemonic in transfer_ops and len(operands) >= 2:
+                destination, sources = operands[0], operands[1:]
+                reads = sources
+            elif mnemonic in read_modify_write and len(operands) >= 2:
+                destination, sources = operands[0], operands[1:]
+                reads = [destination] + sources
+            elif mnemonic in unary_write:
+                destination = operands[0]
+                reads = [destination]
+            elif mnemonic == "pop":
+                destination, reads = operands[0], []
+            else:
+                destination, reads = "", operands
+
+            for operand in reads:
+                # Only track plain GPR names. Memory operands and immediates are
+                # intentionally excluded rather than guessed as register values.
+                register = operand.replace("dword ptr ", "").replace("qword ptr ", "")
+                if register.startswith("[") or register.startswith("0x") or register.isdigit():
+                    continue
+                if register in definitions:
+                    origin = definitions[register]
+                    chains.append({
+                        "register": register,
+                        "definition_va": origin["va"],
+                        "use_va": address,
+                        "definition_mnemonic": origin["mnemonic"],
+                        "use_mnemonic": mnemonic,
+                        "evidence": "register read after a prior linear-order definition",
+                        "confidence": "heuristic",
+                    })
+
+            if destination and (destination in {
+                "rax", "eax", "ax", "al", "rbx", "ebx", "bx", "bl",
+                "rcx", "ecx", "cx", "cl", "rdx", "edx", "dx", "dl",
+                "rsi", "esi", "si", "sil", "rdi", "edi", "di", "dil",
+                "rbp", "ebp", "bp", "rsp", "esp", "sp",
+                "r8", "r8d", "r9", "r9d", "r10", "r10d", "r11", "r11d",
+                "r12", "r12d", "r13", "r13d", "r14", "r14d", "r15", "r15d",
+            }):
+                definitions[destination] = {"va": address, "mnemonic": mnemonic}
+
+            if bool(ins.get("is_call")):
+                # Calls may overwrite ABI volatile registers. Clear the union of
+                # common x86-64 volatile registers to avoid carrying stale values.
+                for register in ("rax", "eax", "rcx", "ecx", "rdx", "edx",
+                                 "rsi", "esi", "rdi", "edi", "r8", "r9", "r10", "r11"):
+                    definitions.pop(register, None)
+
+        return {
+            "chains": chains[:500],
+            "chain_count": len(chains),
+            "limitations": [
+                "Linear disassembly order is not path-sensitive CFG dataflow.",
+                "Register aliases and partial-register semantics are not fully normalized.",
+                "Memory/stack values, flags, and interprocedural parameter flow are not modeled.",
+                "A def-use chain is not proof of runtime value propagation.",
+            ],
+        }
+
+    @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
@@ -480,6 +578,9 @@ class AnalysisCommandRegistry:
                     "size": bundle.size, "arch": bundle.arch,
                     "instruction_count": len(bundle.disassembly_lines),
                     "cfg_blocks": len(bundle.cfg_blocks),
+                    "register_dataflow": AnalysisCommandRegistry._trace_register_dataflow(
+                        bundle.disassembly_lines, bundle.arch
+                    ),
                     "called_functions": bundle.called_functions,
                     "referenced_strings": bundle.referenced_strings,
                     "boundary_source": bundle.boundary_source,

@@ -917,6 +917,13 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
         )
         state = eng.run_to_completion_or_hil(state.investigation_id)
         self.assertEqual(state.status, "BLOCKED_HIL")
+        stage3_evidence = [
+            item for item in state.evidence.values()
+            if item.stage_name == "Stage 3: Static Analysis"
+        ]
+        self.assertTrue(stage3_evidence)
+        self.assertEqual(stage3_evidence[-1].confidence, 0.0)
+        self.assertIn("analysis unavailable", stage3_evidence[-1].observation_summary.lower())
 
         # 1. Direct _run_stage6_dynamic_execution without HIL decision fails closed
         with self.assertRaises(AuthorizationDeniedError):
