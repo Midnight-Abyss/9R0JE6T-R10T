@@ -32,7 +32,8 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
-             "extract_xrefs", "build_context", "build_dossier"],
+             "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
+             "build_context"],
         )
 
     def test_end_to_end_fixture(self):
@@ -44,7 +45,8 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         state = AnalysisOrchestrator(fixture).run()
         self.assertEqual(state.completed_commands, [
             "identify_binary", "extract_strings", "index_functions",
-            "detect_capabilities", "extract_xrefs", "build_context", "build_dossier",
+            "detect_capabilities", "extract_xrefs", "prioritize_functions",
+            "deep_analyze_functions", "build_context", "build_dossier",
         ])
         self.assertEqual(state.failed_commands, [])
         self.assertGreater(len(state.facts["functions"]), 0)
