@@ -66,10 +66,10 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
             ) as r_fn:
                 fn_doc = json.loads(r_fn.read().decode("utf-8"))
             self.assertEqual(fn_doc["status"], "ok")
-                self.assertIn("decompiled_c", fn_doc["function"])
-                self.assertIn("pcode_ssa_text", fn_doc["function"])
-                self.assertIn("rizin_esil_text", fn_doc["function"])
-                self.assertIn("angr_vex_text", fn_doc["function"])
+            self.assertIn("decompiled_c", fn_doc["function"])
+            self.assertIn("pcode_ssa_text", fn_doc["function"])
+            self.assertIn("rizin_esil_text", fn_doc["function"])
+            self.assertIn("angr_vex_text", fn_doc["function"])
         finally:
             httpd.shutdown()
             httpd.server_close()
