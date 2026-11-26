@@ -1,0 +1,55 @@
+import os
+import tempfile
+import unittest
+
+from reverse_forge.analysis_orchestrator import (
+    AnalysisCommandRegistry,
+    AnalysisOrchestrator,
+    AnalysisPlanner,
+    AnalysisState,
+)
+
+
+class TestAnalysisOrchestrator(unittest.TestCase):
+    def test_registry_is_dependency_driven(self):
+        registry = AnalysisCommandRegistry()
+        state = AnalysisState(target_path="sample", sha256="abc", size=1)
+        self.assertEqual(registry.runnable(state)[0].command_id, "identify_binary")
+        state.add_facts({"metadata": {}})
+        ids = [x.command_id for x in registry.runnable(state)]
+        self.assertIn("extract_strings", ids)
+        self.assertIn("index_functions", ids)
+
+    def test_planner_orders_reconnaissance_before_correlation(self):
+        registry = AnalysisCommandRegistry()
+        planner = AnalysisPlanner(registry)
+        state = AnalysisState(target_path="sample", sha256="abc", size=1)
+        self.assertEqual(planner.plan(state, max_steps=7), ["identify_binary"])
+
+        state.add_facts({"metadata": {}})
+        state.completed_commands.append("identify_binary")
+        plan = planner.plan(state, max_steps=7)
+        self.assertEqual(
+            plan,
+            ["extract_strings", "index_functions", "detect_capabilities",
+             "extract_xrefs", "build_context", "build_dossier"],
+        )
+
+    def test_end_to_end_fixture(self):
+        fixture = os.path.join(
+            os.path.dirname(__file__), "fixtures", "known_control_flow_unstripped.elf"
+        )
+        if not os.path.exists(fixture):
+            self.skipTest("deterministic ELF fixture unavailable")
+        state = AnalysisOrchestrator(fixture).run()
+        self.assertEqual(state.completed_commands, [
+            "identify_binary", "extract_strings", "index_functions",
+            "detect_capabilities", "extract_xrefs", "build_context", "build_dossier",
+        ])
+        self.assertEqual(state.failed_commands, [])
+        self.assertGreater(len(state.facts["functions"]), 0)
+        self.assertIn("TARGET", state.facts["context"])
+
+
+if __name__ == "__main__":
+    unittest.main()
