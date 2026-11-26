@@ -438,7 +438,25 @@ class InvestigationWorkflowEngine:
 
         intel = BinaryIntelEngine(data, filepath=target)
         indexer = WholeBinaryFunctionIndexer(data, intel.metadata)
-        bundle = indexer.analyze_function(target_va=None)
+        try:
+            bundle = indexer.analyze_function(target_va=None)
+        except ValueError as exc:
+            # A validly ingested artifact may still lack a recoverable executable
+            # function (e.g. a truncated/minimal ELF or an entry point outside the
+            # file-backed executable ranges). Preserve the investigation so its
+            # HIL policy can still run; record the analysis gap instead of turning
+            # an evidence-collection limitation into a workflow failure.
+            ev_id = f"ev_{uuid.uuid4().hex[:8]}"
+            state.evidence[ev_id] = EvidenceItem(
+                evidence_id=ev_id,
+                stage_name="Stage 3: Static Analysis",
+                source_tool_id="whole_binary_indexer",
+                address_va="",
+                observation_summary="Static function analysis unavailable; no valid executable function boundary was recovered.",
+                raw_snippet=f"ANALYSIS_UNAVAILABLE: {type(exc).__name__}: {str(exc)[:240]}",
+                confidence=0.0,
+            )
+            return
 
         c_code = getattr(bundle, "decompiled_c", "") or getattr(bundle, "c_source", "")
         addr_str = getattr(bundle, "addr", "") or _safe_va_str(getattr(bundle, "va", 0x401000))
