@@ -137,6 +137,19 @@ class AnalysisState:
                         f"({chain.get('use_mnemonic')}) [heuristic]"
                     )
         lines += ["CFG-AWARE REACHING DEFINITIONS"]
+        for analysis in analyses[:12]:
+            flow = analysis.get("cfg_register_dataflow", {})
+            if flow:
+                lines.append(
+                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
+                    f"reaching-definition observations across {flow.get('reachable_blocks', 0)} "
+                    f"reachable blocks; converged={flow.get('converged', False)}"
+                )
+                for chain in flow.get("chains", [])[:3]:
+                    lines.append(
+                        f"  {chain.get('register')}: {chain.get('definition_va')} -> "
+                        f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
+                    )
         lines += ["CFG-AWARE STACK-SLOT DATAFLOW"]
         for analysis in analyses[:12]:
             flow = analysis.get("cfg_stack_dataflow", {})
@@ -152,19 +165,6 @@ class AnalysisState:
                         f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
                     )
 
-        for analysis in analyses[:12]:
-            flow = analysis.get("cfg_register_dataflow", {})
-            if flow:
-                lines.append(
-                    f"- {analysis.get('name')}: {flow.get('chain_count', 0)} "
-                    f"reaching-definition observations across {flow.get('reachable_blocks', 0)} "
-                    f"reachable blocks; converged={flow.get('converged', False)}"
-                )
-                for chain in flow.get("chains", [])[:3]:
-                    lines.append(
-                        f"  {chain.get('register')}: {chain.get('definition_va')} -> "
-                        f"{chain.get('use_va')} [block {chain.get('block')}, heuristic]"
-                    )
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
