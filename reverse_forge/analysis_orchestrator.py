@@ -671,28 +671,39 @@ class AnalysisCommandRegistry:
                 if destination in reachable:
                     predecessors[destination].add(source)
 
+        def registers_in(text: str) -> Set[str]:
+            return {
+                aliases[name.lower()]
+                for name in register_pattern.findall(text)
+            }
+
         def instruction_effect(row: Dict[str, Any]) -> Tuple[Set[str], Optional[str]]:
             mnemonic = str(row.get("mnem", "")).lower()
             operands = [part.strip().lower() for part in str(row.get("ops", "")).split(",") if part.strip()]
             if not operands:
                 return set(), None
-            found = [aliases[name.lower()] for name in register_pattern.findall(" ".join(operands))]
+            destination = operands[0]
+            destination_match = register_pattern.fullmatch(destination)
+            write = aliases[destination_match.group(1).lower()] if destination_match else None
+
             if mnemonic in transfer_ops and len(operands) >= 2:
-                reads = set(found)
-                destination_match = register_pattern.fullmatch(operands[0])
-                write = aliases[destination_match.group(1).lower()] if destination_match else None
-                if write:
-                    reads.discard(write)
+                reads = set().union(*(registers_in(part) for part in operands[1:]))
+                if not write:
+                    reads.update(registers_in(destination))
                 return reads, write
             if mnemonic in arithmetic_ops and len(operands) >= 2:
-                destination_match = register_pattern.fullmatch(operands[0])
-                write = aliases[destination_match.group(1).lower()] if destination_match else None
-                return set(found), write
-            if mnemonic in unary_ops or mnemonic == "pop":
-                destination_match = register_pattern.fullmatch(operands[0])
-                write = aliases[destination_match.group(1).lower()] if destination_match else None
-                return (set(found) if mnemonic in unary_ops else set()), write
-            return set(found), None
+                reads = set().union(*(registers_in(part) for part in operands))
+                if mnemonic in {"xor", "sub"} and len(operands) == 2:
+                    left = register_pattern.fullmatch(operands[0])
+                    right = register_pattern.fullmatch(operands[1])
+                    if left and right and aliases[left.group(1).lower()] == aliases[right.group(1).lower()]:
+                        reads.discard(aliases[left.group(1).lower()])
+                return reads, write
+            if mnemonic in unary_ops:
+                return registers_in(destination), write
+            if mnemonic == "pop":
+                return (registers_in(destination) if not write else set()), write
+            return registers_in(" ".join(operands)), None
 
         Definition = Tuple[str, str, str]
         in_state: Dict[str, Set[Definition]] = {block_id: set() for block_id in reachable}
