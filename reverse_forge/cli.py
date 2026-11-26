@@ -14,6 +14,7 @@ from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.windows_sandbox import WindowsSandbox
+from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
 
 MAX_STRING_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -148,6 +149,15 @@ def main():
     wsbox_p = subparsers.add_parser("win-sandbox", help="Generate Windows Sandbox (.wsb) isolated detonation profile")
     wsbox_p.add_argument("--input", "-i", required=True, help="Target binary artifact")
     wsbox_p.add_argument("--output", "-o", default="sandbox_profile.wsb", help="Output .wsb profile path")
+
+    # analyze (Phase 8: stateful dependency-driven static analysis orchestrator)
+    analyze_p = subparsers.add_parser(
+        "analyze",
+        help="Run dependency-driven automated reverse engineering analysis"
+    )
+    analyze_p.add_argument("--input", "-i", required=True, help="Target binary artifact")
+    analyze_p.add_argument("--max-steps", type=int, default=100, help="Maximum orchestration steps")
+    analyze_p.add_argument("--output", "-o", help="Path to write orchestration state JSON")
 
     # pipeline (12-stage state machine)
     pipe_p = subparsers.add_parser("pipeline", help="Execute 12-stage autonomous reverse engineering pipeline")
@@ -683,6 +693,12 @@ def main():
         wsb = WindowsSandbox(args.input)
         out = wsb.generate_wsb_profile(args.output)
         print(f"[+] Windows Sandbox profile generated: {out}")
+
+    elif args.command == "analyze":
+        _require_existing_file(args.input)
+        state = AnalysisOrchestrator(args.input).run(max_steps=max(1, args.max_steps))
+        result = state.to_dict()
+        _write_or_print(result, args.output, "Automated Analysis State")
 
     elif args.command == "pipeline":
         _require_existing_file(args.input)
