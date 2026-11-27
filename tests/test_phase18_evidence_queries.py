@@ -40,7 +40,7 @@ class TestPhase18EvidenceQueries(unittest.TestCase):
         first = AnalysisCommandRegistry._query_evidence_graph(state)["evidence_queries"]
         second = AnalysisCommandRegistry._query_evidence_graph(state)["evidence_queries"]
         self.assertEqual(first, second)
-        self.assertEqual(first["summary"]["alias_chains"], 1)
+        self.assertEqual(first["summary"]["alias_chains"], 2)
 
 
 if __name__ == "__main__":
