@@ -163,6 +163,7 @@ def main():
         default="general",
         help="Analysis focus used to rank functions from local static evidence",
     )
+    analyze_p.add_argument("--investigation-rank", type=int, help="Expand this ranked investigation target (default: highest-ranked)")
     analyze_p.add_argument("--output", "-o", help="Path to write orchestration state JSON")
 
     # pipeline (12-stage state machine)
@@ -702,7 +703,11 @@ def main():
 
     elif args.command == "analyze":
         _require_existing_file(args.input)
-        state = AnalysisOrchestrator(args.input, objective=args.objective).run(max_steps=max(1, args.max_steps))
+        state = AnalysisOrchestrator(
+            args.input,
+            objective=args.objective,
+            investigation_target_rank=args.investigation_rank,
+        ).run(max_steps=max(1, args.max_steps))
         result = state.to_dict()
         _write_or_print(result, args.output, "Automated Analysis State")
 
