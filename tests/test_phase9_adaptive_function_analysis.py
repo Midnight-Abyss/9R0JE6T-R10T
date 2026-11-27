@@ -17,9 +17,9 @@ class TestAdaptiveFunctionAnalysis(unittest.TestCase):
             "detect_capabilities", "extract_xrefs",
         ])
         self.assertEqual(
-            planner.plan(state, max_steps=6),
+            planner.plan(state, max_steps=8),
             ["prioritize_functions", "deep_analyze_functions",
-             "build_evidence_graph", "query_evidence_graph",
+             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations", "expand_investigation",
              "correlate_function_flows", "build_context"],
         )
 

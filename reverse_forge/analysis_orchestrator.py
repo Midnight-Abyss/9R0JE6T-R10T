@@ -228,6 +228,26 @@ class AnalysisState:
                     f"{' -> '.join(item.get('path', []))} [{item.get('confidence', 'unknown')}]"
                 )
 
+        investigation_focus = self.facts.get("investigation_focus", {})
+        if investigation_focus:
+            lines += ["SELECTED INVESTIGATION DETAIL"]
+            lines.append(
+                f"- status: {investigation_focus.get('status')}; "
+                f"nodes: {len(investigation_focus.get('nodes', []))}; "
+                f"edges: {len(investigation_focus.get('edges', []))}"
+            )
+            selected = investigation_focus.get("selected_target") or {}
+            if selected:
+                lines.append(
+                    f"- target: #{selected.get('rank')} {selected.get('kind')} "
+                    f"score={selected.get('score')} {' -> '.join(selected.get('path', []))}"
+                )
+            for edge in investigation_focus.get("edges", [])[:10]:
+                lines.append(
+                    f"- {edge.get('source')} -[{edge.get('kind')}]-> {edge.get('target')} "
+                    f"[{edge.get('confidence', 'unknown')}]"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -368,6 +388,13 @@ class AnalysisCommandRegistry:
             requires={"evidence_queries"},
             produces={"investigation_targets"},
             runner=self._prioritize_investigations,
+        ))
+        self.register(AnalysisCommand(
+            "expand_investigation",
+            "Resolve the highest-ranked investigation target into a bounded evidence packet.",
+            requires={"investigation_targets", "evidence_graph"},
+            produces={"investigation_focus"},
+            runner=self._expand_investigation,
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -1974,6 +2001,106 @@ class AnalysisCommandRegistry:
         return {"investigation_targets": result}
 
     @staticmethod
+    def _expand_investigation(state: AnalysisState) -> Dict[str, Any]:
+        """Materialize the highest-ranked target as a bounded, provenance-rich packet.
+
+        This step selects existing evidence only. It does not execute the binary,
+        infer new data flow, or mutate the investigation queue.
+        """
+        queue = state.facts.get("investigation_targets", {}) or {}
+        graph = state.facts.get("evidence_graph", {}) or {}
+        targets = queue.get("targets", []) or []
+        nodes = graph.get("nodes", []) or []
+        edges = graph.get("edges", []) or []
+        if not targets:
+            focus = {
+                "version": 1,
+                "status": "NO_TARGETS",
+                "selected_target": None,
+                "nodes": [],
+                "edges": [],
+                "related_functions": [],
+                "limitations": ["No ranked investigation targets were available."],
+            }
+            return {"investigation_focus": focus}
+
+        selected = targets[0]
+        selected_path = [str(value) for value in selected.get("path", [])]
+        selected_ids = set(selected_path)
+        metadata = selected.get("metadata", {}) or {}
+        call_va = metadata.get("call_va")
+        if call_va is not None:
+            selected_ids.add(f"instruction:{str(call_va).strip().lower()}")
+        function_name = metadata.get("function")
+        if function_name:
+            selected_ids.add(f"function:{function_name}")
+
+        node_by_id = {
+            str(node.get("id")): node
+            for node in nodes
+            if isinstance(node, dict) and node.get("id") is not None
+        }
+        matched_nodes = [
+            node_by_id[node_id] for node_id in sorted(selected_ids)
+            if node_id in node_by_id
+        ]
+        matched_functions = {
+            str(node.get("function")) for node in matched_nodes if node.get("function")
+        }
+        if function_name:
+            matched_functions.add(str(function_name))
+
+        related_edges = []
+        for edge in edges:
+            if not isinstance(edge, dict):
+                continue
+            source, target = str(edge.get("source", "")), str(edge.get("target", ""))
+            if source in selected_ids or target in selected_ids:
+                related_edges.append(edge)
+        related_edges = sorted(
+            related_edges,
+            key=lambda edge: (
+                str(edge.get("source", "")),
+                str(edge.get("kind", "")),
+                str(edge.get("target", "")),
+            ),
+        )[:100]
+
+        analyses = state.facts.get("function_analyses", []) or []
+        related_analyses = [
+            {
+                "name": item.get("name"),
+                "va": item.get("va", item.get("addr")),
+                "status": item.get("status"),
+                "memory_api_call_sites": item.get("memory_api_call_sites", {}),
+                "object_capacity_correlation": item.get("object_capacity_correlation", {}),
+            }
+            for item in analyses
+            if isinstance(item, dict) and str(item.get("name", "")) in matched_functions
+        ][:10]
+
+        focus = {
+            "version": 1,
+            "status": "RESOLVED" if matched_nodes or related_analyses else "PARTIAL",
+            "selected_target": selected,
+            "nodes": matched_nodes[:50],
+            "edges": related_edges,
+            "related_functions": sorted(matched_functions)[:10],
+            "function_evidence": related_analyses,
+            "limitations": [
+                "Only existing graph nodes, edges, and function observations are included.",
+                "Missing graph matches do not imply the absence of a relationship.",
+                "Selection is deterministic and currently uses the highest-ranked queue item.",
+                "This packet is static evidence for analyst review, not proof of runtime reachability or exploitability.",
+            ],
+        }
+        state.observations.append(
+            f"Expanded investigation target #{selected.get('rank', 1)} "
+            f"into {len(matched_nodes)} node(s) and {len(related_edges)} edge(s)."
+        )
+        return {"investigation_focus": focus}
+
+    @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
         objective = state.objective
@@ -2219,6 +2346,7 @@ class AnalysisPlanner:
             "build_evidence_graph": 80,
             "query_evidence_graph": 90,
             "prioritize_investigations": 100,
+            "expand_investigation": 105,
             "correlate_function_flows": 110,
             "build_context": 120,
             "build_dossier": 130,
@@ -2234,8 +2362,8 @@ class AnalysisPlanner:
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
             "build_evidence_graph": 80, "query_evidence_graph": 90,
-            "prioritize_investigations": 100, "correlate_function_flows": 110,
-            "build_context": 120, "build_dossier": 130,
+            "prioritize_investigations": 100, "expand_investigation": 105,
+            "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
         }
         for _ in range(max_steps):
             candidates = [
