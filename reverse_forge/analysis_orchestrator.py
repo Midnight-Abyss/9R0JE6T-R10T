@@ -64,6 +64,7 @@ class AnalysisState:
     failed_commands: List[str] = field(default_factory=list)
     results: List[CommandResult] = field(default_factory=list)
     objective: str = "general"
+    investigation_target_rank: Optional[int] = None
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -278,6 +279,7 @@ class AnalysisState:
             "sha256": self.sha256,
             "size": self.size,
             "objective": self.objective,
+            "investigation_target_rank": self.investigation_target_rank,
             "format": self.format,
             "architecture": self.architecture,
             "entry_point": self.entry_point,
@@ -2024,7 +2026,33 @@ class AnalysisCommandRegistry:
             }
             return {"investigation_focus": focus}
 
-        selected = targets[0]
+        requested_rank = state.investigation_target_rank
+        if requested_rank is None:
+            selected = targets[0]
+        else:
+            selected = next(
+                (item for item in targets if item.get("rank") == requested_rank),
+                None,
+            )
+            if selected is None:
+                available_ranks = [
+                    item.get("rank") for item in targets if isinstance(item, dict)
+                ]
+                return {"investigation_focus": {
+                    "version": 1,
+                    "status": "INVALID_SELECTION",
+                    "selected_target": None,
+                    "requested_rank": requested_rank,
+                    "available_ranks": available_ranks,
+                    "nodes": [],
+                    "edges": [],
+                    "related_functions": [],
+                    "function_evidence": [],
+                    "limitations": [
+                        "The requested investigation rank is not present in the generated queue.",
+                        "No fallback target was selected; rerun with an available rank or omit the selection."
+                    ],
+                }}
         selected_path = [str(value) for value in selected.get("path", [])]
         selected_ids = set(selected_path)
         metadata = selected.get("metadata", {}) or {}
@@ -2090,7 +2118,7 @@ class AnalysisCommandRegistry:
             "limitations": [
                 "Only existing graph nodes, edges, and function observations are included.",
                 "Missing graph matches do not imply the absence of a relationship.",
-                "Selection is deterministic and currently uses the highest-ranked queue item.",
+                ("Selection uses the analyst-requested rank." if requested_rank is not None else "No analyst rank was supplied; the highest-ranked queue item was selected."),
                 "This packet is static evidence for analyst review, not proof of runtime reachability or exploitability.",
             ],
         }
@@ -2389,6 +2417,7 @@ class AnalysisOrchestrator:
         registry: Optional[AnalysisCommandRegistry] = None,
         planner: Optional[AnalysisPlanner] = None,
         objective: str = "general",
+        investigation_target_rank: Optional[int] = None,
     ) -> None:
         target_path = os.path.abspath(target_path)
         if not os.path.isfile(target_path):
@@ -2398,11 +2427,18 @@ class AnalysisOrchestrator:
         valid_objectives = {"general", "network", "persistence", "credential-access", "vulnerability-research"}
         if objective not in valid_objectives:
             raise ValueError(f"Unsupported analysis objective: {objective}")
+        if investigation_target_rank is not None and (
+            isinstance(investigation_target_rank, bool)
+            or not isinstance(investigation_target_rank, int)
+            or investigation_target_rank < 1
+        ):
+            raise ValueError("Investigation target rank must be a positive integer")
         self.state = AnalysisState(
             target_path=target_path,
             sha256=hashlib.sha256(data).hexdigest(),
             size=len(data),
             objective=objective,
+            investigation_target_rank=investigation_target_rank,
         )
         self.registry = registry or AnalysisCommandRegistry()
         self.planner = planner or AnalysisPlanner(self.registry)
