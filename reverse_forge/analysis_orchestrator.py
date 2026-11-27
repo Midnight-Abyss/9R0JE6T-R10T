@@ -234,7 +234,7 @@ class AnalysisState:
             lines.append(
                 f"- status: {investigation_focus.get('status')}; "
                 f"nodes: {len(investigation_focus.get('nodes', []))}; "
-                f"edges: {len(investigation_focus.get('edges', [])))}"
+                f"edges: {len(investigation_focus.get('edges', []))}"
             )
             selected = investigation_focus.get("selected_target") or {}
             if selected:
