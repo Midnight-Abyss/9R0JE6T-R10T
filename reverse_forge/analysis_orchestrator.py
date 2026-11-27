@@ -215,6 +215,19 @@ class AnalysisState:
                     f"[{item.get('confidence', 'unknown')}]"
                 )
 
+        investigation_targets = self.facts.get("investigation_targets", {})
+        if investigation_targets:
+            lines += ["INVESTIGATION QUEUE"]
+            lines.append(
+                f"- candidates: {investigation_targets.get('summary', {}).get('candidate_count', 0)}; "
+                f"returned: {investigation_targets.get('summary', {}).get('returned_count', 0)}"
+            )
+            for item in investigation_targets.get("targets", [])[:10]:
+                lines.append(
+                    f"- #{item.get('rank')}: {item.get('kind')} score={item.get('score')} "
+                    f"{' -> '.join(item.get('path', []))} [{item.get('confidence', 'unknown')}]"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -348,6 +361,13 @@ class AnalysisCommandRegistry:
             requires={"evidence_graph"},
             produces={"evidence_queries"},
             runner=self._query_evidence_graph,
+        ))
+        self.register(AnalysisCommand(
+            "prioritize_investigations",
+            "Rank evidence-backed investigation targets from accumulated static findings.",
+            requires={"evidence_queries"},
+            produces={"investigation_targets"},
+            runner=self._prioritize_investigations,
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -1813,6 +1833,147 @@ class AnalysisCommandRegistry:
         return {"evidence_queries": result}
 
     @staticmethod
+    def _prioritize_investigations(state: AnalysisState) -> Dict[str, Any]:
+        """Rank bounded, evidence-backed investigation targets deterministically.
+
+        This is a triage queue, not a vulnerability detector. Scores combine
+        explicit query evidence with existing object-capacity observations.
+        No new pointer, taint, or exploitability inference is introduced.
+        """
+        evidence_queries = state.facts.get("evidence_queries", {}) or {}
+        analyses = state.facts.get("function_analyses", []) or []
+        targets: List[Dict[str, Any]] = []
+
+        api_weights = {
+            "gets": 50,
+            "strcpy": 50,
+            "strcat": 50,
+            "sprintf": 50,
+            "vsprintf": 50,
+            "memcpy": 35,
+            "memmove": 35,
+            "memset": 30,
+            "strncpy": 25,
+            "strncat": 25,
+            "snprintf": 25,
+            "vsnprintf": 25,
+        }
+        confidence_bonus = {"high": 20, "medium": 10, "heuristic": 5, "low": 2, "unknown": 0}
+        status_bonus = {
+            "POTENTIAL_CAPACITY_MISMATCH": 60,
+            "UNKNOWN_CAPACITY": 15,
+            "UNKNOWN_LENGTH": 15,
+            "WITHIN_RECOVERED_CAPACITY": 0,
+        }
+
+        def add_target(
+            kind: str,
+            score: int,
+            path: List[str],
+            confidence: str,
+            basis: List[str],
+            metadata: Dict[str, Any],
+        ) -> None:
+            targets.append({
+                "kind": kind,
+                "score": max(0, int(score)),
+                "path": list(path),
+                "confidence": confidence,
+                "basis": sorted(set(basis)),
+                "metadata": metadata,
+            })
+
+        for item in evidence_queries.get("object_api_paths", []) or []:
+            path = [str(x) for x in item.get("path", [])]
+            if not path:
+                continue
+            api_name = str(path[-1]).split(":", 1)[-1].lower()
+            confidence = str(item.get("confidence", "unknown")).lower()
+            score = api_weights.get(api_name, 10) + confidence_bonus.get(confidence, 0)
+            score -= max(0, len(path) - 3) * 2
+            basis = [f"object→API path to {api_name}"]
+            if api_name in api_weights:
+                basis.append("API risk weight")
+            add_target(
+                "object_api_path",
+                score,
+                path,
+                confidence,
+                basis,
+                {"api": api_name},
+            )
+
+        for analysis in analyses:
+            function_name = str(analysis.get("name", "unknown"))
+            for item in (analysis.get("object_capacity_correlation", {}) or {}).get("correlations", []) or []:
+                status = str(item.get("status", "unknown"))
+                confidence = str(item.get("heuristic_confidence", item.get("confidence", "unknown"))).lower()
+                api_name = str(item.get("api", "unknown")).lower()
+                call_va = item.get("call_va")
+                score = status_bonus.get(status, 5) + api_weights.get(api_name, 10)
+                score += confidence_bonus.get(confidence, 0)
+                basis = [f"capacity status: {status}"]
+                if api_name in api_weights:
+                    basis.append("API risk weight")
+                add_target(
+                    "object_capacity",
+                    score,
+                    [f"function:{function_name}", f"call:{call_va}", f"api:{api_name}"],
+                    confidence,
+                    basis,
+                    {
+                        "function": function_name,
+                        "call_va": call_va,
+                        "api": api_name,
+                        "status": status,
+                        "capacity": item.get("capacity"),
+                        "copy_length": item.get("copy_length"),
+                        "triage": item.get("triage"),
+                    },
+                )
+
+        deduped: Dict[Tuple[str, Tuple[str, ...]], Dict[str, Any]] = {}
+        for target in targets:
+            key = (target["kind"], tuple(target["path"]))
+            existing = deduped.get(key)
+            if existing is None or (
+                target["score"],
+                target["confidence"],
+                tuple(target["basis"]),
+            ) > (
+                existing["score"],
+                existing["confidence"],
+                tuple(existing["basis"]),
+            ):
+                deduped[key] = target
+
+        ranked = sorted(
+            deduped.values(),
+            key=lambda item: (-item["score"], item["kind"], tuple(item["path"])),
+        )
+        for index, item in enumerate(ranked, 1):
+            item["rank"] = index
+
+        result = {
+            "version": 1,
+            "targets": ranked[:50],
+            "summary": {
+                "candidate_count": len(deduped),
+                "returned_count": min(len(ranked), 50),
+            },
+            "limitations": [
+                "Scores are deterministic triage heuristics, not vulnerability severity.",
+                "Targets reuse existing static evidence; no new pointer analysis or runtime taint is inferred.",
+                "Capacity status and API weights should be reviewed with the underlying evidence before drawing conclusions.",
+            ],
+        }
+        state.observations.append(
+            f"Prioritized {len(ranked)} evidence-backed investigation target(s); "
+            f"returned {len(result['targets'])}."
+        )
+        return {"investigation_targets": result}
+
+    @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
         objective = state.objective
@@ -2057,9 +2218,10 @@ class AnalysisPlanner:
             "deep_analyze_functions": 70,
             "build_evidence_graph": 80,
             "query_evidence_graph": 90,
-            "correlate_function_flows": 100,
-            "build_context": 110,
-            "build_dossier": 120,
+            "prioritize_investigations": 100,
+            "correlate_function_flows": 110,
+            "build_context": 120,
+            "build_dossier": 130,
         }
         return min(runnable, key=lambda c: priority.get(c.command_id, 1000))
 
@@ -2072,7 +2234,8 @@ class AnalysisPlanner:
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
             "build_evidence_graph": 80, "query_evidence_graph": 90,
-            "correlate_function_flows": 100, "build_context": 110, "build_dossier": 120,
+            "prioritize_investigations": 100, "correlate_function_flows": 110,
+            "build_context": 120, "build_dossier": 130,
         }
         for _ in range(max_steps):
             candidates = [
