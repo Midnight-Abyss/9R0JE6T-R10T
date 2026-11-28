@@ -2389,8 +2389,8 @@ class AnalysisCommandRegistry:
 
         elif strategy_id == "object_relationship_expansion":
             old_fp = AnalysisCommandRegistry._evidence_fingerprint(state.facts.get("evidence_graph", {}))
-            state.add_facts(self._build_evidence_graph(state))
-            state.add_facts(self._query_evidence_graph(state))
+            state.add_facts(AnalysisCommandRegistry._build_evidence_graph(state))
+            state.add_facts(AnalysisCommandRegistry._query_evidence_graph(state))
             refreshed.extend(["build_evidence_graph", "query_evidence_graph"])
             actions.append({
                 "action": "refresh_evidence_graph",
@@ -2399,9 +2399,9 @@ class AnalysisCommandRegistry:
             })
 
         elif strategy_id == "refresh_investigation_queue":
-            state.add_facts(self._prioritize_investigations(state))
-            state.add_facts(self._expand_investigation(state))
-            state.add_facts(self._plan_investigation_strategy(state))
+            state.add_facts(AnalysisCommandRegistry._prioritize_investigations(state))
+            state.add_facts(AnalysisCommandRegistry._expand_investigation(state))
+            state.add_facts(AnalysisCommandRegistry._plan_investigation_strategy(state))
             refreshed.extend([
                 "prioritize_investigations",
                 "expand_investigation",
