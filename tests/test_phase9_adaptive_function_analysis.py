@@ -17,10 +17,11 @@ class TestAdaptiveFunctionAnalysis(unittest.TestCase):
             "detect_capabilities", "extract_xrefs",
         ])
         self.assertEqual(
-            planner.plan(state, max_steps=8),
+            planner.plan(state, max_steps=9),
             ["prioritize_functions", "deep_analyze_functions",
              "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
-             "expand_investigation", "plan_investigation_strategy", "correlate_function_flows"],
+             "expand_investigation", "plan_investigation_strategy",
+             "execute_investigation_strategy", "correlate_function_flows"],
         )
 
     def test_fixture_runs_adaptive_analysis(self):
@@ -31,6 +32,7 @@ class TestAdaptiveFunctionAnalysis(unittest.TestCase):
             self.skipTest("deterministic ELF fixture unavailable")
         state = AnalysisOrchestrator(fixture).run()
         self.assertEqual(state.failed_commands, [])
+        self.assertIn("strategy_execution", state.facts)
         self.assertIn("analysis_targets", state.facts)
         self.assertIn("function_analyses", state.facts)
         self.assertGreater(len(state.facts["analysis_targets"]), 0)
