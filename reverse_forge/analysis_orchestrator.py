@@ -8,6 +8,7 @@ unresolved questions. No LLM output is allowed to mutate execution policy direct
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -273,10 +274,19 @@ class AnalysisState:
                 f"stop={investigation_iteration.get('stop_reason')}; "
                 f"final_rank={investigation_iteration.get('final_target_rank')}"
             )
-            for item in investigation_iteration.get("iterations", [])[:5]:
+            lines.append(
+                f"- retained execution records: {investigation_iteration.get('execution_history_count', 0)}; "
+                f"final target id={investigation_iteration.get('final_target_id')}"
+            )
+            for item in investigation_iteration.get("execution_history", [])[:6]:
+                delta = item.get("evidence_delta", {}) or {}
+                changed_domains = ",".join(
+                    key for key, value in delta.items() if value.get("changed")
+                ) or "none"
                 lines.append(
-                    f"- cycle {item.get('iteration')}: strategy={item.get('strategy_id')}; "
-                    f"status={item.get('status')}; evidence_changed={item.get('evidence_changed')}"
+                    f"- {item.get('phase')} cycle {item.get('cycle')}: "
+                    f"strategy={item.get('strategy_id')}; target={item.get('target_id')}; "
+                    f"status={item.get('status')}; changed={changed_domains}"
                 )
             for strategy_id in investigation_iteration.get("pending_strategy_ids", [])[:5]:
                 lines.append(f"- pending strategy: {strategy_id}")
@@ -2477,8 +2487,55 @@ class AnalysisCommandRegistry:
         }}
 
     @staticmethod
+    def _investigation_target_identity(state: AnalysisState, target: Dict[str, Any]) -> str:
+        """Return a stable identity independent of mutable rank and evidence metadata."""
+        kind = str(target.get("kind", "unknown")).strip().lower()
+        path = [str(item).strip() for item in (target.get("path") or [])]
+        explicit_id = target.get("target_id")
+        if explicit_id:
+            identity = {"target_id": str(explicit_id).strip(), "kind": kind}
+        elif path:
+            identity = {"kind": kind, "path": path}
+        else:
+            metadata = target.get("metadata", {}) or {}
+            stable_metadata = {
+                key: str(metadata[key]).strip()
+                for key in ("function", "call_va", "api", "object_id")
+                if metadata.get(key) is not None
+            }
+            identity = {"kind": kind, "metadata": stable_metadata}
+        return AnalysisCommandRegistry._evidence_fingerprint({
+            "artifact_sha256": str(state.sha256).lower(),
+            "target": identity,
+        })
+
+    @staticmethod
+    def _investigation_strategy_identity(
+        state: AnalysisState, strategy: Dict[str, Any], target: Dict[str, Any]
+    ) -> str:
+        """Identify a strategy/target pair without mutable target metadata."""
+        return AnalysisCommandRegistry._evidence_fingerprint({
+            "strategy_id": str(strategy.get("strategy_id", "")).strip(),
+            "target_id": AnalysisCommandRegistry._investigation_target_identity(state, target),
+        })
+
+    @staticmethod
+    def _investigation_evidence_fingerprints(snapshot: Dict[str, Any]) -> Dict[str, str]:
+        """Fingerprint each evidence domain independently for cycle-level provenance."""
+        return {
+            key: AnalysisCommandRegistry._evidence_fingerprint(snapshot.get(key, {}))
+            for key in (
+                "function_analyses",
+                "evidence_graph",
+                "evidence_queries",
+                "investigation_targets",
+                "investigation_focus",
+            )
+        }
+
+    @staticmethod
     def _iterate_investigation(state: AnalysisState) -> Dict[str, Any]:
-        """Execute successive, distinct evidence-gap strategies under a hard bound."""
+        """Execute distinct strategies and preserve a bounded, immutable execution trace."""
         execution = state.facts.get("strategy_execution", {}) or {}
         max_iterations = state.investigation_max_iterations
         hard_limit = 5
@@ -2489,45 +2546,46 @@ class AnalysisCommandRegistry:
             or max_iterations > hard_limit
         ):
             return {"investigation_iteration": {
-                "version": 2, "status": "BLOCKED", "iterations": [],
-                "iteration_count": 0, "max_iterations": max_iterations,
-                "stop_reason": "INVALID_LOOP_POLICY",
+                "version": 3, "status": "BLOCKED", "iterations": [],
+                "execution_history": [], "iteration_count": 0,
+                "max_iterations": max_iterations, "stop_reason": "INVALID_LOOP_POLICY",
                 "limitations": [f"Investigation iteration count must be between 1 and {hard_limit}."],
             }}
         if execution.get("status") != "COMPLETED":
             return {"investigation_iteration": {
-                "version": 2, "status": "BLOCKED", "iterations": [],
-                "iteration_count": 0, "max_iterations": max_iterations,
-                "stop_reason": "STRATEGY_NOT_COMPLETED",
+                "version": 3, "status": "BLOCKED", "iterations": [],
+                "execution_history": [], "iteration_count": 0,
+                "max_iterations": max_iterations, "stop_reason": "STRATEGY_NOT_COMPLETED",
                 "limitations": ["No adaptive loop runs when the initial strategy execution did not complete."],
             }}
 
         history = []
+        execution_history = []
         attempted = set()
         current_focus = state.facts.get("investigation_focus", {}) or {}
-        current_queue = state.facts.get("investigation_targets", {}) or {}
         current_strategy = state.facts.get("investigation_strategy", {}) or {}
-
-        def strategy_signature(strategy: Dict[str, Any], focus: Dict[str, Any]) -> str:
-            target = focus.get("selected_target") or {}
-            return AnalysisCommandRegistry._evidence_fingerprint({
-                "strategy_id": strategy.get("strategy_id"),
-                "target_kind": target.get("kind"),
-                "target_path": target.get("path", []),
-                "target_metadata": target.get("metadata", {}),
-            })
-
-        # Phase 23 already executed the first strategy. Do not execute the same
-        # strategy against the same evidence target twice in one run.
+        initial_target = current_focus.get("selected_target") or {}
         initial_strategies = current_strategy.get("strategies", []) or []
-        if initial_strategies:
-            executed_strategy_id = execution.get("strategy_id")
-            initial_strategy = next(
-                (item for item in initial_strategies
-                 if item.get("strategy_id") == executed_strategy_id),
-                initial_strategies[0],
+        initial_strategy = next(
+            (item for item in initial_strategies
+             if item.get("strategy_id") == execution.get("strategy_id")),
+            None,
+        ) or (
+            initial_strategies[0] if initial_strategies
+            else {"strategy_id": execution.get("strategy_id")}
+        )
+        initial_target_id = (
+            AnalysisCommandRegistry._investigation_target_identity(state, initial_target)
+            if initial_target else None
+        )
+        initial_strategy_key = (
+            AnalysisCommandRegistry._investigation_strategy_identity(
+                state, initial_strategy, initial_target
             )
-            attempted.add(strategy_signature(initial_strategy, current_focus))
+            if initial_strategy and initial_target else None
+        )
+        if initial_strategy_key:
+            attempted.add(initial_strategy_key)
 
         def evidence_snapshot() -> Dict[str, Any]:
             return {
@@ -2538,10 +2596,28 @@ class AnalysisCommandRegistry:
                 "investigation_focus": state.facts.get("investigation_focus", {}),
             }
 
-        stop_reason = "MAX_ITERATIONS"
-        for iteration in range(1, max_iterations + 1):
-            before_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(evidence_snapshot())
+        initial_snapshot = evidence_snapshot()
+        execution_history.append({
+            "phase": "initial",
+            "cycle": 0,
+            "strategy_id": execution.get("strategy_id") or initial_strategy.get("strategy_id"),
+            "strategy_key": initial_strategy_key,
+            "target_id": initial_target_id,
+            "target_kind": initial_target.get("kind"),
+            "target_path": list(initial_target.get("path", []) or []),
+            "status": execution.get("status"),
+            "evidence_before": None,
+            "evidence_after": AnalysisCommandRegistry._evidence_fingerprint(initial_snapshot),
+            "evidence_delta": {},
+            "execution_result": copy.deepcopy(execution),
+            "limitations": [
+                "The initial strategy execution predates this trace boundary; its pre-execution evidence snapshot is unavailable."
+            ],
+        })
 
+        stop_reason = "MAX_ITERATIONS"
+        current_queue = state.facts.get("investigation_targets", {}) or {}
+        for iteration in range(1, max_iterations + 1):
             state.add_facts(AnalysisCommandRegistry._build_evidence_graph(state))
             state.add_facts(AnalysisCommandRegistry._query_evidence_graph(state))
             state.add_facts(AnalysisCommandRegistry._prioritize_investigations(state))
@@ -2552,12 +2628,16 @@ class AnalysisCommandRegistry:
             current_focus = state.facts.get("investigation_focus", {}) or {}
             current_strategy = state.facts.get("investigation_strategy", {}) or {}
             selected = current_focus.get("selected_target") or {}
+            target_id = (
+                AnalysisCommandRegistry._investigation_target_identity(state, selected)
+                if selected else None
+            )
 
             if not current_queue.get("targets"):
                 stop_reason = "TARGET_EXHAUSTED"
                 history.append({
-                    "iteration": iteration, "status": "STOPPED",
-                    "strategy_id": None, "evidence_changed": False,
+                    "iteration": iteration, "status": "STOPPED", "strategy_id": None,
+                    "target_id": target_id, "evidence_changed": False,
                     "selected_rank": selected.get("rank"),
                     "reason": "No investigation targets remain after refresh.",
                 })
@@ -2567,8 +2647,8 @@ class AnalysisCommandRegistry:
             if current_strategy.get("status") != "PLANNED" or not strategies:
                 stop_reason = "NO_EXECUTABLE_STRATEGY"
                 history.append({
-                    "iteration": iteration, "status": "STOPPED",
-                    "strategy_id": None, "evidence_changed": False,
+                    "iteration": iteration, "status": "STOPPED", "strategy_id": None,
+                    "target_id": target_id, "evidence_changed": False,
                     "selected_rank": selected.get("rank"),
                     "reason": "The refreshed strategy plan is blocked or empty.",
                 })
@@ -2576,23 +2656,25 @@ class AnalysisCommandRegistry:
 
             next_strategy = next(
                 (item for item in strategies
-                 if strategy_signature(item, current_focus) not in attempted),
+                 if AnalysisCommandRegistry._investigation_strategy_identity(
+                     state, item, selected
+                 ) not in attempted),
                 None,
             )
             if next_strategy is None:
                 stop_reason = "STRATEGIES_EXHAUSTED"
                 history.append({
-                    "iteration": iteration, "status": "STOPPED",
-                    "strategy_id": None, "evidence_changed": False,
+                    "iteration": iteration, "status": "STOPPED", "strategy_id": None,
+                    "target_id": target_id, "evidence_changed": False,
                     "selected_rank": selected.get("rank"),
-                    "reason": "All strategies for the refreshed target were already attempted.",
+                    "reason": "All strategies for the stable target identity were already attempted.",
                 })
                 break
 
-            signature = strategy_signature(next_strategy, current_focus)
-            attempted.add(signature)
-            # The existing executor consumes the first planned strategy. Promote
-            # the next unattempted strategy without changing the ranking or catalog.
+            strategy_key = AnalysisCommandRegistry._investigation_strategy_identity(
+                state, next_strategy, selected
+            )
+            attempted.add(strategy_key)
             state.facts["investigation_strategy"] = {
                 **current_strategy,
                 "strategies": [next_strategy] + [
@@ -2600,32 +2682,93 @@ class AnalysisCommandRegistry:
                 ],
             }
 
+            # Measure the strategy's own evidence delta after refresh/planning,
+            # excluding graph reconstruction and queue-ranking changes.
+            before_snapshot = evidence_snapshot()
+            before_domains = AnalysisCommandRegistry._investigation_evidence_fingerprints(
+                before_snapshot
+            )
+            before_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(before_snapshot)
+
             execution_result = AnalysisCommandRegistry._execute_investigation_strategy(state)
             state.add_facts(execution_result)
-            latest_execution = state.facts.get("strategy_execution", {}) or {}
+            latest_execution = copy.deepcopy(state.facts.get("strategy_execution", {}) or {})
             if latest_execution.get("status") != "COMPLETED":
                 stop_reason = "STRATEGY_EXECUTION_BLOCKED"
+                record = {
+                    "phase": "adaptive",
+                    "cycle": iteration,
+                    "strategy_id": next_strategy.get("strategy_id"),
+                    "strategy_key": strategy_key,
+                    "target_id": target_id,
+                    "target_kind": selected.get("kind"),
+                    "target_path": list(selected.get("path", []) or []),
+                    "status": latest_execution.get("status", "UNKNOWN"),
+                    "evidence_before": before_fingerprint,
+                    "evidence_after": before_fingerprint,
+                    "evidence_delta": {},
+                    "execution_result": latest_execution,
+                }
+                execution_history.append(record)
                 history.append({
                     "iteration": iteration,
                     "status": latest_execution.get("status", "UNKNOWN"),
                     "strategy_id": next_strategy.get("strategy_id"),
+                    "strategy_key": strategy_key,
+                    "target_id": target_id,
                     "selected_rank": selected.get("rank"),
                     "evidence_changed": False,
-                    "reason": latest_execution.get("reason", "Strategy execution did not complete."),
+                    "execution": copy.deepcopy(latest_execution),
+                    "reason": latest_execution.get(
+                        "reason", "Strategy execution did not complete."
+                    ),
                 })
                 break
 
-            after_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(evidence_snapshot())
+            after_snapshot = evidence_snapshot()
+            after_domains = AnalysisCommandRegistry._investigation_evidence_fingerprints(
+                after_snapshot
+            )
+            after_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(after_snapshot)
+            domain_delta = {
+                key: {
+                    "changed": before_domains[key] != after_domains[key],
+                    "before": before_domains[key],
+                    "after": after_domains[key],
+                }
+                for key in before_domains
+            }
             changed = before_fingerprint != after_fingerprint
+            record = {
+                "phase": "adaptive",
+                "cycle": iteration,
+                "strategy_id": next_strategy.get("strategy_id"),
+                "strategy_key": strategy_key,
+                "target_id": target_id,
+                "target_kind": selected.get("kind"),
+                "target_path": list(selected.get("path", []) or []),
+                "status": latest_execution.get("status"),
+                "evidence_before": before_fingerprint,
+                "evidence_after": after_fingerprint,
+                "evidence_delta": domain_delta,
+                "execution_result": latest_execution,
+            }
+            execution_history.append(record)
             history.append({
                 "iteration": iteration,
                 "status": "COMPLETED",
                 "strategy_id": next_strategy.get("strategy_id"),
+                "strategy_key": strategy_key,
+                "target_id": target_id,
                 "selected_rank": selected.get("rank"),
                 "evidence_changed": changed,
                 "execution_evidence_changed": bool(latest_execution.get("evidence_changed", False)),
+                "evidence_before": before_fingerprint,
+                "evidence_after": after_fingerprint,
+                "evidence_delta": domain_delta,
                 "action_count": len(latest_execution.get("actions", []) or []),
                 "target_count": current_queue.get("summary", {}).get("returned_count", 0),
+                "execution": copy.deepcopy(latest_execution),
             })
 
             if not changed:
@@ -2633,8 +2776,6 @@ class AnalysisCommandRegistry:
                 break
             if iteration == max_iterations:
                 stop_reason = "MAX_ITERATIONS"
-                # Keep graph/queue/focus/strategy synchronized with the last
-                # targeted refresh before emitting the final context packet.
                 state.add_facts(AnalysisCommandRegistry._build_evidence_graph(state))
                 state.add_facts(AnalysisCommandRegistry._query_evidence_graph(state))
                 state.add_facts(AnalysisCommandRegistry._prioritize_investigations(state))
@@ -2643,27 +2784,43 @@ class AnalysisCommandRegistry:
 
         current_focus = state.facts.get("investigation_focus", {}) or {}
         current_strategy = state.facts.get("investigation_strategy", {}) or {}
+        final_target = current_focus.get("selected_target") or {}
         pending = [
             item for item in (current_strategy.get("strategies", []) or [])
-            if strategy_signature(item, current_focus) not in attempted
+            if AnalysisCommandRegistry._investigation_strategy_identity(
+                state, item, final_target
+            ) not in attempted
         ]
         state.observations.append(
-            f"Completed adaptive investigation loop: {len(history)} cycle(s), stop={stop_reason}."
+            f"Completed adaptive investigation loop: {len(history)} cycle(s), "
+            f"{len(execution_history)} retained execution record(s), stop={stop_reason}."
         )
         return {"investigation_iteration": {
-            "version": 2,
+            "version": 3,
             "status": "COMPLETED",
             "iterations": history,
-            "iteration_count": sum(1 for item in history if item.get("status") == "COMPLETED"),
+            "execution_history": execution_history,
+            "execution_history_count": len(execution_history),
+            "iteration_count": sum(
+                1 for item in history if item.get("status") == "COMPLETED"
+            ),
             "cycle_count": len(history),
             "max_iterations": max_iterations,
             "stop_reason": stop_reason,
-            "final_target_rank": (current_focus.get("selected_target") or {}).get("rank"),
-            "final_target_kind": (current_focus.get("selected_target") or {}).get("kind"),
-            "pending_strategy_ids": [str(item.get("strategy_id")) for item in pending[:5]],
+            "final_target_id": (
+                AnalysisCommandRegistry._investigation_target_identity(state, final_target)
+                if final_target else None
+            ),
+            "final_target_rank": final_target.get("rank"),
+            "final_target_kind": final_target.get("kind"),
+            "pending_strategy_ids": [
+                str(item.get("strategy_id")) for item in pending[:5]
+            ],
             "limitations": [
                 f"The adaptive loop is bounded to {max_iterations} additional strategy executions (hard ceiling: {hard_limit}).",
-                "The initial Phase 23 strategy is not repeated for the same target within one run.",
+                "Strategy/target deduplication uses artifact hash, target kind, and stable evidence path; mutable rank and metadata are excluded.",
+                "Each execution record preserves the executor result and per-domain evidence fingerprints.",
+                "The initial strategy's pre-execution evidence snapshot is unavailable because it predates this trace boundary.",
                 "Only registered static-analysis refresh primitives are used; the target binary is never executed.",
                 "Strategy exhaustion and evidence convergence stop the loop; they are not vulnerability conclusions.",
                 "Rank changes remain triage signals, not vulnerability severity or exploitability conclusions.",
