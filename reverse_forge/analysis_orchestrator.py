@@ -2569,7 +2569,10 @@ class AnalysisCommandRegistry:
         initial_strategy = next(
             (item for item in initial_strategies
              if item.get("strategy_id") == execution.get("strategy_id")),
-            initial_strategies[0] if initial_strategies else {},
+            None,
+        ) or (
+            initial_strategies[0] if initial_strategies
+            else {"strategy_id": execution.get("strategy_id")}
         )
         initial_target_id = (
             AnalysisCommandRegistry._investigation_target_identity(state, initial_target)
