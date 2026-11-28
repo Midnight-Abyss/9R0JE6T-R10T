@@ -164,6 +164,7 @@ def main():
         help="Analysis focus used to rank functions from local static evidence",
     )
     analyze_p.add_argument("--investigation-rank", type=int, help="Expand this ranked investigation target (default: highest-ranked)")
+    analyze_p.add_argument("--investigation-max-iterations", type=int, choices=range(1, 6), default=3, help="Maximum additional adaptive strategy executions (1-5; default: 3)")
     analyze_p.add_argument("--output", "-o", help="Path to write orchestration state JSON")
 
     # pipeline (12-stage state machine)
@@ -707,6 +708,7 @@ def main():
             args.input,
             objective=args.objective,
             investigation_target_rank=args.investigation_rank,
+            investigation_max_iterations=args.investigation_max_iterations,
         ).run(max_steps=max(1, args.max_steps))
         result = state.to_dict()
         _write_or_print(result, args.output, "Automated Analysis State")

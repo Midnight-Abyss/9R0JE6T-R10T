@@ -43,7 +43,7 @@ class TestPhase24InvestigationIteration(unittest.TestCase):
             "strategy_execution": {"status": "COMPLETED"},
             "investigation_focus": {"selected_target": {"rank": 1, "kind": "object_api_path", "path": ["object:a", "api:b"]}},
             "investigation_targets": {"targets": [{"rank": 1, "kind": "object_api_path", "path": ["object:a", "api:b"]}], "summary": {"returned_count": 1}},
-            "investigation_strategy": {"status": "PLANNED", "strategies": [{"strategy_id": "static_evidence_review"}]},
+            "investigation_strategy": {"status": "PLANNED", "strategies": [{"strategy_id": "initial_strategy"}]},
             "evidence_graph": {"nodes": [], "edges": []},
             "evidence_queries": {},
         })
@@ -53,6 +53,10 @@ class TestPhase24InvestigationIteration(unittest.TestCase):
             "investigation_strategy": state.facts["investigation_strategy"],
             "evidence_graph": state.facts["evidence_graph"],
             "evidence_queries": state.facts["evidence_queries"],
+        }
+        stable["investigation_strategy"] = {
+            "status": "PLANNED",
+            "strategies": [{"strategy_id": "static_evidence_review"}],
         }
         with patch.object(AnalysisCommandRegistry, "_build_evidence_graph", return_value={"evidence_graph": {"nodes": [], "edges": []}}), \
              patch.object(AnalysisCommandRegistry, "_query_evidence_graph", return_value={"evidence_queries": {}}), \
