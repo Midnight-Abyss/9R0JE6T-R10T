@@ -249,7 +249,22 @@ class AnalysisState:
 
         strategy_execution = self.facts.get("strategy_execution", {})
         if strategy_execution:
-            lines += ["STRATEGY EXECUTION"]
+            lines += ["STRATEGY EXECUTION"]\n        investigation_iteration = self.facts.get("investigation_iteration", {})
+        if investigation_iteration:
+            lines += ["INVESTIGATION ITERATION"]
+            lines.append(
+                f"- status: {investigation_iteration.get('status')}; "
+                f"iterations={investigation_iteration.get('iteration_count', 0)}; "
+                f"stop={investigation_iteration.get('stop_reason')}; "
+                f"final_rank={investigation_iteration.get('final_target_rank')}"
+            )
+            for item in investigation_iteration.get("iterations", [])[:3]:
+                lines.append(
+                    f"- iteration {item.get('iteration')}: changed={item.get('evidence_changed')}; "
+                    f"rank {item.get('previous_rank')} -> {item.get('selected_rank')}"
+                )
+
+
             lines.append(
                 f"- status: {strategy_execution.get('status')}; "
                 f"strategy={strategy_execution.get('strategy_id')}; "
@@ -2807,7 +2822,7 @@ class AnalysisPlanner:
             "build_evidence_graph": 80, "query_evidence_graph": 90,
             "prioritize_investigations": 100, "expand_investigation": 105,
             "plan_investigation_strategy": 107, "execute_investigation_strategy": 108,
-            "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
+            "iterate_investigation": 109, "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
         }
         for _ in range(max_steps):
             candidates = [
