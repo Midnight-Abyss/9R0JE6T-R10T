@@ -19,8 +19,8 @@ class TestAdaptiveFunctionAnalysis(unittest.TestCase):
         self.assertEqual(
             planner.plan(state, max_steps=8),
             ["prioritize_functions", "deep_analyze_functions",
-             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations", "expand_investigation",
-             "correlate_function_flows", "build_context"],
+             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+             "expand_investigation", "plan_investigation_strategy", "correlate_function_flows"],
         )
 
     def test_fixture_runs_adaptive_analysis(self):
