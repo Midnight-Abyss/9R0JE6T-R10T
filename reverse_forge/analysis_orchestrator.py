@@ -268,15 +268,18 @@ class AnalysisState:
             lines += ["INVESTIGATION ITERATION"]
             lines.append(
                 f"- status: {investigation_iteration.get('status')}; "
-                f"iterations={investigation_iteration.get('iteration_count', 0)}; "
+                f"executions={investigation_iteration.get('iteration_count', 0)}/"
+                f"{investigation_iteration.get('max_iterations', 0)}; "
                 f"stop={investigation_iteration.get('stop_reason')}; "
                 f"final_rank={investigation_iteration.get('final_target_rank')}"
             )
-            for item in investigation_iteration.get("iterations", [])[:3]:
+            for item in investigation_iteration.get("iterations", [])[:5]:
                 lines.append(
-                    f"- iteration {item.get('iteration')}: changed={item.get('evidence_changed')}; "
-                    f"rank {item.get('previous_rank')} -> {item.get('selected_rank')}"
+                    f"- cycle {item.get('iteration')}: strategy={item.get('strategy_id')}; "
+                    f"status={item.get('status')}; evidence_changed={item.get('evidence_changed')}"
                 )
+            for strategy_id in investigation_iteration.get("pending_strategy_ids", [])[:5]:
+                lines.append(f"- pending strategy: {strategy_id}")
 
         investigation_focus = self.facts.get("investigation_focus", {})
         if investigation_focus:
