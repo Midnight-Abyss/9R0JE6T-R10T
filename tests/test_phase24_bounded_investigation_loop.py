@@ -54,6 +54,10 @@ class TestPhase24InvestigationIteration(unittest.TestCase):
             "evidence_graph": state.facts["evidence_graph"],
             "evidence_queries": state.facts["evidence_queries"],
         }
+        stable["investigation_strategy"] = {
+            "status": "PLANNED",
+            "strategies": [{"strategy_id": "static_evidence_review"}],
+        }
         with patch.object(AnalysisCommandRegistry, "_build_evidence_graph", return_value={"evidence_graph": {"nodes": [], "edges": []}}), \
              patch.object(AnalysisCommandRegistry, "_query_evidence_graph", return_value={"evidence_queries": {}}), \
              patch.object(AnalysisCommandRegistry, "_prioritize_investigations", return_value={"investigation_targets": stable["investigation_targets"]}), \
