@@ -2637,7 +2637,10 @@ class AnalysisCommandRegistry:
 
         current_focus = state.facts.get("investigation_focus", {}) or {}
         current_strategy = state.facts.get("investigation_strategy", {}) or {}
-        pending = (current_strategy.get("strategies", []) or [])
+        pending = [
+            item for item in (current_strategy.get("strategies", []) or [])
+            if strategy_signature(item, current_focus) not in attempted
+        ]
         state.observations.append(
             f"Completed adaptive investigation loop: {len(history)} cycle(s), stop={stop_reason}."
         )
