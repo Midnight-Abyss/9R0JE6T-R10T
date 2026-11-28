@@ -2348,11 +2348,11 @@ class AnalysisCommandRegistry:
                       == str(target.get("va", target.get("addr", ""))).lower())),
                 None,
             )
-            old_fp = self._evidence_fingerprint(before_target)
+            old_fp = AnalysisCommandRegistry._evidence_fingerprint(before_target)
             original_targets = state.facts.get("analysis_targets")
             state.facts["analysis_targets"] = [target]
             try:
-                targeted = self._deep_analyze_functions(state).get("function_analyses", [])
+                targeted = AnalysisCommandRegistry._deep_analyze_functions(state).get("function_analyses", [])
             finally:
                 state.facts["analysis_targets"] = original_targets
             if targeted:
@@ -2382,20 +2382,20 @@ class AnalysisCommandRegistry:
                     "function": refreshed_analysis.get("name"),
                     "va": refreshed_analysis.get("va", refreshed_analysis.get("addr")),
                     "evidence_before": old_fp,
-                    "evidence_after": self._evidence_fingerprint(refreshed_analysis),
+                    "evidence_after": AnalysisCommandRegistry._evidence_fingerprint(refreshed_analysis),
                 })
             else:
                 skipped.append("targeted_function_analysis")
 
         elif strategy_id == "object_relationship_expansion":
-            old_fp = self._evidence_fingerprint(state.facts.get("evidence_graph", {}))
+            old_fp = AnalysisCommandRegistry._evidence_fingerprint(state.facts.get("evidence_graph", {}))
             state.add_facts(self._build_evidence_graph(state))
             state.add_facts(self._query_evidence_graph(state))
             refreshed.extend(["build_evidence_graph", "query_evidence_graph"])
             actions.append({
                 "action": "refresh_evidence_graph",
                 "evidence_before": old_fp,
-                "evidence_after": self._evidence_fingerprint(state.facts.get("evidence_graph", {})),
+                "evidence_after": AnalysisCommandRegistry._evidence_fingerprint(state.facts.get("evidence_graph", {})),
             })
 
         elif strategy_id == "refresh_investigation_queue":
@@ -2424,7 +2424,7 @@ class AnalysisCommandRegistry:
             "investigation_targets": state.facts.get("investigation_targets", {}),
             "investigation_focus": state.facts.get("investigation_focus", {}),
         }
-        changed = self._evidence_fingerprint(before) != self._evidence_fingerprint(after)
+        changed = AnalysisCommandRegistry._evidence_fingerprint(before) != AnalysisCommandRegistry._evidence_fingerprint(after)
         state.observations.append(
             f"Executed investigation strategy '{strategy_id}'; evidence_changed={changed}."
         )
