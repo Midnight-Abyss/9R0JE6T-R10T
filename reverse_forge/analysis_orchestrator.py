@@ -393,10 +393,17 @@ class AnalysisCommandRegistry:
         ))
         self.register(AnalysisCommand(
             "expand_investigation",
-            "Resolve the highest-ranked investigation target into a bounded evidence packet.",
+            "Resolve the selected investigation target into a bounded evidence packet.",
             requires={"investigation_targets", "evidence_graph"},
             produces={"investigation_focus"},
             runner=self._expand_investigation,
+        ))
+        self.register(AnalysisCommand(
+            "plan_investigation_strategy",
+            "Classify evidence gaps in the selected target and choose the next static analysis strategy.",
+            requires={"investigation_focus", "evidence_graph"},
+            produces={"investigation_strategy"},
+            runner=self._plan_investigation_strategy,
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -2129,6 +2136,103 @@ class AnalysisCommandRegistry:
         return {"investigation_focus": focus}
 
     @staticmethod
+    def _plan_investigation_strategy(state: AnalysisState) -> Dict[str, Any]:
+        """Select a bounded next-analysis strategy from existing evidence gaps.
+
+        This is planning only: no new binary analysis is executed by this command.
+        """
+        focus = state.facts.get("investigation_focus", {}) or {}
+        status = str(focus.get("status", "UNKNOWN"))
+        target = focus.get("selected_target") or {}
+        kind = str(target.get("kind", "unknown"))
+        nodes = focus.get("nodes", []) or []
+        edges = focus.get("edges", []) or []
+        function_evidence = focus.get("function_evidence", []) or []
+
+        gaps = []
+        strategies = []
+
+        node_types = {str(node.get("type", "")).lower() for node in nodes if isinstance(node, dict)}
+        edge_kinds = {str(edge.get("kind", "")).lower() for edge in edges if isinstance(edge, dict)}
+
+        if status in {"NO_TARGETS", "INVALID_SELECTION"}:
+            gaps.append("No valid investigation focus is available.")
+            strategies.append({
+                "strategy_id": "refresh_investigation_queue",
+                "priority": 1,
+                "reason": "A valid selected target is required before evidence-specific analysis.",
+                "analysis_commands": ["prioritize_investigations", "expand_investigation"],
+            })
+        else:
+            if "instruction" in node_types and not any(k in edge_kinds for k in {"defines", "uses", "aliases"}):
+                gaps.append("Instruction evidence lacks local dataflow relationships.")
+                strategies.append({
+                    "strategy_id": "instruction_dataflow",
+                    "priority": 1,
+                    "reason": "The target contains instruction evidence but no direct dataflow edge is present.",
+                    "analysis_commands": ["deep_analyze_functions"],
+                })
+            if "object" in node_types and kind in {"object_api_path", "object_capacity"}:
+                if not any(k in edge_kinds for k in {"aliases", "passes_to", "uses", "defines"}):
+                    gaps.append("Object evidence lacks alias/usage relationships.")
+                    strategies.append({
+                        "strategy_id": "object_relationship_expansion",
+                        "priority": 1,
+                        "reason": "Object-to-use relationships are not represented in the selected packet.",
+                        "analysis_commands": ["build_evidence_graph", "query_evidence_graph"],
+                    })
+            if "api" in node_types and not function_evidence:
+                gaps.append("API evidence is not linked to a matching function analysis.")
+                strategies.append({
+                    "strategy_id": "function_api_context",
+                    "priority": 1,
+                    "reason": "The API endpoint is known but its containing function evidence is missing.",
+                    "analysis_commands": ["deep_analyze_functions", "correlate_function_flows"],
+                })
+            if kind == "object_capacity":
+                metadata = target.get("metadata", {}) or {}
+                status_value = str(metadata.get("status", "")).upper()
+                if status_value in {"UNKNOWN_CAPACITY", "UNKNOWN_LENGTH"}:
+                    gaps.append(f"Capacity triage remains unresolved: {status_value}.")
+                    strategies.append({
+                        "strategy_id": "capacity_resolution",
+                        "priority": 1,
+                        "reason": "The selected memory operation lacks a recoverable constant capacity or length.",
+                        "analysis_commands": ["deep_analyze_functions"],
+                    })
+            if not strategies:
+                gaps.append("No higher-confidence evidence gap matched the current static strategy catalog.")
+                strategies.append({
+                    "strategy_id": "static_evidence_review",
+                    "priority": 1,
+                    "reason": "Preserve the current evidence packet and continue with existing correlation stages.",
+                    "analysis_commands": ["correlate_function_flows"],
+                })
+
+        strategies = sorted(
+            strategies,
+            key=lambda item: (int(item.get("priority", 999)), str(item.get("strategy_id", ""))),
+        )[:5]
+        result = {
+            "version": 1,
+            "status": "PLANNED" if status not in {"NO_TARGETS", "INVALID_SELECTION"} else "BLOCKED",
+            "target_rank": target.get("rank"),
+            "target_kind": kind,
+            "evidence_gap_count": len(gaps),
+            "evidence_gaps": gaps[:10],
+            "strategies": strategies,
+            "limitations": [
+                "Strategies are deterministic static-analysis recommendations, not proof of vulnerability.",
+                "The command does not execute any strategy or mutate the evidence graph.",
+                "A strategy may name a command that has already completed; orchestration must verify freshness before re-running analysis.",
+            ],
+        }
+        state.observations.append(
+            f"Planned {len(strategies)} investigation strategy(ies) from {len(gaps)} evidence gap(s)."
+        )
+        return {"investigation_strategy": result}
+
+    @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
         objective = state.objective
@@ -2375,6 +2479,7 @@ class AnalysisPlanner:
             "query_evidence_graph": 90,
             "prioritize_investigations": 100,
             "expand_investigation": 105,
+            "plan_investigation_strategy": 107,
             "correlate_function_flows": 110,
             "build_context": 120,
             "build_dossier": 130,
