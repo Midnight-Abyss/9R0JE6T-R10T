@@ -49,7 +49,7 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             "identify_binary", "extract_strings", "index_functions",
             "detect_capabilities", "extract_xrefs", "prioritize_functions",
             "deep_analyze_functions", "build_evidence_graph", "query_evidence_graph",
-            "prioritize_investigations", "expand_investigation", "plan_investigation_strategy",
+            "prioritize_investigations", "expand_investigation", "plan_investigation_strategy", "execute_investigation_strategy",
             "correlate_function_flows", "build_context", "build_dossier",
         ])
         self.assertEqual(state.failed_commands, [])
