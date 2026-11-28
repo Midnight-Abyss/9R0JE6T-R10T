@@ -247,6 +247,21 @@ class AnalysisState:
                     f"[commands={','.join(strategy.get('analysis_commands', []))}]"
                 )
 
+        strategy_execution = self.facts.get("strategy_execution", {})
+        if strategy_execution:
+            lines += ["STRATEGY EXECUTION"]
+            lines.append(
+                f"- status: {strategy_execution.get('status')}; "
+                f"strategy={strategy_execution.get('strategy_id')}; "
+                f"evidence_changed={strategy_execution.get('evidence_changed', False)}"
+            )
+            for action in strategy_execution.get("actions", [])[:5]:
+                lines.append(f"- action: {action.get('action')}")
+            for command in strategy_execution.get("refreshed_commands", [])[:10]:
+                lines.append(f"- refreshed: {command}")
+            for command in strategy_execution.get("skipped_commands", [])[:10]:
+                lines.append(f"- skipped: {command}")
+
         investigation_focus = self.facts.get("investigation_focus", {})
         if investigation_focus:
             lines += ["SELECTED INVESTIGATION DETAIL"]
