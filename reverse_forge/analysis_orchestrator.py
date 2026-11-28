@@ -229,6 +229,23 @@ class AnalysisState:
                     f"{' -> '.join(item.get('path', []))} [{item.get('confidence', 'unknown')}]"
                 )
 
+        investigation_strategy = self.facts.get("investigation_strategy", {})
+        if investigation_strategy:
+            lines += ["INVESTIGATION STRATEGY"]
+            lines.append(
+                f"- status: {investigation_strategy.get('status')}; "
+                f"target=#{investigation_strategy.get('target_rank')}; "
+                f"gaps={investigation_strategy.get('evidence_gap_count', 0)}"
+            )
+            for gap in investigation_strategy.get("evidence_gaps", [])[:6]:
+                lines.append(f"- gap: {gap}")
+            for strategy in investigation_strategy.get("strategies", [])[:5]:
+                lines.append(
+                    f"- {strategy.get('strategy_id')}: "
+                    f"{strategy.get('reason')} "
+                    f"[commands={','.join(strategy.get('analysis_commands', []))}]"
+                )
+
         investigation_focus = self.facts.get("investigation_focus", {})
         if investigation_focus:
             lines += ["SELECTED INVESTIGATION DETAIL"]
