@@ -2527,7 +2527,6 @@ class AnalysisCommandRegistry:
                 "evidence_queries": state.facts.get("evidence_queries", {}),
                 "investigation_targets": state.facts.get("investigation_targets", {}),
                 "investigation_focus": state.facts.get("investigation_focus", {}),
-                "investigation_strategy": state.facts.get("investigation_strategy", {}),
             }
 
         stop_reason = "MAX_ITERATIONS"
