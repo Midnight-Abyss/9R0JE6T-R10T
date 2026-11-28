@@ -2533,7 +2533,6 @@ class AnalysisCommandRegistry:
             }
 
         stop_reason = "MAX_ITERATIONS"
-        last_execution_changed = False
         for iteration in range(1, max_iterations + 1):
             before_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(evidence_snapshot())
 
@@ -2612,7 +2611,6 @@ class AnalysisCommandRegistry:
 
             after_fingerprint = AnalysisCommandRegistry._evidence_fingerprint(evidence_snapshot())
             changed = before_fingerprint != after_fingerprint
-            last_execution_changed = changed
             history.append({
                 "iteration": iteration,
                 "status": "COMPLETED",
