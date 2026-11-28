@@ -9,6 +9,7 @@ unresolved questions. No LLM output is allowed to mutate execution policy direct
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import time
@@ -421,6 +422,13 @@ class AnalysisCommandRegistry:
             requires={"investigation_focus", "evidence_graph"},
             produces={"investigation_strategy"},
             runner=self._plan_investigation_strategy,
+        ))
+        self.register(AnalysisCommand(
+            "execute_investigation_strategy",
+            "Execute one bounded evidence-refresh strategy selected from the investigation plan.",
+            requires={"investigation_strategy", "investigation_focus", "metadata", "functions", "analysis_targets"},
+            produces={"strategy_execution"},
+            runner=self._execute_investigation_strategy,
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -2185,7 +2193,7 @@ class AnalysisCommandRegistry:
                 gaps.append("Instruction evidence lacks local dataflow relationships.")
                 strategies.append({
                     "strategy_id": "instruction_dataflow",
-                    "priority": 1,
+                    "priority": 2,
                     "reason": "The target contains instruction evidence but no direct dataflow edge is present.",
                     "analysis_commands": ["deep_analyze_functions"],
                 })
@@ -2194,7 +2202,7 @@ class AnalysisCommandRegistry:
                     gaps.append("Object evidence lacks alias/usage relationships.")
                     strategies.append({
                         "strategy_id": "object_relationship_expansion",
-                        "priority": 1,
+                        "priority": 3,
                         "reason": "Object-to-use relationships are not represented in the selected packet.",
                         "analysis_commands": ["build_evidence_graph", "query_evidence_graph"],
                     })
@@ -2202,7 +2210,7 @@ class AnalysisCommandRegistry:
                 gaps.append("API evidence is not linked to a matching function analysis.")
                 strategies.append({
                     "strategy_id": "function_api_context",
-                    "priority": 1,
+                    "priority": 4,
                     "reason": "The API endpoint is known but its containing function evidence is missing.",
                     "analysis_commands": ["deep_analyze_functions", "correlate_function_flows"],
                 })
@@ -2221,7 +2229,7 @@ class AnalysisCommandRegistry:
                 gaps.append("No higher-confidence evidence gap matched the current static strategy catalog.")
                 strategies.append({
                     "strategy_id": "static_evidence_review",
-                    "priority": 1,
+                    "priority": 5,
                     "reason": "Preserve the current evidence packet and continue with existing correlation stages.",
                     "analysis_commands": ["correlate_function_flows"],
                 })
@@ -2248,6 +2256,183 @@ class AnalysisCommandRegistry:
             f"Planned {len(strategies)} investigation strategy(ies) from {len(gaps)} evidence gap(s)."
         )
         return {"investigation_strategy": result}
+
+    @staticmethod
+    def _evidence_fingerprint(value: Any) -> str:
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _execute_investigation_strategy(state: AnalysisState) -> Dict[str, Any]:
+        """Execute one bounded strategy without blindly rerunning completed commands."""
+        plan = state.facts.get("investigation_strategy", {}) or {}
+        focus = state.facts.get("investigation_focus", {}) or {}
+        strategies = plan.get("strategies", []) or []
+        selected = focus.get("selected_target") or {}
+        if plan.get("status") == "BLOCKED" or not strategies:
+            return {"strategy_execution": {
+                "version": 1,
+                "status": "BLOCKED",
+                "strategy_id": None,
+                "target_rank": selected.get("rank"),
+                "actions": [],
+                "refreshed_commands": [],
+                "skipped_commands": [],
+                "evidence_changed": False,
+                "reason": "No executable investigation strategy is available.",
+                "limitations": ["Execution is fail-closed when the Phase 22 strategy is blocked or empty."],
+            }}
+
+        strategy = strategies[0]
+        strategy_id = str(strategy.get("strategy_id", ""))
+        before = {
+            "function_analyses": state.facts.get("function_analyses", []),
+            "evidence_graph": state.facts.get("evidence_graph", {}),
+            "evidence_queries": state.facts.get("evidence_queries", {}),
+            "investigation_targets": state.facts.get("investigation_targets", {}),
+            "investigation_focus": focus,
+        }
+        refreshed = []
+        skipped = []
+        actions = []
+
+        if strategy_id in {"instruction_dataflow", "capacity_resolution", "function_api_context"}:
+            metadata = selected.get("metadata", {}) or {}
+            function_name = str(metadata.get("function", "")).strip()
+            target_va = metadata.get("call_va")
+            target = None
+            for candidate in state.facts.get("analysis_targets", []) or []:
+                if not isinstance(candidate, dict):
+                    continue
+                if function_name and str(candidate.get("name", "")) == function_name:
+                    target = candidate
+                    break
+                if target_va is not None and str(candidate.get("va", candidate.get("addr", ""))).lower() == str(target_va).lower():
+                    target = candidate
+                    break
+            if target is None:
+                return {"strategy_execution": {
+                    "version": 1,
+                    "status": "BLOCKED",
+                    "strategy_id": strategy_id,
+                    "target_rank": selected.get("rank"),
+                    "actions": [],
+                    "refreshed_commands": [],
+                    "skipped_commands": list(strategy.get("analysis_commands", [])),
+                    "evidence_changed": False,
+                    "reason": "The selected strategy requires a resolvable prioritized function target.",
+                    "limitations": ["No fallback function was selected; execution fails closed."],
+                }}
+
+            existing = state.facts.get("function_analyses", []) or []
+            before_target = next(
+                (item for item in existing
+                 if isinstance(item, dict)
+                 and (str(item.get("name", "")) == str(target.get("name", ""))
+                      or str(item.get("va", item.get("addr", ""))).lower()
+                      == str(target.get("va", target.get("addr", ""))).lower())),
+                None,
+            )
+            old_fp = self._evidence_fingerprint(before_target)
+            original_targets = state.facts.get("analysis_targets")
+            state.facts["analysis_targets"] = [target]
+            try:
+                targeted = self._deep_analyze_functions(state).get("function_analyses", [])
+            finally:
+                state.facts["analysis_targets"] = original_targets
+            if targeted:
+                refreshed_analysis = targeted[0]
+                merged = [
+                    item for item in existing
+                    if not (
+                        isinstance(item, dict)
+                        and (
+                            str(item.get("name", "")) == str(refreshed_analysis.get("name", ""))
+                            or str(item.get("va", item.get("addr", ""))).lower()
+                            == str(refreshed_analysis.get("va", refreshed_analysis.get("addr", ""))).lower()
+                        )
+                    )
+                ]
+                merged.append(refreshed_analysis)
+                state.facts["function_analyses"] = sorted(
+                    merged,
+                    key=lambda item: (
+                        str(item.get("name", "")),
+                        str(item.get("va", item.get("addr", ""))),
+                    ),
+                )
+                refreshed.append("targeted_function_analysis")
+                actions.append({
+                    "action": "targeted_function_analysis",
+                    "function": refreshed_analysis.get("name"),
+                    "va": refreshed_analysis.get("va", refreshed_analysis.get("addr")),
+                    "evidence_before": old_fp,
+                    "evidence_after": self._evidence_fingerprint(refreshed_analysis),
+                })
+            else:
+                skipped.append("targeted_function_analysis")
+
+        elif strategy_id == "object_relationship_expansion":
+            old_fp = self._evidence_fingerprint(state.facts.get("evidence_graph", {}))
+            state.add_facts(self._build_evidence_graph(state))
+            state.add_facts(self._query_evidence_graph(state))
+            refreshed.extend(["build_evidence_graph", "query_evidence_graph"])
+            actions.append({
+                "action": "refresh_evidence_graph",
+                "evidence_before": old_fp,
+                "evidence_after": self._evidence_fingerprint(state.facts.get("evidence_graph", {})),
+            })
+
+        elif strategy_id == "refresh_investigation_queue":
+            state.add_facts(self._prioritize_investigations(state))
+            state.add_facts(self._expand_investigation(state))
+            state.add_facts(self._plan_investigation_strategy(state))
+            refreshed.extend([
+                "prioritize_investigations",
+                "expand_investigation",
+                "plan_investigation_strategy",
+            ])
+            actions.append({"action": "refresh_investigation_queue", "target_rank": selected.get("rank")})
+
+        elif strategy_id == "static_evidence_review":
+            actions.append({
+                "action": "preserve_evidence",
+                "reason": "No stronger static evidence gap was identified.",
+            })
+        else:
+            skipped.extend(strategy.get("analysis_commands", []))
+
+        after = {
+            "function_analyses": state.facts.get("function_analyses", []),
+            "evidence_graph": state.facts.get("evidence_graph", {}),
+            "evidence_queries": state.facts.get("evidence_queries", {}),
+            "investigation_targets": state.facts.get("investigation_targets", {}),
+            "investigation_focus": state.facts.get("investigation_focus", {}),
+        }
+        changed = self._evidence_fingerprint(before) != self._evidence_fingerprint(after)
+        state.observations.append(
+            f"Executed investigation strategy '{strategy_id}'; evidence_changed={changed}."
+        )
+        return {"strategy_execution": {
+            "version": 1,
+            "status": "COMPLETED" if strategy_id in {
+                "instruction_dataflow", "capacity_resolution", "function_api_context",
+                "object_relationship_expansion", "refresh_investigation_queue",
+                "static_evidence_review",
+            } else "SKIPPED",
+            "strategy_id": strategy_id,
+            "target_rank": selected.get("rank"),
+            "actions": actions[:5],
+            "refreshed_commands": refreshed[:10],
+            "skipped_commands": skipped[:10],
+            "evidence_changed": changed,
+            "reason": str(strategy.get("reason", "")),
+            "limitations": [
+                "Execution is bounded to one selected strategy and existing static-analysis primitives.",
+                "Completed pipeline commands are not blindly rerun; targeted refreshes are explicitly recorded as strategy actions.",
+                "Results remain static evidence and do not establish runtime reachability, taint, exploitability, or vulnerability severity.",
+            ],
+        }}
 
     @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
@@ -2497,6 +2682,7 @@ class AnalysisPlanner:
             "prioritize_investigations": 100,
             "expand_investigation": 105,
             "plan_investigation_strategy": 107,
+            "execute_investigation_strategy": 108,
             "correlate_function_flows": 110,
             "build_context": 120,
             "build_dossier": 130,
@@ -2513,6 +2699,7 @@ class AnalysisPlanner:
             "prioritize_functions": 60, "deep_analyze_functions": 70,
             "build_evidence_graph": 80, "query_evidence_graph": 90,
             "prioritize_investigations": 100, "expand_investigation": 105,
+            "plan_investigation_strategy": 107, "execute_investigation_strategy": 108,
             "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
         }
         for _ in range(max_steps):
