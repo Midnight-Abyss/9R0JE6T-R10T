@@ -249,7 +249,20 @@ class AnalysisState:
 
         strategy_execution = self.facts.get("strategy_execution", {})
         if strategy_execution:
-            lines += ["STRATEGY EXECUTION"]\n        investigation_iteration = self.facts.get("investigation_iteration", {})
+            lines += ["STRATEGY EXECUTION"]
+            lines.append(
+                f"- status: {strategy_execution.get('status')}; "
+                f"strategy={strategy_execution.get('strategy_id')}; "
+                f"evidence_changed={strategy_execution.get('evidence_changed', False)}"
+            )
+            for action in strategy_execution.get("actions", [])[:5]:
+                lines.append(f"- action: {action.get('action')}")
+            for command in strategy_execution.get("refreshed_commands", [])[:10]:
+                lines.append(f"- refreshed: {command}")
+            for command in strategy_execution.get("skipped_commands", [])[:10]:
+                lines.append(f"- skipped: {command}")
+
+        investigation_iteration = self.facts.get("investigation_iteration", {})
         if investigation_iteration:
             lines += ["INVESTIGATION ITERATION"]
             lines.append(
@@ -263,19 +276,6 @@ class AnalysisState:
                     f"- iteration {item.get('iteration')}: changed={item.get('evidence_changed')}; "
                     f"rank {item.get('previous_rank')} -> {item.get('selected_rank')}"
                 )
-
-
-            lines.append(
-                f"- status: {strategy_execution.get('status')}; "
-                f"strategy={strategy_execution.get('strategy_id')}; "
-                f"evidence_changed={strategy_execution.get('evidence_changed', False)}"
-            )
-            for action in strategy_execution.get("actions", [])[:5]:
-                lines.append(f"- action: {action.get('action')}")
-            for command in strategy_execution.get("refreshed_commands", [])[:10]:
-                lines.append(f"- refreshed: {command}")
-            for command in strategy_execution.get("skipped_commands", [])[:10]:
-                lines.append(f"- skipped: {command}")
 
         investigation_focus = self.facts.get("investigation_focus", {})
         if investigation_focus:
