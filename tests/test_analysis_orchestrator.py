@@ -10,7 +10,7 @@ from reverse_forge.analysis_orchestrator import (
 )
 
 
-class TestAnalysisOrchestrator:
+class TestAnalysisOrchestrator(unittest.TestCase):
     def test_registry_is_dependency_driven(self):
         registry = AnalysisCommandRegistry()
         state = AnalysisState(target_path="sample", sha256="abc", size=1)
