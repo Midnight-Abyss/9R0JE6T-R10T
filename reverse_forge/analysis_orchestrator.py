@@ -2521,7 +2521,13 @@ class AnalysisCommandRegistry:
         # strategy against the same evidence target twice in one run.
         initial_strategies = current_strategy.get("strategies", []) or []
         if initial_strategies:
-            attempted.add(strategy_signature(initial_strategies[0], current_focus))
+            executed_strategy_id = execution.get("strategy_id")
+            initial_strategy = next(
+                (item for item in initial_strategies
+                 if item.get("strategy_id") == executed_strategy_id),
+                initial_strategies[0],
+            )
+            attempted.add(strategy_signature(initial_strategy, current_focus))
 
         def evidence_snapshot() -> Dict[str, Any]:
             return {
