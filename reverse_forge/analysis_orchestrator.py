@@ -262,6 +262,21 @@ class AnalysisState:
             for command in strategy_execution.get("skipped_commands", [])[:10]:
                 lines.append(f"- skipped: {command}")
 
+        investigation_iteration = self.facts.get("investigation_iteration", {})
+        if investigation_iteration:
+            lines += ["INVESTIGATION ITERATION"]
+            lines.append(
+                f"- status: {investigation_iteration.get('status')}; "
+                f"iterations={investigation_iteration.get('iteration_count', 0)}; "
+                f"stop={investigation_iteration.get('stop_reason')}; "
+                f"final_rank={investigation_iteration.get('final_target_rank')}"
+            )
+            for item in investigation_iteration.get("iterations", [])[:3]:
+                lines.append(
+                    f"- iteration {item.get('iteration')}: changed={item.get('evidence_changed')}; "
+                    f"rank {item.get('previous_rank')} -> {item.get('selected_rank')}"
+                )
+
         investigation_focus = self.facts.get("investigation_focus", {})
         if investigation_focus:
             lines += ["SELECTED INVESTIGATION DETAIL"]
@@ -444,6 +459,13 @@ class AnalysisCommandRegistry:
             requires={"investigation_strategy", "investigation_focus", "metadata", "functions", "analysis_targets"},
             produces={"strategy_execution"},
             runner=self._execute_investigation_strategy,
+        ))
+        self.register(AnalysisCommand(
+            "iterate_investigation",
+            "Re-rank and refresh bounded investigation evidence until a deterministic stopping condition is reached.",
+            requires={"strategy_execution", "investigation_focus", "investigation_targets", "evidence_graph", "evidence_queries"},
+            produces={"investigation_iteration"},
+            runner=self._iterate_investigation,
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -2450,6 +2472,90 @@ class AnalysisCommandRegistry:
         }}
 
     @staticmethod
+    def _iterate_investigation(state: AnalysisState) -> Dict[str, Any]:
+        """Close one bounded evidence-refresh/re-ranking loop.
+
+        The loop never executes the target binary and never recursively invokes the
+        broad orchestrator. It refreshes only existing static-analysis primitives,
+        records rank changes, and stops on evidence convergence or a hard bound.
+        """
+        execution = state.facts.get("strategy_execution", {}) or {}
+        max_iterations = 3
+        history = []
+        current_focus = state.facts.get("investigation_focus", {}) or {}
+        current_queue = state.facts.get("investigation_targets", {}) or {}
+        current_strategy = state.facts.get("investigation_strategy", {}) or {}
+        stop_reason = "MAX_ITERATIONS"
+
+        if execution.get("status") != "COMPLETED":
+            return {"investigation_iteration": {
+                "version": 1, "status": "BLOCKED", "iterations": [],
+                "stop_reason": "STRATEGY_NOT_COMPLETED", "max_iterations": max_iterations,
+                "limitations": ["No refresh loop runs when strategy execution did not complete."],
+            }}
+
+        previous_fingerprint = AnalysisCommandRegistry._evidence_fingerprint({
+            "focus": current_focus, "queue": current_queue, "strategy": current_strategy,
+        })
+        for iteration in range(1, max_iterations + 1):
+            before_targets = current_queue.get("targets", []) or []
+            selected_before = current_focus.get("selected_target") or {}
+            before_rank = next((item.get("rank") for item in before_targets
+                                if item.get("path") == selected_before.get("path")
+                                and item.get("kind") == selected_before.get("kind")), None)
+            state.add_facts(AnalysisCommandRegistry._build_evidence_graph(state))
+            state.add_facts(AnalysisCommandRegistry._query_evidence_graph(state))
+            state.add_facts(AnalysisCommandRegistry._prioritize_investigations(state))
+            state.add_facts(AnalysisCommandRegistry._expand_investigation(state))
+            state.add_facts(AnalysisCommandRegistry._plan_investigation_strategy(state))
+            current_queue = state.facts.get("investigation_targets", {}) or {}
+            current_focus = state.facts.get("investigation_focus", {}) or {}
+            current_strategy = state.facts.get("investigation_strategy", {}) or {}
+            selected = current_focus.get("selected_target") or {}
+            after_rank = selected.get("rank")
+            new_fingerprint = AnalysisCommandRegistry._evidence_fingerprint({
+                "focus": current_focus, "queue": current_queue, "strategy": current_strategy,
+            })
+            changed = previous_fingerprint != new_fingerprint
+            history.append({
+                "iteration": iteration,
+                "evidence_changed": changed,
+                "previous_rank": before_rank,
+                "selected_rank": after_rank,
+                "target_count": current_queue.get("summary", {}).get("returned_count", 0),
+                "strategy_status": current_strategy.get("status"),
+            })
+            if not changed:
+                stop_reason = "NO_EVIDENCE_CHANGE"
+                break
+            if not current_queue.get("targets"):
+                stop_reason = "TARGET_EXHAUSTED"
+                break
+            if not current_strategy.get("strategies"):
+                stop_reason = "NO_EXECUTABLE_STRATEGY"
+                break
+            previous_fingerprint = new_fingerprint
+
+        state.observations.append(
+            f"Completed investigation iteration loop: {len(history)} iteration(s), stop={stop_reason}."
+        )
+        return {"investigation_iteration": {
+            "version": 1,
+            "status": "COMPLETED",
+            "iterations": history,
+            "iteration_count": len(history),
+            "max_iterations": max_iterations,
+            "stop_reason": stop_reason,
+            "final_target_rank": (current_focus.get("selected_target") or {}).get("rank"),
+            "final_target_kind": (current_focus.get("selected_target") or {}).get("kind"),
+            "limitations": [
+                "The loop is bounded to three refresh iterations per orchestration run.",
+                "Only existing static-analysis primitives are refreshed; the target binary is never executed.",
+                "Rank changes are triage signals, not vulnerability severity or exploitability conclusions.",
+            ],
+        }}
+
+    @staticmethod
     def _correlate_function_flows(state: AnalysisState) -> Dict[str, Any]:
         """Correlate selected-function calls and API roles without claiming runtime flow."""
         objective = state.objective
@@ -2698,6 +2804,7 @@ class AnalysisPlanner:
             "expand_investigation": 105,
             "plan_investigation_strategy": 107,
             "execute_investigation_strategy": 108,
+            "iterate_investigation": 109,
             "correlate_function_flows": 110,
             "build_context": 120,
             "build_dossier": 130,
@@ -2715,7 +2822,7 @@ class AnalysisPlanner:
             "build_evidence_graph": 80, "query_evidence_graph": 90,
             "prioritize_investigations": 100, "expand_investigation": 105,
             "plan_investigation_strategy": 107, "execute_investigation_strategy": 108,
-            "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
+            "iterate_investigation": 109, "correlate_function_flows": 110, "build_context": 120, "build_dossier": 130,
         }
         for _ in range(max_steps):
             candidates = [
