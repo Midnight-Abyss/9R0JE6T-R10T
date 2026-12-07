@@ -333,4 +333,56 @@ class TestPhaseHRealBinaryIntegration(unittest.TestCase):
             "__attribute__((noinline)) int transform_value(int value) { volatile int local = value + 3; return local; }",
             "__attribute__((noinline)) void consume_value(int value) { volatile int observed = value; (void)observed; }",
             "__attribute__((noinline)) int invoke_callback(int (*fn)(int), int value) { return fn(value); }",
-            "__attribute__((noinline)) int pipeline_target(void) { int value = read_source(); int transformed = invoke_cal
+            "__attribute__((noinline)) int pipeline_target(void) { int value = read_source(); int transformed = invoke_callback(transform_value, value); consume_value(transformed); return transformed; }",
+            "int main(void) { return pipeline_target() == 20 ? 0 : 1; }",
+        ])
+        with tempfile.TemporaryDirectory(prefix="rf-phase-h-") as temp:
+            c_path = os.path.join(temp, "phase_h_fixture.c")
+            elf_path = os.path.join(temp, "phase_h_fixture")
+            with open(c_path, "w", encoding="utf-8") as handle:
+                handle.write(source)
+            subprocess.run(
+                [gcc, "-O0", "-g", "-fno-inline", "-fno-pie", "-no-pie", c_path, "-o", elf_path],
+                check=True, capture_output=True, text=True,
+            )
+            with open(elf_path, "rb") as handle:
+                self.assertEqual(handle.read(4), b"\x7fELF")
+            state = AnalysisOrchestrator(elf_path).run()
+            self.assertFalse(state.failed_commands, state.failed_commands)
+            self.assertIn("deep_analyze_functions", state.completed_commands)
+            analyses = state.facts.get("function_analyses", [])
+            self.assertTrue(analyses, "No function analyses returned for compiled ELF")
+            analyzed = [item for item in analyses if item.get("instruction_count", 0) > 0 and item.get("cfg_blocks", 0) > 0]
+            self.assertTrue(analyzed, "No actual CFG/instruction bundle analyzed")
+            self.assertTrue(all("cfg_register_dataflow" in item for item in analyzed))
+            self.assertTrue(all("cfg_stack_dataflow" in item for item in analyzed))
+            self.assertTrue(all(item.get("binary_format", {}).get("parse_status") ==
+                                "supported_elf64_little_x86_64" for item in analyzed))
+            self.assertTrue(all("relocation_count" in item for item in analyzed))
+            self.assertTrue(all(item["cfg_register_dataflow"].get("converged", False) for item in analyzed))
+            call_sites = [
+                site
+                for item in analyzed
+                for site in item.get("call_site_analysis", {}).get("sites", [])
+            ]
+            self.assertTrue(any(site.get("resolution") == "direct_address" for site in call_sites))
+            self.assertTrue(any(site.get("resolution") == "unresolved_indirect" for site in call_sites),
+                            "Compiled function-pointer call was not identified as indirect")
+            target = next(item for item in analyzed if item.get("name") == "pipeline_target")
+            register_flow = target["cfg_register_dataflow"]
+            stack_flow = target["cfg_stack_dataflow"]
+            self.assertGreater(register_flow.get("chain_count", 0), 0)
+            self.assertGreater(stack_flow.get("chain_count", 0), 0)
+            self.assertTrue(any(
+                chain.get("definition_mnemonic") == "call_return"
+                for chain in register_flow.get("chains", [])
+            ), "Compiled ELF did not expose a call-return def-use chain")
+            self.assertTrue(any(
+                chain.get("use_mnemonic") in {"call", "callq"}
+                and chain.get("register") == "rdi"
+                for chain in register_flow.get("chains", [])
+            ), "Compiled ELF did not expose SysV first-argument register consumption")
+
+
+if __name__ == "__main__":
+    unittest.main()

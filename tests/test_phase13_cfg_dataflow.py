@@ -344,4 +344,57 @@ class TestPhase13CFGDataflow(unittest.TestCase):
         )
         self.assertEqual(result["sites"][0]["target_va"], "0x402000")
         rows[2]["ops"] = "rax, qword ptr [rsp + 0x28]"
-        result = AnalysisCommandRegistry._classify_ca
+        result = AnalysisCommandRegistry._classify_call_sites(
+            rows, [{"addr": "0x5000", "insns": rows}]
+        )
+        self.assertEqual(result["sites"][0]["resolution"], "unresolved_indirect")
+
+    def test_rsp_relative_slots_normalize_across_stack_adjustments(self):
+        rows = [
+            {"va": "0x6000", "mnem": "sub", "ops": "rsp, 0x20"},
+            {"va": "0x6004", "mnem": "mov", "ops": "qword ptr [rsp + 0x20], 0x403000"},
+            {"va": "0x600c", "mnem": "add", "ops": "rsp, 0x10"},
+            {"va": "0x6010", "mnem": "mov", "ops": "rax, qword ptr [rsp + 0x10]"},
+            {"va": "0x6018", "mnem": "call", "ops": "rax", "is_call": True},
+        ]
+        result = AnalysisCommandRegistry._classify_call_sites(
+            rows, [{"addr": "0x6000", "insns": rows}]
+        )
+        self.assertEqual(result["sites"][0]["target_va"], "0x403000")
+
+    def test_rsp_relative_slots_normalize_across_push_and_pop(self):
+        rows = [
+            {"va": "0x7000", "mnem": "push", "ops": "rbx"},
+            {"va": "0x7001", "mnem": "mov", "ops": "qword ptr [rsp + 0x8], 0x404000"},
+            {"va": "0x7009", "mnem": "pop", "ops": "rbx"},
+            {"va": "0x700a", "mnem": "mov", "ops": "rax, qword ptr [rsp]"},
+            {"va": "0x7012", "mnem": "call", "ops": "rax", "is_call": True},
+        ]
+        result = AnalysisCommandRegistry._classify_call_sites(
+            rows, [{"addr": "0x7000", "insns": rows}]
+        )
+        self.assertEqual(result["sites"][0]["target_va"], "0x404000")
+
+    def test_unknown_rsp_write_invalidates_rsp_slot_recovery(self):
+        rows = [
+            {"va": "0x8000", "mnem": "mov", "ops": "qword ptr [rsp + 0x8], 0x405000"},
+            {"va": "0x8008", "mnem": "mov", "ops": "rsp, rbx"},
+            {"va": "0x8010", "mnem": "mov", "ops": "rax, qword ptr [rsp + 0x8]"},
+            {"va": "0x8018", "mnem": "call", "ops": "rax", "is_call": True},
+        ]
+        result = AnalysisCommandRegistry._classify_call_sites(
+            rows, [{"addr": "0x8000", "insns": rows}]
+        )
+        self.assertEqual(result["sites"][0]["resolution"], "unresolved_indirect")
+
+    def test_architecture_and_missing_cfg_fail_explicitly(self):
+        unsupported = AnalysisCommandRegistry._trace_cfg_register_dataflow(
+            [{"addr": "0x4000", "successors": []}], [], arch="arm64"
+        )
+        missing = AnalysisCommandRegistry._trace_cfg_register_dataflow([], [])
+        self.assertIn("x86/x64", unsupported["limitations"][0])
+        self.assertIn("No CFG", missing["limitations"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()

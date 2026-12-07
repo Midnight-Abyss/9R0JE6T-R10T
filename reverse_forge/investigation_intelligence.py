@@ -542,3 +542,133 @@ class InvestigationIntelligenceRuntime:
                 "specification": _json_safe(specification_data),
                 "objective": objective,
                 "dynamic_requested": bool(
+                    specification.requires_dynamic_execution
+                ),
+                "hil_requested": bool(
+                    specification.requires_hil_approval
+                ),
+                "dynamic_executed": False,
+            },
+            "execution": {
+                "completed_commands": completed,
+                "failed_commands": failed,
+                "command_results": results,
+                "facts": _json_safe(state.facts),
+                "observations": _json_safe(state.observations),
+                "unresolved_questions": _json_safe(
+                    state.unresolved_questions
+                ),
+            },
+            "intelligence": {
+                "adaptive_decisions": planner.decisions,
+                "decision_count": len(planner.decisions),
+                "stop_reason": planner.stop_reason,
+                "hypotheses": hypotheses,
+                "quality": quality,
+            },
+            "resource_budget": {
+                "max_steps": max_steps,
+                "max_seconds": float(max_seconds),
+                "elapsed_seconds": round(time.time() - started, 3),
+                "enforcement": (
+                    "Step and between-command time limits. "
+                    "Individual synchronous command execution is not forcibly interrupted."
+                ),
+            },
+            "security": {
+                "static_only": True,
+                "dynamic_actions_blocked": True,
+                "intent_is_not_authorization": True,
+                "unknown_risk_commands_rejected": True,
+                "target_integrity_verified": integrity_ok,
+            },
+        }
+
+        if output:
+            report_path = Path(output).expanduser().absolute()
+        else:
+            report_path = (
+                Path.cwd()
+                / "reports"
+                / f"{target_path.name}.phase-d.json"
+            )
+
+        if report_path.resolve() == target_path:
+            raise ValueError("Report cannot overwrite target artifact")
+
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report["report_path"] = str(report_path)
+
+        fd, temp_name = tempfile.mkstemp(
+            prefix=".phase-d-",
+            suffix=".json",
+            dir=str(report_path.parent),
+        )
+
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(report, handle, indent=2, sort_keys=True)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_name, report_path)
+        except Exception:
+            try:
+                os.unlink(temp_name)
+            except OSError:
+                pass
+            raise
+
+        return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Evidence-aware adaptive Reverse Forge investigation"
+    )
+    parser.add_argument("--intent", required=True)
+    parser.add_argument("--target", required=True)
+    parser.add_argument("--output")
+    parser.add_argument("--format")
+    parser.add_argument("--arch")
+    parser.add_argument("--max-steps", type=int, default=100)
+    parser.add_argument("--max-seconds", type=float, default=60.0)
+    args = parser.parse_args(argv)
+
+    try:
+        report = InvestigationIntelligenceRuntime().run(
+            intent=args.intent,
+            target=args.target,
+            output=args.output,
+            format_hint=args.format,
+            arch_hint=args.arch,
+            max_steps=args.max_steps,
+            max_seconds=args.max_seconds,
+        )
+
+        print(json.dumps({
+            "execution_status": report["execution_status"],
+            "objective": report["intent"]["objective"],
+            "completed_commands": report["execution"]["completed_commands"],
+            "failed_commands": report["execution"]["failed_commands"],
+            "decision_count": report["intelligence"]["decision_count"],
+            "stop_reason": report["intelligence"]["stop_reason"],
+            "hypothesis_count": len(report["intelligence"]["hypotheses"]),
+            "quality": report["intelligence"]["quality"],
+            "target_integrity": report["target"]["integrity_verified"],
+            "report_path": report["report_path"],
+        }, indent=2))
+
+        return 0 if report["execution_status"] == "completed" else 1
+
+    except Exception as exc:
+        print(json.dumps({
+            "execution_status": "error",
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+        }, indent=2))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

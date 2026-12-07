@@ -387,4 +387,55 @@ class IntentCompiler:
                 "Did code modifications fix known security vulnerabilities?",
                 "Were any new attack surfaces or dependencies introduced?",
             ]
-            evidence = ["Small-Prime-Prod
+            evidence = ["Small-Prime-Product Graph Hash", "Basic Block Diff", "Modified Opcode Sequences"]
+            deliverables = ["BinDiff Visual Graph", "Patch Verification Report"]
+
+        else: # GENERAL_RECON / ARCHITECTURE_MAPPING
+            questions = [
+                "What is the binary format, architecture, and toolchain provenance?",
+                "What are the major exported/imported functions and entry points?",
+                "What security posture and hardening score does the binary exhibit?",
+            ]
+            evidence = ["Format Header", "Section Entropy Map", "Whole-Binary Function Index"]
+            deliverables = ["Executive Summary", "Architecture Map", "Decompiled Prototypes"]
+
+        return questions, evidence, deliverables
+
+    def _select_candidate_tools(
+        self,
+        obj_type: InvestigationObjectiveType,
+        fmt: str,
+        arch: str,
+        dynamic_req: bool,
+    ) -> Tuple[List[str], List[str]]:
+        tools: List[str] = ["rust_zero_copy_parser", "whole_binary_indexer"]
+        techniques: List[str] = ["Zero-Copy Format Parsing", "Whole-Binary Function Indexing", "CFG Recovery"]
+
+        # Objective-specific selections
+        if obj_type in (InvestigationObjectiveType.CONFIG_EXTRACTION, InvestigationObjectiveType.SUSPICIOUS_BEHAVIOR):
+            tools.extend(["yara_sigma_synthesizer", "ida_universal_loader"])
+            techniques.extend(["Wildcard Opcode Pattern Synthesis", "Resource Decryption Loop Detection"])
+
+        if obj_type in (InvestigationObjectiveType.INPUT_VALIDATION, InvestigationObjectiveType.DATA_FLOW_TRACING):
+            tools.extend(["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"])
+            techniques.extend(["Heritage SSA Lifting", "Forward Datalog Taint Analysis", "SMT Path Feasibility"])
+
+        if obj_type in (InvestigationObjectiveType.VULNERABILITY_RESEARCH, InvestigationObjectiveType.CRASH_ROOT_CAUSE):
+            tools.extend(["ghidra_pcode_ssa", "underconstrained_visor", "datalog_vsa_taint", "firebase_cloud_sync"])
+            techniques.extend(["CWE Memory Safety Scanner", "Under-Constrained Force-Execution", "Cloud Findings Sync"])
+
+        if dynamic_req:
+            tools.append("frida_dbi_tracer")
+            techniques.append("Sandboxed Dynamic Instruction Hooking")
+
+        # Deduplicate while preserving order
+        seen_t: Set[str] = set()
+        dedup_tools = [t for t in tools if not (t in seen_t or seen_t.add(t))]
+        seen_tech: Set[str] = set()
+        dedup_tech = [t for t in techniques if not (t in seen_tech or seen_tech.add(t))]
+
+        return dedup_tools, dedup_tech
+
+
+# Global singleton instance
+intent_compiler = IntentCompiler()
