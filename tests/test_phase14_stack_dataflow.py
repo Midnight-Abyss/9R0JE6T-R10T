@@ -43,6 +43,26 @@ class TestPhase14StackDataflow(unittest.TestCase):
         result = AnalysisCommandRegistry._trace_cfg_stack_dataflow(blocks, instructions)
         definitions = {item["definition_va"] for item in result["chains"]}
         self.assertEqual(definitions, {"0x3010", "0x3020"})
+        self.assertEqual({item["classification"] for item in result["chains"]}, {"ambiguous"})
+        self.assertTrue(all(item["may_reach"] and not item["must_reach"] for item in result["chains"]))
+
+
+    def test_embedded_cfg_instruction_membership_is_preferred(self):
+        blocks = [
+            {"id": 0, "addr": "0x9000", "insns": [
+                {"va": "0x9100", "mnem": "mov", "ops": "rbx, qword ptr [rbp - 0x8]"}
+            ], "successors": []},
+            {"id": 1, "addr": "0x8000", "insns": [
+                {"va": "0x8000", "mnem": "mov", "ops": "qword ptr [rbp - 0x8], rax"}
+            ], "successors": []},
+        ]
+        instructions = [
+            {"va": "0x9100", "mnem": "mov", "ops": "rbx, qword ptr [rbp - 0x8]"},
+            {"va": "0x8000", "mnem": "mov", "ops": "qword ptr [rbp - 0x8], rax"},
+        ]
+        result = AnalysisCommandRegistry._trace_cfg_stack_dataflow(blocks, instructions)
+        self.assertEqual(result["reachable_blocks"], 1)
+        self.assertEqual(result["chain_count"], 0)
 
     def test_unsupported_architecture_and_missing_cfg_are_explicit(self):
         unsupported = AnalysisCommandRegistry._trace_cfg_stack_dataflow(

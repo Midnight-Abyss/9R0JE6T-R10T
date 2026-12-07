@@ -23,7 +23,7 @@ class TaintPath:
     sink_name: str
     intermediate_nodes: List[str]
     is_reachable: bool
-    path_confidence: str  # CONFIRMED, PROBABLE, HYPOTHESIZED
+    path_confidence: str  # HEURISTIC: call-graph reachability is not value-flow proof
     cwe: str
     description: str
 
@@ -114,9 +114,9 @@ class DataFlowGraph:
                         sink_name=snk,
                         intermediate_nodes=[caller],
                         is_reachable=True,
-                        path_confidence="PROBABLE",
+                        path_confidence="HEURISTIC",
                         cwe=cwe,
-                        description=f"Function `{caller}` ingests input from `{src}` and invokes sink `{snk}`: {desc}."
+                        description=f"Function {caller} calls source API {src} and sink API {snk}; argument and value propagation are not established. {desc}.",
                     ))
 
         # Check multi-hop reachability
@@ -130,9 +130,9 @@ class DataFlowGraph:
                         sink_name=snk,
                         intermediate_nodes=p,
                         is_reachable=True,
-                        path_confidence="CONFIRMED",
+                        path_confidence="HEURISTIC",
                         cwe=cwe,
-                        description=f"Multi-hop data flow from `{src}` -> `{snk}` across {len(p)} nodes."
+                        description=f"Call-graph path from {src} to {snk} across {len(p)} nodes; register, memory, and runtime value propagation are not established.",
                     ))
 
         return discovered_paths

@@ -21,7 +21,7 @@ class TestPhase6DataFlowEngine(unittest.TestCase):
         strcpy_flows = [f for f in flows if f.sink_name == "strcpy"]
         self.assertEqual(len(strcpy_flows), 1)
         self.assertEqual(strcpy_flows[0].cwe, "CWE-120")
-        self.assertEqual(strcpy_flows[0].path_confidence, "PROBABLE")
+        self.assertEqual(strcpy_flows[0].path_confidence, "HEURISTIC")
 
     def test_multi_hop_path_discovery(self):
         # A -> B -> C -> system
@@ -35,7 +35,7 @@ class TestPhase6DataFlowEngine(unittest.TestCase):
         self.assertEqual(paths[0], ["recv", "process_buffer", "dispatch_command", "system"])
 
         flows = self.dfg.analyze_source_to_sink_flows()
-        sys_flows = [f for f in flows if f.sink_name == "system" and f.path_confidence == "CONFIRMED"]
+        sys_flows = [f for f in flows if f.sink_name == "system" and f.path_confidence == "HEURISTIC"]
         self.assertEqual(len(sys_flows), 1)
         self.assertEqual(sys_flows[0].cwe, "CWE-78")
 

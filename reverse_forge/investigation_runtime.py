@@ -1,0 +1,391 @@
+"""Unified static investigation runtime.
+
+Connects natural-language intent compilation to the existing
+dependency-driven AnalysisOrchestrator.
+
+Dynamic execution is deliberately excluded from this runtime.
+Intent flags are descriptive requirements, never authorization grants.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import enum
+import hashlib
+import json
+import math
+import os
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from reverse_forge.analysis_orchestrator import (
+    AnalysisCommandRegistry,
+    AnalysisOrchestrator,
+)
+from reverse_forge.intent_engine import (
+    IntentCompiler,
+    InvestigationObjectiveType,
+)
+
+
+OBJECTIVE_MAP = {
+    InvestigationObjectiveType.VULNERABILITY_RESEARCH:
+        "vulnerability-research",
+    InvestigationObjectiveType.GENERAL_RECON:
+        "general",
+    # These objectives do not have exact equivalents in the
+    # current orchestrator vocabulary. Preserve their full meaning
+    # in the specification and use conservative general analysis.
+    InvestigationObjectiveType.CONFIG_EXTRACTION: "general",
+    InvestigationObjectiveType.CRASH_ROOT_CAUSE: "general",
+    InvestigationObjectiveType.INPUT_VALIDATION: "general",
+    InvestigationObjectiveType.DATA_FLOW_TRACING: "general",
+    InvestigationObjectiveType.SUSPICIOUS_BEHAVIOR: "general",
+    InvestigationObjectiveType.BINARY_DIFFING: "general",
+    InvestigationObjectiveType.ARCHITECTURE_MAPPING: "general",
+}
+
+
+def _json_safe(value: Any, depth: int = 0) -> Any:
+    """Convert runtime objects into bounded JSON-compatible values."""
+    if depth > 12:
+        return "<maximum serialization depth reached>"
+
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+
+    if isinstance(value, float):
+        return value if math.isfinite(value) else str(value)
+
+    if isinstance(value, enum.Enum):
+        return value.value
+
+    if isinstance(value, Path):
+        return str(value)
+
+    if isinstance(value, bytes):
+        return {
+            "type": "bytes",
+            "length": len(value),
+            "hex_preview": value[:128].hex(),
+            "truncated": len(value) > 128,
+        }
+
+    if dataclasses.is_dataclass(value):
+        return _json_safe(dataclasses.asdict(value), depth + 1)
+
+    if isinstance(value, dict):
+        return {
+            str(k): _json_safe(v, depth + 1)
+            for k, v in list(value.items())[:500]
+        }
+
+    if isinstance(value, (list, tuple, set)):
+        values = list(value)
+        return [_json_safe(v, depth + 1) for v in values[:500]]
+
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        try:
+            return _json_safe(to_dict(), depth + 1)
+        except Exception:
+            pass
+
+    return repr(value)[:1000]
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _build_static_registry() -> AnalysisCommandRegistry:
+    """Keep only explicitly static commands in this execution path."""
+    registry = AnalysisCommandRegistry()
+    commands = getattr(registry, "_commands", None)
+
+    if not isinstance(commands, dict):
+        raise RuntimeError(
+            "Unsupported AnalysisCommandRegistry structure; "
+            "refusing to execute without static-command filtering"
+        )
+
+    safe_commands = {}
+    rejected_commands = []
+
+    for command_id, command in commands.items():
+        risk = str(getattr(command, "risk", "unknown")).strip().lower()
+
+        if risk in {"static", "read-only", "readonly"}:
+            safe_commands[command_id] = command
+        else:
+            rejected_commands.append(command_id)
+
+    if not safe_commands:
+        raise RuntimeError("No explicitly static analysis commands are registered")
+
+    registry._commands = safe_commands
+    registry._phase_c_rejected_commands = rejected_commands
+    return registry
+
+
+class InvestigationRuntime:
+    """Compile intent, select static capabilities, execute and report."""
+
+    def __init__(self, compiler: Optional[IntentCompiler] = None):
+        self.compiler = compiler or IntentCompiler()
+
+    @staticmethod
+    def map_objective(objective_type: InvestigationObjectiveType) -> str:
+        try:
+            return OBJECTIVE_MAP[objective_type]
+        except KeyError as exc:
+            raise ValueError(
+                f"Unsupported investigation objective: {objective_type}"
+            ) from exc
+
+    def run(
+        self,
+        intent: str,
+        target: str,
+        output: Optional[str] = None,
+        format_hint: Optional[str] = None,
+        arch_hint: Optional[str] = None,
+        max_steps: int = 100,
+    ) -> Dict[str, Any]:
+        if not isinstance(intent, str) or not intent.strip():
+            raise ValueError("Investigation intent cannot be empty")
+
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int):
+            raise ValueError("max_steps must be an integer")
+
+        if not 1 <= max_steps <= 100:
+            raise ValueError("max_steps must be between 1 and 100")
+
+        supplied_path = Path(target).expanduser().absolute()
+
+        if supplied_path.is_symlink():
+            raise ValueError("Symbolic-link targets are not accepted")
+
+        target_path = supplied_path.resolve(strict=True)
+
+        if not target_path.is_file():
+            raise ValueError("Target must be a regular file")
+
+        initial_hash = _sha256_file(target_path)
+        started = time.time()
+
+        specification = self.compiler.compile(
+            intent_text=intent,
+            target_artifact=str(target_path),
+            format_hint=format_hint,
+            arch_hint=arch_hint,
+        )
+
+        objective = self.map_objective(specification.objective_type)
+        registry = _build_static_registry()
+
+        orchestrator = AnalysisOrchestrator(
+            target_path=str(target_path),
+            registry=registry,
+            objective=objective,
+        )
+
+        # This is a planning preview. Actual command selection remains
+        # state-driven inside AnalysisOrchestrator.run().
+        planned_commands = orchestrator.planner.plan(
+            orchestrator.state,
+            max_steps=max_steps,
+        )
+        planned_ids = [
+            getattr(command, "command_id", str(command))
+            for command in planned_commands
+        ]
+
+        state = orchestrator.run(max_steps=max_steps)
+        final_hash = _sha256_file(target_path)
+
+        integrity_ok = initial_hash == final_hash
+
+        command_results = []
+        for result in state.results:
+            command_results.append({
+                "command_id": result.command_id,
+                "status": result.status,
+                "started_at": result.started_at,
+                "finished_at": result.finished_at,
+                "duration_ms": result.duration_ms,
+                "produced": result.produced,
+                "facts": _json_safe(result.facts),
+                "error": result.error,
+            })
+
+        completed = list(state.completed_commands)
+        failed = list(state.failed_commands)
+
+        if not integrity_ok:
+            execution_status = "integrity_violation"
+        elif failed:
+            execution_status = "failed"
+        elif len(completed) < len(planned_ids):
+            execution_status = "partial"
+        else:
+            execution_status = "completed"
+
+        specification_data = (
+            specification.to_dict()
+            if callable(getattr(specification, "to_dict", None))
+            else dataclasses.asdict(specification)
+        )
+
+        report = {
+            "schema_version": "1.0",
+            "runtime": "reverse_forge.investigation_runtime",
+            "execution_status": execution_status,
+            "execution_mode": "static_only",
+            "created_at_epoch": started,
+            "duration_seconds": round(time.time() - started, 3),
+            "target": {
+                "path": str(target_path),
+                "sha256_before": initial_hash,
+                "sha256_after": final_hash,
+                "integrity_verified": integrity_ok,
+                "size_bytes": target_path.stat().st_size,
+            },
+            "intent": {
+                "raw": intent,
+                "specification": _json_safe(specification_data),
+                "compiled_objective": specification.objective_type.value,
+                "orchestrator_objective": objective,
+                "candidate_tools": _json_safe(
+                    specification.candidate_tools
+                ),
+                "candidate_techniques": _json_safe(
+                    specification.candidate_techniques
+                ),
+                "dynamic_requested": bool(
+                    specification.requires_dynamic_execution
+                ),
+                "hil_requested": bool(
+                    specification.requires_hil_approval
+                ),
+                "dynamic_executed": False,
+            },
+            "planning": {
+                "planned_commands": planned_ids,
+                "completed_commands": completed,
+                "failed_commands": failed,
+                "rejected_non_static_commands": getattr(
+                    registry, "_phase_c_rejected_commands", []
+                ),
+            },
+            "execution": {
+                "commands": command_results,
+                "facts": _json_safe(state.facts),
+                "observations": _json_safe(state.observations),
+                "unresolved_questions": _json_safe(
+                    state.unresolved_questions
+                ),
+            },
+            "security": {
+                "mode": "static_only",
+                "dynamic_actions_blocked": True,
+                "intent_flags_are_not_authorization": True,
+                "note": (
+                    "Dynamic execution and mutation are not performed "
+                    "by this runtime. They require a separately "
+                    "authorized execution path."
+                ),
+                "target_integrity_verified": integrity_ok,
+            },
+        }
+
+        if output:
+            output_path = Path(output).expanduser().absolute()
+        else:
+            output_path = (
+                Path.cwd()
+                / "reports"
+                / f"{target_path.name}.investigation.json"
+            )
+
+        if output_path.resolve() == target_path:
+            raise ValueError("Report output cannot overwrite the target artifact")
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Atomic report replacement prevents partially written reports.
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=".phase-c-report-",
+            suffix=".json",
+            dir=str(output_path.parent),
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(report, handle, indent=2, sort_keys=True)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary_name, output_path)
+        except Exception:
+            try:
+                os.unlink(temporary_name)
+            except OSError:
+                pass
+            raise
+
+        report["report_path"] = str(output_path)
+        return report
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run a static, intent-driven Reverse Forge investigation"
+    )
+    parser.add_argument("--intent", required=True)
+    parser.add_argument("--target", required=True)
+    parser.add_argument("--output")
+    parser.add_argument("--format")
+    parser.add_argument("--arch")
+    parser.add_argument("--max-steps", type=int, default=100)
+    args = parser.parse_args(argv)
+
+    try:
+        report = InvestigationRuntime().run(
+            intent=args.intent,
+            target=args.target,
+            output=args.output,
+            format_hint=args.format,
+            arch_hint=args.arch,
+            max_steps=args.max_steps,
+        )
+        print(json.dumps({
+            "execution_status": report["execution_status"],
+            "objective": report["intent"]["compiled_objective"],
+            "completed_commands": report["planning"]["completed_commands"],
+            "failed_commands": report["planning"]["failed_commands"],
+            "report_path": report["report_path"],
+            "target_integrity_verified": report["target"]["integrity_verified"],
+        }, indent=2))
+
+        return 0 if report["execution_status"] == "completed" else 1
+
+    except Exception as exc:
+        print(
+            json.dumps({
+                "execution_status": "error",
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+            }, indent=2)
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

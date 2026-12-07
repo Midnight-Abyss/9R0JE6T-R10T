@@ -12,7 +12,9 @@ import enum
 import hashlib
 import logging
 import re
+import threading
 import uuid
+from time import perf_counter_ns
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -20,6 +22,62 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from reverse_forge.capability_registry import CapabilityRegistry, ToolCategory, capability_registry
 
 logger = logging.getLogger("reverse_forge.intent_engine")
+
+
+class ShadowClassifierTelemetry:
+    """Thread-safe, process-local aggregate shadow-classifier metrics."""
+
+    OUTCOMES = (
+        "backend_unavailable", "invalid_result", "agreement",
+        "disagreement", "exception",
+    )
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._counts = {name: 0 for name in self.OUTCOMES}
+        self._latency_count = 0
+        self._latency_total_ns = 0
+        self._latency_max_ns = 0
+
+    def record(self, outcome, latency_ns=None):
+        if outcome not in self.OUTCOMES:
+            raise ValueError(f"Unsupported telemetry outcome: {outcome}")
+        with self._lock:
+            self._counts[outcome] += 1
+            if latency_ns is not None:
+                value = max(0, int(latency_ns))
+                self._latency_count += 1
+                self._latency_total_ns += value
+                self._latency_max_ns = max(self._latency_max_ns, value)
+
+    def snapshot(self):
+        with self._lock:
+            counts = dict(self._counts)
+            count = self._latency_count
+            total = self._latency_total_ns
+            maximum = self._latency_max_ns
+        return {
+            "outcomes": counts,
+            "total_events": sum(counts.values()),
+            "native_latency_ms": {
+                "count": count,
+                "total": total / 1_000_000,
+                "average": total / count / 1_000_000 if count else 0.0,
+                "max": maximum / 1_000_000,
+            },
+        }
+
+    def reset(self):
+        with self._lock:
+            for name in self.OUTCOMES:
+                self._counts[name] = 0
+            self._latency_count = 0
+            self._latency_total_ns = 0
+            self._latency_max_ns = 0
+
+
+shadow_classifier_telemetry = ShadowClassifierTelemetry()
+
 
 
 class InvestigationObjectiveType(enum.Enum):
@@ -96,8 +154,16 @@ class IntentCompiler:
         ],
     }
 
-    def __init__(self, registry: Optional[CapabilityRegistry] = None) -> None:
+    def __init__(
+        self,
+        registry: Optional[CapabilityRegistry] = None,
+        *,
+        shadow_enabled: bool = False,
+        native_authoritative: bool = False,
+    ) -> None:
         self.registry = registry or capability_registry
+        self.shadow_enabled = bool(shadow_enabled)
+        self.native_authoritative = bool(native_authoritative)
 
     def compile(
         self,
@@ -110,8 +176,20 @@ class IntentCompiler:
         cleaned = intent_text.strip().lower()
         spec_id = f"spec_{uuid.uuid4().hex[:12]}"
 
-        # 1. Classify Primary Objective Type
+        # 1. Classify Primary Objective Type.
+        # Python remains the default authority. Native execution is strictly opt-in.
         obj_type = self._classify_objective(cleaned)
+
+        if self.shadow_enabled or self.native_authoritative:
+            native_objective, latency_ns, outcome = self._get_native_objective(cleaned)
+
+            if self.shadow_enabled:
+                self._record_shadow_result(
+                    cleaned, obj_type, native_objective, latency_ns, outcome
+                )
+
+            if self.native_authoritative and native_objective is not None:
+                obj_type = native_objective
 
         # 2. Derive Questions to Answer and Required Evidence
         questions, evidence, deliverables = self._derive_questions_and_evidence(obj_type, cleaned)
@@ -162,6 +240,74 @@ class IntentCompiler:
             max_iterations=25,
             remaining_uncertainties=uncertainties,
             inferred_assumptions=assumptions,
+        )
+
+    def _get_native_objective(self, text: str):
+        """Return (objective, latency_ns, outcome) without initializing a backend."""
+        latency_ns = None
+        try:
+            from reverse_forge.native_rust_bridge import NativeRustAccelerator
+
+            if not NativeRustAccelerator.has_native_intent_classifier():
+                return None, None, "backend_unavailable"
+
+            started = perf_counter_ns()
+            try:
+                native_result = NativeRustAccelerator.native_classify_intent(text)
+            finally:
+                latency_ns = perf_counter_ns() - started
+
+            if not isinstance(native_result, dict):
+                return None, latency_ns, "invalid_result"
+
+            objective_name = native_result.get("objective")
+            try:
+                objective = InvestigationObjectiveType(objective_name)
+            except (TypeError, ValueError):
+                return None, latency_ns, "invalid_result"
+
+            return objective, latency_ns, "valid"
+
+        except Exception:
+            logger.debug("Native intent classification failed", exc_info=True)
+            return None, latency_ns, "exception"
+
+    def _record_shadow_result(
+        self,
+        text: str,
+        python_objective: InvestigationObjectiveType,
+        native_objective: Optional[InvestigationObjectiveType],
+        latency_ns: Optional[int],
+        outcome: str,
+    ) -> None:
+        """Record aggregate comparison telemetry without changing the authority."""
+        if outcome != "valid" or native_objective is None:
+            shadow_classifier_telemetry.record(outcome, latency_ns)
+            return
+
+        if native_objective == python_objective:
+            shadow_classifier_telemetry.record("agreement", latency_ns)
+            logger.debug(
+                "Intent classifier shadow agreement: objective=%s",
+                python_objective.value,
+            )
+        else:
+            shadow_classifier_telemetry.record("disagreement", latency_ns)
+            logger.warning(
+                "Intent classifier shadow disagreement: python=%s rust=%s",
+                python_objective.value,
+                native_objective.value,
+            )
+
+    def _shadow_classify_objective(
+        self,
+        text: str,
+        python_objective: InvestigationObjectiveType,
+    ) -> None:
+        """Compare an already-eligible Rust classifier; Python remains authoritative."""
+        native_objective, latency_ns, outcome = self._get_native_objective(text)
+        self._record_shadow_result(
+            text, python_objective, native_objective, latency_ns, outcome
         )
 
     def _classify_objective(self, text: str) -> InvestigationObjectiveType:
@@ -241,55 +387,4 @@ class IntentCompiler:
                 "Did code modifications fix known security vulnerabilities?",
                 "Were any new attack surfaces or dependencies introduced?",
             ]
-            evidence = ["Small-Prime-Product Graph Hash", "Basic Block Diff", "Modified Opcode Sequences"]
-            deliverables = ["BinDiff Visual Graph", "Patch Verification Report"]
-
-        else: # GENERAL_RECON / ARCHITECTURE_MAPPING
-            questions = [
-                "What is the binary format, architecture, and toolchain provenance?",
-                "What are the major exported/imported functions and entry points?",
-                "What security posture and hardening score does the binary exhibit?",
-            ]
-            evidence = ["Format Header", "Section Entropy Map", "Whole-Binary Function Index"]
-            deliverables = ["Executive Summary", "Architecture Map", "Decompiled Prototypes"]
-
-        return questions, evidence, deliverables
-
-    def _select_candidate_tools(
-        self,
-        obj_type: InvestigationObjectiveType,
-        fmt: str,
-        arch: str,
-        dynamic_req: bool,
-    ) -> Tuple[List[str], List[str]]:
-        tools: List[str] = ["rust_zero_copy_parser", "whole_binary_indexer"]
-        techniques: List[str] = ["Zero-Copy Format Parsing", "Whole-Binary Function Indexing", "CFG Recovery"]
-
-        # Objective-specific selections
-        if obj_type in (InvestigationObjectiveType.CONFIG_EXTRACTION, InvestigationObjectiveType.SUSPICIOUS_BEHAVIOR):
-            tools.extend(["yara_sigma_synthesizer", "ida_universal_loader"])
-            techniques.extend(["Wildcard Opcode Pattern Synthesis", "Resource Decryption Loop Detection"])
-
-        if obj_type in (InvestigationObjectiveType.INPUT_VALIDATION, InvestigationObjectiveType.DATA_FLOW_TRACING):
-            tools.extend(["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"])
-            techniques.extend(["Heritage SSA Lifting", "Forward Datalog Taint Analysis", "SMT Path Feasibility"])
-
-        if obj_type in (InvestigationObjectiveType.VULNERABILITY_RESEARCH, InvestigationObjectiveType.CRASH_ROOT_CAUSE):
-            tools.extend(["ghidra_pcode_ssa", "underconstrained_visor", "datalog_vsa_taint", "firebase_cloud_sync"])
-            techniques.extend(["CWE Memory Safety Scanner", "Under-Constrained Force-Execution", "Cloud Findings Sync"])
-
-        if dynamic_req:
-            tools.append("frida_dbi_tracer")
-            techniques.append("Sandboxed Dynamic Instruction Hooking")
-
-        # Deduplicate while preserving order
-        seen_t: Set[str] = set()
-        dedup_tools = [t for t in tools if not (t in seen_t or seen_t.add(t))]
-        seen_tech: Set[str] = set()
-        dedup_tech = [t for t in techniques if not (t in seen_tech or seen_tech.add(t))]
-
-        return dedup_tools, dedup_tech
-
-
-# Global singleton instance
-intent_compiler = IntentCompiler()
+            evidence = ["Small-Prime-Prod

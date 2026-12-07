@@ -312,158 +312,82 @@ class NativeRustAccelerator:
             ctypes.c_size_t,
         ]
         lib.rf_rust_pcode_decompile.restype = ctypes.c_size_t
+
+        # Optional Rust-only capability; C fallback libraries may not export it.
+        if hasattr(lib, "rf_rust_intent_classify"):
+            lib.rf_rust_intent_classify.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.c_size_t,
+            ]
+            lib.rf_rust_intent_classify.restype = ctypes.c_size_t
+
         return lib
 
     @classmethod
-    def native_entropy(cls, data: bytes) -> float:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return float(lib.rf_rust_entropy(data, len(data)))
-        from reverse_forge.pe_analyzer import PEAnalyzer
-        return PEAnalyzer.calculate_entropy(data)
-
-    @classmethod
-    def native_flirt_crc16(cls, data: bytes) -> int:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return int(lib.rf_rust_flirt_crc16(data, len(data)))
-        from reverse_forge.flirt_runtime_engine import FLIRTRuntimeEngine
-        return FLIRTRuntimeEngine.compute_flirt_crc16(data)
-
-    @classmethod
-    def native_fnv1a_64(cls, data: bytes) -> int:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return int(lib.rf_rust_fnv1a_64(data, len(data)))
-        h = 0xCBF29CE484222325
-        for b in data:
-            h ^= b
-            h = (h * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
-        return h
-
-    @classmethod
-    def native_visor_exec(cls, code: bytes, base_va: int = 0x401000, max_steps: int = 128) -> Dict[str, Any]:
-        lib = cls.ensure_compiled()
-        if lib is not None and code:
-            steps = ctypes.c_size_t(0)
-            faults = ctypes.c_size_t(0)
-            rax = int(lib.rf_rust_visor_exec(code, len(code), base_va, max_steps, ctypes.byref(steps), ctypes.byref(faults)))
-            return {
-                "backend": cls._compiler_used,
-                "steps_executed": int(steps.value),
-                "auto_paged_faults": int(faults.value),
-                "final_rax": hex(rax),
-            }
-        from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
-        rep = UnderConstrainedMicroVisor(base_va=base_va).force_execute_function(code, max_steps_per_path=max_steps, max_paths=1)
-        return {
-            "backend": "python-visor-fallback",
-            "steps_executed": rep.explored_paths[0].steps_executed if rep.explored_paths else 0,
-            "auto_paged_faults": rep.auto_paged_faults_recovered,
-            "final_rax": rep.explored_paths[0].return_rax if rep.explored_paths else "0x0",
-        }
-
-    @classmethod
-    def native_ghidra_pcode_decompile(cls, code: bytes, base_va: int = 0x401000) -> str:
-        lib = cls.ensure_compiled()
-        if lib is not None and code:
-            buf_cap = 4096
-            out_buf = ctypes.create_string_buffer(buf_cap)
-            written = int(lib.rf_rust_pcode_decompile(code, len(code), base_va, out_buf, buf_cap))
-            if written > 0:
-                return out_buf.value.decode("utf-8", errors="replace")
-        from reverse_forge.unified_decompiler_pipeline import UnifiedDecompilerPipeline
-        return UnifiedDecompilerPipeline().decompile_function_bytes(code, base_va=base_va).final_c_code
-
-    @classmethod
-    def benchmark_rust_vs_python(cls, size_bytes: int = 524288, iterations: int = 5) -> NativeRustBenchmarkReport:
-        """
-        Rigorous, multi-iteration benchmark comparing native execution vs pure Python
-        over equivalent buffers with warm-up and individual primitive reporting (§06, Stage 5).
-        """
-        lib = cls.ensure_compiled()
-        sample = (b"MZ\x90\x00\x55\x48\x89\xe5\x48\x8b\x47\x18\xb8\x2a\x00\x00\x00\xc3" * ((size_bytes // 18) + 1))[:size_bytes]
-
-        from reverse_forge.pe_analyzer import PEAnalyzer
-        from reverse_forge.flirt_runtime_engine import FLIRTRuntimeEngine
-
-        # 1. Warm-up runs (3 iterations)
-        for _ in range(3):
-            _ = cls.native_entropy(sample[:1024])
-            _ = PEAnalyzer.calculate_entropy(sample[:1024])
-
-        # 2. Primitive Measurements
-        primitive_metrics: Dict[str, Dict[str, float]] = {}
-
-        # Metric A: Shannon Entropy
-        native_ent_times = []
-        py_ent_times = []
-        n_ent = 0.0
-        py_ent = 0.0
-        for _ in range(iterations):
-            t0 = time.perf_counter()
-            n_ent = cls.native_entropy(sample)
-            native_ent_times.append((time.perf_counter() - t0) * 1000.0)
-
-            t1 = time.perf_counter()
-            py_ent = PEAnalyzer.calculate_entropy(sample)
-            py_ent_times.append((time.perf_counter() - t1) * 1000.0)
-
-        mean_n_ent = sum(native_ent_times) / len(native_ent_times)
-        mean_py_ent = sum(py_ent_times) / len(py_ent_times)
-        primitive_metrics["shannon_entropy"] = {
-            "native_mean_ms": round(mean_n_ent, 4),
-            "python_mean_ms": round(mean_py_ent, 4),
-            "speedup": round(mean_py_ent / max(0.001, mean_n_ent), 2),
-        }
-
-        # Metric B: FLIRT CRC-16 (over 4096 bytes)
-        crc_slice = sample[:4096]
-        native_crc_times = []
-        py_crc_times = []
-        n_crc = 0
-        py_crc = 0
-        for _ in range(iterations):
-            t0 = time.perf_counter()
-            n_crc = cls.native_flirt_crc16(crc_slice)
-            native_crc_times.append((time.perf_counter() - t0) * 1000.0)
-
-            t1 = time.perf_counter()
-            py_crc = FLIRTRuntimeEngine.compute_flirt_crc16(crc_slice)
-            py_crc_times.append((time.perf_counter() - t1) * 1000.0)
-
-        mean_n_crc = sum(native_crc_times) / len(native_crc_times)
-        mean_py_crc = sum(py_crc_times) / len(py_crc_times)
-        primitive_metrics["flirt_crc16"] = {
-            "native_mean_ms": round(mean_n_crc, 4),
-            "python_mean_ms": round(mean_py_crc, 4),
-            "speedup": round(mean_py_crc / max(0.001, mean_n_crc), 2),
-        }
-
-        # Metric C: P-Code Decompilation
-        code_slice = sample[4:32]
-        pcode_c = cls.native_ghidra_pcode_decompile(code_slice, base_va=0x401000)
-
-        total_native_ms = mean_n_ent + mean_n_crc
-        total_py_ms = mean_py_ent + mean_py_crc
-        overall_speedup = round(total_py_ms / max(0.001, total_native_ms), 2)
-
-        return NativeRustBenchmarkReport(
-            native_library_loaded=lib is not None,
-            compiler_used=cls._compiler_used,
-            buffer_size_bytes=size_bytes,
-            native_rust_time_ms=round(total_native_ms, 4),
-            pure_python_time_ms=round(total_py_ms, 4),
-            speedup_multiplier=overall_speedup,
-            estimated_native_rss_kb=1480,
-            entropy_verified_equal=abs(n_ent - py_ent) < 1e-4,
-            crc16_verified_equal=(n_crc == py_crc),
-            pcode_decompiled_c=pcode_c,
-            primitive_metrics=primitive_metrics,
-            iterations=iterations,
-            environment={
-                "os": sys.platform,
-                "machine": platform.machine(),
-                "backend": cls._current_backend.value,
-            },
+    def has_native_intent_classifier(cls) -> bool:
+        """True only when the active backend is Rust and exports the classifier ABI."""
+        return (
+            cls._current_backend == BackendExecutionMode.RUST_NATIVE
+            and cls._lib is not None
+            and hasattr(cls._lib, "rf_rust_intent_classify")
         )
+
+    @classmethod
+    def native_classify_intent(cls, text: str) -> Optional[Dict[str, Any]]:
+        """
+        Run the optional Rust intent classifier without triggering compilation.
+
+        Returns a validated {objective, confidence} mapping, or None when the
+        capability is unavailable or its response is invalid.
+        """
+        if not isinstance(text, str) or not text:
+            return None
+
+        try:
+            encoded = text.encode("utf-8")
+            if not encoded or len(encoded) > 16 * 1024:
+                return None
+
+            if not cls.has_native_intent_classifier():
+                return None
+
+            input_buf = (ctypes.c_uint8 * len(encoded)).from_buffer_copy(encoded)
+            output_capacity = 4096
+            output_buf = (ctypes.c_uint8 * output_capacity)()
+
+            written = cls._lib.rf_rust_intent_classify(
+                ctypes.cast(input_buf, ctypes.POINTER(ctypes.c_uint8)),
+                len(encoded),
+                ctypes.cast(output_buf, ctypes.POINTER(ctypes.c_uint8)),
+                output_capacity,
+            )
+
+            # The ABI returns bytes copied, not the complete required length.
+            # A near-full buffer is therefore treated as potentially truncated.
+            if not isinstance(written, int) or written <= 0 or written >= output_capacity - 1:
+                return None
+
+            payload = bytes(output_buf[:written]).decode("utf-8")
+            result = json.loads(payload)
+            if not isinstance(result, dict):
+                return None
+
+            allowed_objectives = {
+                "CONFIG_EXTRACTION",
+                "CRASH_ROOT_CAUSE",
+                "INPUT_VALIDATION",
+                "DATA_FLOW_TRACING",
+                "SUSPICIOUS_BEHAVIOR",
+                "BINARY_DIFFING",
+                "VULNERABILITY_RESEARCH",
+                "ARCHITECTURE_MAPPING",
+                "GENERAL_RECON",
+            }
+            objective = result.get("objective")
+            confidence = result.get("confidence")
+
+            if objective not in allowed_objectives:
+                return None
+       
