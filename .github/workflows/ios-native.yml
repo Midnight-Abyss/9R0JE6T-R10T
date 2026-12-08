@@ -33,8 +33,10 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Install Rust iOS targets
-        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Install Rust iOS targets and matching LLVM inspection tools
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustup component add llvm-tools-preview
 
       - name: Build iOS device static library
         run: cargo build --manifest-path rust_core/Cargo.toml --release --lib --target aarch64-apple-ios
@@ -73,10 +75,14 @@ jobs:
           SIM_LIB="rust_core/target/aarch64-apple-ios-sim/release/libreverse_forge_core.a"
           test -s "$DEVICE_LIB"
           test -s "$SIM_LIB"
+          HOST_TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
+          LLVM_NM="$(rustc --print sysroot)/lib/rustlib/$HOST_TRIPLE/bin/llvm-nm"
+          test -x "$LLVM_NM"
+          "$LLVM_NM" --version
           for lib in "$DEVICE_LIB" "$SIM_LIB"; do
             echo "=== $lib ==="
             file "$lib"
-            xcrun nm -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64)'
+            "$LLVM_NM" -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64)'
           done
 
       - name: Stage qualification artifacts
