@@ -117,7 +117,7 @@ jobs:
               raise SystemExit("No booted iPhone simulator available for Swift integration tests")
           print(devices[0]["udid"])
           ')"
-          xcodebuild -scheme ReverseForge-Package \
+          xcodebuild -scheme ReverseForge \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             test
 
