@@ -338,11 +338,11 @@ jobs:
             target: x86_64-pc-windows-msvc
             filename: reverse_forge_core.dll
           - platform: macos-x86_64
-            runner: macos-13
+            runner: macos-15-intel
             target: x86_64-apple-darwin
             filename: libreverse_forge_core.dylib
           - platform: macos-arm64
-            runner: macos-14
+            runner: macos-15
             target: aarch64-apple-darwin
             filename: libreverse_forge_core.dylib
     steps:

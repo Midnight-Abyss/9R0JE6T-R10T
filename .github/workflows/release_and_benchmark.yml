@@ -57,12 +57,12 @@ jobs:
             filename: reverse_forge_core.dll
             asset: reverse_forge_core-windows-x86_64.dll
           - platform: macos-x86_64
-            runner: macos-13
+            runner: macos-15-intel
             target: x86_64-apple-darwin
             filename: libreverse_forge_core.dylib
             asset: libreverse_forge_core-macos-x86_64.dylib
           - platform: macos-arm64
-            runner: macos-14
+            runner: macos-15
             target: aarch64-apple-darwin
             filename: libreverse_forge_core.dylib
             asset: libreverse_forge_core-macos-arm64.dylib
