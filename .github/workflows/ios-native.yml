@@ -1,0 +1,96 @@
+name: Reverse Forge iOS Native Qualification
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-native:
+    name: iOS device and Simulator ARM64
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Select Xcode and report SDKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          rustc --version
+          cargo --version
+
+      - name: Install Rust iOS targets
+        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+
+      - name: Build iOS device static library
+        run: cargo build --manifest-path rust_core/Cargo.toml --release --lib --target aarch64-apple-ios
+
+      - name: Build iOS Simulator static library
+        run: cargo build --manifest-path rust_core/Cargo.toml --release --lib --target aarch64-apple-ios-sim
+
+      - name: Boot an available iOS Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEVICE_ID="$(python3 -c '
+          import json, subprocess
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"], text=True
+          ))
+          devices = [
+              d for group in data["devices"].values()
+              for d in group
+              if d.get("isAvailable") and d.get("name", "").startswith("iPhone")
+          ]
+          if not devices:
+              raise SystemExit("No available iPhone simulator runtime/device")
+          print(devices[0]["udid"])
+          ')"
+          echo "Booting simulator: $DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl list devices | grep "$DEVICE_ID"
+
+      - name: Verify static archives and exported C ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEVICE_LIB="rust_core/target/aarch64-apple-ios/release/libreverse_forge_core.a"
+          SIM_LIB="rust_core/target/aarch64-apple-ios-sim/release/libreverse_forge_core.a"
+          test -s "$DEVICE_LIB"
+          test -s "$SIM_LIB"
+          for lib in "$DEVICE_LIB" "$SIM_LIB"; do
+            echo "=== $lib ==="
+            file "$lib"
+            xcrun nm -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64)'
+          done
+
+      - name: Stage qualification artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp rust_core/target/aarch64-apple-ios/release/libreverse_forge_core.a dist/libreverse_forge_core-ios-device-arm64.a
+          cp rust_core/target/aarch64-apple-ios-sim/release/libreverse_forge_core.a dist/libreverse_forge_core-ios-simulator-arm64.a
+          shasum -a 256 dist/*.a | tee dist/SHA256SUMS.txt
+
+      - name: Upload iOS native qualification artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-native-arm64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

@@ -9,7 +9,7 @@ license = "GPL-3.0-only"
 [lib]
 name = "reverse_forge_core"
 path = "src/lib.rs"
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib", "staticlib", "rlib"]
 
 [[bin]]
 name = "reverse-forge-rs"
