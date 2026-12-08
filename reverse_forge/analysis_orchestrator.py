@@ -495,7 +495,7 @@ class AnalysisCommandRegistry:
             "correlate_function_flows",
             "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
             requires={"function_analyses", "analysis_targets"},
-            produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery"},
+            produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery", "interprocedural_dataflow"},
             runner=self._correlate_function_flows,
         ))
         self.register(AnalysisCommand(
@@ -3360,6 +3360,10 @@ class AnalysisCommandRegistry:
         semantic_paths = vulnerability_intelligence["source_sink_paths"]
         from reverse_forge.control_flow_recovery import recover_control_flow
         control_flow_recovery = recover_control_flow(analyses)
+        from reverse_forge.interprocedural_dataflow import recover_interprocedural_dataflow
+        interprocedural_dataflow = recover_interprocedural_dataflow(
+            analyses, control_flow_recovery, abi=state.facts.get("abi")
+        )
         summary = {
             "objective": objective,
             "analyzed_functions": len(analyses),
@@ -3375,6 +3379,10 @@ class AnalysisCommandRegistry:
             "tail_call_edges": control_flow_recovery["summary"]["edge_counts_by_kind"].get("tail_call", 0),
             "unresolved_call_sites": control_flow_recovery["summary"]["unresolved_call_site_count"],
             "recursive_components": control_flow_recovery["summary"]["recursive_component_count"],
+            "interprocedural_must_arguments": interprocedural_dataflow["summary"]["must_propagated_arguments"],
+            "interprocedural_ambiguous_arguments": interprocedural_dataflow["summary"]["ambiguous_or_may_arguments"],
+            "interprocedural_unresolved_arguments": interprocedural_dataflow["summary"]["unresolved_argument_slots"],
+            "interprocedural_unknown_abi_calls": interprocedural_dataflow["summary"]["calls_with_unknown_abi"],
             "limitations": [
                 "Only prioritized functions are included in the current graph.",
                 "Indirect calls and unresolved targets may be missing.",
@@ -3395,6 +3403,7 @@ class AnalysisCommandRegistry:
             "function_string_context": string_context,
             "relationship_summary": summary,
             "control_flow_recovery": control_flow_recovery,
+            "interprocedural_dataflow": interprocedural_dataflow,
         }
 
     @staticmethod

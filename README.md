@@ -1,98 +1,134 @@
-# Morrow v26.0.0
+# Morrow
 
 [![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
+[![Ground-Truth Corpus](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml)
+[![iOS Native Qualification](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml)
 
-Morrow is an evidence-driven, cross-platform reverse engineering and binary security research suite.
+**Morrow 0.0.1** is an evidence-driven, cross-platform reverse-engineering and binary-security research toolkit. It combines binary-format inspection, function and control-flow recovery, instruction-level data-flow, provenance-aware investigation, and native analysis components.
 
-The distribution and primary commands use the single-word Morrow identity. The internal reverse_forge module namespace remains only to preserve Python import compatibility.
+The distribution and primary commands use the Morrow identity. The internal Python package namespace reverse_forge is retained for import compatibility.
 
----
+> Morrow is a static-analysis and research tool. A recovered edge, heuristic, or candidate finding is not proof of runtime behavior or exploitability. Dynamic execution and artifact modification remain governed by explicit authorization and safety controls.
 
-## 1. Authoritative Versioning & Supported Platform Matrix
+## Capabilities
 
-- **Authoritative Version**: `26.0.0` (Moniker: `rust-bicentennial`).
-  - Python Package: `pyproject.toml` (`26.0.0`) & `reverse_forge/__init__.py` (`__version__ = "26.0.0"`, `__release_tag__ = "26.0.0-rust-bicentennial"`)
-  - Rust Core Engine: `rust_core/Cargo.toml` (`26.0.0`)
-- **Verified Platform**: **Linux x86-64 (AMD64)**
-  - Native Rust acceleration, C fallback bridge, and micro-visor execution are formally tested and verified on Linux AMD64.
-  - Windows/macOS execution paths are experimental; cross-platform claims are limited to pure-Python parsing layers unless compiled in dedicated native host environments.
+- **Binary inspection:** ELF, PE, and Mach-O format analysis, with parser and host-binary qualification coverage.
+- **Function recovery:** symbol- and heuristic-backed function indexing, disassembly, call-site classification, and boundary confidence.
+- **Control-flow recovery:** CFG reachability, invalid successor reporting, direct calls, validated indirect calls, tail calls, and recursive strongly connected components.
+- **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.
+- **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
+- **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
+- **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
+- **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification.
 
----
+## Analysis guarantees and boundaries
 
-## 2. Core Architecture & Subsystems
+Morrow distinguishes recovered facts, static evidence, heuristics, and unresolved candidates.
 
-| Subsystem | File Reference | Functionality & Guarantees |
-| :--- | :--- | :--- |
-| **Fail-Closed Security & HIL** | `reverse_forge/pipeline.py` | 12-stage pipeline state machine. Strict HIL approval gates for dynamic execution, network access, and artifact mutation. ScopeLedger enforces canonical realpath containment. Autonomy levels cannot bypass security policy. |
-| **Cryptographic Authentication & Cloud Sync** | `reverse_forge/firebase_sync.py` | PyJWT token verification with signature, expiry (`exp`), and audience/issuer validation. Strict separation of `LocalSimulationPersistenceAdapter` (tenant-isolated memory) and `ProductionFirestoreStorageAdapter`. |
-| **Native Multi-Backend Core** | `reverse_forge/native_rust_bridge.py` | Explicit backend identity (`RUST_NATIVE`, `C_FALLBACK`, `PURE_PYTHON`). Cryptographic source fingerprinting, visible compiler diagnostics, ABI verification vectors, and multi-iteration warm-up benchmarks. |
-| **Binary Analyzers** | `reverse_forge/pe_analyzer.py`, `elf_analyzer.py` | Deep static inspection of PE32+ (mitigations, sections, Authenticode) and ELF64 (segments, symbols, dynamic linkages). Fail-closed error handling on corrupt or truncated inputs. |
-| **Differential Validation** | `tests/test_differential_analysis_validation.py` | Ground-truth concordance against Capstone v5.0.7 (x86-64 instruction lengths and trap handling) and standard FLIRT CRC16 vectors. |
-| **Provenance & Audit** | `reverse_forge/provenance.py` | SHA-256 cryptographic hashing, immutable read-only working copy creation (`0444`), and action ledgers. |
+| Analysis | Current behavior | Important boundary |
+| --- | --- | --- |
+| Direct call | Accepted when the decoded target equals a recovered function entry | Does not prove the call executes |
+| Indirect call | Accepted only when the target is validated as a recovered function entry | Executable addresses without a function boundary remain candidates |
+| Register data-flow | CFG reaching definitions for supported x86/x64 analysis | Partial-register, path-feasibility, and memory alias semantics remain limited |
+| Stack data-flow | Frame-relative stack-slot reaching definitions | Dynamic stack normalization and arbitrary pointer aliasing are not inferred |
+| Interprocedural arguments | SysV AMD64 and Windows x64 register arguments when both functions share an explicit ABI and call-site reaching definitions are available; AAPCS64 register mapping is accepted only with upstream-provided reaching-definition evidence | Stack arguments, custom conventions, variadic details, and unverified targets remain unresolved |
+| Return values | Reported unresolved unless return-site def-use evidence is available | A call's existence does not reveal its semantic return value |
+| Taint | Separate instruction-level taint evidence | Argument provenance alone does not establish taint or a vulnerability |
 
----
+Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
 
-## 3. Quick Start & CLI Workflows
+## Supported platforms
 
-### Environment Setup
-```bash
-# Clone repository
+The repository maintains host-specific native build and qualification workflows for:
+
+- Linux x86-64
+- Windows x86-64
+- macOS x86-64 and ARM64
+- iOS device and simulator ARM64 native-library integration
+
+Binary-format parsing and deep function-analysis support are not identical across every format and architecture. The ground-truth workflow validates ELF, PE, and Mach-O fixtures on their respective host runners; individual analyzers may have narrower architecture or metadata requirements. Consult the capability and validation documents before treating a platform/parser combination as fully supported.
+
+## Installation
+
+Python 3.10 or newer is recommended.
+
+~~~bash
 git clone https://github.com/Midnight-Abyss/9R0JE6T-R10T.git
 cd 9R0JE6T-R10T
 
-# Install dependencies and package in editable mode
-pip install -e .[all]
-```
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
 
-### Running Analysis
-```bash
-# Run pipeline with explicit scope authorization
-morrow pipeline -i /bin/ls --autonomy 2 --output-md report.md --output-json report.json
+python -m pip install --upgrade pip
+python -m pip install -e ".[all]"
+~~~
 
-# Tool discovery and dependency matrix inspection
+The Rust native core is built and selected according to the project's native-backend policy. A pure-Python reference path and C fallback are also available where supported. Check diagnostic output rather than assuming which backend is active.
+
+## Quick start
+
+~~~bash
+# Inspect available commands
+morrow --help
+
+# Inspect local tool availability
 morrow detect-tools
 
-# Static format inspection
+# Run the authorized analysis pipeline against a local binary
+morrow pipeline -i ./sample --autonomy 2 --output-md report.md --output-json report.json
+
+# Inspect ELF or Windows PE metadata
 morrow elf-audit -i /bin/ls
-morrow win-audit -i /path/to/binary.exe
-```
+morrow win-audit -i ./sample.exe
+~~~
 
----
+Use only binaries you own or are explicitly authorized to assess. Review the generated scope, evidence, limitations, and provenance before relying on a finding.
 
-## 4. Verification & Testing
+## Development and testing
 
-The repository maintains strict regression and differential verification test suites.
+~~~bash
+# Python regression suite
+python -m pytest -q
 
-Phase R compiles a known-function native library on Linux, Windows, and macOS runners, then validates ELF, PE, and Mach-O parsing against source-defined export/import facts. Debug ELF builds additionally measure exact function-start, symbol-size, and direct call-edge precision/recall. Optimized and stripped variants are tracked separately; heuristic boundaries are not mislabeled as ground truth.
+# Rust core
+cargo test --manifest-path rust_core/Cargo.toml --locked
 
-```bash
-# 1. Run security regression tests (Fail-closed HIL, ScopeLedger realpaths, JWT verification)
-pytest tests/test_security_regressions.py -v
+# Targeted control-flow and interprocedural analysis
+python -m pytest -q \
+  tests/test_phase_t_control_flow_recovery.py \
+  tests/test_phase_u_interprocedural_dataflow.py
 
-# 2. Run differential ground-truth analysis tests (Capstone, ELF headers, PE32+ spec)
-pytest tests/test_differential_analysis_validation.py -v
+# Native build / formatting checks
+cargo check --manifest-path rust_core/Cargo.toml --locked
+git diff --check
+~~~
 
-# 3. Run multi-tenant Firebase persistence isolation tests
-pytest tests/test_firebase_sync.py -v
+The CI workflows additionally qualify clean Python distributions, native artifacts, real host-compiled ELF/PE/Mach-O fixtures, release provenance, and iOS device/simulator integration.
 
-# 4. Run native Rust/C bridge selection and ABI verification
-pytest tests/test_phase86_90_rust_native_core.py -v
+## Architecture map
 
-# 5. Run native Rust cargo test suite
-cargo test --manifest-path rust_core/Cargo.toml
+| Component | Responsibility |
+| --- | --- |
+| reverse_forge/analysis_orchestrator.py | Analysis command registry, workflow orchestration, CFG and intra-function data-flow integration |
+| reverse_forge/whole_binary_function_indexer.py | Binary mappings, function indexing, disassembly and per-function analysis |
+| reverse_forge/control_flow_recovery.py | Evidence-aware call graph, CFG summaries, tail calls and recursive SCCs |
+| reverse_forge/interprocedural_dataflow.py | ABI-aware caller argument provenance over verified call edges |
+| reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
+| reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
+| reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |
+| rust_core/ | Rust native implementation and C ABI surface |
+| tests/ | Regression, differential, native and ground-truth qualification |
 
-# 6. Run the compiled ELF/PE/Mach-O ground-truth corpus
-pytest tests/test_phase_r_ground_truth_corpus.py -v
+## Security and design documentation
 
-# 7. Run full Python test suite
-pytest -v
-```
+- docs/SECURITY_MODEL.md — authorization boundaries and fail-closed security controls.
+- docs/CAPABILITY_MATRIX.md — capability status and known limitations.
+- docs/ANALYSIS_VALIDATION.md — differential and ground-truth validation.
+- docs/SECOND_PASS_AUDIT.md — forensic audit findings and engineering notes.
 
----
+## Project status
 
-## 5. Security Model & Documentation
-For detailed architecture, threat modeling, and formal capability bounds, consult:
-- `docs/SECOND_PASS_AUDIT.md`: Forensic audit report and baseline findings.
-- `docs/SECURITY_MODEL.md`: Fail-closed security architecture, RBAC, and boundary enforcement.
-- `docs/CAPABILITY_MATRIX.md`: Verified, heuristic, and simulated capability ledger.
-- `docs/ANALYSIS_VALIDATION.md`: Differential verification results against ground truth.
+Version **0.0.1** is the current package version. CI and qualification workflows provide the authoritative evidence for the current commit. A passing test suite does not imply that every analyzer supports every binary format, architecture, ABI, or optimization level.
