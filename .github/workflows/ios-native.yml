@@ -85,13 +85,51 @@ jobs:
             "$LLVM_NM" -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64)'
           done
 
+      - name: Assemble XCFramework for Swift integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ios/swift/Artifacts
+          xcodebuild -create-xcframework \
+            -library rust_core/target/aarch64-apple-ios/release/libreverse_forge_core.a \
+            -headers ios/include \
+            -library rust_core/target/aarch64-apple-ios-sim/release/libreverse_forge_core.a \
+            -headers ios/include \
+            -output ios/swift/Artifacts/ReverseForgeCore.xcframework
+          plutil -lint ios/swift/Artifacts/ReverseForgeCore.xcframework/Info.plist
+
+      - name: Run Swift API integration tests on iOS Simulator
+        shell: bash
+        working-directory: ios/swift
+        run: |
+          set -euo pipefail
+          DEVICE_ID="$(python3 -c '
+          import json, subprocess
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "booted", "--json"], text=True
+          ))
+          devices = [
+              d for group in data["devices"].values()
+              for d in group
+              if d.get("isAvailable") and d.get("name", "").startswith("iPhone")
+          ]
+          if not devices:
+              raise SystemExit("No booted iPhone simulator available for Swift integration tests")
+          print(devices[0]["udid"])
+          ')"
+          xcodebuild -scheme ReverseForge-Package \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            test
+
       - name: Stage qualification artifacts
         run: |
           set -euo pipefail
           mkdir -p dist
           cp rust_core/target/aarch64-apple-ios/release/libreverse_forge_core.a dist/libreverse_forge_core-ios-device-arm64.a
           cp rust_core/target/aarch64-apple-ios-sim/release/libreverse_forge_core.a dist/libreverse_forge_core-ios-simulator-arm64.a
-          shasum -a 256 dist/*.a | tee dist/SHA256SUMS.txt
+          cp -R ios/swift/Artifacts/ReverseForgeCore.xcframework dist/
+          ditto -c -k --sequesterRsrc --keepParent dist/ReverseForgeCore.xcframework dist/ReverseForgeCore.xcframework.zip
+          shasum -a 256 dist/*.a dist/*.zip | tee dist/SHA256SUMS.txt
 
       - name: Upload iOS native qualification artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

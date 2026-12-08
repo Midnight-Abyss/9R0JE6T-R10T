@@ -1,0 +1,4 @@
+module ReverseForgeCore {
+    header "reverse_forge_core.h"
+    export *
+}
