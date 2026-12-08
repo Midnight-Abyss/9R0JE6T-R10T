@@ -60,13 +60,19 @@ class MachOAnalyzer:
         nfat_arch = struct.unpack_from(endian + "I", data, 4)[0]
         if not (1 <= nfat_arch <= 20):
             return False
-        if len(data) < 8 + nfat_arch * 20:
+        header_end = 8 + nfat_arch * 20
+        if len(data) < header_end:
             return False
-        cputype, _, slice_offset, slice_size, _ = struct.unpack_from(endian + "IIIII", data, 8)
-        if cputype not in cls.VALID_CPU_TYPES:
-            return False
-        if slice_offset < 8 + nfat_arch * 20 or slice_size == 0:
-            return False
+        for index in range(nfat_arch):
+            cputype, _, slice_offset, slice_size, _ = struct.unpack_from(
+                endian + "IIIII", data, 8 + index * 20
+            )
+            if cputype not in cls.VALID_CPU_TYPES:
+                return False
+            if slice_offset < header_end or slice_size == 0:
+                return False
+            if slice_offset > len(data) or slice_size > len(data) - slice_offset:
+                return False
         return True
 
     def _parse_code_signature(self, dataoff: int, datasize: int) -> Dict[str, Any]:
@@ -102,6 +108,7 @@ class MachOAnalyzer:
         result: Dict[str, Any] = {
             "is_macho": False,
             "is_fat": False,
+            "slices": [],
             "architecture": "Unknown",
             "file_type": "Unknown",
             "entry_point": 0,
@@ -138,7 +145,110 @@ class MachOAnalyzer:
             nfat_arch = struct.unpack_from(endian + "I", self.data, 4)[0]
             result["is_macho"] = True
             result["is_fat"] = True
-            result["architecture"] = f"Universal/Fat ({nfat_arch} architectures)"
+
+            cpu_map = {
+                7: "x86 (Intel)",
+                7 | 0x01000000: "x86_64",
+                12: "ARM",
+                12 | 0x01000000: "ARM64",
+                12 | 0x02000000: "ARM64_32",
+                18: "PowerPC",
+                18 | 0x01000000: "PowerPC64",
+            }
+            header_end = 8 + nfat_arch * 20
+            for index in range(nfat_arch):
+                cputype, cpusubtype, slice_offset, slice_size, alignment = struct.unpack_from(
+                    endian + "IIIII", self.data, 8 + index * 20
+                )
+                slice_data = self.data[slice_offset:slice_offset + slice_size]
+                parsed = MachOAnalyzer(slice_data).analyze()
+                slice_arch = cpu_map.get(cputype, f"Unknown CPU (0x{cputype:08X})")
+                if not parsed.get("is_macho") or parsed.get("is_fat"):
+                    result["warnings"].append(
+                        f"Fat Mach-O slice {index} is not a valid thin Mach-O image"
+                    )
+                    continue
+
+                slice_record = {
+                    "slice_index": index,
+                    "cputype": cputype,
+                    "cpusubtype": cpusubtype,
+                    "architecture": parsed.get("architecture", slice_arch),
+                    "offset": slice_offset,
+                    "size": slice_size,
+                    "alignment": alignment,
+                    "is_macho": True,
+                    "file_type": parsed.get("file_type"),
+                    "entry_point": parsed.get("entry_point"),
+                    "entry_file_offset": parsed.get("entry_file_offset"),
+                    "segments": parsed.get("segments", []),
+                    "sections": parsed.get("sections", []),
+                    "dylibs": parsed.get("dylibs", []),
+                    "rpaths": parsed.get("rpaths", []),
+                    "imported_symbols": parsed.get("imported_symbols", []),
+                    "exported_symbols": parsed.get("exported_symbols", []),
+                    "warnings": parsed.get("warnings", []),
+                }
+                result["slices"].append(slice_record)
+
+                # Expose slice structures at the container level while preserving
+                # the slice identity and converting raw offsets to container offsets.
+                for section in slice_record["sections"]:
+                    item = dict(section)
+                    item["slice_index"] = index
+                    item["slice_architecture"] = slice_record["architecture"]
+                    for offset_key in ("raw_offset", "offset"):
+                        value = item.get(offset_key)
+                        if value is not None:
+                            try:
+                                item[offset_key] = hex(slice_offset + int(str(value), 0))
+                            except (TypeError, ValueError):
+                                pass
+                    result["sections"].append(item)
+
+                for segment in slice_record["segments"]:
+                    item = dict(segment)
+                    item["slice_index"] = index
+                    item["slice_architecture"] = slice_record["architecture"]
+                    try:
+                        item["file_offset"] = hex(
+                            slice_offset + int(str(item.get("file_offset", "0")), 0)
+                        )
+                    except (TypeError, ValueError):
+                        pass
+                    result["segments"].append(item)
+
+                result["dylibs"].extend(
+                    name for name in slice_record["dylibs"] if name not in result["dylibs"]
+                )
+                result["rpaths"].extend(
+                    name for name in slice_record["rpaths"] if name not in result["rpaths"]
+                )
+                result["imported_symbols"].extend(
+                    name for name in slice_record["imported_symbols"]
+                    if name not in result["imported_symbols"]
+                )
+                result["exported_symbols"].extend(
+                    name for name in slice_record["exported_symbols"]
+                    if name not in result["exported_symbols"]
+                )
+                if result["entry_file_offset"] is None and slice_record["entry_file_offset"] is not None:
+                    result["entry_file_offset"] = hex(
+                        slice_offset + int(str(slice_record["entry_file_offset"]), 0)
+                    )
+                    result["entry_point"] = slice_record["entry_point"]
+
+            architectures = sorted({
+                str(item["architecture"]) for item in result["slices"]
+            })
+            result["architecture"] = (
+                f"Universal/Fat ({len(result['slices'])} architectures: "
+                f"{', '.join(architectures)})"
+            )
+            if len(result["slices"]) != nfat_arch:
+                result["warnings"].append(
+                    f"Parsed {len(result['slices'])} of {nfat_arch} declared Fat Mach-O slices"
+                )
             return result
 
         is_64 = magic in (self.MH_MAGIC_64, self.MH_CIGAM_64)
