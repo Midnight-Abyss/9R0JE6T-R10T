@@ -31,7 +31,7 @@ EXPECTED_EXPORTS = {
     "gf_import_probe",
     "gf_entry",
 }
-EXPECTED_IMPORTS = {"puts"}
+EXPECTED_IMPORTS = {"GetCurrentProcessId"} if sys.platform == "win32" else {"puts"}
 EXPECTED_CALL_EDGES = {
     ("gf_entry", "gf_add"),
     ("gf_entry", "gf_dispatch"),

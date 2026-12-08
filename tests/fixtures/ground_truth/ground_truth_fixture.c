@@ -1,4 +1,8 @@
+#if defined(_WIN32)
+#include <windows.h>
+#else
 #include <stdio.h>
+#endif
 
 #if defined(_MSC_VER)
 #define GF_EXPORT __declspec(dllexport)
@@ -33,7 +37,12 @@ int gf_dispatch(int (*operation)(int, int), int left, int right) {
 
 GF_EXPORT GF_NOINLINE
 int gf_import_probe(const char *message) {
+#if defined(_WIN32)
+    (void)message;
+    return (int)GetCurrentProcessId();
+#else
     return puts(message);
+#endif
 }
 
 GF_EXPORT GF_NOINLINE
