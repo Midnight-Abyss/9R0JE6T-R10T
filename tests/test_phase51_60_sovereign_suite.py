@@ -296,7 +296,7 @@ class TestPhase59HeadlessScriptingAPIAndJupyterHTML(unittest.TestCase):
         c_code = ws.decompile()
         self.assertIn("entry_main", c_code)
         html_card = ws._repr_html_()
-        self.assertIn("R3V3R53//F0RG3 Workspace", html_card)
+        self.assertIn("Abyssal Forge Workspace", html_card)
         tx = ws.patch(0, b"MZ", description="Preserve header")
         self.assertEqual(tx["size_bytes"], 2)
 

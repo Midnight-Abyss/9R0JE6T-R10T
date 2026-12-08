@@ -1,0 +1,52 @@
+name: Abyssal Forge Ground-Truth Corpus
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compiled-ground-truth:
+    name: ${{ matrix.target }} compiled corpus
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-elf
+          - os: windows-latest
+            target: windows-pe
+          - os: macos-15
+            target: macos-macho
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Compile and qualify ground-truth fixtures
+        env:
+          PHASE_R_EVIDENCE_DIR: ${{ runner.temp }}/abyssal-forge-phase-r-evidence
+        run: |
+          python -m pytest -q tests/test_phase_r_ground_truth_corpus.py
+      - name: Upload machine-readable evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phase-r-ground-truth-${{ matrix.target }}
+          path: ${{ runner.temp }}/abyssal-forge-phase-r-evidence/
+          if-no-files-found: warn
+          retention-days: 14

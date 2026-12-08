@@ -19,6 +19,18 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def read_project_name(root: Path) -> str:
+    in_project = False
+    for line in (root / "pyproject.toml").read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            in_project = stripped == "[project]"
+            continue
+        if in_project and stripped.startswith("name") and "=" in stripped:
+            return stripped.split("=", 1)[1].strip().strip(chr(34)).strip(chr(39))
+    raise ValueError("pyproject.toml [project].name is missing")
+
+
 def read_project_version(root: Path) -> str:
     in_project = False
     for line in (root / "pyproject.toml").read_text(encoding="utf-8").splitlines():
@@ -27,7 +39,7 @@ def read_project_version(root: Path) -> str:
             in_project = stripped == "[project]"
             continue
         if in_project and stripped.startswith("version") and "=" in stripped:
-            return stripped.split("=", 1)[1].strip().strip("\\\"'\\")
+            return stripped.split("=", 1)[1].strip().strip(chr(34)).strip(chr(39))
     raise ValueError("pyproject.toml [project].version is missing")
 
 
@@ -53,6 +65,7 @@ def create_manifest(
     workflow_ref: str = "",
     workflow_sha: str = "",
 ) -> dict:
+    project_name = read_project_name(root)
     version = read_project_version(root)
     normalized_tag = tag.removeprefix("refs/tags/").removeprefix("v") if tag else ""
     if normalized_tag and normalized_tag != version:
@@ -82,7 +95,7 @@ def create_manifest(
 
     return {
         "schema_version": 2,
-        "project": "reverse-forge",
+        "project": project_name,
         "version": version,
         "source_commit": source_commit,
         "provenance": {

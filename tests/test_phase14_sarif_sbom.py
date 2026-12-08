@@ -34,7 +34,7 @@ class TestPhase14SARIFAndSBOM(unittest.TestCase):
         sarif = SARIFExporter.to_sarif(fake_state)
         self.assertEqual(sarif["version"], "2.1.0")
         run = sarif["runs"][0]
-        self.assertEqual(run["tool"]["driver"]["name"], "R3V3R53//F0RG3")
+        self.assertEqual(run["tool"]["driver"]["name"], "Abyssal Forge")
         self.assertEqual(len(run["tool"]["driver"]["rules"]), 1)
         self.assertEqual(run["tool"]["driver"]["rules"][0]["properties"]["security-severity"], "7.8")
         self.assertEqual(len(run["results"]), 1)

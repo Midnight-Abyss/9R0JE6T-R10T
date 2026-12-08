@@ -140,7 +140,7 @@ class MicroDecompilerEngine:
     def decompile_cfg_to_c(self, func_name: str, entry_addr: int, blocks: Dict[int, BasicBlock]) -> DecompiledFunction:
         """Restructure basic blocks into structured C statements."""
         c_lines: List[str] = [
-            f"/* Decompiled by R3V3R53//F0RG3 Native Micro-Decompiler */",
+            f"/* Decompiled by Abyssal Forge Native Micro-Decompiler */",
             f"/* Entry: 0x{entry_addr:X} | Blocks: {len(blocks)} */",
             f"int {func_name}(void *ctx, unsigned long arg1) {{",
             f"    int result = 0;",

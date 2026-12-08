@@ -55,6 +55,19 @@ class TestReleaseManifest(unittest.TestCase):
         self.assertIn("reverse_forge_core-windows-x86_64.dll", names)
         self.assertIn("libreverse_forge_core-macos-arm64.dylib", names)
 
+    def test_manifest_uses_new_distribution_identity(self):
+        project_file = self.root / "pyproject.toml"
+        project_file.write_text(
+            "[project]" + chr(10) + 'name="abyssal-forge"' + chr(10)
+            + 'version="26.0.0"' + chr(10),
+            encoding="utf-8",
+        )
+        manifest = create_manifest(
+            self.root, self.dist, self.report,
+            commit="0123456789abcdef0123456789abcdef01234567",
+        )
+        self.assertEqual(manifest["project"], "abyssal-forge")
+
     def test_matching_tag_is_accepted(self):
         manifest = create_manifest(
             self.root, self.dist, self.report, tag="v26.0.0",

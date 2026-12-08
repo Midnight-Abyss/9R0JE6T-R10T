@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Interactive HTML5 & SVG Reverse-Engineering Workbench Generator (§19)
+Abyssal Forge — Interactive HTML5 & SVG Reverse-Engineering Workbench Generator (§19)
 Generates an offline, zero-dependency, XSS-hardened interactive HTML dashboard containing:
 - Interactive SVG Call-Graph & Taint Flow visualization
 - Section Memory Map & Shannon Entropy bars
@@ -230,7 +230,7 @@ class DashboardGenerator:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>R3V3R53//F0RG3 Workbench — {target_name}</title>
+<title>Abyssal Forge Workbench — {target_name}</title>
 <style>
   body {{ background:#0b0f19; color:#e2e8f0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; margin:0; padding:24px; }}
   .container {{ max-width:1180px; margin:0 auto; }}
@@ -247,7 +247,7 @@ class DashboardGenerator:
 <body>
 <div class="container">
   <div class="header">
-    <h1 style="margin:0 0 8px 0;font-size:22px;color:#f8fafc;">R3V3R53//F0RG3 Interactive Workbench</h1>
+    <h1 style="margin:0 0 8px 0;font-size:22px;color:#f8fafc;">Abyssal Forge Interactive Workbench</h1>
     <div style="font-size:13px;color:#94a3b8;">
       <strong>Artifact:</strong> <code>{target_name}</code> &nbsp;|&nbsp;
       <strong>SHA-256:</strong> <code>{sha256}</code> &nbsp;|&nbsp;

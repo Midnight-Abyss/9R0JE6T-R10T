@@ -20,7 +20,12 @@ def verify_manifest(manifest_path, dist_dir, *, expected_commit="", expected_ver
     if not root.is_dir():
         raise ValueError("Distribution path must be a directory")
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or data.get("schema_version") != 2 or data.get("project") != "reverse-forge":
+    project = data.get("project") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or data.get("schema_version") != 2
+        or project not in {"abyssal-forge", "reverse-forge"}
+    ):
         raise ValueError("Unsupported manifest schema or project identity")
     version, commit = data.get("version"), data.get("source_commit")
     if not isinstance(version, str) or not version:
@@ -86,7 +91,7 @@ def verify_manifest(manifest_path, dist_dir, *, expected_commit="", expected_ver
     unlisted = sorted(release_files - listed)
     if unlisted:
         raise ValueError("Unlisted release artifacts: " + ", ".join(unlisted))
-    return {"schema_version": 2, "project": "reverse-forge", "version": version,
+    return {"schema_version": 2, "project": project, "version": version,
             "source_commit": commit, "source_ref": provenance.get("source_ref", ""),
             "verified_artifacts": verified, "hashes_valid": True}
 

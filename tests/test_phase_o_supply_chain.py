@@ -29,6 +29,13 @@ class TestPhaseOSupplyChain(unittest.TestCase):
             expected_version="26.0.0", expected_tag="v26.0.0")
         self.assertTrue(result["hashes_valid"]); self.assertEqual(len(result["verified_artifacts"]), 3)
         self.assertEqual(result["source_ref"], "refs/tags/v26.0.0")
+    def test_new_abyssal_forge_manifest_identity_is_accepted(self):
+        self.manifest["project"] = "abyssal-forge"
+        self.manifest_path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        result = verify_manifest(self.manifest_path, self.dist)
+        self.assertEqual(result["project"], "abyssal-forge")
+        self.assertTrue(result["hashes_valid"])
+
     def test_tampered_artifact_is_rejected(self):
         (self.dist / "reverse_forge-26.0.0-py3-none-any.whl").write_bytes(b"tampered")
         with self.assertRaisesRegex(ValueError, "mismatch"): verify_manifest(self.manifest_path, self.dist)

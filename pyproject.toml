@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reverse-forge"
+name = "abyssal-forge"
 version = "26.0.0"
-description = "R3V3R53//F0RG3 - Self-Sufficient Cross-Platform Reverse Engineering & Vulnerability Research Suite"
+description = "Abyssal Forge — evidence-driven cross-platform reverse engineering and binary security research suite"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
@@ -44,6 +44,14 @@ all = [
 ]
 
 [project.scripts]
+# New product identity.
+abyssal-forge = "reverse_forge.cli:main"
+abyssal-forge-repl = "reverse_forge.repl:main"
+abyssal-forge-gui = "reverse_forge.gui_server:start_gui_workbench"
+abyssal-forge-app = "reverse_forge.desktop_app:main"
+abyssal-forge-verify-release = "reverse_forge.release_integrity:main"
+
+# Backward-compatible command aliases retained for existing automation.
 reverse-forge = "reverse_forge.cli:main"
 reverse-forge-repl = "reverse_forge.repl:main"
 reverse-forge-gui = "reverse_forge.gui_server:start_gui_workbench"

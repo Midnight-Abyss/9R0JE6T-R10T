@@ -66,7 +66,7 @@ class TestPhase13VisualDashboard(unittest.TestCase):
                 self.assertTrue(os.path.exists(written))
                 with open(written, "r", encoding="utf-8") as f:
                     content = f.read()
-                self.assertIn("R3V3R53//F0RG3 Interactive Workbench", content)
+                self.assertIn("Abyssal Forge Interactive Workbench", content)
                 self.assertIn("<svg", content)
 
 

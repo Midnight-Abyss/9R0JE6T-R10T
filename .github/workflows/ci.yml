@@ -1,4 +1,4 @@
-name: R3V3R53//F0RG3 CI — Phase 4.1 Hardened Pipeline
+name: Abyssal Forge CI — Phase 4.1 Hardened Pipeline
 
 on:
   push:
@@ -89,7 +89,7 @@ jobs:
       - name: Build wheel and sdist into isolated /tmp/rf_dist
         run: |
           set -euo pipefail
-          rm -rf /tmp/rf_dist build reverse_forge.egg-info
+          rm -rf /tmp/rf_dist build reverse_forge.egg-info abyssal_forge.egg-info
           mkdir -p /tmp/rf_dist
           python -m build --wheel --sdist --outdir /tmp/rf_dist .
           ls -la /tmp/rf_dist
@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           python -c '
           import glob, zipfile
-          wheels = glob.glob("/tmp/rf_dist/reverse_forge-*.whl")
+          wheels = glob.glob("/tmp/rf_dist/abyssal_forge-*.whl")
           assert len(wheels) == 1, f"Expected exactly 1 wheel, found: {wheels}"
           with zipfile.ZipFile(wheels[0]) as zf:
               names = zf.namelist()
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           unset PYTHONPATH
-          python -m pip install --no-cache-dir /tmp/rf_dist/reverse_forge-*.whl
+          python -m pip install --no-cache-dir /tmp/rf_dist/abyssal_forge-*.whl
           mkdir -p /tmp/rf_clean_verify
           cd /tmp/rf_clean_verify
           python -c '
@@ -312,7 +312,7 @@ jobs:
       - name: Upload release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reverse-forge-release-evidence
+          name: abyssal-forge-release-evidence
           path: |
             dist/*
             reports/phase-k-release-validation.json

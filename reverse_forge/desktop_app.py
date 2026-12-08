@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — 4-Pane Synchronized Cross-Platform Desktop IDE (`desktop_app.py`)
+Abyssal Forge — 4-Pane Synchronized Cross-Platform Desktop IDE (`desktop_app.py`)
 ==================================================================================
 v28.0 Complete Desktop & GUI Overhaul:
   1. True 4-Pane Synchronized Tkinter/Ttk Split Desktop IDE (`launch_native_tk_ide`):
@@ -558,7 +558,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
         set_Syntax_c(
             rust_console_txt,
-            "// R3V3R53//F0RG3 Native Rust 55-Module Engine Console\n"
+            "// Abyssal Forge Native Rust Engine Console\n"
             "// Click any function in the left sidebar to decompile it on the fly, or click '🦀 Run Rust Audit' in the top bar.",
         )
         render_active_function_bundle()
@@ -642,7 +642,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
 def main() -> None:
     import argparse
-    p = argparse.ArgumentParser(description="R3V3R53//F0RG3 4-Pane Synchronized Cross-Platform Desktop Studio")
+    p = argparse.ArgumentParser(description="Abyssal Forge — synchronized cross-platform reverse engineering studio")
     p.add_argument("--input", "-i", help="Binary file to load into Desktop Studio")
     p.add_argument("--mode", choices=["tk", "app-window", "headless-json"], default="tk", help="Desktop UI backend mode")
     args = p.parse_args()

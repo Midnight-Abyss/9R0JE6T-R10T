@@ -87,7 +87,7 @@ def _write_or_print(res: Dict[str, Any], output_path: str | None, label: str) ->
 
 def main():
     parser = argparse.ArgumentParser(
-        description="R3V3R53//F0RG3 Autonomous Multi-Tool Cross-Platform Reverse Engineering Engine"
+        description="Abyssal Forge — cross-platform reverse engineering and binary security research"
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -279,7 +279,7 @@ def main():
     pt_p.add_argument("--output", "-o", required=True, help="Output telemetry JSON or .sh runner path")
 
     # doctor (Full 16-Phase System & Toolchain Readiness Verification)
-    subparsers.add_parser("doctor", help="Verify all 16 R3V3R53//F0RG3 internal engines and external tool integrations")
+    subparsers.add_parser("doctor", help="Verify all 16 Abyssal Forge engines and external tool integrations")
 
     # decompile (Native Pure-Python SSA-to-C Micro-Decompiler)
     decomp_p = subparsers.add_parser("decompile", help="Perform native pure-Python micro-decompilation into ANSI C")
@@ -718,7 +718,7 @@ def main():
         from reverse_forge.pipeline import PipelineStateMachine, AutonomyLevel
         autonomy = AutonomyLevel(int(args.autonomy))
         sm = PipelineStateMachine(args.input, autonomy_level=autonomy)
-        print(f"[*] Starting 12-stage R3V3R53//F0RG3 pipeline on {args.input} (Autonomy Level: {autonomy.name})...")
+        print(f"[*] Starting 12-stage Abyssal Forge pipeline on {args.input} (Autonomy Level: {autonomy.name})...")
         res = sm.run_all()
         for st in res["stages"]:
             status_symbol = "[+]" if st["status"] == "COMPLETED" else "[-]"

@@ -46,7 +46,7 @@ class TestPhase30ReleaseWorkflowIntegrity(unittest.TestCase):
         self.assertTrue(os.path.exists(wf_path))
         with open(wf_path, "r", encoding="utf-8") as f:
             content = f.read()
-        self.assertIn("R3V3R53//F0RG3 Release & Autonomous Benchmark Workflow", content)
+        self.assertIn("Abyssal Forge Release & Autonomous Benchmark Workflow", content)
         self.assertIn("ubuntu-latest", content)
         self.assertIn("windows-latest", content)
         self.assertIn("macos-latest", content)

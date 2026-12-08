@@ -1,8 +1,10 @@
-# 9R0JE6T-R10T (`R3V3R53//F0RG3` v26.0.0)
+# Abyssal Forge v26.0.0
 
-[![Forensic Verification CI](https://github.com/M-Inc-lab/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/M-Inc-lab/9R0JE6T-R10T/actions/workflows/ci.yml)
+[![Abyssal Forge CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
 
-A forensic-grade, evidence-driven reverse engineering and binary vulnerability analysis suite.
+Abyssal Forge is an evidence-driven, cross-platform reverse engineering and binary security research suite.
+
+The Python distribution and primary CLI are named abyssal-forge. The reverse_forge Python package and reverse-forge command remain supported compatibility interfaces for existing integrations.
 
 ---
 
@@ -35,7 +37,7 @@ A forensic-grade, evidence-driven reverse engineering and binary vulnerability a
 ### Environment Setup
 ```bash
 # Clone repository
-git clone https://github.com/M-Inc-lab/9R0JE6T-R10T.git
+git clone https://github.com/Midnight-Abyss/9R0JE6T-R10T.git
 cd 9R0JE6T-R10T
 
 # Install dependencies and package in editable mode
@@ -45,21 +47,23 @@ pip install -e .[all]
 ### Running Analysis
 ```bash
 # Run pipeline with explicit scope authorization
-python3 -m reverse_forge.cli pipeline -i /bin/ls --autonomy 2 --output-md report.md --output-json report.json
+abyssal-forge pipeline -i /bin/ls --autonomy 2 --output-md report.md --output-json report.json
 
 # Tool discovery and dependency matrix inspection
-python3 -m reverse_forge.cli detect-tools
+abyssal-forge detect-tools
 
 # Static format inspection
-python3 -m reverse_forge.cli elf-audit -i /bin/ls
-python3 -m reverse_forge.cli win-audit -i /path/to/binary.exe
+abyssal-forge elf-audit -i /bin/ls
+abyssal-forge win-audit -i /path/to/binary.exe
 ```
 
 ---
 
 ## 4. Verification & Testing
 
-The repository maintains strict regression and differential verification test suites:
+The repository maintains strict regression and differential verification test suites.
+
+Phase R compiles a known-function native library on Linux, Windows, and macOS runners, then validates ELF, PE, and Mach-O parsing against source-defined export/import facts. Debug ELF builds additionally measure exact function-start, symbol-size, and direct call-edge precision/recall. Optimized and stripped variants are tracked separately; heuristic boundaries are not mislabeled as ground truth.
 
 ```bash
 # 1. Run security regression tests (Fail-closed HIL, ScopeLedger realpaths, JWT verification)
@@ -77,7 +81,10 @@ pytest tests/test_phase86_90_rust_native_core.py -v
 # 5. Run native Rust cargo test suite
 cargo test --manifest-path rust_core/Cargo.toml
 
-# 6. Run full Python test suite
+# 6. Run the compiled ELF/PE/Mach-O ground-truth corpus
+pytest tests/test_phase_r_ground_truth_corpus.py -v
+
+# 7. Run full Python test suite
 pytest -v
 ```
 
