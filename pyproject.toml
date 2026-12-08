@@ -8,7 +8,7 @@ version = "26.0.0"
 description = "R3V3R53//F0RG3 - Self-Sufficient Cross-Platform Reverse Engineering & Vulnerability Research Suite"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "GPL-3.0-only"}
+license = "GPL-3.0-only"
 dependencies = [
     "pefile>=2023.2.7",
     "capstone>=5.0.0",
@@ -48,6 +48,7 @@ reverse-forge = "reverse_forge.cli:main"
 reverse-forge-repl = "reverse_forge.repl:main"
 reverse-forge-gui = "reverse_forge.gui_server:start_gui_workbench"
 reverse-forge-app = "reverse_forge.desktop_app:main"
+reverse-forge-verify-release = "reverse_forge.release_integrity:main"
 
 # ---------------------------------------------------------------------------
 # Package discovery: include only the reverse_forge Python package.
@@ -68,14 +69,8 @@ exclude = [
     "__pycache__*",
 ]
 
-# Ship native shared libraries inside the package.
-[tool.setuptools.package-data]
-reverse_forge = [
-    "bin/*.so",
-    "bin/*.dll",
-    "bin/*.dylib",
-    "bin/*.pyd",
-]
+# Platform-specific native libraries are distributed as separate release assets.
+# The Python wheel remains platform-independent and must not embed ELF/DLL/Mach-O files.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

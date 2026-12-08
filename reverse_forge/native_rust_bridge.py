@@ -21,6 +21,7 @@ import logging
 import math
 import os
 import platform
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -53,6 +54,28 @@ class NativeRustBenchmarkReport:
     primitive_metrics: Dict[str, Dict[str, float]] = field(default_factory=dict)
     iterations: int = 5
     environment: Dict[str, str] = field(default_factory=dict)
+
+
+def native_library_filename(system: str | None = None) -> str:
+    """Return the Cargo cdylib filename for the requested host platform."""
+    system = sys.platform if system is None else system
+    if system == "win32":
+        return "reverse_forge_core.dll"
+    if system == "darwin":
+        return "libreverse_forge_core.dylib"
+    return "libreverse_forge_core.so"
+
+
+def native_library_asset_filename(system: str | None = None, machine: str | None = None) -> str:
+    """Return the platform-tagged filename used by Phase M release assets."""
+    system = sys.platform if system is None else system
+    machine = (platform.machine() if machine is None else machine).lower()
+    arch = {"amd64": "x86_64", "x86_64": "x86_64", "arm64": "arm64", "aarch64": "arm64"}.get(machine, machine.replace(" ", "_"))
+    os_name = "windows" if system == "win32" else ("macos" if system == "darwin" else "linux")
+    suffix = Path(native_library_filename(system)).suffix
+    if system == "win32":
+        return f"reverse_forge_core-{os_name}-{arch}{suffix}"
+    return f"libreverse_forge_core-{os_name}-{arch}{suffix}"
 
 
 class NativeRustAccelerator:
@@ -134,110 +157,141 @@ class NativeRustAccelerator:
         return hasher.hexdigest()
 
     @classmethod
+    def _native_library_candidates(cls, repo_root: str) -> List[Path]:
+        """Resolve explicit, installed, then source-tree native artifact locations."""
+        root = Path(repo_root)
+        package_dir = root / "reverse_forge"
+        candidates: List[Path] = []
+        configured = os.environ.get("REVERSE_FORGE_NATIVE_LIBRARY")
+        if configured:
+            candidates.append(Path(configured).expanduser())
+        for directory in (
+            package_dir / "native",
+            package_dir / "bin",
+            root / "rust_core" / "bin",
+            root / "rust_core" / "target" / "release",
+        ):
+            candidates.extend((directory / native_library_asset_filename(), directory / native_library_filename()))
+        unique: List[Path] = []
+        seen = set()
+        for candidate in candidates:
+            key = os.path.abspath(os.fspath(candidate))
+            if key not in seen:
+                seen.add(key)
+                unique.append(candidate)
+        return unique
+
+    @classmethod
+    def _load_native_candidate(cls, path: Path) -> Optional[ctypes.CDLL]:
+        """Load only regular, non-symlink native files and require ABI validation."""
+        if path.is_symlink() or not path.is_file():
+            return None
+        try:
+            resolved = path.resolve(strict=True)
+            if sys.platform == "win32" and hasattr(os, "add_dll_directory"):
+                cls._dll_directory_handles.append(os.add_dll_directory(str(resolved.parent)))
+            library = cls._bind_signatures(ctypes.CDLL(str(resolved)))
+            if not cls._validate_abi(library):
+                cls._last_build_diagnostics.append(f"Rejected native candidate (ABI mismatch): {resolved}")
+                return None
+            return library
+        except Exception as exc:
+            cls._last_build_diagnostics.append(
+                f"Native candidate load failed ({path}): {type(exc).__name__}: {str(exc)[:200]}"
+            )
+            return None
+
+    @classmethod
     def ensure_compiled(cls, force_backend: Optional[BackendExecutionMode] = None) -> Optional[ctypes.CDLL]:
-        """
-        Thread-safe native library compilation and loader with cache fingerprint validation.
-        """
+        """Select a validated installed native asset; compile only when explicitly opted in."""
         with cls._compile_lock:
             if force_backend is not None:
                 cls._forced_backend = force_backend
-
             if force_backend == BackendExecutionMode.PURE_PYTHON:
                 cls._lib = None
-                cls._compiler_used = "pure-python-reference"
+                cls._compiler_used = BackendExecutionMode.PURE_PYTHON.value
                 cls._current_backend = BackendExecutionMode.PURE_PYTHON
                 return None
-
             if cls._lib is not None and force_backend is None:
                 return cls._lib
 
             repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             rust_dir = os.path.join(repo_root, "rust_core")
-            ext = ".dll" if sys.platform == "win32" else (".dylib" if sys.platform == "darwin" else ".so")
+            cls._last_build_diagnostics = []
 
-            cache_dir = os.path.join(repo_root, ".reverse_forge_workspace", "native_cache")
-            os.makedirs(cache_dir, exist_ok=True)
-            fingerprint = cls.compute_source_fingerprint(repo_root)
-
-            # Check pre-compiled bin library
-            bin_so = os.path.join(rust_dir, "bin", f"libreverse_forge_core{ext}")
-
-            # 1. Try Rust compilation (if Cargo is present and force_backend is not C_FALLBACK)
-            if force_backend != BackendExecutionMode.C_FALLBACK and shutil.which("cargo") and os.path.exists(os.path.join(rust_dir, "Cargo.toml")):
-                rust_target_so = os.path.join(rust_dir, "target", "release", f"libreverse_forge_core{ext}")
-                try:
-                    proc = subprocess.run(
-                        ["cargo", "build", "--release"],
-                        cwd=rust_dir,
-                        capture_output=True,
-                        text=True,
-                        timeout=60,
-                        check=False,
-                    )
-                    if proc.returncode == 0 and os.path.exists(rust_target_so):
-                        lib = cls._bind_signatures(ctypes.CDLL(rust_target_so))
-                        if cls._validate_abi(lib):
-                            cls._lib = lib
-                            cls._compiler_used = "rustc-cargo-release-lto"
-                            cls._current_backend = BackendExecutionMode.RUST_NATIVE
-                            # Atomic copy to cache
-                            cached_rust_so = os.path.join(cache_dir, f"libreverse_forge_{fingerprint[:12]}{ext}")
-                            tmp_rust = cached_rust_so + f".tmp_{os.getpid()}"
-                            shutil.copy2(rust_target_so, tmp_rust)
-                            os.replace(tmp_rust, cached_rust_so)
-                            return cls._lib
+            if force_backend != BackendExecutionMode.C_FALLBACK:
+                for candidate in cls._native_library_candidates(repo_root):
+                    library = cls._load_native_candidate(candidate)
+                    if library is None:
+                        continue
+                    identity_fn = getattr(library, "rf_native_backend_identity", None)
+                    raw_identity = identity_fn() if identity_fn is not None else None
+                    identity = raw_identity.decode("utf-8", "replace") if raw_identity else ""
+                    if identity == "RUST_NATIVE":
+                        cls._current_backend = BackendExecutionMode.RUST_NATIVE
+                        cls._compiler_used = "prebuilt-rust-native"
+                    elif identity in ("C_FALLBACK", "C_NATIVE"):
+                        if force_backend == BackendExecutionMode.RUST_NATIVE:
+                            cls._last_build_diagnostics.append(
+                                f"Rejected C fallback candidate while Rust backend was forced: {candidate}"
+                            )
+                            continue
+                        cls._current_backend = BackendExecutionMode.C_FALLBACK
+                        cls._compiler_used = "prebuilt-c-fallback"
                     else:
-                        diag = f"Cargo build failed (code {proc.returncode}): {proc.stderr[:300]}"
-                        cls._last_build_diagnostics.append(diag)
-                        logger.warning(diag)
-                except Exception as exc:
-                    cls._last_build_diagnostics.append(f"Cargo exception: {exc}")
+                        cls._last_build_diagnostics.append(f"Rejected native candidate with unrecognized backend identity: {candidate}")
+                        continue
+                    cls._lib = library
+                    return cls._lib
 
-            # 2. Try C Fallback compilation
-            if force_backend != BackendExecutionMode.RUST_NATIVE:
+            if (force_backend == BackendExecutionMode.RUST_NATIVE or os.environ.get("REVERSE_FORGE_BUILD_NATIVE") == "1") and force_backend != BackendExecutionMode.C_FALLBACK:
+                if shutil.which("cargo") and os.path.isfile(os.path.join(rust_dir, "Cargo.toml")):
+                    try:
+                        proc = subprocess.run(["cargo", "build", "--release"], cwd=rust_dir, capture_output=True, text=True, timeout=120, check=False)
+                        built = Path(rust_dir) / "target" / "release" / native_library_filename()
+                        if proc.returncode == 0 and built.is_file():
+                            library = cls._load_native_candidate(built)
+                            if library is not None:
+                                cls._lib = library
+                                cls._current_backend = BackendExecutionMode.RUST_NATIVE
+                                cls._compiler_used = "rustc-cargo-release-lto"
+                                return cls._lib
+                        cls._last_build_diagnostics.append(f"Cargo build/ABI validation failed (code {proc.returncode}): {proc.stderr[:300]}")
+                    except Exception as exc:
+                        cls._last_build_diagnostics.append(f"Cargo build exception: {exc}")
+
+            if force_backend == BackendExecutionMode.C_FALLBACK or (force_backend is None and os.environ.get("REVERSE_FORGE_BUILD_NATIVE") == "1"):
                 c_src = os.path.join(rust_dir, "c_fallback_bridge.c")
-                if os.path.exists(c_src):
-                    cached_c_so = os.path.join(cache_dir, f"libc_fallback_{fingerprint[:12]}{ext}")
-                    cc = shutil.which("gcc") or shutil.which("clang") or shutil.which("cc")
-                    if cc:
-                        try:
-                            tmp_c_so = cached_c_so + f".tmp_{os.getpid()}"
-                            cmd = [cc, "-O3", "-shared", "-fPIC", c_src, "-o", tmp_c_so, "-lm"]
-                            c_proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=False)
-                            if c_proc.returncode == 0 and os.path.exists(tmp_c_so):
-                                os.replace(tmp_c_so, cached_c_so)
-                                lib = cls._bind_signatures(ctypes.CDLL(cached_c_so))
-                                if cls._validate_abi(lib):
-                                    cls._lib = lib
-                                    cls._compiler_used = "native-c-abi-gcc-clang"
-                                    cls._current_backend = BackendExecutionMode.C_FALLBACK
-                                    return cls._lib
-                            else:
-                                if os.path.exists(tmp_c_so):
-                                    os.remove(tmp_c_so)
-                                cls._last_build_diagnostics.append(f"C fallback compilation failed: {c_proc.stderr[:300]}")
-                        except Exception as c_exc:
-                            cls._last_build_diagnostics.append(f"C compiler exception: {c_exc}")
-
-            # 3. Try pre-compiled repo binary if present
-            if os.path.exists(bin_so) and force_backend is None:
-                try:
-                    lib = cls._bind_signatures(ctypes.CDLL(bin_so))
-                    if cls._validate_abi(lib):
-                        cls._lib = lib
-                        # Detect backend identity from symbol if available
-                        if hasattr(lib, "rf_native_backend_identity"):
-                            ident = lib.rf_native_backend_identity().decode("utf-8")
-                            cls._current_backend = BackendExecutionMode.RUST_NATIVE if "RUST" in ident else BackendExecutionMode.C_FALLBACK
+                cc = shutil.which("gcc") or shutil.which("clang") or shutil.which("cc")
+                if os.path.isfile(c_src) and cc:
+                    cache_dir = os.path.join(repo_root, ".reverse_forge_workspace", "native_cache")
+                    os.makedirs(cache_dir, exist_ok=True)
+                    fingerprint = cls.compute_source_fingerprint(repo_root)
+                    ext = Path(native_library_filename()).suffix
+                    cached = os.path.join(cache_dir, f"libc_fallback_{fingerprint[:12]}{ext}")
+                    temporary = cached + f".tmp_{os.getpid()}"
+                    flags = ["-O3", "-shared"] + ([] if sys.platform == "win32" else ["-fPIC"])
+                    try:
+                        proc = subprocess.run([cc, *flags, c_src, "-o", temporary, "-lm"], capture_output=True, text=True, timeout=30, check=False)
+                        if proc.returncode == 0 and os.path.isfile(temporary):
+                            os.replace(temporary, cached)
+                            library = cls._load_native_candidate(Path(cached))
+                            if library is not None:
+                                cls._lib = library
+                                cls._compiler_used = BackendExecutionMode.C_FALLBACK.value
+                                cls._current_backend = BackendExecutionMode.C_FALLBACK
+                                return cls._lib
                         else:
-                            cls._current_backend = BackendExecutionMode.C_FALLBACK
-                        cls._compiler_used = "precompiled-native-binary"
-                        return cls._lib
-                except Exception as exc:
-                    cls._last_build_diagnostics.append(f"Failed to load precompiled binary: {exc}")
+                            if os.path.exists(temporary):
+                                os.remove(temporary)
+                            cls._last_build_diagnostics.append(f"C fallback build/ABI validation failed (code {proc.returncode}): {proc.stderr[:300]}")
+                    except Exception as exc:
+                        if os.path.exists(temporary):
+                            os.remove(temporary)
+                        cls._last_build_diagnostics.append(f"C fallback compiler exception: {exc}")
 
-            # 4. Pure Python reference mode
-            cls._compiler_used = "pure-python-reference"
+            cls._lib = None
+            cls._compiler_used = BackendExecutionMode.PURE_PYTHON.value
             cls._current_backend = BackendExecutionMode.PURE_PYTHON
             return None
 

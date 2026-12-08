@@ -158,6 +158,9 @@ class InvestigationRuntime:
         format_hint: Optional[str] = None,
         arch_hint: Optional[str] = None,
         max_steps: int = 100,
+        max_seconds: float = 300.0,
+        registry: Optional[AnalysisCommandRegistry] = None,
+        expected_sha256: Optional[str] = None,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
             raise ValueError("Investigation intent cannot be empty")
@@ -167,6 +170,13 @@ class InvestigationRuntime:
 
         if not 1 <= max_steps <= 100:
             raise ValueError("max_steps must be between 1 and 100")
+        if (
+            isinstance(max_seconds, bool)
+            or not isinstance(max_seconds, (int, float))
+            or not math.isfinite(float(max_seconds))
+            or not 0.1 <= float(max_seconds) <= 3600.0
+        ):
+            raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
 
         supplied_path = Path(target).expanduser().absolute()
 
@@ -179,6 +189,8 @@ class InvestigationRuntime:
             raise ValueError("Target must be a regular file")
 
         initial_hash = _sha256_file(target_path)
+        if expected_sha256 is not None and initial_hash.lower() != str(expected_sha256).lower():
+            raise RuntimeError("Target SHA-256 changed after investigation scope binding")
         started = time.time()
 
         specification = self.compiler.compile(
@@ -189,7 +201,26 @@ class InvestigationRuntime:
         )
 
         objective = self.map_objective(specification.objective_type)
-        registry = _build_static_registry()
+        if registry is None:
+            registry = _build_static_registry()
+        elif not isinstance(registry, AnalysisCommandRegistry):
+            raise TypeError("registry must be an AnalysisCommandRegistry")
+        else:
+            commands = getattr(registry, "_commands", None)
+            if not isinstance(commands, dict):
+                raise RuntimeError("Unsupported command registry; refusing unsafe execution")
+            safe_commands = {}
+            rejected = list(getattr(registry, "_phase_j_rejected_commands", []))
+            for command_id, command in commands.items():
+                risk = str(getattr(command, "risk", "unknown") or "unknown").strip().lower()
+                if risk in {"static", "read-only", "readonly"} and callable(getattr(command, "runner", None)):
+                    safe_commands[command_id] = command
+                else:
+                    rejected.append({"command_id": str(command_id), "reason": "risk_not_allowed", "risk": risk})
+            if not safe_commands:
+                raise RuntimeError("No explicitly static analysis commands remain after policy filtering")
+            registry._commands = safe_commands
+            registry._phase_j_rejected_commands = rejected
 
         orchestrator = AnalysisOrchestrator(
             target_path=str(target_path),
@@ -208,7 +239,7 @@ class InvestigationRuntime:
             for command in planned_commands
         ]
 
-        state = orchestrator.run(max_steps=max_steps)
+        state = orchestrator.run(max_steps=max_steps, max_seconds=float(max_seconds))
         final_hash = _sha256_file(target_path)
 
         integrity_ok = initial_hash == final_hash
@@ -233,6 +264,8 @@ class InvestigationRuntime:
             execution_status = "integrity_violation"
         elif failed:
             execution_status = "failed"
+        elif state.stop_reason in {"time_budget_exhausted", "max_steps_reached"}:
+            execution_status = "partial"
         elif len(completed) < len(planned_ids):
             execution_status = "partial"
         else:
@@ -281,9 +314,19 @@ class InvestigationRuntime:
                 "planned_commands": planned_ids,
                 "completed_commands": completed,
                 "failed_commands": failed,
-                "rejected_non_static_commands": getattr(
-                    registry, "_phase_c_rejected_commands", []
+                "rejected_non_static_commands": (
+                    getattr(registry, "_phase_j_rejected_commands", [])
+                    or getattr(registry, "_phase_c_rejected_commands", [])
                 ),
+            },
+            "resource_budget": {
+                "max_steps": max_steps,
+                "steps_used": len(state.results),
+                "max_seconds": float(max_seconds),
+                "elapsed_seconds": round(time.time() - started, 3),
+                "stop_reason": state.stop_reason,
+                "policy_rejections": list(state.policy_rejections),
+                "enforcement": "Checked between synchronous commands; individual command execution is not forcibly interrupted.",
             },
             "execution": {
                 "commands": command_results,

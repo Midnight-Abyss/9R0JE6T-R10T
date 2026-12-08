@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import os
 import re
 import time
@@ -68,6 +69,10 @@ class AnalysisState:
     objective: str = "general"
     investigation_target_rank: Optional[int] = None
     investigation_max_iterations: int = 3
+    stop_reason: Optional[str] = None
+    execution_started_at: Optional[float] = None
+    execution_finished_at: Optional[float] = None
+    policy_rejections: List[Dict[str, str]] = field(default_factory=list)
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -343,6 +348,10 @@ class AnalysisState:
             "objective": self.objective,
             "investigation_target_rank": self.investigation_target_rank,
             "investigation_max_iterations": self.investigation_max_iterations,
+            "stop_reason": self.stop_reason,
+            "execution_started_at": self.execution_started_at,
+            "execution_finished_at": self.execution_finished_at,
+            "policy_rejections": self.policy_rejections,
             "format": self.format,
             "architecture": self.architecture,
             "entry_point": self.entry_point,
@@ -3491,13 +3500,51 @@ class AnalysisOrchestrator:
         self.registry = registry or AnalysisCommandRegistry()
         self.planner = planner or AnalysisPlanner(self.registry)
 
-    def run(self, max_steps: int = 100) -> AnalysisState:
+    def run(self, max_steps: int = 100, max_seconds: Optional[float] = None) -> AnalysisState:
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
+            raise ValueError("max_steps must be an integer between 1 and 1000")
+        if max_seconds is not None and (
+            isinstance(max_seconds, bool)
+            or not isinstance(max_seconds, (int, float))
+            or not math.isfinite(float(max_seconds))
+            or not 0.1 <= float(max_seconds) <= 3600.0
+        ):
+            raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
+        started_monotonic = time.monotonic()
+        self.state.execution_started_at = time.time()
+        self.state.stop_reason = None
         steps = 0
         while steps < max_steps:
+            if max_seconds is not None and time.monotonic() - started_monotonic >= float(max_seconds):
+                self.state.stop_reason = "time_budget_exhausted"
+                break
             command = self.planner.next_command(self.state)
             if command is None:
+                self.state.stop_reason = "no_runnable_commands"
                 break
             started = time.time()
+            risk = str(getattr(command, "risk", "") or "").strip().lower()
+            if risk not in {"static", "read-only", "readonly"}:
+                finished = time.time()
+                error = f"Command risk is not authorized by static-only execution policy: {risk or 'unknown'}"
+                self.state.failed_commands.append(command.command_id)
+                self.state.policy_rejections.append({
+                    "command_id": command.command_id,
+                    "risk": risk or "unknown",
+                    "reason": "risk_not_allowed",
+                })
+                self.state.results.append(CommandResult(
+                    command_id=command.command_id,
+                    status="BLOCKED",
+                    started_at=started,
+                    finished_at=finished,
+                    duration_ms=round((finished - started) * 1000.0, 3),
+                    produced=[],
+                    facts={},
+                    error=error,
+                ))
+                self.state.stop_reason = "policy_rejected_command"
+                break
             try:
                 facts = command.runner(self.state)  # type: ignore[misc]
                 self.state.add_facts(facts)
@@ -3527,7 +3574,14 @@ class AnalysisOrchestrator:
             ))
             steps += 1
             if status == "FAILED":
+                self.state.stop_reason = "command_failed"
                 break
+        if self.state.stop_reason is None:
+            if steps >= max_steps and self.planner.next_command(self.state) is not None:
+                self.state.stop_reason = "max_steps_reached"
+            else:
+                self.state.stop_reason = "no_runnable_commands"
+        self.state.execution_finished_at = time.time()
         if not self.state.has("context"):
             self.state.facts["context"] = self.state.context_packet()
         return self.state

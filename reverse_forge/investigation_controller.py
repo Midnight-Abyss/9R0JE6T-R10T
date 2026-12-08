@@ -1,0 +1,446 @@
+"""Unified, scope-bound static investigation controller.
+
+This controller joins intent compilation, the internal analysis command registry,
+Phase G hypothesis generation, Phase E evidence reasoning and Phase F validation.
+It never authorizes dynamic execution, network access or target mutation.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import tempfile
+import time
+import uuid
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
+
+from reverse_forge.analysis_orchestrator import AnalysisCommand, AnalysisCommandRegistry
+from reverse_forge.capability_registry import capability_registry as catalog_registry
+from reverse_forge.evidence_reasoning import enrich_report as phase_e_enrich
+from reverse_forge.investigation_hypotheses import generate_hypotheses as phase_g_generate
+from reverse_forge.investigation_runtime import InvestigationRuntime
+from reverse_forge.investigation_validation import assemble_report as phase_f_assemble
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _canonical_hash(value: Any) -> str:
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@dataclass(frozen=True)
+class InvestigationScope:
+    target_path: str
+    target_sha256: str
+    tenant_id: str = "default"
+    allowed_roots: Tuple[str, ...] = ()
+
+    @classmethod
+    def bind(
+        cls,
+        target: str,
+        tenant_id: str = "default",
+        allowed_roots: Optional[Sequence[str]] = None,
+    ) -> "InvestigationScope":
+        if not isinstance(target, str) or not target.strip():
+            raise ValueError("Target path must be a non-empty string")
+        if not isinstance(tenant_id, str) or not tenant_id.strip() or len(tenant_id) > 128:
+            raise ValueError("tenant_id must be a non-empty string of at most 128 characters")
+        supplied = Path(target).expanduser().absolute()
+        if supplied.is_symlink():
+            raise ValueError("Symbolic-link targets are not accepted")
+        resolved = supplied.resolve(strict=True)
+        if not resolved.is_file():
+            raise ValueError("Investigation target must be a regular file")
+        roots = []
+        for item in allowed_roots or ():
+            root = Path(item).expanduser().absolute()
+            if root.is_symlink():
+                raise ValueError("Symbolic-link scope roots are not accepted")
+            roots.append(str(root.resolve(strict=True)))
+        if roots:
+            allowed = False
+            for root_text in roots:
+                root = Path(root_text)
+                if resolved == root or root in resolved.parents:
+                    allowed = True
+                    break
+            if not allowed:
+                raise PermissionError("Target is outside the configured investigation scope")
+        return cls(
+            target_path=str(resolved),
+            target_sha256=_sha256_file(resolved),
+            tenant_id=tenant_id,
+            allowed_roots=tuple(sorted(set(roots))),
+        )
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ExecutionPolicy:
+    """Fail-closed policy for commands executable by the unified controller."""
+    mode: str = "static_only"
+    allowed_risks: Tuple[str, ...] = ("static", "read-only", "readonly")
+    allow_dynamic: bool = False
+    allow_network: bool = False
+    allow_mutation: bool = False
+    reject_unknown_risk: bool = True
+    allowed_command_ids: Tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if self.allow_dynamic or self.allow_network or self.allow_mutation:
+            raise ValueError("Unified Phase J controller cannot enable dynamic, network or mutation capabilities")
+        known = {"static", "read-only", "readonly", "dynamic", "sandbox", "emulation",
+                 "network", "external_service", "mutation", "write", "destructive"}
+        if any(str(item).strip().lower() not in known for item in self.allowed_risks):
+            raise ValueError("allowed_risks contains an unknown risk classification")
+
+    def evaluate(self, command: AnalysisCommand) -> Tuple[bool, str]:
+        command_id = str(getattr(command, "command_id", "")).strip()
+        risk = str(getattr(command, "risk", "") or "").strip().lower()
+        if not command_id:
+            return False, "missing_command_id"
+        if not risk:
+            return False, "unknown_risk"
+        known_risks = {"static", "read-only", "readonly", "dynamic", "sandbox", "emulation",
+                       "network", "external_service", "mutation", "write", "destructive"}
+        if risk not in known_risks and self.reject_unknown_risk:
+            return False, "unknown_risk"
+        if self.allowed_command_ids and command_id not in self.allowed_command_ids:
+            return False, "command_not_allowlisted"
+        if risk in {"dynamic", "sandbox", "emulation"}:
+            return False, "dynamic_execution_disabled"
+        if risk in {"network", "external_service"}:
+            return False, "network_access_disabled"
+        if risk in {"mutation", "write", "destructive"}:
+            return False, "target_mutation_disabled"
+        if risk not in self.allowed_risks:
+            return False, "risk_not_allowed"
+        return True, "allowed"
+
+    def filter_registry(self, source: Optional[AnalysisCommandRegistry] = None):
+        registry = source or AnalysisCommandRegistry()
+        commands = getattr(registry, "_commands", None)
+        if not isinstance(commands, dict):
+            raise RuntimeError("Unsupported command registry; refusing unsafe execution")
+        accepted = {}
+        rejected = []
+        for command_id, command in commands.items():
+            allowed, reason = self.evaluate(command)
+            if allowed and callable(getattr(command, "runner", None)):
+                accepted[command_id] = command
+            else:
+                rejected.append({"command_id": str(command_id), "reason": reason})
+        if not accepted:
+            raise RuntimeError("Execution policy rejected every registered command")
+        registry._commands = accepted
+        registry._phase_j_rejected_commands = rejected
+        return registry, rejected
+
+    def to_dict(self) -> dict:
+        value = asdict(self)
+        value["allowed_risks"] = list(self.allowed_risks)
+        value["allowed_command_ids"] = list(self.allowed_command_ids)
+        return value
+
+
+class UnifiedCapabilityRegistry:
+    """Stable manifest of executable internal commands and catalog-only tools."""
+
+    def __init__(self, command_registry: AnalysisCommandRegistry):
+        self.commands = []
+        for command in sorted(command_registry.list(), key=lambda item: item.command_id):
+            self.commands.append({
+                "capability_id": command.command_id,
+                "description": command.description,
+                "requires": sorted(command.requires),
+                "produces": sorted(command.produces),
+                "risk": str(command.risk),
+                "execution_adapter": "internal_analysis_command",
+                "executable": True,
+            })
+        self.catalog_only = []
+        for tool in sorted(catalog_registry.list_all(), key=lambda item: item.tool_id):
+            category = getattr(getattr(tool, "category", None), "value", "unknown")
+            self.catalog_only.append({
+                "capability_id": str(tool.tool_id),
+                "name": str(tool.name),
+                "category": category,
+                "requires_hil": bool(tool.requires_hil),
+                "sandboxed": bool(tool.is_sandboxed),
+                "security_review_status": str(tool.security_review_status),
+                "execution_adapter": None,
+                "executable": False,
+                "classification": "catalog_metadata_only",
+            })
+        self.digest = _canonical_hash({
+            "commands": self.commands,
+            "catalog_only": self.catalog_only,
+        })
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": "1.0",
+            "digest": self.digest,
+            "executable_command_count": len(self.commands),
+            "catalog_only_count": len(self.catalog_only),
+            "commands": self.commands,
+            "catalog_only": self.catalog_only,
+            "policy_note": "Catalog presence does not create an execution adapter or grant authorization.",
+        }
+
+
+_ALLOWED_TRANSITIONS = {
+    "CREATED": {"VALIDATING", "FAILED"},
+    "VALIDATING": {"PLANNING", "FAILED"},
+    "PLANNING": {"RUNNING", "FAILED"},
+    "RUNNING": {"COMPLETED", "PARTIAL", "FAILED", "INTEGRITY_VIOLATION"},
+    "COMPLETED": set(),
+    "PARTIAL": set(),
+    "FAILED": set(),
+    "INTEGRITY_VIOLATION": set(),
+}
+
+
+@dataclass
+class InvestigationSession:
+    session_id: str = field(default_factory=lambda: "inv_" + uuid.uuid4().hex[:16])
+    status: str = "CREATED"
+    created_at: str = field(default_factory=_utc_now)
+    updated_at: str = field(default_factory=_utc_now)
+    scope: Optional[dict] = None
+    policy: Optional[dict] = None
+    capability_digest: Optional[str] = None
+    events: list = field(default_factory=list)
+    errors: list = field(default_factory=list)
+
+    def transition(self, next_status: str, detail: Optional[dict] = None) -> None:
+        if next_status not in _ALLOWED_TRANSITIONS.get(self.status, set()):
+            raise RuntimeError(f"Invalid investigation transition: {self.status} -> {next_status}")
+        previous = self.status
+        self.status = next_status
+        self.updated_at = _utc_now()
+        self.events.append({
+            "timestamp": self.updated_at,
+            "from": previous,
+            "to": next_status,
+            "detail": detail or {},
+        })
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+class UnifiedInvestigationController:
+    """Single entry point for scoped, bounded, static binary investigations."""
+
+    def __init__(
+        self,
+        runtime: Optional[InvestigationRuntime] = None,
+        policy: Optional[ExecutionPolicy] = None,
+    ):
+        self.runtime = runtime or InvestigationRuntime()
+        self.policy = policy or ExecutionPolicy()
+        self._sessions: Dict[str, InvestigationSession] = {}
+
+    def get_session(self, session_id: str) -> Optional[InvestigationSession]:
+        return self._sessions.get(session_id)
+
+    @staticmethod
+    def _atomic_write(path: Path, report: dict) -> None:
+        if path.is_symlink():
+            raise ValueError("Report output cannot be a symbolic link")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".rf-investigation-", suffix=".json", dir=str(path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(report, handle, indent=2, sort_keys=True)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, path)
+        except Exception:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+            raise
+
+    def run(
+        self,
+        intent: str,
+        target: str,
+        output: Optional[str] = None,
+        format_hint: Optional[str] = None,
+        arch_hint: Optional[str] = None,
+        max_steps: int = 100,
+        max_seconds: float = 300.0,
+        tenant_id: str = "default",
+        allowed_roots: Optional[Sequence[str]] = None,
+    ) -> dict:
+        if isinstance(max_seconds, bool) or not isinstance(max_seconds, (int, float)):
+            raise ValueError("max_seconds must be a finite number")
+        if not math.isfinite(float(max_seconds)) or not 0.1 <= float(max_seconds) <= 3600.0:
+            raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
+        session = InvestigationSession()
+        self._sessions[session.session_id] = session
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 100:
+            raise ValueError("max_steps must be an integer between 1 and 100")
+        session.transition("VALIDATING")
+        try:
+            scope = InvestigationScope.bind(target, tenant_id, allowed_roots)
+        except Exception as exc:
+            session.errors.append({"stage": "scope_validation", "error": str(exc)[:1000]})
+            session.transition("FAILED", {"reason": "scope_validation_failed"})
+            raise
+        session.scope = scope.to_dict()
+        session.policy = self.policy.to_dict()
+        session.transition("PLANNING", {"target_sha256": scope.target_sha256})
+
+        raw_registry = AnalysisCommandRegistry()
+        try:
+            filtered_registry, rejected = self.policy.filter_registry(raw_registry)
+            capabilities = UnifiedCapabilityRegistry(filtered_registry)
+        except Exception as exc:
+            session.errors.append({"stage": "policy_or_registry", "error": str(exc)[:1000]})
+            session.transition("FAILED", {"reason": "capability_policy_failed"})
+            raise
+        session.capability_digest = capabilities.digest
+        session.events.append({
+            "timestamp": _utc_now(),
+            "event": "capability_registry_built",
+            "executable_count": len(capabilities.commands),
+            "catalog_only_count": len(capabilities.catalog_only),
+            "rejected_count": len(rejected),
+        })
+        session.transition("RUNNING", {"max_steps": max_steps, "max_seconds": float(max_seconds)})
+
+        started = time.monotonic()
+        try:
+            report = self.runtime.run(
+                intent=intent,
+                target=scope.target_path,
+                output=output,
+                format_hint=format_hint,
+                arch_hint=arch_hint,
+                max_steps=max_steps,
+                max_seconds=float(max_seconds),
+                registry=filtered_registry,
+                expected_sha256=scope.target_sha256,
+            )
+        except Exception as exc:
+            session.errors.append({"stage": "runtime", "error": str(exc)[:1000]})
+            session.transition("FAILED", {"reason": "runtime_failed"})
+            raise
+        elapsed = time.monotonic() - started
+
+        pipeline_errors = []
+        phase_g = phase_e = phase_f = None
+        try:
+            phase_g = phase_g_generate(report)
+            report["phase_g"] = phase_g
+            phase_e = phase_e_enrich(report)
+            phase_f = phase_f_assemble(report, phase_e)
+        except Exception as exc:
+            pipeline_errors.append({"stage": "evidence_pipeline", "error": str(exc)[:1000]})
+
+        if report.get("execution_status") == "integrity_violation":
+            terminal = "INTEGRITY_VIOLATION"
+        elif pipeline_errors:
+            terminal = "PARTIAL"
+        elif report.get("execution_status") == "failed":
+            terminal = "FAILED"
+        elif report.get("execution_status") == "partial":
+            terminal = "PARTIAL"
+        else:
+            terminal = "COMPLETED"
+
+        summary = {
+            "phase_g_hypotheses": (phase_g or {}).get("summary", {}).get("hypothesis_count", 0),
+            "phase_e_evidence": (phase_e or {}).get("evidence_count", 0),
+            "phase_e_hypotheses": (phase_e or {}).get("hypothesis_count", 0),
+            "phase_f_findings": len((phase_f or {}).get("findings", [])),
+            "phase_f_validation_issues": (phase_f or {}).get("validation", {}).get("issue_count", 0),
+        }
+        session.errors.extend(pipeline_errors)
+        session.transition(terminal, {"elapsed_seconds": round(elapsed, 3), **summary})
+        report["unified_investigation"] = {
+            "session": session.to_dict(),
+            "scope": scope.to_dict(),
+            "policy": self.policy.to_dict(),
+            "capabilities": capabilities.to_dict(),
+            "rejected_commands": rejected,
+            "resource_budget": report.get("resource_budget", {}),
+            "pipeline": {
+                "phase_g": phase_g,
+                "phase_e": phase_e,
+                "phase_f": phase_f,
+                "summary": summary,
+                "errors": pipeline_errors,
+            },
+            "limitations": [
+                "Static command time limits are enforced between commands; an individual synchronous command is not forcibly interrupted.",
+                "Session state is retained in memory by this controller instance and embedded in the report; cross-process resume is not implemented.",
+                "Catalog-only capabilities are descriptive and have no execution adapter.",
+                "Dynamic execution, network access and target mutation remain disabled.",
+            ],
+        }
+
+        if output:
+            output_path = Path(output).expanduser().absolute()
+        else:
+            output_path = Path.cwd() / "reports" / f"{Path(scope.target_path).name}.unified-investigation.json"
+        if output_path.resolve() == Path(scope.target_path):
+            raise ValueError("Report output cannot overwrite the target artifact")
+        report["report_path"] = str(output_path)
+        self._atomic_write(output_path, report)
+        return report
+
+
+def main(argv=None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="Run a unified scope-bound static investigation")
+    parser.add_argument("--intent", required=True)
+    parser.add_argument("--target", required=True)
+    parser.add_argument("--output")
+    parser.add_argument("--max-steps", type=int, default=100)
+    parser.add_argument("--max-seconds", type=float, default=300.0)
+    parser.add_argument("--tenant-id", default="default")
+    parser.add_argument("--allowed-root", action="append", default=[])
+    args = parser.parse_args(argv)
+    report = UnifiedInvestigationController().run(
+        intent=args.intent,
+        target=args.target,
+        output=args.output,
+        max_steps=args.max_steps,
+        max_seconds=args.max_seconds,
+        tenant_id=args.tenant_id,
+        allowed_roots=args.allowed_root or None,
+    )
+    print(json.dumps({
+        "status": report["unified_investigation"]["session"]["status"],
+        "report_path": report.get("report_path"),
+        "summary": report["unified_investigation"]["pipeline"]["summary"],
+    }, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

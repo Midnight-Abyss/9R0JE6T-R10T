@@ -1,73 +1,190 @@
 name: R3V3R53//F0RG3 Release & Autonomous Benchmark Workflow
-
 on:
   push:
-    tags:
-      - "v*.*.*"
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  validate-and-benchmark:
-    name: Full Multi-Platform Verification
+  validate-matrix:
+    name: Regression — ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
         with:
           python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
+          cache: pip
+      - name: Install project and test dependencies
         run: |
-          python -m pip install --upgrade pip build wheel setuptools
-          pip install pefile capstone z3-solver || true
-
-      - name: Run complete 30-phase test suite
-        run: |
-          python -m unittest discover -s tests -v
-
-      - name: Run CLI full pipeline smoke test
+          python -m pip install --upgrade pip
+          python -m pip install . pytest
+      # Replaces legacy unittest discover with pytest so pytest-style tests are collected too.
+      - name: Full regression suite
+        env:
+          PYTHONUTF8: "1"
+        run: python -m pytest -q
+      - name: CLI smoke tests
         run: |
           python -m reverse_forge.cli doctor
           python -m reverse_forge.cli detect-tools
 
-  publish-release:
-    name: Build & Package Release Distribution
-    needs: validate-and-benchmark
-    runs-on: ubuntu-latest
+  build-native-matrix:
+    name: Native — ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            filename: libreverse_forge_core.so
+            asset: libreverse_forge_core-linux-x86_64.so
+          - platform: windows-x86_64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            filename: reverse_forge_core.dll
+            asset: reverse_forge_core-windows-x86_64.dll
+          - platform: macos-x86_64
+            runner: macos-13
+            target: x86_64-apple-darwin
+            filename: libreverse_forge_core.dylib
+            asset: libreverse_forge_core-macos-x86_64.dylib
+          - platform: macos-arm64
+            runner: macos-14
+            target: aarch64-apple-darwin
+            filename: libreverse_forge_core.dylib
+            asset: libreverse_forge_core-macos-arm64.dylib
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - name: Set up Python for native ABI verification
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
         with:
           python-version: "3.12"
-
-      - name: Build distributions
+      - name: Build native library
+        run: cargo build --manifest-path rust_core/Cargo.toml --release --target ${{ matrix.target }}
+      - name: Stage and verify native artifact
+        shell: bash
         run: |
-          python -m pip install --upgrade build
-          python -m build
+          set -euo pipefail
+          mkdir -p dist
+          cp "rust_core/target/${{ matrix.target }}/release/${{ matrix.filename }}" "dist/${{ matrix.asset }}"
+          test -s "dist/${{ matrix.asset }}"
+          python scripts/verify_native_artifact.py "dist/${{ matrix.asset }}" --expected-platform "${{ matrix.platform }}"
+      - name: Upload native artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
+  build-and-publish:
+    name: Validate release and publish artifacts
+    needs: [validate-matrix, build-native-matrix]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        with:
+          toolchain: stable
+      - name: Install project and build tools
+        run: |
+          python -m pip install --upgrade pip build
+          python -m pip install . pytest
+      - name: Download all platform-native artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: dist
+      - name: Run Phase K release validation
+        run: python -m reverse_forge.release_validation --output reports/phase-k-release-validation.json
+      - name: Run release manifest tests
+        run: python -m pytest -q tests/test_release_manifest.py tests/test_release_validation.py
+      - name: Build wheel and source distribution
+        run: python -m build --wheel --sdist --outdir dist .
+      - name: Create deterministic release manifest
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/create_release_manifest.py \
+            --dist-dir dist \
+            --report reports/phase-k-release-validation.json \
+            --output dist/RELEASE-MANIFEST.json \
+            --tag "$RELEASE_TAG" \
+            --commit "$SOURCE_COMMIT"
+      - name: Generate signed SLSA provenance for release assets and manifest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.so
+            dist/*.dll
+            dist/*.dylib
+            dist/RELEASE-MANIFEST.json
+      - name: Verify release manifest hashes before publication
+        env:
+          EXPECTED_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/verify_release_manifest.py \
+            --manifest dist/RELEASE-MANIFEST.json \
+            --dist-dir dist \
+            --expected-commit "$EXPECTED_COMMIT" \
+            --expected-tag "$EXPECTED_TAG"
+      - name: Upload release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reverse-forge-release-evidence
+          path: |
+            dist/*
+            reports/phase-k-release-validation.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: |
             dist/*.whl
             dist/*.tar.gz
+            dist/*.so
+            dist/*.dll
+            dist/*.dylib
+            dist/RELEASE-MANIFEST.json
+            reports/phase-k-release-validation.json
           generate_release_notes: true
           draft: false
           prerelease: false

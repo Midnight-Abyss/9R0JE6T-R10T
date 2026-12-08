@@ -1,0 +1,224 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from reverse_forge.analysis_orchestrator import AnalysisCommand, AnalysisCommandRegistry, AnalysisOrchestrator
+from reverse_forge.investigation_controller import (
+    ExecutionPolicy,
+    InvestigationScope,
+    InvestigationSession,
+    UnifiedCapabilityRegistry,
+    UnifiedInvestigationController,
+)
+
+
+class TestExecutionPolicy(unittest.TestCase):
+    def test_static_command_allowed_dynamic_and_unknown_denied(self):
+        policy = ExecutionPolicy()
+        def runner(state): return {}
+        static = AnalysisCommand("safe", "safe", risk="static", runner=runner)
+        dynamic = AnalysisCommand("emulate", "emulate", risk="dynamic", runner=runner)
+        unknown = AnalysisCommand("mystery", "mystery", risk="unknown", runner=runner)
+        self.assertEqual(policy.evaluate(static), (True, "allowed"))
+        self.assertEqual(policy.evaluate(dynamic), (False, "dynamic_execution_disabled"))
+        self.assertEqual(policy.evaluate(unknown), (False, "unknown_risk"))
+
+    def test_allowlist_is_enforced(self):
+        policy = ExecutionPolicy(allowed_command_ids=("one",))
+        command = AnalysisCommand("two", "two", risk="static", runner=lambda state: {})
+        self.assertEqual(policy.evaluate(command), (False, "command_not_allowlisted"))
+
+    def test_registry_filter_rejects_non_static_commands(self):
+        registry = AnalysisCommandRegistry()
+        registry.register(AnalysisCommand("test_dynamic", "test", risk="dynamic", runner=lambda state: {}))
+        filtered, rejected = ExecutionPolicy().filter_registry(registry)
+        self.assertNotIn("test_dynamic", filtered._commands)
+        self.assertTrue(any(x["command_id"] == "test_dynamic" for x in rejected))
+    def test_policy_cannot_be_configured_to_enable_dynamic_or_network(self):
+        with self.assertRaises(ValueError):
+            ExecutionPolicy(allow_dynamic=True)
+        with self.assertRaises(ValueError):
+            ExecutionPolicy(allow_network=True)
+
+
+class TestInvestigationScope(unittest.TestCase):
+    def test_target_bound_to_allowed_root_and_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"fixture")
+            scope = InvestigationScope.bind(str(target), "tenant-a", [temp])
+            self.assertEqual(scope.target_sha256, __import__("hashlib").sha256(b"fixture").hexdigest())
+            self.assertEqual(scope.tenant_id, "tenant-a")
+
+    def test_outside_root_rejected(self):
+        with tempfile.TemporaryDirectory() as allowed, tempfile.TemporaryDirectory() as outside:
+            target = Path(outside) / "sample.bin"
+            target.write_bytes(b"x")
+            with self.assertRaises(PermissionError):
+                InvestigationScope.bind(str(target), allowed_roots=[allowed])
+
+    def test_symlink_target_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            actual = Path(temp) / "actual.bin"
+            link = Path(temp) / "link.bin"
+            actual.write_bytes(b"x")
+            link.symlink_to(actual)
+            with self.assertRaises(ValueError):
+                InvestigationScope.bind(str(link))
+
+
+class TestCapabilityManifest(unittest.TestCase):
+    def test_manifest_is_deterministic_and_catalog_is_not_executable(self):
+        registry = ExecutionPolicy().filter_registry()[0]
+        first = UnifiedCapabilityRegistry(registry).to_dict()
+        second = UnifiedCapabilityRegistry(registry).to_dict()
+        self.assertEqual(first["digest"], second["digest"])
+        self.assertGreater(first["executable_command_count"], 0)
+        self.assertTrue(all(not item["executable"] for item in first["catalog_only"]))
+        self.assertTrue(all(item["execution_adapter"] is None for item in first["catalog_only"]))
+
+
+class TestOrchestratorBudgets(unittest.TestCase):
+    def test_direct_orchestrator_blocks_dynamic_command(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "binary"
+            target.write_bytes(b"binary")
+            called = []
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "dangerous": AnalysisCommand("dangerous", "dangerous", risk="dynamic",
+                    runner=lambda state: (called.append(True) or {"executed": True})),
+            }
+            state = AnalysisOrchestrator(str(target), registry=registry).run(max_steps=5)
+            self.assertEqual(called, [])
+            self.assertEqual(state.stop_reason, "policy_rejected_command")
+            self.assertEqual(state.results[0].status, "BLOCKED")
+            self.assertEqual(state.policy_rejections[0]["reason"], "risk_not_allowed")
+
+    def test_time_budget_is_checked_between_commands(self):
+        import time
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "binary"
+            target.write_bytes(b"binary")
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "slow": AnalysisCommand("slow", "slow", produces={"slow_fact"},
+                    runner=lambda state: (time.sleep(0.15) or {"slow_fact": True})),
+                "next": AnalysisCommand("next", "next", requires={"slow_fact"},
+                    produces={"next_fact"}, runner=lambda state: {"next_fact": True}),
+            }
+            state = AnalysisOrchestrator(str(target), registry=registry).run(max_steps=5, max_seconds=0.1)
+            self.assertEqual(state.completed_commands, ["slow"])
+            self.assertEqual(state.stop_reason, "time_budget_exhausted")
+
+    def test_step_budget_is_reported(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "binary"
+            target.write_bytes(b"binary")
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "one": AnalysisCommand("one", "one", produces={"one"},
+                    runner=lambda state: {"one": True}),
+                "two": AnalysisCommand("two", "two", requires={"one"}, produces={"two"},
+                    runner=lambda state: {"two": True}),
+            }
+            state = AnalysisOrchestrator(str(target), registry=registry).run(max_steps=1)
+            self.assertEqual(state.stop_reason, "max_steps_reached")
+            self.assertEqual(state.completed_commands, ["one"])
+
+
+class TestSessionLifecycle(unittest.TestCase):
+    def test_valid_lifecycle_and_invalid_transition(self):
+        session = InvestigationSession()
+        session.transition("VALIDATING")
+        session.transition("PLANNING")
+        session.transition("RUNNING")
+        session.transition("COMPLETED")
+        self.assertEqual(session.status, "COMPLETED")
+        self.assertEqual(len(session.events), 4)
+        with self.assertRaises(RuntimeError):
+            session.transition("RUNNING")
+
+
+class TestUnifiedController(unittest.TestCase):
+    class FakeRuntime:
+        def run(self, **kwargs):
+            return {
+                "schema_version": "1.0",
+                "execution_status": "completed",
+                "execution_mode": "static_only",
+                "target": {"path": kwargs["target"], "sha256_before": kwargs["expected_sha256"],
+                           "sha256_after": kwargs["expected_sha256"], "integrity_verified": True},
+                "security": {"target_integrity_verified": True, "dynamic_actions_blocked": True},
+                "intent": {"dynamic_requested": "emulate" in kwargs["intent"].lower(),
+                           "dynamic_executed": False},
+                "execution": {"facts": {"semantic_source_sink_paths": []}},
+                "planning": {"planned_commands": ["identify_binary"], "completed_commands": ["identify_binary"], "failed_commands": []},
+                "resource_budget": {"max_steps": kwargs["max_steps"], "max_seconds": kwargs["max_seconds"],
+                                    "steps_used": 1, "stop_reason": "no_runnable_commands"},
+            }
+
+    def test_pipeline_completes_and_persists_unified_report(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"safe fixture")
+            output = Path(temp) / "report.json"
+            controller = UnifiedInvestigationController(runtime=self.FakeRuntime())
+            report = controller.run("inspect this binary statically", str(target), str(output),
+                                    max_steps=20, max_seconds=10, allowed_roots=[temp])
+            unified = report["unified_investigation"]
+            self.assertEqual(unified["session"]["status"], "COMPLETED")
+            self.assertEqual(unified["pipeline"]["summary"]["phase_g_hypotheses"], 0)
+            self.assertIn("phase_f", unified["pipeline"])
+            self.assertTrue(output.is_file())
+            saved = json.loads(output.read_text())
+            self.assertEqual(saved["unified_investigation"]["session"]["status"], "COMPLETED")
+
+    def test_dynamic_intent_does_not_enable_dynamic_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"safe fixture")
+            report = UnifiedInvestigationController(runtime=self.FakeRuntime()).run(
+                "emulate and execute this binary", str(target), max_steps=20, max_seconds=10)
+            self.assertFalse(report["security"]["dynamic_actions_blocked"] is False)
+            self.assertFalse(report["intent"]["dynamic_executed"])
+            self.assertFalse(report["unified_investigation"]["policy"]["allow_dynamic"])
+
+    def test_expected_hash_mismatch_fails_before_runtime(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"safe fixture")
+            class MismatchRuntime:
+                def run(self, **kwargs):
+                    raise RuntimeError("Target SHA-256 changed after investigation scope binding")
+            controller = UnifiedInvestigationController(runtime=MismatchRuntime())
+            with self.assertRaises(RuntimeError):
+                controller.run("inspect", str(target), max_seconds=5)
+            self.assertEqual(next(iter(controller._sessions.values())).status, "FAILED")
+
+    def test_runtime_is_not_given_dynamic_registry_commands(self):
+        from reverse_forge.investigation_runtime import InvestigationRuntime
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"safe fixture")
+            called = []
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "only_dynamic": AnalysisCommand("only_dynamic", "dynamic", risk="dynamic",
+                    runner=lambda state: (called.append(True) or {"dynamic": True}))
+            }
+            with self.assertRaises(RuntimeError):
+                InvestigationRuntime().run(
+                    intent="static inspect",
+                    target=str(target),
+                    registry=registry,
+                    max_steps=10,
+                    max_seconds=5,
+                )
+            self.assertEqual(called, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
