@@ -130,7 +130,7 @@ class PEAnalyzer:
             return exports
 
         _, _, _, _, _, _, num_funcs, num_names, funcs_rva, names_rva, _ = struct.unpack_from(
-            "<IIIIIIIIIII", self.data, exp_off
+            "<IIHHIIIIIII", self.data, exp_off
         )
         names_off = self.rva_to_offset(names_rva, sections, self.length)
         if names_off is None or num_names == 0:

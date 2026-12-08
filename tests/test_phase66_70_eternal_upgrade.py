@@ -34,7 +34,7 @@ class TestPhase66PurePythonPEDirectoriesAndPDBUpgrade(unittest.TestCase):
         pe = bytearray(0x600)
         pe[0:2] = b"MZ"
         struct.pack_into("<I", pe, 0x3C, 0x80)
-        pe[0x80:0x84] = b"PE\x00\x00"
+        pe[0x80:0x84] = b"PE" + bytes(2)
         # COFF header: machine=0x8664, num_sections=1, opt_hdr_size=0xF0 (240), chars=0x22
         struct.pack_into("<HHIIIHH", pe, 0x84, 0x8664, 1, 0, 0, 0, 0xF0, 0x0022)
         opt = 0x98
@@ -59,6 +59,37 @@ class TestPhase66PurePythonPEDirectoriesAndPDBUpgrade(unittest.TestCase):
         self.assertTrue(rep["mitigations"]["ControlFlowGuard_CFG"])
         self.assertTrue(rep["has_authenticode_signature"])
         self.assertIn("SECURITY", rep["data_directories"])
+
+    def test_pe_export_directory_uses_spec_widths_and_recovers_named_exports(self):
+        pe = bytearray(0x800)
+        pe[0:2] = b"MZ"
+        struct.pack_into("<I", pe, 0x3C, 0x80)
+        pe[0x80:0x84] = b"PE" + bytes(2)
+        struct.pack_into("<HHIIIHH", pe, 0x84, 0x8664, 1, 0, 0, 0, 0xF0, 0x2022)
+        opt = 0x98
+        struct.pack_into("<H", pe, opt, 0x20B)
+        struct.pack_into("<I", pe, opt + 108, 16)
+        struct.pack_into("<II", pe, opt + 112, 0x2000, 0x80)
+
+        sec = 0x188
+        pe[sec:sec + 8] = b".rdata" + bytes(2)
+        struct.pack_into("<IIII", pe, sec + 8, 0x200, 0x2000, 0x200, 0x200)
+        struct.pack_into("<I", pe, sec + 36, 0x40000040)
+
+        export_off = 0x200
+        struct.pack_into(
+            "<IIHHIIIIIII", pe, export_off,
+            0, 0, 0, 0, 0, 1, 2, 2, 0x2040, 0x2050, 0x2060,
+        )
+        struct.pack_into("<II", pe, 0x240, 0x1000, 0x1010)
+        struct.pack_into("<II", pe, 0x250, 0x2070, 0x2078)
+        struct.pack_into("<HH", pe, 0x260, 0, 1)
+        pe[0x270:0x277] = b"gf_add" + bytes(1)
+        pe[0x278:0x281] = b"gf_entry" + bytes(1)
+
+        report = PEAnalyzer(bytes(pe)).analyze()
+        self.assertTrue(report["is_pe"])
+        self.assertEqual(set(report["exported_symbols"]), {"gf_add", "gf_entry"})
 
     def test_pdb_nb10_and_elf_build_id_debuginfod_and_local_cache(self):
         eng = PDBSymbolEngine()
