@@ -495,7 +495,7 @@ class AnalysisCommandRegistry:
             "correlate_function_flows",
             "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
             requires={"function_analyses", "analysis_targets"},
-            produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery", "interprocedural_dataflow"},
+            produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery", "interprocedural_dataflow", "interprocedural_summaries"},
             runner=self._correlate_function_flows,
         ))
         self.register(AnalysisCommand(
@@ -825,13 +825,17 @@ class AnalysisCommandRegistry:
         arithmetic={"add","sub","and","or","xor","imul","shl","shr","sar"}
         unary={"inc","dec","neg","not"}
         ab=str(abi or "sysv").lower()
-        if ab in {"win64","windows","ms","ms64"}:
+        if ab in {"win64","windows","ms","ms64","windows_x64"}:
             args=["rcx","rdx","r8","r9"]; volatile={"rax","rcx","rdx","r8","r9","r10","r11"}; ab="win64"
-        elif str(arch).lower() in {"x86","i386"}:
-            args=[]; volatile={"eax","ecx","edx"}; ab="x86-stack"
-        else:
+        elif ab in {"sysv","sysv_amd64","amd64","linux_x64"}:
             args=["rdi","rsi","rdx","rcx","r8","r9"]
             volatile={"rax","rcx","rdx","rsi","rdi","r8","r9","r10","r11"}; ab="sysv"
+        elif str(arch).lower() in {"x86","i386"}:
+            args=[]; volatile={"rax","rcx","rdx"}; ab="x86-stack"
+        else:
+            args=[]
+            volatile={"rax","rcx","rdx","rsi","rdi","r8","r9","r10","r11"}
+            ab="unknown"
         def va(v):
             try: return int(str(v).strip(),16)
             except (TypeError,ValueError): return None
@@ -906,12 +910,16 @@ class AnalysisCommandRegistry:
             if w:
                 out={x for x in out if x[0]!=w}; out.add((w,hex(v),m))
             return out
+        entry_parameter_defs = {
+            (reg, f"entry:parameter:{index}", "entry_parameter")
+            for index, reg in enumerate(args)
+        }
         may_in={k:set() for k in reachable}; may_out={k:set() for k in reachable}
         changed=True; iterations=0; limit=max(20,len(reachable)*4)
         while changed and iterations<limit:
             changed=False; iterations+=1
             for k in sorted(reachable,key=lambda x:va(x) or 0):
-                incoming=set()
+                incoming=set(entry_parameter_defs) if k == entry else set()
                 for pr in pred[k]: incoming.update(may_out[pr])
                 outgoing=set(incoming)
                 for v,row in b_ins[k]: outgoing=transfer_state(outgoing,v,row)
@@ -924,7 +932,8 @@ class AnalysisCommandRegistry:
             must_changed=False; must_iterations+=1
             for k in sorted(reachable,key=lambda x:va(x) or 0):
                 ps=pred[k]
-                if k==entry or not ps: incoming=set()
+                if k==entry: incoming=set(entry_parameter_defs)
+                elif not ps: incoming=set()
                 else:
                     it=iter(sorted(ps)); incoming=set(must_out[next(it)])
                     for pr in it: incoming.intersection_update(must_out[pr])
@@ -933,10 +942,37 @@ class AnalysisCommandRegistry:
                 if incoming!=must_in[k] or outgoing!=must_out[k]:
                     must_in[k]=incoming; must_out[k]=outgoing; must_changed=True
         chains={}
+        return_sites=[]
         for k in sorted(reachable,key=lambda x:va(x) or 0):
             ms=set(may_in[k]); ds=set(must_in[k])
             for v,row in b_ins[k]:
                 reads,_=effect(row); m=str(row.get("mnem","")).lower()
+                if row.get("is_return") is True or m in {"ret","retn","retq"}:
+                    return_reg = "rax"
+                    may_return = sorted(
+                        ({"register": r, "definition_va": d, "definition_mnemonic": op}
+                         for r, d, op in ms if r == return_reg),
+                        key=lambda item: (item["definition_va"], item["definition_mnemonic"])
+                    )
+                    must_return = sorted(
+                        ({"register": r, "definition_va": d, "definition_mnemonic": op}
+                         for r, d, op in ds if r == return_reg),
+                        key=lambda item: (item["definition_va"], item["definition_mnemonic"])
+                    )
+                    unique_must = (
+                        len(must_return) == 1 and len(may_return) == 1
+                        and must_return[0] == may_return[0]
+                    )
+                    return_sites.append({
+                        "return_site_va": hex(v), "return_register": return_reg,
+                        "may_definitions": may_return, "must_definitions": must_return,
+                        "status": "must" if unique_must else (
+                            "ambiguous" if may_return else "unresolved"
+                        ),
+                        "evidence": "CFG reaching-definition state immediately before a decoded return",
+                        "evidence_level": "heuristic_cfg_reaching_definition",
+                        "block": k,
+                    })
                 for reg in sorted(reads):
                     defs={x for x in ms if x[0]==reg}; must={x for x in ds if x[0]==reg}
                     for _,dva,dm in sorted(defs):
@@ -953,6 +989,11 @@ class AnalysisCommandRegistry:
             "reachable_blocks":len(reachable),"iterations":iterations,
             "converged":may_converged and not must_changed,"must_analysis_iterations":must_iterations,
             "abi_assumption":ab,"argument_registers":args,"call_argument_registers":args,"call_return_register":"rax",
+            "entry_parameter_registers": [
+                {"index": index, "register": register}
+                for index, register in enumerate(args)
+            ],
+            "return_sites": sorted(return_sites, key=lambda item: item["return_site_va"]),
             "limitations":[
                 "CFG edges and block instruction ranges are inherited from the disassembler; incorrect boundaries affect results.",
                 "Lowest-address block is the entry fallback unless the CFG marks an entry block.",
@@ -1519,9 +1560,10 @@ class AnalysisCommandRegistry:
                     "register_dataflow": AnalysisCommandRegistry._trace_register_dataflow(
                         bundle.disassembly_lines, bundle.arch
                     ),
+                    "abi": state.facts.get("abi"),
                     "cfg_register_dataflow": AnalysisCommandRegistry._trace_cfg_register_dataflow(
                         bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch,
-                        str(state.facts.get("abi", "sysv"))
+                        str(state.facts.get("abi") or "sysv")
                     ),
                     "cfg_stack_dataflow": AnalysisCommandRegistry._trace_cfg_stack_dataflow(
                         bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
@@ -3364,6 +3406,10 @@ class AnalysisCommandRegistry:
         interprocedural_dataflow = recover_interprocedural_dataflow(
             analyses, control_flow_recovery, abi=state.facts.get("abi")
         )
+        from reverse_forge.interprocedural_summaries import recover_interprocedural_summaries
+        interprocedural_summaries = recover_interprocedural_summaries(
+            analyses, control_flow_recovery, abi=state.facts.get("abi")
+        )
         summary = {
             "objective": objective,
             "analyzed_functions": len(analyses),
@@ -3383,6 +3429,10 @@ class AnalysisCommandRegistry:
             "interprocedural_ambiguous_arguments": interprocedural_dataflow["summary"]["ambiguous_or_may_arguments"],
             "interprocedural_unresolved_arguments": interprocedural_dataflow["summary"]["unresolved_argument_slots"],
             "interprocedural_unknown_abi_calls": interprocedural_dataflow["summary"]["calls_with_unknown_abi"],
+            "interprocedural_return_summaries": interprocedural_summaries["summary"]["functions_with_resolved_returns"],
+            "interprocedural_parameter_return_flows": interprocedural_summaries["summary"]["parameter_to_return_flows"],
+            "interprocedural_composed_call_returns": interprocedural_summaries["summary"]["composed_call_return_flows"],
+            "interprocedural_summary_iterations": interprocedural_summaries["summary"]["fixed_point_iterations"],
             "limitations": [
                 "Only prioritized functions are included in the current graph.",
                 "Indirect calls and unresolved targets may be missing.",
@@ -3404,6 +3454,7 @@ class AnalysisCommandRegistry:
             "relationship_summary": summary,
             "control_flow_recovery": control_flow_recovery,
             "interprocedural_dataflow": interprocedural_dataflow,
+            "interprocedural_summaries": interprocedural_summaries,
         }
 
     @staticmethod

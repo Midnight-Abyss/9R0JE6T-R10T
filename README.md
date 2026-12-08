@@ -17,6 +17,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Control-flow recovery:** CFG reachability, invalid successor reporting, direct calls, validated indirect calls, tail calls, and recursive strongly connected components.
 - **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
+- **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
 - **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
 - **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification.
@@ -32,7 +33,8 @@ Morrow distinguishes recovered facts, static evidence, heuristics, and unresolve
 | Register data-flow | CFG reaching definitions for supported x86/x64 analysis | Partial-register, path-feasibility, and memory alias semantics remain limited |
 | Stack data-flow | Frame-relative stack-slot reaching definitions | Dynamic stack normalization and arbitrary pointer aliasing are not inferred |
 | Interprocedural arguments | SysV AMD64 and Windows x64 register arguments when both functions share an explicit ABI and call-site reaching definitions are available; AAPCS64 register mapping is accepted only with upstream-provided reaching-definition evidence | Stack arguments, custom conventions, variadic details, and unverified targets remain unresolved |
-| Return values | Reported unresolved unless return-site def-use evidence is available | A call's existence does not reveal its semantic return value |
+| Return values | x86-64 RAX definitions at decoded return sites; direct parameter dependencies and bounded nested-call composition | Requires explicit supported ABI and unique CFG reaching definitions; semantic use and runtime feasibility are not proven |
+| Interprocedural return summaries | x86-64 RAX return-site definitions; direct parameter dependencies and bounded composition through verified internal calls | Requires explicit supported ABI and unique CFG reaching definitions; does not prove semantic use, runtime feasibility, or taint |
 | Taint | Separate instruction-level taint evidence | Argument provenance alone does not establish taint or a vulnerability |
 
 Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
@@ -99,7 +101,7 @@ cargo test --manifest-path rust_core/Cargo.toml --locked
 # Targeted control-flow and interprocedural analysis
 python -m pytest -q \
   tests/test_phase_t_control_flow_recovery.py \
-  tests/test_phase_u_interprocedural_dataflow.py
+  tests/test_phase_u_interprocedural_dataflow.py \\\n  tests/test_phase_v_interprocedural_summaries.py
 
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
@@ -116,6 +118,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | reverse_forge/whole_binary_function_indexer.py | Binary mappings, function indexing, disassembly and per-function analysis |
 | reverse_forge/control_flow_recovery.py | Evidence-aware call graph, CFG summaries, tail calls and recursive SCCs |
 | reverse_forge/interprocedural_dataflow.py | ABI-aware caller argument provenance over verified call edges |
+| reverse_forge/interprocedural_summaries.py | Return-site summaries and bounded nested-call return provenance |
 | reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
 | reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
 | reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |
