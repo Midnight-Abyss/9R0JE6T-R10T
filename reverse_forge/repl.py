@@ -282,7 +282,7 @@ BANNER = r"""
  ║   ██╔══██╗ ╚═══██╗╚██╗ ██╔╝██╔══╝ ██╔══██╗╚═══██╗ ╚═══██╗            ║
  ║   ██║  ██║██████╔╝ ╚████╔╝ ███████╗██║  ██║██████╔╝██████╔╝          ║
  ║   ╚═╝  ╚═╝╚═════╝   ╚═══╝  ╚══════╝╚═╝  ╚═╝╚═════╝ ╚═════╝           ║
- ║            ╔═╗╔═╗╦═╗╔═╗╔═╗  //  F0RG3  v26.0.0-rust-bicentennial            ║
+ ║            ╔═╗╔═╗╦═╗╔═╗╔═╗  //  MORROW  v0.0.1            ║
  ║            ╠╣ ║ ║╠╦╝║ ╦║╣                                            ║
  ║            ╚  ╚═╝╩╚═╚═╝╚═╝  47 Engines · 54 Commands · Stateful TUI  ║
  ╚══════════════════════════════════════════════════════════════════════╝
@@ -292,7 +292,7 @@ BANNER = r"""
 def _print_banner() -> None:
     for line in BANNER.strip().splitlines():
         if "v7.0.0" in line:
-            line = line.replace("v26.0.0-rust-bicentennial", _yellow("v26.0.0-rust-bicentennial"))
+            line = line.replace("v0.0.1", _yellow("v0.0.1"))
         if "╔" in line or "╚" in line or "║" in line:
             line = _magenta(line) if ("██" in line or "═╗" in line or "═╝" in line) else _blue(line)
         print(line)
@@ -523,7 +523,7 @@ def repl_main(initial_binary: Optional[str] = None) -> None:
 
         if cmd in ("exit", "quit", "q"):
             print(f"\n  {_dim('Session ended after')} {_bold(session.elapsed())} · {session.command_count} {_dim('commands')}")
-            print(f"  {_magenta('// F0RG3 out.')}\n")
+            print(f"  {_magenta('// MORROW out.')}\n")
             break
 
         elif cmd in ("load", "use"):
@@ -671,7 +671,7 @@ def repl_main(initial_binary: Optional[str] = None) -> None:
             continue
 
         elif cmd == "version":
-            print(f"\n  {_bold('Morrow')} {_yellow('v26.0.0-rust-bicentennial')}")
+            print(f"\n  {_bold('Morrow')} {_yellow('v0.0.1')}")
             print(f"  {_dim('47 internal engines · 54 subcommands · pure Python core')}\n")
             continue
 

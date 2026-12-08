@@ -23,13 +23,13 @@ class TestPhase191To200RustBicentennialWave10(unittest.TestCase):
                 self.assertIn(sym, src)
 
     def test_standalone_native_binary_wave10_commands_and_version(self):
-        self.assertIn(reverse_forge.__version__, ("26.0.0-rust-bicentennial",))
+        self.assertIn(reverse_forge.__version__, ("0.0.1", "26.0.0-rust-bicentennial",))
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         bin_path = os.path.join(root, "rust_core", "bin", "morrow-native")
         self.assertTrue(os.path.isfile(bin_path))
 
         doc = subprocess.check_output([bin_path, "doctor"], text=True)
-        self.assertIn("26.0.0-rust-bicentennial", doc)
+        self.assertIn("0.0.1", doc)
         self.assertIn("\"phases\": 200", doc)
         self.assertIn("\"rust_modules\": 55", doc)
 

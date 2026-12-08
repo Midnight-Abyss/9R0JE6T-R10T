@@ -72,7 +72,7 @@ pub fn run_omni_rust_master_audit(binary_bytes: &[u8]) -> OmniMasterAuditDossier
     let cfi_rep = audit_binary_cfi_galileo_trie(binary_bytes, 4);
 
     OmniMasterAuditDossier {
-        version: "26.0.0-rust-bicentennial",
+        version: "0.0.1",
         format: summary.format.to_string(),
         arch: summary.architecture.to_string(),
         entry_point: summary.entry_point_va,

@@ -1036,7 +1036,7 @@ def main():
             "UnifiedDecompilerPipeline", "BinaryVulnerabilityScannerEngine", "BytecodeManagedEngine", "DeterministicCPUEmulator", "ABIAndStackFrameEngine", "ConfigAndCryptoExtractorEngine", "ArchiveContainerTriageEngine", "YaraSigmaIOCGenerator", "Tier2BridgeExporter", "UnderConstrainedMicroVisor", "MultiDecompilerFusionEngine", "LiveMemoryAndDumpEngine", "NativeRustAccelerator", "OmniToolkit16CatEngine", "RustPcapNetzobEngine", "RustImHexPatternEngine", "RustGhidraCollapseStructurer", "RustDeobfuscationFlossMbaEngine", "RustSymbolsRttiGolangPdbEngine", "RustTaintVsaVulnEngine", "RustYaraSigmaBridgeEngine", "RustDeepElfMachoEhFrameEngine", "RustGhidraRuleActionTypeLattice", "Rust12StagePipelineSarifSbomEngine", "RustUpxDe4dotCapaRizinEngine",
         ]
         report = {
-            "version": "26.0.0-rust-bicentennial",
+            "version": "0.0.1",
             "phases_implemented": 120,
             "internal_engines_count": len(internal_engines),
             "internal_engines_status": "ALL_READY",

@@ -53,7 +53,7 @@ class TestPhase91To100Omni16CategoryRustSuite(unittest.TestCase):
             try:
                 proc = subprocess.run([native_bin, "triage", tmp_p], capture_output=True, text=True, check=True)
                 out = json.loads(proc.stdout)
-                self.assertIn(out["version"], ("16.0.0-omni-rust", "17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
+                self.assertIn(out["version"], ("0.0.1", "16.0.0-omni-rust", "17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
                 self.assertEqual(out["format"], "PE")
             finally:
                 if os.path.exists(tmp_p):
@@ -111,7 +111,7 @@ class TestPhase91To100Omni16CategoryRustSuite(unittest.TestCase):
             capture_output=True, text=True, check=True,
         )
         doc = json.loads(doc_proc.stdout)
-        self.assertIn(doc["version"], ("16.0.0-omni-rust", "17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
+        self.assertIn(doc["version"], ("0.0.1", "16.0.0-omni-rust", "17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
         self.assertGreaterEqual(doc["phases_implemented"], 100)
         self.assertGreaterEqual(doc["internal_engines_count"], 78)
         self.assertEqual(doc["internal_engines_status"], "ALL_READY")

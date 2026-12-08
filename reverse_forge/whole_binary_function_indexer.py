@@ -752,6 +752,7 @@ class WholeBinaryFunctionIndexer:
                 "is_branch": ins.is_branch,
                 "is_call": ins.is_call,
                 "is_return": ins.is_return,
+                "branch_target": hex(ins.branch_target) if ins.branch_target is not None else None,
             })
 
             # Synthesize High-Fidelity Decompiled C + Multi-IR lines per instruction

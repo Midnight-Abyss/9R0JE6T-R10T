@@ -1,6 +1,6 @@
 [package]
 name = "morrow-core"
-version = "26.0.0"
+version = "0.0.1"
 edition = "2021"
 authors = ["Morrow Architecture Team"]
 description = "Zero-copy, low-memory native Rust reverse-engineering suite (18 modules: Ghidra P-Code/Heritage SSA/CollapseStructure, Rizin jmptbl, MBA/FLOSS/OLLVM, C++ RTTI/Go/Rust/PDB, Taint/VSA/CWE, Binwalk, PCAP/Netzob, Diaphora, Volatility/PE-sieve, ImHex, YARA/SIGMA & Layer-2 Bridge)."

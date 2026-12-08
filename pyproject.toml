@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morrow"
-version = "26.0.0"
+version = "0.0.1"
 description = "Morrow — evidence-driven cross-platform reverse engineering and binary security research suite"
 readme = "README.md"
 requires-python = ">=3.10"

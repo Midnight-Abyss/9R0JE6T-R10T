@@ -126,11 +126,11 @@ int main(int argc, char **argv) {
             return 0;
         }
         if (strcmp(argv[1], "omni-audit") == 0) {
-            printf("{\"engine\":\"open_source_master_orchestrator\",\"version\":\"26.0.0-rust-bicentennial\",\"phases\":200,\"rust_modules\":55}\n");
+            printf("{\"engine\":\"open_source_master_orchestrator\",\"version\":\"0.0.1\",\"phases\":200,\"rust_modules\":55}\n");
             return 0;
         }
         if (strcmp(argv[1], "doctor") == 0) {
-            printf("{\"version\":\"26.0.0-rust-bicentennial\",\"phases\": 200,\"internal_engines\": 118,\"rust_modules\": 55}\n");
+            printf("{\"version\":\"0.0.1\",\"phases\": 200,\"internal_engines\": 118,\"rust_modules\": 55}\n");
             return 0;
         }
         if (strcmp(argv[1], "sleigh-lift") == 0) {
@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
         }
     }
     if (argc < 3) {
-        fprintf(stderr, "9R0JE6T-R10T // Morrow Native Standalone Engine (v26.0.0-rust-bicentennial)\n");
+        fprintf(stderr, "9R0JE6T-R10T // Morrow Native Standalone Engine (v0.0.1)\n");
         fprintf(stderr, "Usage: %s <triage|decompile|visor> <binary_path>\n", argv[0]);
         return 1;
     }
@@ -196,7 +196,7 @@ int main(int argc, char **argv) {
     } else {
         printf("{\n");
         printf("  \"engine\": \"morrow-native (Standalone Compiled Binary)\",\n");
-        printf("  \"version\": \"26.0.0-rust-bicentennial\",\n");
+        printf("  \"version\": \"0.0.1\",\n");
         printf("  \"elapsed_microseconds\": %ld,\n", elapsed_us);
         printf("  \"format\": \"%s\",\n", fmt);
         printf("  \"size_bytes\": %zu,\n", nread);

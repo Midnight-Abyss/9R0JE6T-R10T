@@ -11,13 +11,13 @@ class TestReleaseManifest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "pyproject.toml").write_text(
-            '[project]\nname="morrow"\nversion="26.0.0"\n',
+            '[project]\nname="morrow"\nversion="0.0.1"\n',
             encoding="utf-8",
         )
         self.dist = self.root / "dist"
         self.dist.mkdir()
-        (self.dist / "reverse_forge-26.0.0-py3-none-any.whl").write_bytes(b"wheel")
-        (self.dist / "reverse_forge-26.0.0.tar.gz").write_bytes(b"sdist")
+        (self.dist / "morrow-0.0.1-py3-none-any.whl").write_bytes(b"wheel")
+        (self.dist / "morrow-0.0.1.tar.gz").write_bytes(b"sdist")
         (self.dist / "libreverse_forge_core-linux-x86_64.so").write_bytes(b"native")
         self.report = self.root / "report.json"
         self.report.write_text(json.dumps({
@@ -34,7 +34,7 @@ class TestReleaseManifest(unittest.TestCase):
             self.root, self.dist, self.report,
             commit="0123456789abcdef0123456789abcdef01234567",
         )
-        self.assertEqual(manifest["version"], "26.0.0")
+        self.assertEqual(manifest["version"], "0.0.1")
         self.assertEqual(manifest["source_commit"], "0123456789abcdef0123456789abcdef01234567")
         self.assertEqual(len(manifest["artifacts"]), 3)
         self.assertIn("libreverse_forge_core-linux-x86_64.so", {
@@ -59,7 +59,7 @@ class TestReleaseManifest(unittest.TestCase):
         project_file = self.root / "pyproject.toml"
         project_file.write_text(
             "[project]" + chr(10) + 'name="morrow"' + chr(10)
-            + 'version="26.0.0"' + chr(10),
+            + 'version="0.0.1"' + chr(10),
             encoding="utf-8",
         )
         manifest = create_manifest(
@@ -70,10 +70,10 @@ class TestReleaseManifest(unittest.TestCase):
 
     def test_matching_tag_is_accepted(self):
         manifest = create_manifest(
-            self.root, self.dist, self.report, tag="v26.0.0",
+            self.root, self.dist, self.report, tag="v0.0.1",
             commit="0123456789abcdef0123456789abcdef01234567",
         )
-        self.assertEqual(manifest["version"], "26.0.0")
+        self.assertEqual(manifest["version"], "0.0.1")
 
     def test_tag_must_match_project_version(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
@@ -87,7 +87,7 @@ class TestReleaseManifest(unittest.TestCase):
             create_manifest(self.root, self.dist, self.report)
 
     def test_missing_wheel_or_sdist_blocks_manifest(self):
-        (self.dist / "reverse_forge-26.0.0.tar.gz").unlink()
+        (self.dist / "morrow-0.0.1.tar.gz").unlink()
         with self.assertRaisesRegex(ValueError, "wheel and one"):
             create_manifest(self.root, self.dist, self.report)
 

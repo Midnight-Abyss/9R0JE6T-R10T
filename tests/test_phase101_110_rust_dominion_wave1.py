@@ -80,7 +80,7 @@ class TestPhase101To110RustDominionWave1(unittest.TestCase):
             capture_output=True, text=True, check=True,
         )
         doc = json.loads(doc_proc.stdout)
-        self.assertIn(doc["version"], ("17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
+        self.assertIn(doc["version"], ("0.0.1", "17.0.0-rust-dominion", "18.0.0-rust-sovereign", "19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial"))
         self.assertGreaterEqual(doc["phases_implemented"], 110)
         self.assertGreaterEqual(doc["internal_engines_count"], 83)
         self.assertEqual(doc["internal_engines_status"], "ALL_READY")

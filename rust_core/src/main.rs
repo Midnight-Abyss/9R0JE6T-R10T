@@ -43,7 +43,7 @@ use reverse_forge_core::deobfuscators_advanced_open_source::{inspect_and_locate_
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("9R0JE6T-R10T // Morrow Standalone 16-Category Native Rust Suite (v26.0.0-rust-bicentennial)");
+        eprintln!("MORROW // Native Analysis Suite (v0.0.1)");
         eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff> <target> [target2_or_pattern]", args[0]);
         process::exit(1);
     }
@@ -99,7 +99,7 @@ fn main() {
             println!(
                 "  \"engine\": \"morrow-rs (16-Category Standalone Native Rust Suite)\","
             );
-            println!("  \"version\": \"26.0.0-rust-bicentennial\",");
+            println!("  \"version\": \"0.0.1\",");
             println!("  \"elapsed_microseconds\": {},", elapsed_us);
             println!("  \"format\": \"{}\",", summary.format);
             println!("  \"architecture\": \"{}\",", summary.architecture);

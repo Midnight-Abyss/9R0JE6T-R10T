@@ -203,7 +203,7 @@ class CapabilityRegistry:
                 tool_id="underconstrained_visor",
                 name="Under-Constrained Force-Execution Micro-Visor",
                 category=ToolCategory.EMULATION_SANDBOX,
-                version="26.0.0",
+                version="0.0.1",
                 repository_url="https://github.com/M-Inc-lab/9R0JE6T-R10T/blob/main/rust_core/src/visor.rs",
                 pinned_commit="bb22b92",
                 license=LicenseType.GPL_3,

@@ -495,7 +495,7 @@ class AnalysisCommandRegistry:
             "correlate_function_flows",
             "Build a bounded call graph and objective-specific source-to-sink evidence paths.",
             requires={"function_analyses", "analysis_targets"},
-            produces={"function_relationships", "function_api_evidence", "source_sink_paths"},
+            produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery"},
             runner=self._correlate_function_flows,
         ))
         self.register(AnalysisCommand(
@@ -1509,6 +1509,13 @@ class AnalysisCommandRegistry:
                         if isinstance(row, dict) and str(row.get("mnem", "")).lower() in {"call", "callq"}
                     ],
                     "cfg_blocks": len(bundle.cfg_blocks),
+                    "cfg": [{"addr": b.get("addr"), "successors": list(b.get("successors", []) or []),
+                             "insns": list(b.get("insns", []) or [])}
+                            for b in bundle.cfg_blocks if isinstance(b, dict)],
+                    "instructions": [{"va": r.get("va"), "mnem": r.get("mnem"), "ops": r.get("ops"),
+                                      "branch_target": r.get("branch_target"), "is_branch": r.get("is_branch"),
+                                      "is_call": r.get("is_call"), "is_return": r.get("is_return")}
+                                     for r in bundle.disassembly_lines if isinstance(r, dict)],
                     "register_dataflow": AnalysisCommandRegistry._trace_register_dataflow(
                         bundle.disassembly_lines, bundle.arch
                     ),
@@ -3351,6 +3358,8 @@ class AnalysisCommandRegistry:
         vulnerability_intelligence = analyze_function_analyses(analyses, artifact=state.target_path,
             abi=str(state.facts.get("abi", "sysv")))
         semantic_paths = vulnerability_intelligence["source_sink_paths"]
+        from reverse_forge.control_flow_recovery import recover_control_flow
+        control_flow_recovery = recover_control_flow(analyses)
         summary = {
             "objective": objective,
             "analyzed_functions": len(analyses),
@@ -3361,6 +3370,11 @@ class AnalysisCommandRegistry:
             "candidate_paths": len(semantic_paths),
             "call_graph_correlations": len(paths),
             "string_context_items": len(string_context),
+            "recovered_call_edges": control_flow_recovery["summary"]["call_edge_count"],
+            "validated_indirect_call_edges": control_flow_recovery["summary"]["edge_counts_by_kind"].get("validated_indirect_call", 0),
+            "tail_call_edges": control_flow_recovery["summary"]["edge_counts_by_kind"].get("tail_call", 0),
+            "unresolved_call_sites": control_flow_recovery["summary"]["unresolved_call_site_count"],
+            "recursive_components": control_flow_recovery["summary"]["recursive_component_count"],
             "limitations": [
                 "Only prioritized functions are included in the current graph.",
                 "Indirect calls and unresolved targets may be missing.",
@@ -3380,6 +3394,7 @@ class AnalysisCommandRegistry:
             "vulnerability_intelligence": vulnerability_intelligence,
             "function_string_context": string_context,
             "relationship_summary": summary,
+            "control_flow_recovery": control_flow_recovery,
         }
 
     @staticmethod
