@@ -15,6 +15,20 @@ def _sha256(path):
         for chunk in iter(lambda: handle.read(1024 * 1024), b""): digest.update(chunk)
     return digest.hexdigest()
 
+def _parse_dumpbin_exports(output):
+    names = set()
+    for line in output.splitlines():
+        match = re.match(r"^\s*\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+([^\s=]+)(?:\s*=.*)?$", line)
+        if match:
+            names.add(_normalize_symbol(match.group(1)))
+    return names
+
+
+def test_phase_s_dumpbin_parser_accepts_ilt_alias_rows():
+    output = "1 0 00003823 gf_add = @ILT+10270(gf_add)\n2 1 0000325B gf_dispatch = @ILT+8790(gf_dispatch)\n3 2 00002F77 gf_entry = @ILT+8050(gf_entry)"
+    assert _parse_dumpbin_exports(output) == {"gf_add", "gf_dispatch", "gf_entry"}
+
+
 def _native_exports(path):
     if sys.platform == "win32":
         dumpbin = shutil.which("dumpbin")
@@ -32,11 +46,7 @@ def _native_exports(path):
             command = f'call "{vcvars}" >nul && dumpbin /nologo /exports "{path}"'
             result = subprocess.run(command, check=True, shell=True, executable=os.environ.get("COMSPEC", "cmd.exe"), capture_output=True, text=True, errors="replace")
             output, tool = (result.stdout + result.stderr).strip(), "dumpbin (Visual Studio)"
-        names = set()
-        for line in output.splitlines():
-            match = re.match(r"^\s*\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(\S+)\s*$", line)
-            if match: names.add(_normalize_symbol(match.group(1)))
-        return names, tool, output
+        return _parse_dumpbin_exports(output), tool, output
     nm = shutil.which("nm")
     if not nm: pytest.fail("nm is required as an independent export oracle")
     args = [nm, "-gU", str(path)] if sys.platform == "darwin" else [nm, "-D", "--defined-only", str(path)]
