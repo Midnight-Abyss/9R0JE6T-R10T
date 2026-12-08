@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 46: FLOSS-Style Obfuscated & Stack String Deobfuscator
+Morrow — Phase 46: FLOSS-Style Obfuscated & Stack String Deobfuscator
 Modeled on Mandiant FLOSS (FLARE Obfuscated String Solver, https://github.com/mandiant/flare-floss).
 Recovers hidden strings that standard static `strings` utilities miss:
   1. Stack Strings (`mov byte ptr [rbp-0x10], 0x68` / `mov dword ptr [rsp+0x20], 0x70747468`)

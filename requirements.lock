@@ -1,5 +1,5 @@
 # ============================================================================
-# R3V3R53//F0RG3 (9R0JE6T-R10T v11.1.0-eternal) — Deterministic Lockfile
+# Morrow (9R0JE6T-R10T v11.1.0-eternal) — Deterministic Lockfile
 # Generated for reproducible DevOps & CI verification (PATCH 4)
 # ============================================================================
 pefile==2023.2.7

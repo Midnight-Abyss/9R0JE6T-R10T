@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 48: Direct Syscall ABI Resolver & Kaitai/ImHex C-Struct Template Parser
+Morrow — Phase 48: Direct Syscall ABI Resolver & Kaitai/ImHex C-Struct Template Parser
 Modeled on:
   - Searchable Linux Syscall Tables (https://filippo.io/linux-syscall-table/) & Windows Native API Syscalls
   - Kaitai Struct (https://kaitai.io/) & ImHex Pattern Language (https://github.com/werwolv/imhex)

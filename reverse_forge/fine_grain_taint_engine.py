@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Fine-Grained Assembly & Memory Taint Propagation Engine (§23)
+Morrow — Fine-Grained Assembly & Memory Taint Propagation Engine (§23)
 Tracks register and memory slot taint across low-level instructions (x86/x64/ARM),
 enforcing taint rules across data-movement, pointer calculations, and sink arguments.
 """

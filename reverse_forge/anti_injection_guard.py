@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — AI Decompiler & Metadata Prompt-Injection Defense Guard (§26)
+Morrow — AI Decompiler & Metadata Prompt-Injection Defense Guard (§26)
 Sanitizes adversarial binary metadata, strings, and symbols to prevent Prompt Injection (PI),
 Terminal ANSI Escape Hijacking, and Unicode Bidirectional Override (Trojan Source) attacks.
 """

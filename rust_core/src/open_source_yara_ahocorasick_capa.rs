@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 4 (Phases 136–137): Direct Rust Port of `libyara` Aho-Corasick
+//! Morrow — Wave 4 (Phases 136–137): Direct Rust Port of `libyara` Aho-Corasick
 //! Multi-Pattern Automaton (`libyara/ahocorasick.c`) & Mandiant `CAPA` Rule Tree Evaluator
 //! (`open_source_yara_ahocorasick_capa.rs`)
 //!

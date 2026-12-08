@@ -6,7 +6,7 @@ Attestations cover wheels, source distributions, native libraries, and the
 release manifest. The manifest records hashes, sizes, source commit/ref, and
 workflow identity. A hash manifest alone is not publisher authenticity.
 
-Consumers verify hashes and provenance with reverse-forge-verify-release.
+Consumers verify hashes and provenance with morrow-verify-release.
 The verifier checks schema, project identity, commit, optional version/tag,
 source-ref and source-commit binding, safe filenames, regular non-symlink files, sizes, hashes,
 wheel/sdist presence, and attestations for the manifest and every asset.

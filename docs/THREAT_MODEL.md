@@ -51,7 +51,7 @@ The `9R0JE6T-R10T` platform ingests and executes analysis over **untrusted, pote
 - **Remediation Contract:**
   1. Cryptographic signature verification using official Identity Provider (IdP) public JWKS keys.
   2. Strict validation of standard claims: `iss` (issuer), `aud` (audience), `exp` (expiration), `nbf` (not before).
-  3. Development mock authentication strictly disabled unless `REVERSE_FORGE_ENV=development` is set.
+  3. Development mock authentication strictly disabled unless `MORROW_ENV=development` is set.
   4. Missing authorization header returns HTTP 401 Unauthorized; never grants privileged identity.
 
 ### 3.2 Path Traversal & Symlink Escapes (STRIDE: Elevation of Privilege)
@@ -93,7 +93,7 @@ The `9R0JE6T-R10T` platform ingests and executes analysis over **untrusted, pote
 
 - [x] Fail-closed authorization default (`allow_all=False` required).
 - [x] Path resolution uses `os.path.realpath` to defeat symlink traversal.
-- [x] Mock authentication locked behind `REVERSE_FORGE_ENV=development`.
+- [x] Mock authentication locked behind `MORROW_ENV=development`.
 - [x] Zero `shell=True` subprocess invocations in Python codebase.
 - [x] Safe Rust memory safety across all native parsing and IR modules.
 - [x] Human approval mandatory for all sandbox dynamic executions.

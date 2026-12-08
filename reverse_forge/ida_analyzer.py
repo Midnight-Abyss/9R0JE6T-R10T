@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Headless IDA Pro & Multi-Decompiler Consensus Engine (§02.2, §02.4)
+Morrow — Headless IDA Pro & Multi-Decompiler Consensus Engine (§02.2, §02.4)
 Orchestrates IDA Pro ('idat' / 'idat64') in batch mode, extracts Hex-Rays pseudocode and FLIRT symbols,
 and computes multi-decompiler consensus across IDA Pro, Ghidra, and Radare2.
 """
@@ -12,7 +12,7 @@ import tempfile
 from typing import Any, Dict, List, Optional
 
 IDA_BATCH_SCRIPT = r"""# -*- coding: utf-8 -*-
-# R3V3R53//F0RG3 Headless IDAPython Export Script (IDA 7.x / 8.x / 9.x)
+# Morrow Headless IDAPython Export Script (IDA 7.x / 8.x / 9.x)
 import json
 import os
 import idaapi

@@ -214,7 +214,7 @@ def _sha256(path: Path) -> str:
 @pytest.mark.parametrize("variant", ["debug", "optimized", "stripped"])
 def test_phase_r_ground_truth_compiled_library(variant: str, tmp_path: Path) -> None:
     suffix = ".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"
-    artifact = tmp_path / f"abyssal_forge_ground_truth_{variant}{suffix}"
+    artifact = tmp_path / f"morrow_ground_truth_{variant}{suffix}"
     compile_variant = "optimized" if variant == "stripped" and sys.platform == "win32" else (
         "debug" if variant == "stripped" else variant
     )
@@ -291,7 +291,7 @@ def test_phase_r_ground_truth_compiled_library(variant: str, tmp_path: Path) -> 
 
     evidence = {
         "schema_version": 1,
-        "project": "Abyssal Forge",
+        "project": "Morrow",
         "phase": "R",
         "platform": platform.platform(),
         "target_format": expected_format,

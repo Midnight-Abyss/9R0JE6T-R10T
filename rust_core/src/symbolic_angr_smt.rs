@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Symbolic Bit-Vector & Constraint Solver (`symbolic_angr_smt.rs`)
+//! Morrow — Native Rust Symbolic Bit-Vector & Constraint Solver (`symbolic_angr_smt.rs`)
 //! Implements Category 4 (angr / KLEE / Triton / BINSEC) in zero-dependency Rust:
 //!   1. 64-bit Known-Bits (`known_zeros` / `known_ones`) Bit-Vector Abstract Domain
 //!   2. Algebraic XOR, Bitmask AND, Interval, and Modular Stride Constraint Solver

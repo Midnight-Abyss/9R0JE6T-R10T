@@ -212,10 +212,10 @@ class ProjectWorkspaceDB:
 
     def export_c_header(self) -> str:
         lines = [
-            "/* Auto-generated Abyssal Forge recovered types */",
+            "/* Auto-generated Morrow recovered types */",
             f"/* Target: {self.binary_name} SHA-256: {self.binary_sha256 or 'unbound'} */",
-            "#ifndef REVERSE_FORGE_RECOVERED_TYPES_H",
-            "#define REVERSE_FORGE_RECOVERED_TYPES_H",
+            "#ifndef MORROW_RECOVERED_TYPES_H",
+            "#define MORROW_RECOVERED_TYPES_H",
             "",
             "#include <stdint.h>",
             "#include <stddef.h>",
@@ -237,7 +237,7 @@ class ProjectWorkspaceDB:
         return "\n".join(lines)
 
     def export_idapython_script(self) -> str:
-        lines = ["# Abyssal Forge annotation import", "import idc", ""]
+        lines = ["# Morrow annotation import", "import idc", ""]
         lines.append("def apply_reverse_forge_annotations():")
         for address, name in sorted(self.symbol_renames.items()):
             lines.append(f"    idc.set_name({address}, {json.dumps(name)}, idc.SN_NOWARN)")
@@ -250,7 +250,7 @@ class ProjectWorkspaceDB:
 
     def export_ghidra_script(self) -> str:
         lines = [
-            "# Abyssal Forge annotation import",
+            "# Morrow annotation import",
             "# @category ReverseForge",
             "from ghidra.program.model.symbol import SourceType",
             "",

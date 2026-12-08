@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 43: Core Binary Intelligence, Capability Matcher, Xrefs & Smart Query Engine
+Morrow — Phase 43: Core Binary Intelligence, Capability Matcher, Xrefs & Smart Query Engine
 Modeled on:
   - Mandiant CAPA (https://github.com/mandiant/capa) for behavioral capability detection & MITRE ATT&CK mapping
   - Cutter / Rizin (https://cutter.re/) for bidirectional CALL / JMP / RIP-relative cross-references

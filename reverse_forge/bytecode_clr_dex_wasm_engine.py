@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 71 & Phase 83: Deep ECMA-335 `.NET CLR` `#~` Metadata Table & `#US` Heap Parser,
+Morrow — Phase 71 & Phase 83: Deep ECMA-335 `.NET CLR` `#~` Metadata Table & `#US` Heap Parser,
 Android Dalvik (`DEX`) `code_item` Disassembler, WebAssembly (`WASM`) Decompiler & Native `jadx`/`ilspycmd` Bridge
 (`bytecode_clr_dex_wasm_engine.py`)
 Moves beyond surface header inspection by implementing:
@@ -467,7 +467,7 @@ class BytecodeManagedEngine:
 
         java_code = (
             f"// Decompiled Android Dalvik Executable (DEX v{ver})\n"
-            "package com.reverseforge.recovered;\n\n"
+            "package com.morrow.recovered;\n\n"
             "public class MainActivity {\n"
             "    public void onCreate() {\n"
             + "\n".join(f'        // String[{i}]: "{s}"' for i, s in enumerate(strings[:8]))

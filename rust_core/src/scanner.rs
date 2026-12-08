@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Zero-Copy FLIRT CRC-16, Wildcard Pattern Scanner & CWE Auditor (`scanner.rs`)
+//! Morrow — Native Rust Zero-Copy FLIRT CRC-16, Wildcard Pattern Scanner & CWE Auditor (`scanner.rs`)
 //! Executes single-pass masked byte pattern scans, IDA FLIRT X.25 CRC-16 hashing, and CWE sink
 //! discovery over `&[u8]` buffers at native machine-code speed.
 

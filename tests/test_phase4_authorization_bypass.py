@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 4 & Phase 4.1 Central Execution Authorization, HIL Signing,
+Morrow — Phase 4 & Phase 4.1 Central Execution Authorization, HIL Signing,
 Atomic Single-Use Replay Prevention & Entry-Point Bypass Regression Suite
 ==================================================================================
 Covers all requirements from Phase 4 §4 and Phase 4.1 §2, §3, §5, §8:
@@ -292,9 +292,9 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
 
         # 3. Missing key configuration denies sensitive action (DENIED_HIL_CONFIG_INVALID) without side effects
         with patch.dict(os.environ, {
-            "REVERSE_FORGE_HIL_SIGNING_KEY": "",
-            "REVERSE_FORGE_HIL_KEYRING_JSON": "",
-            "REVERSE_FORGE_HIL_SIGNING_KEY_FILE": "",
+            "MORROW_HIL_SIGNING_KEY": "",
+            "MORROW_HIL_KEYRING_JSON": "",
+            "MORROW_HIL_SIGNING_KEY_FILE": "",
         }):
             unconfigured_boundary = CentralAuthorizationBoundary(signing_key=None, consumption_store=self.store)
             permitted, dec, reason, _ = unconfigured_boundary.evaluate_request(

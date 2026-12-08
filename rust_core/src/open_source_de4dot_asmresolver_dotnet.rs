@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 9 (Phases 184–185): Direct Rust Port of `de4dot` & `AsmResolver`
+//! Morrow — Wave 9 (Phases 184–185): Direct Rust Port of `de4dot` & `AsmResolver`
 //! .NET ECMA-335 `#US` User-String Decryptor & Proxy-Call Delegate Inliner
 //! (`open_source_de4dot_asmresolver_dotnet.rs`)
 //!

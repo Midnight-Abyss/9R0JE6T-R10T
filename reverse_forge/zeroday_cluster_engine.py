@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Zero-Day Heuristic Anomaly Clustering Engine (§27)
+Morrow — Zero-Day Heuristic Anomaly Clustering Engine (§27)
 Vectorizes disassembled function metrics (cyclomatic complexity, memory store density,
 lack of validation guards, unchecked pointer math) to discover novel zero-day vulnerability candidates.
 """

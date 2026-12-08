@@ -29,7 +29,7 @@ class TestPhase121To130RustSingularityWave3(unittest.TestCase):
     def test_standalone_native_binary_wave3_commands_and_version(self):
         self.assertIn(reverse_forge.__version__, ("19.0.0-rust-singularity", "20.0.0-rust-omega", "21.0.0-rust-apex", "22.0.0-rust-eternal", "23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial",))
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        bin_path = os.path.join(root, "rust_core", "bin", "reverse-forge-native")
+        bin_path = os.path.join(root, "rust_core", "bin", "morrow-native")
         self.assertTrue(os.path.isfile(bin_path))
 
         doc = subprocess.check_output([bin_path, "doctor"], text=True)

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Behavioral Telemetry & Dynamic-to-Static Correlation Engine (§07, §08)
+Morrow — Behavioral Telemetry & Dynamic-to-Static Correlation Engine (§07, §08)
 Captures, parses, and correlates runtime behavioral artifacts (processes, network, file, registry, crashes)
 against static binary disassembly and vulnerability hypotheses.
 """

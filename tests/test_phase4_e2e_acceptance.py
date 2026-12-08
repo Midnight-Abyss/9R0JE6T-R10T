@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 4 & 4.1 End-to-End Deterministic Acceptance Test Suite
+Morrow — Phase 4 & 4.1 End-to-End Deterministic Acceptance Test Suite
 =============================================================================
 Implements the 13-step deterministic local workflow defined in Phase 4 §8 & Phase 4.1 §9:
   1. Creates a benign test binary from known source.
@@ -78,7 +78,7 @@ class TestPhase4EndToEndAcceptance(unittest.TestCase):
             "#include <string.h>\n"
             "int calculate_sum(int a, int b) { return a + b; }\n"
             "int main(void) {\n"
-            "    printf(\"ReverseForge Phase4 Test: sum=%d\\n\", calculate_sum(40, 2));\n"
+            "    printf(\"Morrow Phase4 Test: sum=%d\\n\", calculate_sum(40, 2));\n"
             "    return 0;\n"
             "}\n"
         )

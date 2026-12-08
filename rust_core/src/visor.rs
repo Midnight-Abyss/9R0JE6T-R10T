@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Under-Constrained CPU Micro-Visor (`visor.rs`)
+//! Morrow — Native Rust Under-Constrained CPU Micro-Visor (`visor.rs`)
 //! Executes x64 instruction streams with stack-allocated registers and a lazy page-table
 //! (`BTreeMap<u64, [u8; 4096]>`) that allocates shadow pages on demand (<64 KB RAM footprint).
 

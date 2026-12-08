@@ -1,5 +1,5 @@
 """
-Abyssal Forge — OASIS SARIF v2.1.0 & CycloneDX v1.5 Binary SBOM Exporter (§02.5, §19)
+Morrow — OASIS SARIF v2.1.0 & CycloneDX v1.5 Binary SBOM Exporter (§02.5, §19)
 Exports pipeline findings to GitHub Code Scanning / SARIF v2.1.0 format and constructs
 CycloneDX v1.5 Software Bill of Materials (SBOM) from discovered DLLs, ELF DT_NEEDED, Mach-O dylibs,
 and runtime signature markers.
@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 
 
 class SARIFExporter:
-    """Serializes Abyssal Forge findings into OASIS SARIF v2.1.0 JSON format."""
+    """Serializes Morrow findings into OASIS SARIF v2.1.0 JSON format."""
 
     SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 
@@ -90,7 +90,7 @@ class SARIFExporter:
                 {
                     "tool": {
                         "driver": {
-                            "name": "Abyssal Forge",
+                            "name": "Morrow",
                             "version": "1.0.0",
                             "informationUri": "https://github.com/M-Inc-lab/9R0JE6T-R10T",
                             "rules": list(rules_map.values()),
@@ -169,7 +169,7 @@ class CycloneDXExporter:
             sev = "critical" if cvss >= 9.0 else ("high" if cvss >= 7.0 else ("medium" if cvss >= 4.0 else "low"))
             vulnerabilities.append({
                 "id": fid,
-                "source": {"name": "Abyssal Forge"},
+                "source": {"name": "Morrow"},
                 "ratings": [
                     {
                         "score": cvss,
@@ -190,7 +190,7 @@ class CycloneDXExporter:
             "version": 1,
             "metadata": {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
-                "tools": [{"vendor": "M-Inc-lab", "name": "Abyssal Forge", "version": "1.0.0"}],
+                "tools": [{"vendor": "M-Inc-lab", "name": "Morrow", "version": "1.0.0"}],
                 "component": {
                     "type": "application",
                     "bom-ref": root_ref,

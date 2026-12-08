@@ -49,6 +49,6 @@ GF_EXPORT GF_NOINLINE
 int gf_entry(int value) {
     int result = gf_add(value, 3);
     result += gf_dispatch(gf_multiply, result, 2);
-    result += gf_import_probe("Abyssal Forge ground-truth fixture");
+    result += gf_import_probe("Morrow ground-truth fixture");
     return result;
 }

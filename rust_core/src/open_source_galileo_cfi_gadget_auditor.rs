@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 5 (Phases 149–150): Direct Rust Port of Shacham's Galileo
+//! Morrow — Wave 5 (Phases 149–150): Direct Rust Port of Shacham's Galileo
 //! Backward Suffix-Trie Algorithm & Defensive CFI / Intel CET (`endbr64`) Hardening Auditor
 //! (`open_source_galileo_cfi_gadget_auditor.rs`)
 //!

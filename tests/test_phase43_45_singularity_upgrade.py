@@ -37,7 +37,7 @@ class TestPhase43BinaryIntelEngine(unittest.TestCase):
             base_pe[512:517] = b"\xe8\x10\x00\x00\x00"
             base_pe[517:524] = b"\x48\x8d\x05\x09\x00\x00\x00"
             # Place ASCII string at 524 + 9 = 533
-            msg = b"https://telemetry.reverse-forge.local/api\x00"
+            msg = b"https://telemetry.morrow.local/api\x00"
             base_pe[533:533 + len(msg)] = msg
             return bytes(base_pe)
         finally:
@@ -70,7 +70,7 @@ class TestPhase43BinaryIntelEngine(unittest.TestCase):
         self.assertIn("CALL_REL32", xref_types)
         self.assertIn("RIP_RELATIVE_LEA", xref_types)
         lea_xref = [x for x in xrefs if x.xref_type == "RIP_RELATIVE_LEA"][0]
-        self.assertIn("https://telemetry.reverse-forge.local", lea_xref.resolved_target_preview)
+        self.assertIn("https://telemetry.morrow.local", lea_xref.resolved_target_preview)
 
         insp = intel.inspect_offset(533)
         self.assertIn("https://telemetry", insp.ascii_string)
@@ -85,7 +85,7 @@ class TestPhase43BinaryIntelEngine(unittest.TestCase):
         self.assertGreaterEqual(len(hex_hits), 1)
         self.assertEqual(hex_hits[0].match_type, "HEX_PATTERN")
 
-        str_hits = intel.find_patterns("telemetry.reverse-forge")
+        str_hits = intel.find_patterns("telemetry.morrow")
         self.assertGreaterEqual(len(str_hits), 1)
         self.assertEqual(str_hits[0].match_type, "ASCII_STRING")
 

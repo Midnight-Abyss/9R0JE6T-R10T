@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Interprocedural Heap & Pointer Alias Engine (§05, §10)
+Morrow — Interprocedural Heap & Pointer Alias Engine (§05, §10)
 Constructs points-to graphs for dynamic memory allocations and tracks pointer lifecycles
 to identify Use-After-Free (UAF, CWE-416) and Double-Free (CWE-415) defects statically.
 """

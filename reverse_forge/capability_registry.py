@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Part I: Open-Source Capability Registry & Tool Discovery Engine
+Morrow — Part I: Open-Source Capability Registry & Tool Discovery Engine
 (`capability_registry.py`)
 
 Maintains a machine-readable, provenance-aware registry of all available analysis

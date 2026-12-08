@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Provenance & Working-Copy Isolation Engine (§01, §03.1, §04)
+Morrow — Provenance & Working-Copy Isolation Engine (§01, §03.1, §04)
 Manages cryptographic integrity, read-only working copy sandboxing, and scope authorization.
 """
 

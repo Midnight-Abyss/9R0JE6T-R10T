@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Dual Executive & Technical Reporting Engine (§06, §18, §19)
+Morrow — Dual Executive & Technical Reporting Engine (§06, §18, §19)
 Generates high-fidelity structured reports (JSON + Markdown) with CVSS 4.0, CWE taxonomy, and 5WH.
 """
 
@@ -115,7 +115,7 @@ class ReportGenerator:
     def to_markdown(self) -> str:
         exec_sum = self.generate_executive_summary()
         lines = [
-            f"# R3V3R53//F0RG3 Security Audit Report",
+            f"# Morrow Security Audit Report",
             f"",
             f"**Target:** `{self.target_name}`  ",
             f"**SHA-256:** `{self.sha256}`  ",

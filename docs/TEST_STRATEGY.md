@@ -66,7 +66,7 @@ The test strategy for `9R0JE6T-R10T` spans six discrete verification layers to g
   1. `cargo check --manifest-path rust_core/Cargo.toml` (clean compilation).
   2. `cargo test --manifest-path rust_core/Cargo.toml` (Rust test suite).
   3. `gcc -O3 -shared -fPIC -o rust_core/bin/libreverse_forge_core.so rust_core/c_fallback_bridge.c -lm` (Independent C-fallback verification).
-  4. `gcc -O3 -o rust_core/bin/reverse-forge-native rust_core/standalone_cli.c rust_core/c_fallback_bridge.c -lm` (Native CLI build).
+  4. `gcc -O3 -o rust_core/bin/morrow-native rust_core/standalone_cli.c rust_core/c_fallback_bridge.c -lm` (Native CLI build).
   5. `PYTHONPATH=. pytest` (Full 292-test Python regression suite).
 
 ---

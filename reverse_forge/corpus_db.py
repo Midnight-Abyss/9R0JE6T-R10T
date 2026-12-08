@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Batch Directory/Corpus Scanner & SQLite Artifact Knowledge Base (§03.1 #1 & #11)
+Morrow — Batch Directory/Corpus Scanner & SQLite Artifact Knowledge Base (§03.1 #1 & #11)
 Recursively scans directories or extracted firmware filesystems for executable artifacts,
 executes the 12-stage pipeline, and indexes all findings and hashes into a local SQLite database.
 """

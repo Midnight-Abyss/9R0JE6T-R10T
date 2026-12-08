@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Zero-Copy Native Rust Binary Parsers (`parsers.rs`)
+//! Morrow — Zero-Copy Native Rust Binary Parsers (`parsers.rs`)
 //! Parses PE32/PE32+, ELF64, Mach-O 64, WebAssembly (`WASM`), and Android `DEX` headers
 //! directly over `&[u8]` slices with zero heap copies and SIMD-friendly 256-bin Shannon entropy.
 

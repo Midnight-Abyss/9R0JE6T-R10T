@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Advanced Tiered Microcode IR, AST Folding & Dead-Code Eliminator (§05.1)
+Morrow — Advanced Tiered Microcode IR, AST Folding & Dead-Code Eliminator (§05.1)
 Implements a 3-tier compiler optimization pipeline:
   Level 1: Low-Level IR (LIR) with register mapping
   Level 2: Medium-Level SSA with flow-sensitive copy propagation & dead-store elimination

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 55 & Phase 69: Native GDB / WinDbg Remote Serial Protocol (RSP) Dynamic Stepping Debugger
+Morrow — Phase 55 & Phase 69: Native GDB / WinDbg Remote Serial Protocol (RSP) Dynamic Stepping Debugger
 Implements a zero-dependency pure-Python GDB Remote Serial Protocol (RSP) client & instruction-accurate
 simulated micro-execution stub:
   1. Packet framing, `+` ACK handling & checksum verification (`$<payload>#<2-hex-checksum>`)

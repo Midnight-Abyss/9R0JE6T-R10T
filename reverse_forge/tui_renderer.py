@@ -1,9 +1,9 @@
 """
-R3V3R53//F0RG3 — Rich Terminal UI (TUI) Table, Syntax-Colored C & ASCII CFG Renderer (`tui_renderer.py`)
+Morrow — Rich Terminal UI (TUI) Table, Syntax-Colored C & ASCII CFG Renderer (`tui_renderer.py`)
 ========================================================================================================
 Replaces raw `json.dumps()` terminal walls with human-first, ANSI-colored tables, multi-line
 syntax-highlighted C / Assembly / YARA code blocks, and box-drawn ASCII Control-Flow Graphs
-whenever a user interacts with `reverse-forge` in an interactive terminal or REPL.
+whenever a user interacts with `morrow` in an interactive terminal or REPL.
 """
 
 from __future__ import annotations

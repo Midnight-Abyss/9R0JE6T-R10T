@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Advanced Format Unpackers & Firmware Extraction Engine (§01, §04)
+Morrow — Advanced Format Unpackers & Firmware Extraction Engine (§01, §04)
 Performs automated multi-layer unpacker identification and payload carving for
 .class/JAR/WAR, .NET assemblies, Mach-O Fat binaries, and firmware images (U-Boot, SquashFS, tar, zip).
 """

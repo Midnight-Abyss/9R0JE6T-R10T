@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Complete 16-Category Native Rust Library Root & C-ABI FFI Bridge (`lib.rs`)
+//! Morrow — Complete 16-Category Native Rust Library Root & C-ABI FFI Bridge (`lib.rs`)
 //! Unifies all 16 categories of the Open-Source Reverse Engineering Toolkit into a single
 //! zero-copy, low-memory (`<1.5 MB` RSS) Native Rust crate (`reverse_forge_core`):
 //!   - Cat 1: `pcode_ssa` & `disasm` (Ghidra SLEIGH P-Code, Heritage SSA, RuleAction, Rizin/RetDec structuring)

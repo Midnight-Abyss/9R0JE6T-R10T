@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 5 (Phases 146–148): Direct Rust Port of `Diaphora` / `BinDiff` / `QBinDiff`
+//! Morrow — Wave 5 (Phases 146–148): Direct Rust Port of `Diaphora` / `BinDiff` / `QBinDiff`
 //! Weisfeiler-Lehman (WL) Subtree Graph Isomorphism Kernel & Machoc CFG Hasher
 //! (`open_source_diaphora_bindiff_wl.rs`)
 //!

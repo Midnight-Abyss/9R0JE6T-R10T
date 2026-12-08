@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 72: Pure-Python Deterministic Multi-Arch CPU & API Stub Emulator
+Morrow — Phase 72: Pure-Python Deterministic Multi-Arch CPU & API Stub Emulator
 (`cpu_emulator_engine.py`)
 Modeled on Unicorn Engine + Qiling Framework. Safely emulates x86/x64/ARM64 machine code
 inside an isolated pure-Python virtual CPU & paged memory space with:

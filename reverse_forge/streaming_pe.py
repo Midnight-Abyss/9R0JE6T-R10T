@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3  Streaming & Memory-Mapped PE Analysis Engine
+Morrow  Streaming & Memory-Mapped PE Analysis Engine
 ============================================================
 Phase 41: Zero-copy memory-mapped binary triage and chunked inspection.
 Handles multi-megabyte/gigabyte PE binaries without exhausting heap memory.

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Linux/POSIX Isolated Runner & strace/gdb Telemetry Parser (§07, §08, §15.2)
+Morrow — Linux/POSIX Isolated Runner & strace/gdb Telemetry Parser (§07, §08, §15.2)
 Generates namespace-isolated Linux runner profiles (bubblewrap / network-disabled container)
 and parses strace syscall logs and gdb batch crash traces into BehavioralTelemetryEngine events.
 """
@@ -57,7 +57,7 @@ class POSIXSandboxEngine:
         timeout_int = max(1, min(int(timeout_sec), 300))
 
         script = f"""#!/usr/bin/env bash
-# R3V3R53//F0RG3 Isolated Linux/POSIX Dynamic Analysis Runner (§07.1, §15.2)
+# Morrow Isolated Linux/POSIX Dynamic Analysis Runner (§07.1, §15.2)
 # Enforces network isolation (--unshare-net), PID/IPC/UTS namespace isolation, and read-only mounts.
 set -euo pipefail
 

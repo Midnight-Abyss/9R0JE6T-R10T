@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Cross-Architecture Unified Intermediate Language (UIL) Lifter (§25)
+Morrow — Cross-Architecture Unified Intermediate Language (UIL) Lifter (§25)
 Standardizes x86/x64, ARM64 (AArch64), and MIPS/RISC-V assembly into a single
 platform-independent intermediate representation for analysis, decompilation, and taint tracking.
 """

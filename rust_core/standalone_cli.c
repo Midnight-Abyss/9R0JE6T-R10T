@@ -1,5 +1,5 @@
 /*
- * R3V3R53//F0RG3 — Pre-Compiled Native Standalone Binary (`reverse-forge-native`)
+ * Morrow — Pre-Compiled Native Standalone Binary (`morrow-native`)
  * Runs zero-copy binary triage, Ghidra P-Code lifting, FLIRT CRC-16, FNV-1a 64-bit,
  * and Under-Constrained Micro-Visor execution in <1.5 ms with <1.5 MB RAM.
  */
@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
         }
     }
     if (argc < 3) {
-        fprintf(stderr, "9R0JE6T-R10T // R3V3R53-F0RG3 Native Standalone Engine (v26.0.0-rust-bicentennial)\n");
+        fprintf(stderr, "9R0JE6T-R10T // Morrow Native Standalone Engine (v26.0.0-rust-bicentennial)\n");
         fprintf(stderr, "Usage: %s <triage|decompile|visor> <binary_path>\n", argv[0]);
         return 1;
     }
@@ -195,7 +195,7 @@ int main(int argc, char **argv) {
         printf("%s", (char *)c_buf);
     } else {
         printf("{\n");
-        printf("  \"engine\": \"reverse-forge-native (Standalone Compiled Binary)\",\n");
+        printf("  \"engine\": \"morrow-native (Standalone Compiled Binary)\",\n");
         printf("  \"version\": \"26.0.0-rust-bicentennial\",\n");
         printf("  \"elapsed_microseconds\": %ld,\n", elapsed_us);
         printf("  \"format\": \"%s\",\n", fmt);

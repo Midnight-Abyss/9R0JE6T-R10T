@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 6 (Phases 151–153): Direct Rust Port of `frida-gum`
+//! Morrow — Wave 6 (Phases 151–153): Direct Rust Port of `frida-gum`
 //! (`gumstalker.c` & `gumx86relocator.c`) Basic-Block Code-Cache & RIP-Relative Relocator
 //! (`open_source_frida_stalker_gum.rs`)
 //!

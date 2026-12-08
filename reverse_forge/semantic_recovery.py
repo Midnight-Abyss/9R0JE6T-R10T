@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Semantic Function Naming & Struct/Type Recovery Engine (§05.2)
+Morrow — Semantic Function Naming & Struct/Type Recovery Engine (§05.2)
 Reconstructs human-readable function names, parameter signatures, and struct layouts from
 stripped decompiled pseudocode and API call patterns, with optional Colab T4 GPU LLM acceleration.
 """

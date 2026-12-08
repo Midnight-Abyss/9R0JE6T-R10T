@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 3: Native Rust Interactive REPL, Quadtree Virtualized Canvas,
+//! Morrow — Wave 3: Native Rust Interactive REPL, Quadtree Virtualized Canvas,
 //! Distributed SimHash Corpus Clusterer & GDB RSP Dynamic Debugger Client
 //! (`repl_canvas_corpus_gdb.rs`)
 //!
@@ -198,7 +198,7 @@ pub fn run_interactive_rust_repl(initial_path: Option<String>) {
     };
 
     println!("╔══════════════════════════════════════════════════════════════════════╗");
-    println!("║  9R0JE6T-R10T // R3V3R53-F0RG3 Standalone Native Rust REPL v19.0.0   ║");
+    println!("║  9R0JE6T-R10T // Morrow Standalone Native Rust REPL v19.0.0   ║");
     println!("║  Type 'help' for commands, 'load <file>' to switch target, 'quit'    ║");
     println!("╚══════════════════════════════════════════════════════════════════════╝");
 

@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Multi-Runtime Bytecode Decompiler (`bytecode_jvm_dex_clr_wasm.rs`)
+//! Morrow — Native Rust Multi-Runtime Bytecode Decompiler (`bytecode_jvm_dex_clr_wasm.rs`)
 //! Consolidates Category 6 (Android JADX/Baksmali), Category 7 (Java Recaf/CFR/FernFlower),
 //! Category 8 (.NET ILSpy/dnSpy/de4dot), and Category 9 (WABT/wasm-decompile) in zero-copy Rust:
 //!   1. Java JVM `.class` (`0xCAFEBABE`): Full Constant Pool parser (`Utf8`, `Class`, `Methodref`,
@@ -226,7 +226,7 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             constant_pool_or_strings: strings.clone(),
             methods_recovered: strings.into_iter().filter(|s| s.starts_with('L') && s.contains(';')).collect(),
             metadata_tables: Vec::new(),
-            decompiled_source: "// Native Rust JADX/Baksmali Dalvik Decompiler\npackage com.reverseforge.dex;\npublic class DexEntry {}".to_string(),
+            decompiled_source: "// Native Rust JADX/Baksmali Dalvik Decompiler\npackage com.morrow.dex;\npublic class DexEntry {}".to_string(),
         };
     }
 

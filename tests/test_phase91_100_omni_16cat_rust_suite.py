@@ -1,8 +1,8 @@
 """
-R3V3R53//F0RG3 — Phases 91–100 (`v16.0.0-omni-rust`) 16-Category Standalone Rust & Omni Toolkit Test Suite
+Morrow — Phases 91–100 (`v16.0.0-omni-rust`) 16-Category Standalone Rust & Omni Toolkit Test Suite
 Verifies:
   1. All 13 Native Rust modules in `rust_core/src/` covering all 16 Open-Source RE Toolkit categories
-  2. Standalone Compiled Native Binary (`rust_core/bin/reverse-forge-native`) execution
+  2. Standalone Compiled Native Binary (`rust_core/bin/morrow-native`) execution
   3. Wireshark/Netzob PCAP Dissector & Protocol Grammar Inferencer (`dissect_pcap_and_infer_protocol`)
   4. ImHex `.hexpat` Binary Struct Pattern Evaluator (`evaluate_imhex_pattern`)
   5. Recaf/CFR JVM `.class` (`0xCAFEBABE`) Constant-Pool & Bytecode Decompiler (`decompile_jvm_class`)
@@ -45,7 +45,7 @@ class TestPhase91To100Omni16CategoryRustSuite(unittest.TestCase):
         for fname in expected_rs:
             self.assertTrue(os.path.exists(os.path.join(rust_src, fname)), f"Missing Rust module: {fname}")
 
-        native_bin = os.path.join(repo_root, "rust_core", "bin", "reverse-forge-native")
+        native_bin = os.path.join(repo_root, "rust_core", "bin", "morrow-native")
         if sys.platform.startswith("linux") and os.path.exists(native_bin):
             with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as tf:
                 tf.write(b"MZ\x90\x00" + bytes.fromhex("55 4889e5 b82a000000 c3") + b"\x00" * 64)

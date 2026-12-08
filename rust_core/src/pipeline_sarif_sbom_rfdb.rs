@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 2: 12-Stage Autonomous Pipeline, Empirical A/B Benchmarker,
+//! Morrow — Wave 2: 12-Stage Autonomous Pipeline, Empirical A/B Benchmarker,
 //! `.rfdb` Project Workspace DB, OASIS SARIF v2.1.0 & CycloneDX v1.5 SBOM Exporters in Rust
 //! (`pipeline_sarif_sbom_rfdb.rs`)
 //!
@@ -83,7 +83,7 @@ pub fn run_12_stage_pipeline_rust(data: &[u8], artifact_name: &str) -> Autonomou
         ));
     }
     let sarif_json = format!(
-        "{{\"version\": \"2.1.0\", \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\", \"runs\": [{{\"tool\": {{\"driver\": {{\"name\": \"R3V3R53-F0RG3-Rust\", \"version\": \"18.0.0\"}}}}, \"results\": [{}]}}]}}",
+        "{{\"version\": \"2.1.0\", \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\", \"runs\": [{{\"tool\": {{\"driver\": {{\"name\": \"Morrow-Rust\", \"version\": \"18.0.0\"}}}}, \"results\": [{}]}}]}}",
         sarif_results.join(", ")
     );
 
@@ -95,10 +95,10 @@ pub fn run_12_stage_pipeline_rust(data: &[u8], artifact_name: &str) -> Autonomou
 
     // Generate `.rfdb` C Header (.h)
     let mut c_hdr = String::with_capacity(512);
-    let _ = writeln!(c_hdr, "/* Auto-Generated C Header by R3V3R53//F0RG3 Native Rust (.rfdb) */");
-    let _ = writeln!(c_hdr, "#ifndef REVERSE_FORGE_RUST_RECOVERED_H\n#define REVERSE_FORGE_RUST_RECOVERED_H\n#include <stdint.h>\n");
+    let _ = writeln!(c_hdr, "/* Auto-Generated C Header by Morrow Native Rust (.rfdb) */");
+    let _ = writeln!(c_hdr, "#ifndef MORROW_RUST_RECOVERED_H\n#define MORROW_RUST_RECOVERED_H\n#include <stdint.h>\n");
     let _ = writeln!(c_hdr, "int64_t entry_main(void *arg1_rdi, int64_t arg2_rsi); /* Entry VA: 0x{:x} */", summary.entry_point_va);
-    let _ = writeln!(c_hdr, "\n#endif /* REVERSE_FORGE_RUST_RECOVERED_H */");
+    let _ = writeln!(c_hdr, "\n#endif /* MORROW_RUST_RECOVERED_H */");
 
     Autonomous12StageReportRust {
         artifact_name: artifact_name.to_string(),

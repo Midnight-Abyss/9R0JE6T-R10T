@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Byte-Granular Taint Tracker, Strided-Interval VSA & 6-Class CWE Scanner
+//! Morrow — Native Rust Byte-Granular Taint Tracker, Strided-Interval VSA & 6-Class CWE Scanner
 //! (`taint_vsa_vuln_scanner.rs`)
 //!
 //! Consolidates 4 deep static vulnerability & data-flow engines into zero-copy Rust:

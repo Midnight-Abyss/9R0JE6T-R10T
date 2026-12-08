@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 54: FLIRT Compiler Runtime Identification & De-Stripping Engine
+Morrow — Phase 54: FLIRT Compiler Runtime Identification & De-Stripping Engine
 Implements IDA-compatible Fast Library Identification and Recognition Technology (FLIRT):
   1. 32-byte leading pattern matcher with bitwise wildcard masks (`??` for relocatable offsets)
   2. Standard CRC-16 (`0x8408` reflected polynomial, IDA FLIRT compatible) over variant tail bytes

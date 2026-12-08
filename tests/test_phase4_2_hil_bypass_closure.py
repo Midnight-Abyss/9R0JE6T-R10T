@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 - Phase 4.2 HIL Authorization Bypass Closure Regression Test Suite
+Morrow - Phase 4.2 HIL Authorization Bypass Closure Regression Test Suite
 
 Regression tests for:
   P4.2-F01: submit_hil_decision() non-production authorization bypass
@@ -137,9 +137,9 @@ class TestSubmitHilDecisionBypassClosure(unittest.TestCase):
         self.assertNotEqual(self.engine.get_investigation(inv_id).status, "RUNNING")
 
     def test_p42_dev_env_does_not_bypass(self):
-        """REVERSE_FORGE_ENV=development must not bypass authorization."""
+        """MORROW_ENV=development must not bypass authorization."""
         inv_id = _blocked_hil_inv(self.engine, self.binary_path)
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "development"}):
+        with patch.dict(os.environ, {"MORROW_ENV": "development"}):
             with self.assertRaises(AuthorizationDeniedError):
                 self.engine.submit_hil_decision(
                     inv_id, "dynamic_execution", "APPROVE_SANDBOXED",
@@ -148,9 +148,9 @@ class TestSubmitHilDecisionBypassClosure(unittest.TestCase):
         self.assertNotEqual(self.engine.get_investigation(inv_id).status, "RUNNING")
 
     def test_p42_missing_env_var_does_not_bypass(self):
-        """Absent REVERSE_FORGE_ENV must not trigger bypass."""
+        """Absent MORROW_ENV must not trigger bypass."""
         inv_id = _blocked_hil_inv(self.engine, self.binary_path)
-        env = {k: v for k, v in os.environ.items() if k != "REVERSE_FORGE_ENV"}
+        env = {k: v for k, v in os.environ.items() if k != "MORROW_ENV"}
         with patch.dict(os.environ, env, clear=True):
             with self.assertRaises(AuthorizationDeniedError):
                 self.engine.submit_hil_decision(
@@ -309,9 +309,9 @@ class TestSubmitHilDecisionBypassClosure(unittest.TestCase):
         for strict_auth, env_val, principal, grant, desc in combos:
             with self.subTest(desc=desc):
                 inv_id = _blocked_hil_inv(self.engine, self.binary_path)
-                env_patch = {k: v for k, v in os.environ.items() if k != "REVERSE_FORGE_ENV"}
+                env_patch = {k: v for k, v in os.environ.items() if k != "MORROW_ENV"}
                 if env_val:
-                    env_patch["REVERSE_FORGE_ENV"] = env_val
+                    env_patch["MORROW_ENV"] = env_val
                 with patch.dict(os.environ, env_patch, clear=True):
                     with self.assertRaises(AuthorizationDeniedError, msg=f"Expected denial: {desc}"):
                         self.engine.submit_hil_decision(

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phases 86–90 (`v15.0.0-rust-titan`) Native Rust Core & Ghidra P-Code/Heritage SSA Test Suite
+Morrow — Phases 86–90 (`v15.0.0-rust-titan`) Native Rust Core & Ghidra P-Code/Heritage SSA Test Suite
 Verifies:
   1. Complete Native Rust Workspace (`rust_core/Cargo.toml` + `src/{lib,main,pcode_ssa,parsers,disasm,visor,scanner}.rs`)
   2. Live Compiled Native C-ABI Shared Library (`NativeRustAccelerator`) & Zero-Copy `ctypes` Bridge

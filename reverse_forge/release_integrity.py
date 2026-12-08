@@ -24,7 +24,7 @@ def verify_manifest(manifest_path, dist_dir, *, expected_commit="", expected_ver
     if (
         not isinstance(data, dict)
         or data.get("schema_version") != 2
-        or project not in {"abyssal-forge", "reverse-forge"}
+        or project not in {"morrow"}
     ):
         raise ValueError("Unsupported manifest schema or project identity")
     version, commit = data.get("version"), data.get("source_commit")

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Automated Defensive Patch Verification Harness Synthesizer (§28)
+Morrow — Automated Defensive Patch Verification Harness Synthesizer (§28)
 Mathematically and empirically verifies that synthesized defensive patches eliminate
 vulnerability vectors without causing functional regressions on benign inputs.
 """

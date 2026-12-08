@@ -624,7 +624,7 @@ class InvestigationIntelligenceRuntime:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Evidence-aware adaptive Abyssal Forge investigation"
+        description="Evidence-aware adaptive Morrow investigation"
     )
     parser.add_argument("--intent", required=True)
     parser.add_argument("--target", required=True)

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Concolic Path Exploration & SAT Exploit Synthesizer (§21, §22)
+Morrow — Concolic Path Exploration & SAT Exploit Synthesizer (§21, §22)
 Combines concrete disassembly execution with symbolic AST tracking to generate
 mathematically proven exploit trigger payloads and mathematically prove unreachability.
 """

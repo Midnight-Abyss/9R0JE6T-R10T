@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 9 (Phases 189–190): Direct Rust Port of `bsdiff` / `bspatch`
+//! Morrow — Wave 9 (Phases 189–190): Direct Rust Port of `bsdiff` / `bspatch`
 //! & `xdelta` Binary Delta Patch Generator and Reconstructor (`open_source_bsdiff_xdelta_patch.rs`)
 //!
 //! Directly ports the binary diff/patch control-triple algorithm from Colin Percival's

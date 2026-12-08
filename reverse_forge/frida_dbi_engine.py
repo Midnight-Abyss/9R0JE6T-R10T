@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Dynamic Binary Instrumentation (DBI) & Frida Telemetry Engine (§07.3, §08)
+Morrow — Dynamic Binary Instrumentation (DBI) & Frida Telemetry Engine (§07.3, §08)
 Synthesizes read-only Frida Interceptor.attach scripts to log function arguments and return values
 as structured JSON telemetry compatible with BehavioralTelemetryEngine.
 """
@@ -35,7 +35,7 @@ class FridaDBIEngine:
         syms_json = json.dumps(valid_symbols)
         arg_count = max(1, min(int(max_args), 8))
 
-        script = f"""// R3V3R53//F0RG3 Read-Only Frida DBI Telemetry Script
+        script = f"""// Morrow Read-Only Frida DBI Telemetry Script
 // Emits JSON-formatted function entry/exit traces for static-to-dynamic correlation.
 (function () {{
     const targetModule = {mod_json};

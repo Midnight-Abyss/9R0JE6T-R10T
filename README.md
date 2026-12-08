@@ -1,10 +1,10 @@
-# Abyssal Forge v26.0.0
+# Morrow v26.0.0
 
-[![Abyssal Forge CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
+[![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
 
-Abyssal Forge is an evidence-driven, cross-platform reverse engineering and binary security research suite.
+Morrow is an evidence-driven, cross-platform reverse engineering and binary security research suite.
 
-The Python distribution and primary CLI are named abyssal-forge. The reverse_forge Python package and reverse-forge command remain supported compatibility interfaces for existing integrations.
+The distribution and primary commands use the single-word Morrow identity. The internal reverse_forge module namespace remains only to preserve Python import compatibility.
 
 ---
 
@@ -47,14 +47,14 @@ pip install -e .[all]
 ### Running Analysis
 ```bash
 # Run pipeline with explicit scope authorization
-abyssal-forge pipeline -i /bin/ls --autonomy 2 --output-md report.md --output-json report.json
+morrow pipeline -i /bin/ls --autonomy 2 --output-md report.md --output-json report.json
 
 # Tool discovery and dependency matrix inspection
-abyssal-forge detect-tools
+morrow detect-tools
 
 # Static format inspection
-abyssal-forge elf-audit -i /bin/ls
-abyssal-forge win-audit -i /path/to/binary.exe
+morrow elf-audit -i /bin/ls
+morrow win-audit -i /path/to/binary.exe
 ```
 
 ---

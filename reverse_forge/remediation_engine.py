@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Defensive Remediation, PoC Synthesizer & Regression Patch Generator (§20–§22)
+Morrow — Defensive Remediation, PoC Synthesizer & Regression Patch Generator (§20–§22)
 Generates compilable C/C++ security patches, unit test regression harnesses,
 and safe standalone proof-of-concept (PoC) reproductions for confirmed vulnerability classes.
 """
@@ -112,7 +112,7 @@ class RemediationEngine:
     def generate_regression_test_harness(self, target_name: str, cwe_id: str) -> RegressionHarness:
         """Create a standalone defensive unit test to verify vulnerability remediation."""
         c_code = f"""/*
- * R3V3R53//F0RG3 Automated Defensive Regression Test Harness
+ * Morrow Automated Defensive Regression Test Harness
  * Target: {target_name} | CWE: {cwe_id}
  */
 

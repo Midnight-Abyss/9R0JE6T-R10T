@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 10 (Phases 191–193): Direct Rust Port of `Detect-It-Easy` (`DIE`)
+//! Morrow — Wave 10 (Phases 191–193): Direct Rust Port of `Detect-It-Easy` (`DIE`)
 //! & `Nauz File Detector` (`NFD`) Entry-Point Nibble Matcher & Packer/Compiler Classifier
 //! (`open_source_die_packer_detector.rs`)
 //!

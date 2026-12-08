@@ -1,8 +1,8 @@
-# R3V3R53//F0RG3 Autonomous Capabilities vs External Tools
+# Morrow Autonomous Capabilities vs External Tools
 
 Comprehensive benchmark comparison across execution autonomy, formal verification, decompiler AST quality, and remediation automation.
 
-| Feature / Capability Dimension | **R3V3R53//F0RG3 (Phase 30)** | **IDA Pro + Hex-Rays** | **NSA Ghidra** | **Radare2 / Cutter** |
+| Feature / Capability Dimension | **Morrow (Phase 30)** | **IDA Pro + Hex-Rays** | **NSA Ghidra** | **Radare2 / Cutter** |
 | :--- | :---: | :---: | :---: | :---: |
 | **Autonomous End-to-End Execution** | **100% Autonomous (12 Stages)** | Manual GUI / Scripted | Headless Scripts only | CLI Manual |
 | **Zero External Runtime Dependency** | **Yes (Pure Python + OS Native)** | No (Proprietary Binary) | No (Requires JVM/JDK) | Yes (C Binaries) |
@@ -23,7 +23,7 @@ Comprehensive benchmark comparison across execution autonomy, formal verificatio
 ---
 
 ### Autonomous Execution Advantage
-Traditional reverse engineering suites (IDA Pro, Ghidra) are **interactive analyst tools** designed around manual human interaction. In contrast, **R3V3R53//F0RG3** is engineered for **autonomous robotic execution**:
+Traditional reverse engineering suites (IDA Pro, Ghidra) are **interactive analyst tools** designed around manual human interaction. In contrast, **Morrow** is engineered for **autonomous robotic execution**:
 1. Ingests raw untrusted binaries without requiring manual loader selection or configuration.
 2. Mathematically verifies branch guard completeness using formal constraint solvers (Z3 / pure-Python fallback).
 3. Synthesizes concrete exploit payloads proving reachability and immediately generates compilable defensive patches with regression harnesses.

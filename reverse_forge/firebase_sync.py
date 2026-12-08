@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Firebase Cloud Integration & Collaboration Engine (`firebase_sync.py`)
+Morrow — Firebase Cloud Integration & Collaboration Engine (`firebase_sync.py`)
 =======================================================================================
 Implements verifiable identity-provider authentication, multi-tenant persistence,
 and strict boundary enforcement (Phase 4 & Phase 4.1):
@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 # --- Embedded RFC 7519 / RFC 7518 JWT Engine ---
 """
-R3V3R53//F0RG3 — Cryptographic RFC 7519 / RFC 7518 JWT Engine (`_jwt_compat.py`)
+Morrow — Cryptographic RFC 7519 / RFC 7518 JWT Engine (`_jwt_compat.py`)
 =================================================================================
 Provides a strict RFC 7519 & RFC 7518 compliant JWT implementation backed by
 `cryptography` (RSA PKCS#1 v1.5 and ECDSA P-256/P-384/P-521) and `hmac`/`hashlib`
@@ -869,7 +869,7 @@ class FirebaseAuthManager:
         revocation_store: Optional[SharedRevocationStore] = None,
         clock_skew_seconds: float = DEFAULT_CLOCK_SKEW_SECONDS,
     ):
-        self.project_id = project_id or os.environ.get("FIREBASE_PROJECT_ID", "reverse-forge-local")
+        self.project_id = project_id or os.environ.get("FIREBASE_PROJECT_ID", "morrow-local")
         self.expected_issuer = expected_issuer or os.environ.get(
             "FIREBASE_EXPECTED_ISSUER", f"https://securetoken.google.com/{self.project_id}"
         )
@@ -917,7 +917,7 @@ class FirebaseAuthManager:
             SharedRevocationStore(rev_db_path) if rev_db_path else None
         )
 
-        env_mode = os.environ.get("REVERSE_FORGE_ENV", "").strip().lower()
+        env_mode = os.environ.get("MORROW_ENV", "").strip().lower()
         self.is_production = env_mode == "production"
         has_key = bool(os.environ.get("FIREBASE_SERVICE_ACCOUNT_KEY") or self.verification_key)
 
@@ -1063,7 +1063,7 @@ class FirebaseAuthManager:
                 return None
             return AuthUserContext(
                 uid="dev_local_user",
-                email="architect@reverse-forge.local",
+                email="architect@morrow.local",
                 role=UserRole.VIEWER,
                 tenant_id="local_lab",
                 is_verified=False,
@@ -1090,7 +1090,7 @@ class FirebaseAuthManager:
                 return None
             return AuthUserContext(
                 uid=token,
-                email="dev@reverse-forge.local",
+                email="dev@morrow.local",
                 role=UserRole.VIEWER,
                 tenant_id="local_lab",
                 is_verified=False,
@@ -1195,7 +1195,7 @@ class FirebaseAuthManager:
         else:
             jti_str = ""
 
-        email = claims.get("email", "operator@reverse-forge.cloud")
+        email = claims.get("email", "operator@morrow.cloud")
         if not isinstance(email, str) or not email.strip() or "\x00" in email:
             logger.warning("Token verification failed: invalid 'email' claim")
             return None
@@ -1289,7 +1289,7 @@ class LocalSimulationPersistenceAdapter(PersistenceBackend):
     Strictly enforces tenant isolation and path/identifier validation.
     """
 
-    def __init__(self, storage_bucket: str = "reverse-forge-local-sim"):
+    def __init__(self, storage_bucket: str = "morrow-local-sim"):
         self.storage_bucket = validate_document_id(storage_bucket, "storage_bucket")
         self._lock = threading.Lock()
         self._tenant_artifacts: Dict[str, Dict[str, Dict[str, Any]]] = {}
@@ -1745,11 +1745,11 @@ class FirebaseSyncManager:
         storage_bucket: Optional[str] = None,
         force_local_sim: bool = False,
     ):
-        self.project_id = project_id or os.environ.get("FIREBASE_PROJECT_ID", "reverse-forge-local")
-        self.storage_bucket = storage_bucket or os.environ.get("FIREBASE_STORAGE_BUCKET", "reverse-forge-artifacts.appspot.com")
+        self.project_id = project_id or os.environ.get("FIREBASE_PROJECT_ID", "morrow-local")
+        self.storage_bucket = storage_bucket or os.environ.get("FIREBASE_STORAGE_BUCKET", "morrow-artifacts.appspot.com")
         self.auth = FirebaseAuthManager(self.project_id)
 
-        env_mode = os.environ.get("REVERSE_FORGE_ENV", "").lower()
+        env_mode = os.environ.get("MORROW_ENV", "").lower()
         is_production = env_mode == "production" and not force_local_sim
 
         if is_production:
@@ -2010,7 +2010,7 @@ class FirebaseSyncManager:
             entropy=entropy,
             overall_posture=posture,
             user=verified_user,
-            metadata={"engine": "R3V3R53//F0RG3 v32.0"},
+            metadata={"engine": "Morrow v32.0"},
         )
 
         findings = dossier.get("vulnerabilities", [])

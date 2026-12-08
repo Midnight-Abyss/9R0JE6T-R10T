@@ -1,9 +1,9 @@
 # Phase 4.1 Baseline Audit & Environment Verification
 
-**Document:** `docs/PHASE4_1_BASELINE.md`  
-**Date:** 2026-10-28  
-**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`R3V3R53//F0RG3`)  
-**Phase:** 4.1 — Trust Boundary Closure, Security Remediation & Independent Verification  
+**Document:** `docs/PHASE4_1_BASELINE.md`
+**Date:** 2026-10-28
+**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`Morrow`)
+**Phase:** 4.1 — Trust Boundary Closure, Security Remediation & Independent Verification
 
 ## 1. Repository & Environment Baseline
 
@@ -16,7 +16,7 @@
   - **Packaging Toolchain:** `pip 24.2`, `setuptools 80.9.0`, `wheel 0.45.1`
   - **Cryptography Library:** `cryptography 38.0.4` (system package installed)
   - **C Toolchain:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0`, `nm`, `objdump`, `readelf`
-  - **Rust Toolchain:** `rustc` and `cargo` are not installed in this isolated VM (`command not found`). Pre-built native artifacts `rust_core/bin/libreverse_forge_core.so` and `rust_core/bin/reverse-forge-native` are present in the repository alongside `rust_core/c_fallback_bridge.c`.
+  - **Rust Toolchain:** `rustc` and `cargo` are not installed in this isolated VM (`command not found`). Pre-built native artifacts `rust_core/bin/libreverse_forge_core.so` and `rust_core/bin/morrow-native` are present in the repository alongside `rust_core/c_fallback_bridge.c`.
   - **Available Test Runner:** `python3 -m unittest discover -s tests -p "test_*.py" -v` (`pytest` CLI is not installed in the sandbox VM).
   - **Network / Cloud Access:** Outbound internet access and live GCP/Firebase credentials (`FIREBASE_SERVICE_ACCOUNT_KEY`, `FIRESTORE_EMULATOR_HOST`) are unavailable in the sandbox VM.
 

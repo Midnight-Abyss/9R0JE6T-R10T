@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Multi-Threaded Distributed Corpus Clustering Engine (§29)
+Morrow — Multi-Threaded Distributed Corpus Clustering Engine (§29)
 Concurrently ingests and profiles directories of heterogeneous binary artifacts,
 computing cross-binary architectural centroids and clustering malware/vulnerability families.
 """

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — SMT Path Feasibility, Bit-Vector CDCL & Branch Guard Completeness Solver (§08, §09, §20, Patch 1)
+Morrow — SMT Path Feasibility, Bit-Vector CDCL & Branch Guard Completeness Solver (§08, §09, §20, Patch 1)
 Uses native C++ Z3 (`z3-solver`) when installed and provides a built-in Z3-compatible 64-bit
 Bit-Vector & Algebraic SMT Engine (`BuiltInZ3Module`: `BitVec`, `Solver`, `sat`, `unsat`, `SRem`)
 so symbolic bit-level reasoning and `z3` bindings are 100% available in zero-dependency environments.

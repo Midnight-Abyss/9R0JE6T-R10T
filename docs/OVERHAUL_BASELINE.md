@@ -49,7 +49,7 @@ The repository combines a hybrid Python/Rust/C architecture organized across fou
   ├─ rust_core/src/lib.rs (56 safe Rust modules, zero-copy parsers, micro-visor)
   ├─ rust_core/bin/libreverse_forge_core.so (Compiled Rust cdylib, 406 KB)
   ├─ rust_core/standalone_cli.c (Standalone C-ABI native CLI driver)
-  └─ rust_core/bin/reverse-forge-native (Compiled native standalone binary, 520 KB)
+  └─ rust_core/bin/morrow-native (Compiled native standalone binary, 520 KB)
 ```
 
 ### Actual Execution Paths
@@ -68,7 +68,7 @@ The repository combines a hybrid Python/Rust/C architecture organized across fou
 |:---|:---:|:---|:---:|:---|
 | **DEF-01** | **CRITICAL** | `reverse_forge/provenance.py` (`ScopeLedger`) | **Confirmed** | `ScopeLedger(allow_all=True)` is default in `pipeline.py:97`. Authorization relies on loose substring check `pat.lower() in normalized` using `os.path.basename` without canonical path resolution (`realpath`), enabling symlink bypass and directory traversal. |
 | **DEF-02** | **CRITICAL** | `reverse_forge/firebase_sync.py` (`verify_bearer_token`) | **Confirmed** | Missing `Authorization` header silently grants `UserRole.LEAD_ARCHITECT` when in mock mode (`firebase_sync.py:121-129`). Base64 claims are parsed without signature verification. |
-| **DEF-03** | **HIGH** | `rust_core/bin/reverse-forge-native` / `gui_server.py:4156` | **Confirmed (Fixed)** | Precompiled native binary lacked subcommand handlers for `doctor` and omitted default file targets, throwing `CalledProcessError` (exit code 1) and causing unhandled HTTP 500 errors. |
+| **DEF-03** | **HIGH** | `rust_core/bin/morrow-native` / `gui_server.py:4156` | **Confirmed (Fixed)** | Precompiled native binary lacked subcommand handlers for `doctor` and omitted default file targets, throwing `CalledProcessError` (exit code 1) and causing unhandled HTTP 500 errors. |
 | **DEF-04** | **MEDIUM** | `tests/test_phase86_90_rust_native_core.py:57` | **Confirmed (Fixed)** | Assertion expected unoptimized `return rax_1;` instead of constant-propagated `return 0x2a;` from the SSA decompiler pipeline. |
 | **DEF-05** | **MEDIUM** | `tests/test_phase91_100_omni_16cat_rust_suite.py:51` | **Confirmed (Fixed)** | Synthetic PE fixture had empty DOS header (`e_lfanew = 0`), causing zero-copy Rust parser in `parsers.rs` to classify it as `Raw/Unknown`. |
 | **DEF-06** | **LOW** | `reverse_forge/cli.py` (`doctor` command timeout) | **Suspected** | Probing offline third-party tools (angr, rizin, radare2, ghidra) without tight subprocess timeouts can stall in constrained environments. |
@@ -86,7 +86,7 @@ The repository combines a hybrid Python/Rust/C architecture organized across fou
 ### Risk 2: Client-Forged Identity & Silent Admin Escalation
 - **File:** `reverse_forge/firebase_sync.py` (`FirebaseAuthProvider.verify_bearer_token`)
 - **Impact:** An attacker sending an unauthenticated HTTP request or a self-signed JWT claiming `"role": "LEAD_ARCHITECT"` can obtain full administrative control.
-- **Remediation:** Enforce cryptographic signature verification against trusted IdP public keys. Explicitly disallow mock fallback unless `REVERSE_FORGE_ENV=development`. Fail closed on missing/invalid headers.
+- **Remediation:** Enforce cryptographic signature verification against trusted IdP public keys. Explicitly disallow mock fallback unless `MORROW_ENV=development`. Fail closed on missing/invalid headers.
 
 ### Risk 3: Unbounded Dynamic Analysis & Host Execution
 - **File:** `reverse_forge/concolic_sym_exec.py`, `reverse_forge/micro_visor.py`
@@ -139,7 +139,7 @@ The repository combines a hybrid Python/Rust/C architecture organized across fou
 ### Rust Workspace (`rust_core`)
 - `cargo check`: Clean (Exit 0, 4 dead-code warnings).
 - `cargo test`: 3 PASSED / 0 FAILED.
-- `cargo build --release`: Built `libreverse_forge_core.so` (377 KB) and `reverse-forge-rs` (520 KB).
+- `cargo build --release`: Built `libreverse_forge_core.so` (377 KB) and `morrow-rs` (520 KB).
 
 ### Empirical Performance Benchmarks
 - **Shannon Entropy Calculation (256 KB buffer):** 0.12 ms (Native Rust) vs 3.45 ms (Python) → **28.7x speedup**.

@@ -49,7 +49,7 @@ def create_minimal_pe_binary(filepath: str) -> None:
     sec1_data = b"\x90\xC3" + (b"\x00" * 510)
 
     # Section 2 data (512 bytes): ASCII string
-    sec2_data = b"Hello, R3V3R53//F0RG3\x00" + (b"\xAA" * 490)
+    sec2_data = b"Hello, Morrow\x00" + (b"\xAA" * 490)
 
     with open(filepath, "wb") as f:
         f.write(headers + pad1 + sec1_data + sec2_data)
@@ -145,7 +145,7 @@ def test_ab_benchmarker_experiment_execution():
         assert rep.guardrails.passed is True
         assert rep.speedup_ratio > 0.0
         assert rep.degrees_of_freedom > 0.0
-        assert "# R3V3R53//F0RG3  A/B Experiment Report" in rep.summary_markdown
+        assert "# Morrow  A/B Experiment Report" in rep.summary_markdown
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)

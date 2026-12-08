@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Cryptographic Primitives, Hardcoded Secrets & Key Material Discovery Engine (§14)
+Morrow — Cryptographic Primitives, Hardcoded Secrets & Key Material Discovery Engine (§14)
 Identifies standard cryptographic constant tables, weak hashes/ciphers,
 and scans for hardcoded API keys, JWTs, private keys, and entropy-concentrated blobs.
 """

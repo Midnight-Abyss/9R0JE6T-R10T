@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Firmware & Embedded Partition Carver (`firmware_binwalk.rs`)
+//! Morrow — Native Rust Firmware & Embedded Partition Carver (`firmware_binwalk.rs`)
 //! Implements Category 10 (Binwalk / Firmware-Mod-Kit / FACT / Cortex-M Vector Table Recovery)
 //! in zero-copy Rust:
 //!   1. Scans raw firmware images for embedded filesystems, bootloaders, kernels, and compressed streams:

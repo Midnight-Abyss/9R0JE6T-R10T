@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phases 111–120 (`v18.0.0-rust-sovereign`) Wave 2 Rust Conversion Test Suite
+Morrow — Phases 111–120 (`v18.0.0-rust-sovereign`) Wave 2 Rust Conversion Test Suite
 Verifies:
   1. All 22 Native Rust modules in `rust_core/src/` (5,632 lines of native Rust/C)
   2. `elf_macho_deep.rs`: Deep ELF32/64 Program/Section/Dynamic/RELRO/Dynsym, DWARF `.eh_frame` CIE/FDE, and Mach-O `CS_SuperBlob` XML Entitlements

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 52 & Phase 66: Automated Microsoft PDB, NB10 & ELF Debuginfod Symbol Server Engine
+Morrow — Phase 52 & Phase 66: Automated Microsoft PDB, NB10 & ELF Debuginfod Symbol Server Engine
 Implements:
   1. PE Debug Directory & CodeView (`RSDS` PDB 7.0 and `NB10` PDB 2.0) GUID/Timestamp, Age, and PDB filename extractor
   2. ELF `.note.gnu.build-id` (`NT_GNU_BUILD_ID`) extractor and `debuginfod` URL synthesizer

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 53: Struct Layout Inference & Pointer Offset Recovery Engine
+Morrow — Phase 53: Struct Layout Inference & Pointer Offset Recovery Engine
 Eliminates raw pointer arithmetic in decompiled pseudocode (e.g. `*(uint32_t*)(rax + 0x18) = 1`)
 by:
   1. Scanning instruction streams and C pseudocode for `[base_reg + offset]` and `*(type*)(ptr + offset)`

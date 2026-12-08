@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Zero-Heap Table-Driven Multi-Arch Disassembler & P-Code Lifter in Rust (`disasm.rs`)
+//! Morrow — Zero-Heap Table-Driven Multi-Arch Disassembler & P-Code Lifter in Rust (`disasm.rs`)
 //! Decodes x86/x64, ARM64, and RISC-V machine code into stack-allocated `StackInsn` structs
 //! (`Copy`, 0 heap allocations during decoding) and lifts them directly into Ghidra `PcodeOp` streams.
 

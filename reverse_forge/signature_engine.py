@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Stripped Binary Signature & Wildcard Byte-Pattern Engine (FLIRT / FIDB / YARA style)
+Morrow — Stripped Binary Signature & Wildcard Byte-Pattern Engine (FLIRT / FIDB / YARA style)
 Identifies statically linked library routines, compiler/runtime markers, architecture prologues
 (including Intel CET ENDBR64 and ARM64e PACIASP), and estimates function boundaries in stripped binaries.
 """

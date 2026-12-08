@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Structural Binary Diffing Engine (`diff_diaphora.rs`)
+//! Morrow — Native Rust Structural Binary Diffing Engine (`diff_diaphora.rs`)
 //! Implements Category 13 (Diaphora / BinDiff / QBinDiff) in native Rust:
 //!   1. Exact FNV-1a 64-bit Hash Matching
 //!   2. Normalized Instruction-Mnemonic & Masked-Displacement Hash Matching (ignoring address relocations)

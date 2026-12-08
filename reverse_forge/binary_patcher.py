@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 49: LIEF / Binary-Ninja Style Binary Patcher & Micro-Assembler Engine
+Morrow — Phase 49: LIEF / Binary-Ninja Style Binary Patcher & Micro-Assembler Engine
 Modeled on LIEF (https://lief.re/) and Binary Ninja's Transform & Patching API.
 Provides non-destructive, reversible binary modification for defensive analysis and deobfuscation:
   1. `assemble_patch_idiom()`: Built-in pure-Python micro-assembler for x86/x64/ARM64 patch instructions

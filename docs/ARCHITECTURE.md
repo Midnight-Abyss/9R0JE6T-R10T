@@ -50,7 +50,7 @@
 │                         NATIVE EXECUTION BOUNDARY                                │
 │   reverse_forge/native_rust_bridge.py (ctypes loader, fallback detection)        │
 │   rust_core/bin/libreverse_forge_core.so (Compiled safe Rust cdylib)            │
-│   rust_core/bin/reverse-forge-native (Standalone native CLI executable)          │
+│   rust_core/bin/morrow-native (Standalone native CLI executable)          │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 

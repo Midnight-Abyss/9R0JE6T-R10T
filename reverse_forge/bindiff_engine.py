@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Structural Binary & Patch Diffing Engine (§02.1, §02.5)
+Morrow — Structural Binary & Patch Diffing Engine (§02.1, §02.5)
 Compares two binary versions across sections, symbols, mitigations, and control-flow structure
 to identify security patches, added/removed symbols, and modified functions.
 """

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 60: Comprehensive Sovereign Test & Fuzzing Suite (`Phases 51–60`)
+Morrow — Phase 60: Comprehensive Sovereign Test & Fuzzing Suite (`Phases 51–60`)
 Verifies all 10 Sovereign modules and executes deterministic adversarial fuzzing across
 the recursive-descent disassembler, decompiler, and binary parsers (bringing the total
 repository test count to 180+ automated test cases).
@@ -296,7 +296,7 @@ class TestPhase59HeadlessScriptingAPIAndJupyterHTML(unittest.TestCase):
         c_code = ws.decompile()
         self.assertIn("entry_main", c_code)
         html_card = ws._repr_html_()
-        self.assertIn("Abyssal Forge Workspace", html_card)
+        self.assertIn("Morrow Workspace", html_card)
         tx = ws.patch(0, b"MZ", description="Preserve header")
         self.assertEqual(tx["size_bytes"], 2)
 

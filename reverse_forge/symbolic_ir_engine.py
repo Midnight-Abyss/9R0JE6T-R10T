@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — SSA Intermediate Representation & Symbolic Interval Constraint Solver
+Morrow — SSA Intermediate Representation & Symbolic Interval Constraint Solver
 Lifts operations into Static Single Assignment (SSA) form, tracks symbolic value intervals [low, high]
 across arithmetic and branch guards, and mathematically verifies whether buffer operations are bounded.
 """

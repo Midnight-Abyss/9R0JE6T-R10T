@@ -1,9 +1,9 @@
 # Phase 4.2 Baseline Audit & Environment Verification
 
-**Document:** `docs/PHASE4_2_BASELINE.md`  
-**Date:** 2026-10-28  
-**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`R3V3R53//F0RG3`)  
-**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate  
+**Document:** `docs/PHASE4_2_BASELINE.md`
+**Date:** 2026-10-28
+**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`Morrow`)
+**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate
 
 ## 1. Repository & Execution Environment Baseline
 
@@ -16,7 +16,7 @@
   - **Packaging Toolchain:** `pip 24.2`, `setuptools 80.9.0`, `wheel 0.45.1`, `build`
   - **Cryptography Libraries:** `cryptography 38.0.4` (system installed), `PyJWT 2.8.0`
   - **C Toolchain:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0`, `nm`, `objdump`, `readelf`
-  - **Rust Toolchain:** `rustc` and `cargo` are not installed locally in this offline VM environment (`command not found`). Native pre-built libraries `rust_core/bin/libreverse_forge_core.so` and `rust_core/bin/reverse-forge-native` are present and verified via ABI validation tests; C fallback bridge is present at `rust_core/c_fallback_bridge.c`. Full `cargo fmt`, `cargo check`, `cargo clippy -- -D warnings`, and `cargo test` run in GitHub Actions CI under `ubuntu-latest`.
+  - **Rust Toolchain:** `rustc` and `cargo` are not installed locally in this offline VM environment (`command not found`). Native pre-built libraries `rust_core/bin/libreverse_forge_core.so` and `rust_core/bin/morrow-native` are present and verified via ABI validation tests; C fallback bridge is present at `rust_core/c_fallback_bridge.c`. Full `cargo fmt`, `cargo check`, `cargo clippy -- -D warnings`, and `cargo test` run in GitHub Actions CI under `ubuntu-latest`.
   - **Network / Cloud Infrastructure:** Outbound public Internet and live GCP Firestore/Firebase credentials (`FIREBASE_SERVICE_ACCOUNT_KEY`, `FIRESTORE_EMULATOR_HOST`) are absent in this local execution sandbox. All persistence is tested via `LocalSimulationPersistenceAdapter` and mocked Firestore SDK (`ProductionFirestoreStorageAdapter` with simulated Google Cloud auth).
 
 ## 2. Baseline Test Status Prior to Phase 4.2
@@ -36,11 +36,11 @@ Despite the substantial hardening delivered in Phase 4.1, a rigorous zero-trust 
 1. **`InvestigationWorkflowEngine.submit_hil_decision()` Non-Production Bypass (P4.2-F01)**:
    Line 313 of `reverse_forge/investigation_workflow.py` retained a conditional check:
    ```python
-   is_prod = os.environ.get("REVERSE_FORGE_ENV", "").strip().lower() == "production"
+   is_prod = os.environ.get("MORROW_ENV", "").strip().lower() == "production"
    enforce_boundary = bool(strict_auth or is_prod or principal is not None or approval_grant is not None)
    if decision == "APPROVE_SANDBOXED" and enforce_boundary:
    ```
-   When `REVERSE_FORGE_ENV != "production"`, `strict_auth=False`, and no `principal` or `approval_grant` was passed, `enforce_boundary` evaluated to `False`. The engine recorded `decision="APPROVE_SANDBOXED"` directly in `hil_history` and resumed execution to Stage 6 dynamic execution without calling `CentralAuthorizationBoundary.evaluate_request()`, without verifying credentials, and without consuming a signed `ApprovalGrant`.
+   When `MORROW_ENV != "production"`, `strict_auth=False`, and no `principal` or `approval_grant` was passed, `enforce_boundary` evaluated to `False`. The engine recorded `decision="APPROVE_SANDBOXED"` directly in `hil_history` and resumed execution to Stage 6 dynamic execution without calling `CentralAuthorizationBoundary.evaluate_request()`, without verifying credentials, and without consuming a signed `ApprovalGrant`.
 
 2. **`InvestigationWorkflowEngine._is_hil_approved()` History Poisoning (P4.2-F02)**:
    Line 621 of `reverse_forge/investigation_workflow.py` accepted any historical record where `rec.get("action") == action and rec.get("decision") == "APPROVE_SANDBOXED"` without verifying whether that record was authenticated cryptographically via `CentralAuthorizationBoundary`. If an unauthenticated approval record was injected into `hil_history`, `_run_stage6_dynamic_execution` was tricked into executing dynamic analysis.

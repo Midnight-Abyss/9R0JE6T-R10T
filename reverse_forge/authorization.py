@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Centralized Execution Authorization & Human-in-the-Loop (HIL) Boundary
+Morrow — Centralized Execution Authorization & Human-in-the-Loop (HIL) Boundary
 ========================================================================================
 Phase 4 & Phase 4.1 Hardened Implementation:
   - Eliminates all hard-coded or implicit fallback signing keys; missing, empty, malformed,
@@ -221,8 +221,8 @@ class HILKeyRing:
       - A dictionary of verification keys (`key_id -> key_bytes`) allowing seamless verification
         of grants issued under a previous key during key rotation, and explicit retirement/revocation
         of old keys.
-      - Loading from environment variables (`REVERSE_FORGE_HIL_KEY`, `REVERSE_FORGE_HIL_KEY_ID`,
-        `REVERSE_FORGE_HIL_VERIFY_KEYS_JSON`) or a secret mount file (`REVERSE_FORGE_HIL_KEY_FILE`).
+      - Loading from environment variables (`MORROW_HIL_KEY`, `MORROW_HIL_KEY_ID`,
+        `MORROW_HIL_VERIFY_KEYS_JSON`) or a secret mount file (`MORROW_HIL_KEY_FILE`).
     """
 
     def __init__(
@@ -270,33 +270,33 @@ class HILKeyRing:
         Returns None if no key is configured (never falls back to a hard-coded or random key).
         Raises HILConfigurationError if a configured key is empty, malformed, or weak.
         """
-        key_file = os.environ.get("REVERSE_FORGE_HIL_KEY_FILE", "").strip()
+        key_file = os.environ.get("MORROW_HIL_KEY_FILE", "").strip()
         raw_key: Optional[str] = None
         if key_file:
             if not os.path.isfile(key_file):
-                raise HILConfigurationError(f"Configured REVERSE_FORGE_HIL_KEY_FILE does not exist: {key_file}")
+                raise HILConfigurationError(f"Configured MORROW_HIL_KEY_FILE does not exist: {key_file}")
             with open(key_file, "r", encoding="utf-8") as f:
                 raw_key = f.read().strip()
-        elif "REVERSE_FORGE_HIL_KEY" in os.environ:
-            raw_key = os.environ.get("REVERSE_FORGE_HIL_KEY", "")
+        elif "MORROW_HIL_KEY" in os.environ:
+            raw_key = os.environ.get("MORROW_HIL_KEY", "")
 
         if raw_key is None:
             return None
 
-        key_id = os.environ.get("REVERSE_FORGE_HIL_KEY_ID", "primary").strip() or "primary"
+        key_id = os.environ.get("MORROW_HIL_KEY_ID", "primary").strip() or "primary"
         extra_keys: Dict[str, Union[bytes, str]] = {}
-        verify_json = os.environ.get("REVERSE_FORGE_HIL_VERIFY_KEYS_JSON", "").strip()
+        verify_json = os.environ.get("MORROW_HIL_VERIFY_KEYS_JSON", "").strip()
         if verify_json:
             try:
                 parsed = json.loads(verify_json)
                 if not isinstance(parsed, dict):
-                    raise HILConfigurationError("REVERSE_FORGE_HIL_VERIFY_KEYS_JSON must be a JSON object")
+                    raise HILConfigurationError("MORROW_HIL_VERIFY_KEYS_JSON must be a JSON object")
                 for k, v in parsed.items():
                     extra_keys[str(k)] = v
             except HILConfigurationError:
                 raise
             except Exception as exc:
-                raise HILConfigurationError(f"Malformed REVERSE_FORGE_HIL_VERIFY_KEYS_JSON: {exc}") from exc
+                raise HILConfigurationError(f"Malformed MORROW_HIL_VERIFY_KEYS_JSON: {exc}") from exc
 
         return cls(active_key=raw_key, active_key_id=key_id, verification_keys=extra_keys)
 
@@ -729,7 +729,7 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
 
     def __init__(self, db_path: Optional[str] = None) -> None:
         default_path = os.environ.get(
-            "REVERSE_FORGE_HIL_DB_PATH",
+            "MORROW_HIL_DB_PATH",
             os.path.join(tempfile.gettempdir(), "reverse_forge_hil_grants.sqlite"),
         )
         self.db_path = os.path.abspath(db_path or default_path)

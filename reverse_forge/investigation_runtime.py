@@ -389,7 +389,7 @@ class InvestigationRuntime:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run a static, intent-driven Abyssal Forge investigation"
+        description="Run a static, intent-driven Morrow investigation"
     )
     parser.add_argument("--intent", required=True)
     parser.add_argument("--target", required=True)

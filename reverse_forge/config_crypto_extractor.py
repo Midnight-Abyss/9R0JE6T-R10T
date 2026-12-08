@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 74: Advanced C2 Configuration, Custom Base64 & RC4 KSA Extractor Engine
+Morrow — Phase 74: Advanced C2 Configuration, Custom Base64 & RC4 KSA Extractor Engine
 (`config_crypto_extractor.py`)
 Automates extraction of deep cryptographic and command-and-control (C2) artifacts from binaries:
   1. Custom Base64 Alphabet Detector & Automatic Decoder:

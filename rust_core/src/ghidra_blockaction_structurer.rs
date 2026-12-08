@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Port of Ghidra `blockaction.cc` (`CollapseStructure`),
+//! Morrow — Native Rust Port of Ghidra `blockaction.cc` (`CollapseStructure`),
 //! Rizin `jmptbl.c` (Indirect Switch Jump-Table Solver), and Pointer-Offset Struct Recovery
 //! (`ghidra_blockaction_structurer.rs`)
 //!

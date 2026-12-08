@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 47: Compiler, Packer, Rich Header & Import Hash (Imphash) Profiler
+Morrow — Phase 47: Compiler, Packer, Rich Header & Import Hash (Imphash) Profiler
 Modeled on:
   - Detect It Easy (DiE, https://github.com/horsicq/detect-it-easy) for compiler/linker/packer identification
   - Mandiant Imphash (https://cloud.google.com/blog/topics/threat-intelligence/tracking-malware-import-hashing/)

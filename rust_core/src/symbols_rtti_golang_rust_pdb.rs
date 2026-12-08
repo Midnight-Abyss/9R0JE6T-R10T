@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Language Metadata, C++ RTTI, Go `pclntab`, Rust Demangler,
+//! Morrow — Native Rust Language Metadata, C++ RTTI, Go `pclntab`, Rust Demangler,
 //! Microsoft PDB / MSF v7.00, DWARF `.eh_frame`, Rich Header & Direct Syscall Engine
 //! (`symbols_rtti_golang_rust_pdb.rs`)
 //!

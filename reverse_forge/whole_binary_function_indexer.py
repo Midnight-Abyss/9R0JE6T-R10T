@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Whole-Binary Function Indexer, Symbol/PLT/GOT/IAT Resolver & Multi-IR Function Decompiler
+Morrow — Whole-Binary Function Indexer, Symbol/PLT/GOT/IAT Resolver & Multi-IR Function Decompiler
 (`whole_binary_function_indexer.py`)
 
 Solves the core real-world usability gaps on production ELF, PE, and Mach-O binaries:

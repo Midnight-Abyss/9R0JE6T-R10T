@@ -7,7 +7,7 @@
 ---
 
 ## 1. Principles of Security Architecture
-The `R3V3R53//F0RG3` reverse engineering platform adheres to a strict **fail-closed**, **least-privilege**, and **evidence-driven** security foundation:
+The `Morrow` reverse engineering platform adheres to a strict **fail-closed**, **least-privilege**, and **evidence-driven** security foundation:
 1. **Zero Unverified Trust**: Tokens, binary payloads, external libraries, and operator inputs are treated as untrusted until verified cryptographically or validated against explicit bounds.
 2. **Fail-Closed Policy Enforcement**: Any missing credential, absent or weak HIL signing key, absent authorization callback, storage failure, malformed header, or unexpected binary format results in immediate, explicit denial with a structured diagnostic state.
 3. **No Autonomy Bypass**: Operator autonomy configuration dictates task automation within permitted bounds, but cannot override mandatory safety, boundary, or execution policy.
@@ -31,8 +31,8 @@ Token authentication is implemented via `FirebaseAuthManager`:
 - **Revocation Persistence (`SharedRevocationStore`)**: Supports both process-local denylists and shared SQLite WAL persistence (`FIREBASE_REVOCATION_DB_PATH` / `SharedRevocationStore`) so token (`jti`) and user (`uid`) revocations survive restarts and apply across workers.
 
 ### Production vs Development Isolation
-- **Mock Authentication Guard**: Mock authentication tokens (`mock-token-*`, `dev-token-*`) are permitted **only** when `allow_dev_mock=True` and `REVERSE_FORGE_ENV != "production"`, and always receive unverified `UserRole.VIEWER` contexts (`is_verified=False`).
-- In `REVERSE_FORGE_ENV=production`, mock tokens and missing verification configurations fail closed immediately (`None`).
+- **Mock Authentication Guard**: Mock authentication tokens (`mock-token-*`, `dev-token-*`) are permitted **only** when `allow_dev_mock=True` and `MORROW_ENV != "production"`, and always receive unverified `UserRole.VIEWER` contexts (`is_verified=False`).
+- In `MORROW_ENV=production`, mock tokens and missing verification configurations fail closed immediately (`None`).
 
 ---
 

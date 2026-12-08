@@ -33,7 +33,7 @@ class WindowsSandbox:
         # Generate telemetry logger script wrapper inside sandbox
         ET.SubElement(logon_command, "Command").text = (
             f"powershell -NoExit -Command \""
-            f"Write-Host '[*] R3V3R53//F0RG3 Sandbox Environment Activated'; "
+            f"Write-Host '[*] Morrow Sandbox Environment Activated'; "
             f"Write-Host '[*] Artifact staged at C:\\Analysis\\{safe_ps_name}'; "
             f"Set-Location C:\\Analysis; "
             f"Write-Host '[*] Initializing Procmon / ETW trace listeners...';\""
@@ -48,7 +48,7 @@ class WindowsSandbox:
     def generate_telemetry_collector_script(output_ps1_path: str, target_name: str, duration_sec: int = 30) -> str:
         """Create a standalone PowerShell script to monitor and output telemetry JSON."""
         safe_target = target_name.replace("\\r", "").replace("\\n", "").replace("'", "''")
-        ps_script = f"""# R3V3R53//F0RG3 Automated Behavioral Telemetry Collector
+        ps_script = f"""# Morrow Automated Behavioral Telemetry Collector
 $target = '{safe_target}'
 $logPath = if (Test-Path -Path "C:\\Analysis" -PathType Container) {{ Join-Path $env:TEMP "telemetry_trace.json" }} else {{ "telemetry_trace.json" }}
 $duration = {duration_sec}

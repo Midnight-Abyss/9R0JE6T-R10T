@@ -357,7 +357,7 @@ class TestHardenedScopeLedgerAndAuthentication(unittest.TestCase):
 
     def test_firebase_auth_rejects_missing_token_in_production(self):
         from reverse_forge.firebase_sync import FirebaseAuthManager
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "production", "FIREBASE_SERVICE_ACCOUNT_KEY": ""}):
+        with patch.dict(os.environ, {"MORROW_ENV": "production", "FIREBASE_SERVICE_ACCOUNT_KEY": ""}):
             auth = FirebaseAuthManager()
             self.assertIsNone(auth.verify_bearer_token(None))
             self.assertIsNone(auth.verify_bearer_token(""))
@@ -390,7 +390,7 @@ class TestHardenedScopeLedgerAndAuthentication(unittest.TestCase):
         import base64
         import json
 
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "production", "FIREBASE_SERVICE_ACCOUNT_KEY": "valid_key"}):
+        with patch.dict(os.environ, {"MORROW_ENV": "production", "FIREBASE_SERVICE_ACCOUNT_KEY": "valid_key"}):
             auth = FirebaseAuthManager()
             header = base64.urlsafe_b64encode(b'{"alg":"none"}').decode("utf-8").rstrip("=")
             payload = base64.urlsafe_b64encode(json.dumps({"sub": "user_hacker"}).encode("utf-8")).decode("utf-8").rstrip("=")

@@ -1,9 +1,9 @@
 # Phase 4.2 Security Findings & Remediation Ledger
 
-**Document:** `docs/PHASE4_2_SECURITY_FINDINGS.md`  
-**Date:** 2026-10-28  
-**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`R3V3R53//F0RG3`)  
-**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate  
+**Document:** `docs/PHASE4_2_SECURITY_FINDINGS.md`
+**Date:** 2026-10-28
+**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`Morrow`)
+**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate
 
 ---
 
@@ -13,12 +13,12 @@
 - **Component:** `reverse_forge/investigation_workflow.py` (`submit_hil_decision`)
 - **Affected Code:** Line 313 of `reverse_forge/investigation_workflow.py`:
   ```python
-  is_prod = os.environ.get("REVERSE_FORGE_ENV", "").strip().lower() == "production"
+  is_prod = os.environ.get("MORROW_ENV", "").strip().lower() == "production"
   enforce_boundary = bool(strict_auth or is_prod or principal is not None or approval_grant is not None)
   if decision == "APPROVE_SANDBOXED" and enforce_boundary:
   ```
 - **Exploit Preconditions:**
-  - `REVERSE_FORGE_ENV` is unset or not `"production"` (standard development, staging, or test environments).
+  - `MORROW_ENV` is unset or not `"production"` (standard development, staging, or test environments).
   - Caller does not pass `strict_auth=True`.
   - Caller invokes `submit_hil_decision(inv_id, action="dynamic_execution", decision="APPROVE_SANDBOXED", operator="attacker")` without `principal` and without `approval_grant`.
 - **Impact:**

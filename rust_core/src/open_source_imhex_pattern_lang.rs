@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 8 (Phases 176–177): Direct Rust Port of `ImHex` Pattern Language
+//! Morrow — Wave 8 (Phases 176–177): Direct Rust Port of `ImHex` Pattern Language
 //! (`libpl`) Recursive-Descent Binary Template Evaluator (`open_source_imhex_pattern_lang.rs`)
 //!
 //! Directly translates the binary template evaluation engine from `ImHex` (`lib/libpl`):

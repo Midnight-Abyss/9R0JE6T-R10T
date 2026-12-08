@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 8 (Phases 174–175): Direct Rust Port of `Binwalk` / `libfdt` / `FACT`
+//! Morrow — Wave 8 (Phases 174–175): Direct Rust Port of `Binwalk` / `libfdt` / `FACT`
 //! Flattened Device Tree (`.dtb`), CPIO (`newc`) Archive Extractor & SquashFS 4.0 Superblock Parser
 //! (`open_source_binwalk_fdt_firmware.rs`)
 //!

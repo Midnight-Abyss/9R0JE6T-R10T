@@ -9,7 +9,7 @@ class TestPhaseOSupplyChain(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / "pyproject.toml").write_text('[project]\nname="reverse-forge"\nversion="26.0.0"\n', encoding="utf-8")
+        (self.root / "pyproject.toml").write_text('[project]\nname="morrow"\nversion="26.0.0"\n', encoding="utf-8")
         self.dist = self.root / "dist"; self.dist.mkdir()
         (self.dist / "reverse_forge-26.0.0-py3-none-any.whl").write_bytes(b"wheel")
         (self.dist / "reverse_forge-26.0.0.tar.gz").write_bytes(b"sdist")
@@ -29,11 +29,11 @@ class TestPhaseOSupplyChain(unittest.TestCase):
             expected_version="26.0.0", expected_tag="v26.0.0")
         self.assertTrue(result["hashes_valid"]); self.assertEqual(len(result["verified_artifacts"]), 3)
         self.assertEqual(result["source_ref"], "refs/tags/v26.0.0")
-    def test_new_abyssal_forge_manifest_identity_is_accepted(self):
-        self.manifest["project"] = "abyssal-forge"
+    def test_new_morrow_manifest_identity_is_accepted(self):
+        self.manifest["project"] = "morrow"
         self.manifest_path.write_text(json.dumps(self.manifest), encoding="utf-8")
         result = verify_manifest(self.manifest_path, self.dist)
-        self.assertEqual(result["project"], "abyssal-forge")
+        self.assertEqual(result["project"], "morrow")
         self.assertTrue(result["hashes_valid"])
 
     def test_tampered_artifact_is_rejected(self):

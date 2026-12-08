@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 57 & Phase 67: Pure-Python Table-Driven Recursive Descent Multi-Arch Disassembler
+Morrow — Phase 57 & Phase 67: Pure-Python Table-Driven Recursive Descent Multi-Arch Disassembler
 Eliminates mandatory dependence on external C-extensions (`capstone`) by implementing:
   1. Complete Pure-Python ModR/M + SIB + disp8/disp32 + RIP-relative (`[rip + 0x...]`) decoder for:
      - `x86` / `x64` (including REX `0x40..0x4F` W/R/X/B prefixes, VEX `C4`/`C5`, EVEX `62`,

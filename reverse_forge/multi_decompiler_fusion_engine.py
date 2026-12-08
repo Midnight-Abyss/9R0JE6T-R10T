@@ -1,7 +1,7 @@
 """
-R3V3R53//F0RG3 — Phase 82: Multi-Decompiler AST Fusion, Pre-Deobfuscation & Equivalence Engine
+Morrow — Phase 82: Multi-Decompiler AST Fusion, Pre-Deobfuscation & Equivalence Engine
 (`multi_decompiler_fusion_engine.py`)
-How Reverse-Forge outperforms any single standalone decompiler on obfuscated binaries:
+How Morrow outperforms any single standalone decompiler on obfuscated binaries:
   1. Pre-Decompilation Deobfuscation Pass:
      - Runs OLLVM state-machine unflattening, Z3 opaque-predicate dead-branch pruning, and
        Mixed Boolean-Arithmetic (MBA) truth-table simplification *before* structuring!
@@ -9,7 +9,7 @@ How Reverse-Forge outperforms any single standalone decompiler on obfuscated bin
        spaghetti on OLLVM-flattened functions unless pre-unflattened.
   2. Multi-Backend Orchestration & Consensus Fusion:
      - Queries available external C++ decompilers (`Ghidra` headless, `radare2/rizin pdg`, `retdec`)
-       alongside Reverse-Forge's 9-Pass Native SSA/Region Decompiler and Under-Constrained Micro-Visor.
+       alongside Morrow's 9-Pass Native SSA/Region Decompiler and Under-Constrained Micro-Visor.
   3. Consensus Quality Scoring & AST Fusion:
      - Scores each candidate decompilation on Goto-Freeness, Struct Member Coverage (`->field_XX`),
        Demangled Symbol Density, and Dynamic Return/String Verification, and emits a fused,
@@ -96,7 +96,7 @@ class MultiDecompilerFusionEngine:
         )
         candidates = [
             DecompilerCandidateScore(
-                backend_name="reverse-forge-9pass-ssa-mba-structurer",
+                backend_name="morrow-9pass-ssa-mba-structurer",
                 available=True,
                 goto_count=uni_res.goto_count,
                 recovered_structs_count=len(uni_res.inferred_structs),
@@ -124,7 +124,7 @@ class MultiDecompilerFusionEngine:
         # Step 5: Synthesize Fused Consensus C Header with Dynamic Visor & ABI Verification Banner
         fusion_header = [
             "/* ==========================================================================",
-            f" * R3V3R53//F0RG3 Multi-Decompiler Consensus & Under-Constrained Visor Fusion",
+            f" * Morrow Multi-Decompiler Consensus & Under-Constrained Visor Fusion",
             f" * Function:           {uni_res.recovered_prototype or func_name}",
             f" * Calling Convention: {uni_res.calling_convention} (Stack Frame: {uni_res.stack_frame_size_bytes} bytes)",
             f" * Visor Paths Tested: {visor_rep.total_paths_explored} path(s), Auto-Paged Faults Recovered: {visor_rep.auto_paged_faults_recovered}",
@@ -141,7 +141,7 @@ class MultiDecompilerFusionEngine:
         return FusedDecompilationReport(
             function_name=func_name,
             entry_va=hex(base_va),
-            winning_backend="reverse-forge-9pass-ssa-mba-structurer+visor-fusion",
+            winning_backend="morrow-9pass-ssa-mba-structurer+visor-fusion",
             consensus_confidence=0.96,
             pre_deobfuscation_applied=True,
             mba_expressions_simplified=mba_count,

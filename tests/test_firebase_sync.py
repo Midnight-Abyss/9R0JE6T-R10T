@@ -25,7 +25,7 @@ from reverse_forge.firebase_sync import (
 
 class TestFirebaseSyncEngine(unittest.TestCase):
     def setUp(self):
-        self.sync = FirebaseSyncManager(project_id="test-reverse-forge", force_local_sim=True)
+        self.sync = FirebaseSyncManager(project_id="test-morrow", force_local_sim=True)
         self.auth = self.sync.auth
         self.test_secret = "test-secret-key-32-bytes-minimum-length-for-hmac-sha256"
         self.auth.verification_key = self.test_secret
@@ -50,8 +50,8 @@ class TestFirebaseSyncEngine(unittest.TestCase):
             "role": "ANALYST",
             "tenant_id": "lab_a",
             "exp": time.time() + 3600,
-            "aud": "test-reverse-forge",
-            "iss": "https://securetoken.google.com/test-reverse-forge",
+            "aud": "test-morrow",
+            "iss": "https://securetoken.google.com/test-morrow",
         }
         signed_jwt = jwt.encode(payload, self.test_secret, algorithm="HS256")
 
@@ -76,8 +76,8 @@ class TestFirebaseSyncEngine(unittest.TestCase):
         payload = {
             "sub": "user_tampered",
             "exp": time.time() + 3600,
-            "aud": "test-reverse-forge",
-            "iss": "https://securetoken.google.com/test-reverse-forge",
+            "aud": "test-morrow",
+            "iss": "https://securetoken.google.com/test-morrow",
         }
         valid_jwt = jwt.encode(payload, self.test_secret, algorithm="HS256")
         tampered_jwt = valid_jwt[:-4] + "AAAA"
@@ -85,7 +85,7 @@ class TestFirebaseSyncEngine(unittest.TestCase):
 
     def test_production_mode_rejects_missing_auth_header(self):
         """In production, missing authorization headers fail closed (return None)."""
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "production"}):
+        with patch.dict(os.environ, {"MORROW_ENV": "production"}):
             prod_auth = FirebaseAuthManager(project_id="prod-project")
             self.assertIsNone(prod_auth.verify_bearer_token(None))
             self.assertIsNone(prod_auth.verify_bearer_token(""))
@@ -240,11 +240,11 @@ class TestFirebaseSyncEngine(unittest.TestCase):
         now = time.time()
         claims = {
             "sub": "user_verified_123",
-            "email": "analyst@reverse-forge.cloud",
+            "email": "analyst@morrow.cloud",
             "role": "ANALYST",
             "tenant_id": "tenant_trusted_lab",
-            "iss": "https://securetoken.google.com/test-reverse-forge",
-            "aud": "test-reverse-forge",
+            "iss": "https://securetoken.google.com/test-morrow",
+            "aud": "test-morrow",
             "exp": now + 3600,
             "nbf": now - 10,
             "jti": "jti_token_001",
@@ -335,7 +335,7 @@ class TestFirebaseSyncEngine(unittest.TestCase):
     def test_b11_fabricated_tenant_id(self):
         """11. Fabricated tenant ID outside trusted policy rejected."""
         auth_with_policy = FirebaseAuthManager(
-            project_id="test-reverse-forge",
+            project_id="test-morrow",
             verification_key=self.test_secret,
             allowed_algorithms=["HS256"],
             trusted_tenants={"trusted_tenant_1", "trusted_tenant_2"},
@@ -346,7 +346,7 @@ class TestFirebaseSyncEngine(unittest.TestCase):
 
     def test_b12_mock_token_presented_in_production(self):
         """12. Mock token presented in production rejected fail-closed."""
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "production"}):
+        with patch.dict(os.environ, {"MORROW_ENV": "production"}):
             prod_auth = FirebaseAuthManager(project_id="prod_proj", verification_key=self.test_secret)
             self.assertIsNone(prod_auth.verify_bearer_token("Bearer mock-token-admin-1234"))
             self.assertIsNone(prod_auth.verify_bearer_token("Bearer dev-token-local"))

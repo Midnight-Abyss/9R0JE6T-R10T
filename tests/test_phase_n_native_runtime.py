@@ -19,13 +19,13 @@ class TestPhaseNNativeRuntime(unittest.TestCase):
     def test_explicit_path_is_first_candidate(self):
         with tempfile.TemporaryDirectory() as td:
             configured = Path(td) / "custom-native.so"
-            with mock.patch.dict(os.environ, {"REVERSE_FORGE_NATIVE_LIBRARY": str(configured)}):
+            with mock.patch.dict(os.environ, {"MORROW_NATIVE_LIBRARY": str(configured)}):
                 candidates = NativeRustAccelerator._native_library_candidates(td)
             self.assertEqual(candidates[0], configured)
 
     def test_installed_package_native_directory_precedes_source_tree(self):
-        candidates = NativeRustAccelerator._native_library_candidates("/opt/reverse-forge")
-        self.assertEqual(candidates[0], Path("/opt/reverse-forge/reverse_forge/native") / native_library_asset_filename())
+        candidates = NativeRustAccelerator._native_library_candidates("/opt/morrow")
+        self.assertEqual(candidates[0], Path("/opt/morrow/reverse_forge/native") / native_library_asset_filename())
         self.assertTrue(any("rust_core/target/release" in str(p) for p in candidates))
 
     def test_installed_native_asset_loads_without_cargo(self):
@@ -37,7 +37,7 @@ class TestPhaseNNativeRuntime(unittest.TestCase):
             saved = (NativeRustAccelerator._lib, NativeRustAccelerator._forced_backend,
                      NativeRustAccelerator._current_backend, NativeRustAccelerator._compiler_used)
             try:
-                with mock.patch.dict(os.environ, {"REVERSE_FORGE_NATIVE_LIBRARY": str(artifact)}):
+                with mock.patch.dict(os.environ, {"MORROW_NATIVE_LIBRARY": str(artifact)}):
                     with mock.patch("reverse_forge.native_rust_bridge.ctypes.CDLL", return_value=fake_lib):
                         with mock.patch.object(NativeRustAccelerator, "_bind_signatures", return_value=fake_lib):
                             with mock.patch.object(NativeRustAccelerator, "_validate_abi", return_value=True):
@@ -61,7 +61,7 @@ class TestPhaseNNativeRuntime(unittest.TestCase):
             saved = (NativeRustAccelerator._lib, NativeRustAccelerator._forced_backend,
                      NativeRustAccelerator._current_backend, NativeRustAccelerator._compiler_used)
             try:
-                with mock.patch.dict(os.environ, {"REVERSE_FORGE_NATIVE_LIBRARY": str(artifact)}):
+                with mock.patch.dict(os.environ, {"MORROW_NATIVE_LIBRARY": str(artifact)}):
                     with mock.patch("reverse_forge.native_rust_bridge.ctypes.CDLL", return_value=fake_lib):
                         with mock.patch.object(NativeRustAccelerator, "_bind_signatures", return_value=fake_lib):
                             with mock.patch.object(NativeRustAccelerator, "_validate_abi", return_value=True):
@@ -83,7 +83,7 @@ class TestPhaseNNativeRuntime(unittest.TestCase):
             saved = (NativeRustAccelerator._lib, NativeRustAccelerator._forced_backend,
                      NativeRustAccelerator._current_backend, NativeRustAccelerator._compiler_used)
             try:
-                with mock.patch.dict(os.environ, {"REVERSE_FORGE_NATIVE_LIBRARY": str(artifact)}):
+                with mock.patch.dict(os.environ, {"MORROW_NATIVE_LIBRARY": str(artifact)}):
                     with mock.patch("reverse_forge.native_rust_bridge.ctypes.CDLL", side_effect=OSError("bad image")):
                         with mock.patch("reverse_forge.native_rust_bridge.shutil.which", return_value=None):
                             NativeRustAccelerator._lib = None

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 38: Bare-Metal Firmware Base-Address & RTOS Scanner
+Morrow — Phase 38: Bare-Metal Firmware Base-Address & RTOS Scanner
 Modeled on Binary Ninja's automated base-address detector and `rbasefind`.
 Recovers the true memory load address (`image_base`) of raw headerless ROM / IoT /
 MCU firmware dumps (ARM Cortex-M, ARM64, MIPS32, RISC-V, x86) by correlating:

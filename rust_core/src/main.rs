@@ -1,16 +1,16 @@
-//! R3V3R53//F0RG3 — Full-Fledged Standalone 16-Category Native Rust CLI (`main.rs`)
+//! Morrow — Full-Fledged Standalone 16-Category Native Rust CLI (`main.rs`)
 //! Subcommands:
-//!   reverse-forge-rs all <binary_path>
-//!   reverse-forge-rs triage <binary_path>
-//!   reverse-forge-rs decompile <binary_path>
-//!   reverse-forge-rs visor <binary_path>
-//!   reverse-forge-rs bytecode <binary_path>
-//!   reverse-forge-rs firmware <binary_path>
-//!   reverse-forge-rs pcap <pcap_path>
-//!   reverse-forge-rs checksec <binary_path>
-//!   reverse-forge-rs memory <dump_or_pe_path>
-//!   reverse-forge-rs imhex <binary_path> [pattern]
-//!   reverse-forge-rs diff <primary_path> <secondary_path>
+//!   morrow-rs all <binary_path>
+//!   morrow-rs triage <binary_path>
+//!   morrow-rs decompile <binary_path>
+//!   morrow-rs visor <binary_path>
+//!   morrow-rs bytecode <binary_path>
+//!   morrow-rs firmware <binary_path>
+//!   morrow-rs pcap <pcap_path>
+//!   morrow-rs checksec <binary_path>
+//!   morrow-rs memory <dump_or_pe_path>
+//!   morrow-rs imhex <binary_path> [pattern]
+//!   morrow-rs diff <primary_path> <secondary_path>
 
 #![allow(warnings)]
 #![allow(clippy::all)]
@@ -43,7 +43,7 @@ use reverse_forge_core::deobfuscators_advanced_open_source::{inspect_and_locate_
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("9R0JE6T-R10T // R3V3R53-F0RG3 Standalone 16-Category Native Rust Suite (v26.0.0-rust-bicentennial)");
+        eprintln!("9R0JE6T-R10T // Morrow Standalone 16-Category Native Rust Suite (v26.0.0-rust-bicentennial)");
         eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff> <target> [target2_or_pattern]", args[0]);
         process::exit(1);
     }
@@ -97,7 +97,7 @@ fn main() {
 
             println!("{{");
             println!(
-                "  \"engine\": \"reverse-forge-rs (16-Category Standalone Native Rust Suite)\","
+                "  \"engine\": \"morrow-rs (16-Category Standalone Native Rust Suite)\","
             );
             println!("  \"version\": \"26.0.0-rust-bicentennial\",");
             println!("  \"elapsed_microseconds\": {},", elapsed_us);

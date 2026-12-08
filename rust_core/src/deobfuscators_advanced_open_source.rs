@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 2: Open-Source Unpacker & Deobfuscator Ports in Native Rust
+//! Morrow — Wave 2: Open-Source Unpacker & Deobfuscator Ports in Native Rust
 //! (`deobfuscators_advanced_open_source.rs`)
 //!
 //! Ports core algorithms from 4 landmark open-source reverse-engineering projects into zero-copy Rust:

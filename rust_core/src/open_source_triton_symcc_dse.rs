@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 7 (Phases 166–168): Direct Rust Port of `Triton` & `SymCC`
+//! Morrow — Wave 7 (Phases 166–168): Direct Rust Port of `Triton` & `SymCC`
 //! Dynamic Symbolic Execution (DSE), Shadow Taint Engine & Branch-Flipping Solver
 //! (`open_source_triton_symcc_dse.rs`)
 //!

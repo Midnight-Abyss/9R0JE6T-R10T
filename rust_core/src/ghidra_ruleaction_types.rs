@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 2: Direct Rust Port of Ghidra `ruleaction.cc` (40 Algebraic P-Code Rules)
+//! Morrow — Wave 2: Direct Rust Port of Ghidra `ruleaction.cc` (40 Algebraic P-Code Rules)
 //! & `typeop.cc` (`ActionInferTypes` Data-Type Lattice Propagation)
 //! (`ghidra_ruleaction_types.rs`)
 //!

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 86: Zero-Copy Native Rust & C-ABI FFI Bridge (`native_rust_bridge.py`)
+Morrow — Phase 86: Zero-Copy Native Rust & C-ABI FFI Bridge (`native_rust_bridge.py`)
 =============================================================================================
 Manages native library compilation, cache invalidation, ABI validation, and explicit backend
 selection between Rust (`cargo`), C fallback (`gcc`/`clang`), and Python (§06, Stage 5):
@@ -162,7 +162,7 @@ class NativeRustAccelerator:
         root = Path(repo_root)
         package_dir = root / "reverse_forge"
         candidates: List[Path] = []
-        configured = os.environ.get("REVERSE_FORGE_NATIVE_LIBRARY")
+        configured = os.environ.get("MORROW_NATIVE_LIBRARY")
         if configured:
             candidates.append(Path(configured).expanduser())
         for directory in (
@@ -244,7 +244,7 @@ class NativeRustAccelerator:
                     cls._lib = library
                     return cls._lib
 
-            if (force_backend == BackendExecutionMode.RUST_NATIVE or os.environ.get("REVERSE_FORGE_BUILD_NATIVE") == "1") and force_backend != BackendExecutionMode.C_FALLBACK:
+            if (force_backend == BackendExecutionMode.RUST_NATIVE or os.environ.get("MORROW_BUILD_NATIVE") == "1") and force_backend != BackendExecutionMode.C_FALLBACK:
                 if shutil.which("cargo") and os.path.isfile(os.path.join(rust_dir, "Cargo.toml")):
                     try:
                         proc = subprocess.run(["cargo", "build", "--release"], cwd=rust_dir, capture_output=True, text=True, timeout=120, check=False)
@@ -260,7 +260,7 @@ class NativeRustAccelerator:
                     except Exception as exc:
                         cls._last_build_diagnostics.append(f"Cargo build exception: {exc}")
 
-            if force_backend == BackendExecutionMode.C_FALLBACK or (force_backend is None and os.environ.get("REVERSE_FORGE_BUILD_NATIVE") == "1"):
+            if force_backend == BackendExecutionMode.C_FALLBACK or (force_backend is None and os.environ.get("MORROW_BUILD_NATIVE") == "1"):
                 c_src = os.path.join(rust_dir, "c_fallback_bridge.c")
                 cc = shutil.which("gcc") or shutil.which("clang") or shutil.which("cc")
                 if os.path.isfile(c_src) and cc:

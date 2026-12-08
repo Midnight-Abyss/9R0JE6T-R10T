@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Intent Engine, Capability Registry & Workflow Engine
+//! Morrow — Native Rust Intent Engine, Capability Registry & Workflow Engine
 //! (`workflow_intent_engine.rs`)
 //!
 //! Provides a zero-dependency, zero-copy, memory-safe intent interpreter, tool capability

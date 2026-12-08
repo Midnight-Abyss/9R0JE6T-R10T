@@ -1,6 +1,6 @@
 import re
 """
-R3V3R53//F0RG3 — 12-Stage Pipeline State Machine & Autonomy Coordinator (§03.2, §16, §17)
+Morrow — 12-Stage Pipeline State Machine & Autonomy Coordinator (§03.2, §16, §17)
 Coordinates Stage 0–11 progression, mandatory Human-In-the-Loop (HIL) gates, direct handler
 authorization enforcement, TOCTOU working-copy integrity verification, and anti-loop guards.
 """
@@ -122,7 +122,7 @@ class PipelineStateMachine:
         self.artifact_path = os.path.abspath(artifact_path)
         self.autonomy_level = AutonomyLevel(int(autonomy_level))
         self.tenant_id = tenant_id
-        is_prod = os.environ.get("REVERSE_FORGE_ENV", "").strip().lower() == "production"
+        is_prod = os.environ.get("MORROW_ENV", "").strip().lower() == "production"
         self.strict_auth = bool(strict_auth or is_prod)
 
         if principal is not None:
@@ -134,7 +134,7 @@ class PipelineStateMachine:
             # Local single-operator CLI/test context sealed through internal authority
             self.principal = _create_sealed_user_context(
                 uid="local_operator",
-                email="operator@reverse-forge.local",
+                email="operator@morrow.local",
                 role=UserRole.ANALYST,
                 tenant_id=tenant_id,
             )

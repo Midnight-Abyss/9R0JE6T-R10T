@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Part III: Natural Language Intent Understanding & Objective Compiler
+Morrow — Part III: Natural Language Intent Understanding & Objective Compiler
 (`intent_engine.py`)
 
 Translates freeform natural language investigation objectives into structured,

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 84: Windows Minidump (`MDMP`), ELF `ET_CORE` & In-Memory PE Unmapper Engine
+Morrow — Phase 84: Windows Minidump (`MDMP`), ELF `ET_CORE` & In-Memory PE Unmapper Engine
 (`live_memory_dump_engine.py`)
 Closes the Dynamic Process & Memory Forensics gap without requiring kernel drivers by:
   1. Parsing Windows Minidump (`.dmp` `MDMP` `0x504D444D`) directory streams:

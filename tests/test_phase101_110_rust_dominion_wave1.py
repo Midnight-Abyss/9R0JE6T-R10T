@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phases 101–110 (`v17.0.0-rust-dominion`) Wave 1 Rust Conversion Test Suite
+Morrow — Phases 101–110 (`v17.0.0-rust-dominion`) Wave 1 Rust Conversion Test Suite
 Verifies:
   1. All 18 Native Rust modules in `rust_core/src/` (4,400+ lines of native Rust/C)
   2. `ghidra_blockaction_structurer.rs`: Ghidra `CollapseStructure` post-dominators, Rizin `jmptbl.c` switch solver & struct recovery

@@ -1,5 +1,5 @@
 """
-Abyssal Forge — Phase 59 & Phase 67: Headless Automation & Python Scripting Facade (`scripting_api.py`)
+Morrow — Phase 59 & Phase 67: Headless Automation & Python Scripting Facade (`scripting_api.py`)
 Provides an ergonomic, IDAPython / Binary-Ninja style Python API for headless automation and
 Jupyter Notebook / Google Colab interactive analysis:
   - `ws = forge.open("binary.exe")` (or `forge.from_bytes(raw_bytes)`)
@@ -160,7 +160,7 @@ class ForgeScriptingWorkspace:
         c_escaped = html.escape(self.decompile()[:400])
         return (
             '<div style="background:#0a0e17;color:#f3f4f6;border:1px solid #1f2937;border-radius:8px;padding:14px;font-family:monospace;">'
-            f'<div style="color:#38bdf8;font-weight:bold;font-size:14px;margin-bottom:8px;">⚡ Abyssal Forge Workspace — {fn_escaped}</div>'
+            f'<div style="color:#38bdf8;font-weight:bold;font-size:14px;margin-bottom:8px;">⚡ Morrow Workspace — {fn_escaped}</div>'
             f'<div style="font-size:12px;color:#9ca3af;margin-bottom:10px;">'
             f'Format: <b>{fmt_escaped}</b> | Size: <b>{d["size_bytes"]:,} B</b> | Entry: <b>{html.escape(str(d["entry_point"]))}</b> | SHA-256: <code>{sha_escaped}</code>'
             '</div>'

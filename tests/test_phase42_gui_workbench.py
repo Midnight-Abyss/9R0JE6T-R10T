@@ -19,7 +19,7 @@ from reverse_forge.gui_server import GUIWorkbenchHandler, HTML_TEMPLATE
 
 
 def test_gui_workbench_template_structure():
-    assert "9R0JE6T R10T // R3V3R53-F0RG3" in HTML_TEMPLATE
+    assert "9R0JE6T R10T // Morrow" in HTML_TEMPLATE
     assert "Graph CFG" in HTML_TEMPLATE
     assert "Decompiled C" in HTML_TEMPLATE
     assert "Hex Inspector" in HTML_TEMPLATE
@@ -60,7 +60,7 @@ def test_gui_workbench_server_rest_api():
             assert resp.status == 200
             content = resp.read().decode("utf-8")
             assert "<!DOCTYPE html>" in content
-            assert "R3V3R53-F0RG3" in content
+            assert "Morrow" in content
 
         # Test 2: GET /api/status (JSON status)
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status") as resp:

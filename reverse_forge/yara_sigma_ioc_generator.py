@@ -1,7 +1,7 @@
 """
-R3V3R53//F0RG3 — Phase 77: Automated YARA Rule, SIGMA Detection & STIX 2.1 Threat-Intel Generator
+Morrow — Phase 77: Automated YARA Rule, SIGMA Detection & STIX 2.1 Threat-Intel Generator
 (`yara_sigma_ioc_generator.py`)
-Amplifies Reverse-Forge's core superpower as an automated first-response triage engine by
+Amplifies Morrow's core superpower as an automated first-response triage engine by
 converting binary triage findings into immediately deployable detection artifacts:
   1. High-Specificity YARA Rule Synthesizer (`generate_yara_rule`):
      - Filters out generic OS/CRT strings (`kernel32.dll`, `GetProcAddress`, `.text`, `MZ`)
@@ -129,7 +129,7 @@ class YaraSigmaIOCGenerator:
         yara_lines = [
             f"rule {rule_name} {{",
             "    meta:",
-            f'        author = "R3V3R53//F0RG3 Automated Layer-1 Triage"',
+            f'        author = "Morrow Automated Layer-1 Triage"',
             f'        date = "{now_iso}"',
             f'        sha256 = "{sha256}"',
             f'        format = "{fmt} ({arch})"',
@@ -168,11 +168,11 @@ class YaraSigmaIOCGenerator:
         # 2. Build SIGMA YAML Detection Rule
         caps = [c.get("name", "Binary Execution") for c in dossier.get("capabilities", [])[:4]]
         sigma_lines = [
-            f"title: R3V3R53-F0RG3 Automated Detection for {raw_name}",
+            f"title: Morrow Automated Detection for {raw_name}",
             f"id: {uuid.uuid5(uuid.NAMESPACE_DNS, sha256)}",
             "status: experimental",
             f"description: Auto-synthesized Layer-1 triage detection rule for {fmt} artifact ({sha256[:16]})",
-            "author: R3V3R53//F0RG3",
+            "author: Morrow",
             f"date: {now_iso}",
             "logsource:",
             "    category: process_creation",

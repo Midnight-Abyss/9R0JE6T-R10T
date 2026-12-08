@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust ImHex Pattern DSL Evaluator & Keystone/LIEF Micro-Patcher
+//! Morrow — Native Rust ImHex Pattern DSL Evaluator & Keystone/LIEF Micro-Patcher
 //! (`imhex_patcher.rs`)
 //! Implements Category 16 (ImHex `.hexpat` Binary Struct Pattern Evaluator + Keystone/LIEF
 //! Micro-Assembler and Reversible Binary Patcher) in zero-dependency Rust.

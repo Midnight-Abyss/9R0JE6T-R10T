@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust YARA/SIGMA/STIX Generator, Layer-2 Bridge Exporter & Container Triage
+//! Morrow — Native Rust YARA/SIGMA/STIX Generator, Layer-2 Bridge Exporter & Container Triage
 //! (`yara_sigma_bridge_containers.rs`)
 //!
 //! Consolidates 4 Layer-1 triage & Layer-2 interoperability engines into native Rust:
@@ -103,7 +103,7 @@ pub fn synthesize_yara_sigma_and_layer2_bridge(
     let mut yara = String::with_capacity(512);
     let _ = writeln!(yara, "rule {} {{", rule_name);
     let _ = writeln!(yara, "    meta:");
-    let _ = writeln!(yara, "        author = \"R3V3R53//F0RG3 Native Rust Engine\"");
+    let _ = writeln!(yara, "        author = \"Morrow Native Rust Engine\"");
     let _ = writeln!(yara, "        fnv1a_64 = \"0x{:016x}\"", fnv1a_hash);
     let _ = writeln!(yara, "        container = \"{}\"", container_kind);
     let _ = writeln!(yara, "    strings:");
@@ -122,14 +122,14 @@ pub fn synthesize_yara_sigma_and_layer2_bridge(
 
     // 2. SIGMA Rule
     let mut sigma = String::with_capacity(256);
-    let _ = writeln!(sigma, "title: R3V3R53-F0RG3 Native Rust Detection for {}", artifact_name);
+    let _ = writeln!(sigma, "title: Morrow Native Rust Detection for {}", artifact_name);
     let _ = writeln!(sigma, "status: experimental");
     let _ = writeln!(sigma, "logsource:\n    category: process_creation\n    product: windows");
     let _ = writeln!(sigma, "detection:\n    selection:\n        TargetFilename|endswith: '{}'\n    condition: selection", artifact_name);
 
     // 3. IDAPython & Ghidra & x64dbg Bridge
-    let mut ida = String::from("# R3V3R53//F0RG3 Native Rust -> IDAPython Triage Overlay\nimport idc\n\ndef apply_triage():\n");
-    let mut ghidra = String::from("# R3V3R53//F0RG3 Native Rust -> Ghidra Triage Overlay\ndef apply_triage():\n    bm = currentProgram.getBookmarkManager()\n");
+    let mut ida = String::from("# Morrow Native Rust -> IDAPython Triage Overlay\nimport idc\n\ndef apply_triage():\n");
+    let mut ghidra = String::from("# Morrow Native Rust -> Ghidra Triage Overlay\ndef apply_triage():\n    bm = currentProgram.getBookmarkManager()\n");
     let mut dd64_comments = Vec::new();
 
     let _ = writeln!(ida, "    idc.set_name(0x{:x}, \"rust_triage_entry\", idc.SN_NOWARN)", entry_va);

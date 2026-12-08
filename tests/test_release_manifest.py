@@ -11,7 +11,7 @@ class TestReleaseManifest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "pyproject.toml").write_text(
-            '[project]\nname="reverse-forge"\nversion="26.0.0"\n',
+            '[project]\nname="morrow"\nversion="26.0.0"\n',
             encoding="utf-8",
         )
         self.dist = self.root / "dist"
@@ -58,7 +58,7 @@ class TestReleaseManifest(unittest.TestCase):
     def test_manifest_uses_new_distribution_identity(self):
         project_file = self.root / "pyproject.toml"
         project_file.write_text(
-            "[project]" + chr(10) + 'name="abyssal-forge"' + chr(10)
+            "[project]" + chr(10) + 'name="morrow"' + chr(10)
             + 'version="26.0.0"' + chr(10),
             encoding="utf-8",
         )
@@ -66,7 +66,7 @@ class TestReleaseManifest(unittest.TestCase):
             self.root, self.dist, self.report,
             commit="0123456789abcdef0123456789abcdef01234567",
         )
-        self.assertEqual(manifest["project"], "abyssal-forge")
+        self.assertEqual(manifest["project"], "morrow")
 
     def test_matching_tag_is_accepted(self):
         manifest = create_manifest(

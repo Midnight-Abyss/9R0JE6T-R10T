@@ -1,4 +1,4 @@
-# R3V3R53//F0RG3 — Phase 2 Security Findings & Verification Evidence
+# Morrow — Phase 2 Security Findings & Verification Evidence
 
 **Document Version:** 2.0.0  
 **Phase:** Phase 2 — Security Hardening, Execution Boundaries & Validation  
@@ -51,7 +51,7 @@ All eight vulnerabilities have been remediated with defensive controls that **fa
 - **Severity:** High (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N — 8.5)
 - **Affected Component:** `reverse_forge/firebase_sync.py` (`FirebaseAuthManager.verify_bearer_token`)
 - **Reproducible Conditions:**
-  1. Setting `REVERSE_FORGE_ENV=production` without Firebase credentials.
+  1. Setting `MORROW_ENV=production` without Firebase credentials.
   2. Presenting a token starting with `mock-token-` or `dev-token-` to a production deployment.
   3. Omitting the `Authorization` header on protected endpoints in production.
 - **Observed Impact:**
@@ -176,9 +176,9 @@ All eight vulnerabilities have been remediated with defensive controls that **fa
 - **Reproducible Conditions:**
   1. Storing artifacts in local simulation mode.
 - **Observed Impact:**
-  `store_blob` returned `gs://reverse-forge-simulation/...`, dishonestly claiming production Google Cloud Storage persistence when in fact data was stored in an in-memory dictionary.
+  `store_blob` returned `gs://morrow-simulation/...`, dishonestly claiming production Google Cloud Storage persistence when in fact data was stored in an in-memory dictionary.
 - **Remediation Implemented:**
-  1. Updated simulation storage URI scheme to `local-sim://reverse-forge-simulation/{blob_path}`.
+  1. Updated simulation storage URI scheme to `local-sim://morrow-simulation/{blob_path}`.
   2. In `get_sync_status()`, explicitly report `"backend_mode": "local_simulation"` when cloud credentials are unconfigured.
 - **Regression Verification Tests:**
   - `tests/test_firebase_sync.py::TestFirebaseSyncEngine::test_sync_status_honest_backend_reporting` (PASSED)

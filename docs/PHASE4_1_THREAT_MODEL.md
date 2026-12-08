@@ -1,14 +1,14 @@
-# R3V3R53//F0RG3 — Phase 4.1 Threat Model & Trust Boundary Architecture
+# Morrow — Phase 4.1 Threat Model & Trust Boundary Architecture
 
-**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`R3V3R53//F0RG3`)  
-**Document Version:** 4.1.0  
-**Date:** 2026-10-27  
+**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`Morrow`)
+**Document Version:** 4.1.0
+**Date:** 2026-10-27
 
 ---
 
 ## 1. Trust Boundaries
 
-The `R3V3R53//F0RG3` platform operates across five explicit trust boundaries:
+The `Morrow` platform operates across five explicit trust boundaries:
 
 1. **Boundary TB-1: External Caller / HTTP Client <-> Authentication Authority (`FirebaseAuthManager`)**
    - **Untrusted Inputs:** HTTP `Authorization: Bearer <token>` headers, `Origin` headers, query parameters, JSON request bodies, and CLI flags.

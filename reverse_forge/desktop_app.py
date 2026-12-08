@@ -1,5 +1,5 @@
 """
-Abyssal Forge — 4-Pane Synchronized Cross-Platform Desktop IDE (`desktop_app.py`)
+Morrow — 4-Pane Synchronized Cross-Platform Desktop IDE (`desktop_app.py`)
 ==================================================================================
 v28.0 Complete Desktop & GUI Overhaul:
   1. True 4-Pane Synchronized Tkinter/Ttk Split Desktop IDE (`launch_native_tk_ide`):
@@ -251,7 +251,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
             print(render_pretty_cli_output(asdict(model), "Desktop Studio Workspace"))
         return
 
-    root.title("9R0JE6T R10T // R3V3R53-F0RG3 — 4-Pane Synchronized Desktop Studio (v28.0)")
+    root.title("9R0JE6T R10T // Morrow — 4-Pane Synchronized Desktop Studio (v28.0)")
     root.geometry("1480x900")
     root.configure(bg="#090d16")
 
@@ -293,7 +293,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
     brand_lbl = tk.Label(
         toolbar,
-        text="9R0JE6T R10T // R3V3R53-F0RG3 STUDIO v28.0",
+        text="9R0JE6T R10T // Morrow STUDIO v28.0",
         bg="#0f172a",
         fg="#38bdf8",
         font=("Consolas", 11, "bold"),
@@ -522,7 +522,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
     def refresh_full_workspace() -> None:
         m: DesktopWorkspaceModel = state["model"]
-        root.title(f"9R0JE6T R10T // R3V3R53-F0RG3 Studio v28.0 — {m.filename} ({m.format_name} · {m.architecture})")
+        root.title(f"9R0JE6T R10T // Morrow Studio v28.0 — {m.filename} ({m.format_name} · {m.architecture})")
 
         tree.delete(*tree.get_children())
         fn_root = tree.insert("", tk.END, text=f"Functions ({len(m.discovered_functions)})", values=("", "Click"), open=True)
@@ -558,7 +558,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
         set_Syntax_c(
             rust_console_txt,
-            "// Abyssal Forge Native Rust Engine Console\n"
+            "// Morrow Native Rust Engine Console\n"
             "// Click any function in the left sidebar to decompile it on the fly, or click '🦀 Run Rust Audit' in the top bar.",
         )
         render_active_function_bundle()
@@ -605,13 +605,13 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
     def run_rust_omni_audit_btn() -> None:
         root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        bin_exec = os.path.join(root_dir, "rust_core", "bin", "reverse-forge-native")
+        bin_exec = os.path.join(root_dir, "rust_core", "bin", "morrow-native")
         out_lines = ["// === NATIVE RUST 55-MODULE OMNI-AUDIT ==="]
         if os.path.isfile(bin_exec):
             for cmd in ("doctor", "omni-audit", "die-scan", "sleigh-lift", "esil", "vex-lift", "yara-ac", "softmmu", "wl-bindiff", "galileo-cfi"):
                 try:
                     res = subprocess.check_output([bin_exec, cmd], text=True, timeout=3).strip()
-                    out_lines.append(f"[reverse-forge-native {cmd}] -> {res}")
+                    out_lines.append(f"[morrow-native {cmd}] -> {res}")
                 except Exception as ex:
                     out_lines.append(f"[{cmd}] error: {ex}")
         set_Syntax_c(rust_console_txt, "\n".join(out_lines))
@@ -642,7 +642,7 @@ def launch_native_tk_ide(binary_path: Optional[str] = None) -> None:
 
 def main() -> None:
     import argparse
-    p = argparse.ArgumentParser(description="Abyssal Forge — synchronized cross-platform reverse engineering studio")
+    p = argparse.ArgumentParser(description="Morrow — synchronized cross-platform reverse engineering studio")
     p.add_argument("--input", "-i", help="Binary file to load into Desktop Studio")
     p.add_argument("--mode", choices=["tk", "app-window", "headless-json"], default="tk", help="Desktop UI backend mode")
     args = p.parse_args()

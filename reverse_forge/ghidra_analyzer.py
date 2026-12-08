@@ -7,7 +7,7 @@ from typing import Dict, Any, List, Optional
 from reverse_forge.tool_installer import ToolchainInstaller
 
 GHIDRA_POST_SCRIPT = r'''# -*- coding: utf-8 -*-
-# R3V3R53//F0RG3 Headless Ghidra Export Script (Jython / PyGhidra compatible)
+# Morrow Headless Ghidra Export Script (Jython / PyGhidra compatible)
 # @category ReverseForge
 import json
 import sys

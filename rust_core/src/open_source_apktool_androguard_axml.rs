@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 9 (Phases 181–183): Direct Rust Port of `APKTool` & `Androguard`
+//! Morrow — Wave 9 (Phases 181–183): Direct Rust Port of `APKTool` & `Androguard`
 //! Android Binary XML (`AXML` `0x00080003`) & `resources.arsc` Manifest Reconstructor
 //! (`open_source_apktool_androguard_axml.rs`)
 //!

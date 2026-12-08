@@ -1,5 +1,5 @@
 # ============================================================================
-# R3V3R53//F0RG3 (9R0JE6T-R10T v11.1.0-eternal) — Synchronized Requirements
+# Morrow (9R0JE6T-R10T v11.1.0-eternal) — Synchronized Requirements
 # Note: All 64 internal engines run in 100% pure Python with zero mandatory
 # external C-extensions. Installing the packages below enables native C++/Rust
 # acceleration and remote Colab GPU / MCP server features.

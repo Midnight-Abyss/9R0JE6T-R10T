@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 6 (Phases 156–157): Direct Rust Port of `LIEF`
+//! Morrow — Wave 6 (Phases 156–157): Direct Rust Port of `LIEF`
 //! (`PE::Builder` & `ELF::Builder`) Section Injection & Import Table Reconstructor
 //! (`open_source_lief_binary_builder.rs`)
 //!

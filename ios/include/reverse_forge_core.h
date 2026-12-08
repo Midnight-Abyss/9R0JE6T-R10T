@@ -1,5 +1,5 @@
-#ifndef REVERSE_FORGE_CORE_H
-#define REVERSE_FORGE_CORE_H
+#ifndef MORROW_CORE_H
+#define MORROW_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>

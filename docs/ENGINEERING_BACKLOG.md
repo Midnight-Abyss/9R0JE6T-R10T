@@ -21,13 +21,13 @@ Items are prioritized according to the non-negotiable engineering principles:
 ### Epic 1: Security Hardening & Fail-Closed Boundaries (P0) — *IN PROGRESS / MILESTONE 1*
 - [x] **RF-SEC-01 (ScopeLedger Overhaul):** Replace `allow_all=True` defaults with fail-closed canonical real-path validation and `ActionPermission` segregation.
   - *Acceptance Criteria:* `ScopeLedger()` with no arguments rejects all paths. Path traversal (`../`, null bytes) rejected. Symlinks resolving outside allowed root are rejected. Actions (`READ_HASH`, `STATIC_ANALYSIS`, `DYNAMIC_SANDBOX`) gated independently. Passing in `tests/test_security_regressions.py`.
-- [x] **RF-SEC-02 (Firebase Authentication Hardening):** Guard mock fallback behind `REVERSE_FORGE_ENV=development`.
+- [x] **RF-SEC-02 (Firebase Authentication Hardening):** Guard mock fallback behind `MORROW_ENV=development`.
   - *Acceptance Criteria:* In production mode, missing `Authorization` header returns `None` (401); unsigned JWTs are rejected; expired tokens (`exp < now`) are rejected.
 - [ ] **RF-SEC-03 (Seccomp & Cgroups Container Sandbox):** Containerize dynamic analysis with Linux `seccomp-bpf` syscall filters and cgroups memory limits (256 MB max).
   - *Acceptance Criteria:* Dynamic binary cannot execute network syscalls or open paths outside ephemeral container mount.
 
 ### Epic 2: Build Integrity & Native Linkage (P0)
-- [x] **RF-BLD-01 (Standalone Native Binary Linkage):** Ensure `reverse-forge-native` compiles cleanly from `standalone_cli.c` with `c_fallback_bridge.c` and exports all required subcommands.
+- [x] **RF-BLD-01 (Standalone Native Binary Linkage):** Ensure `morrow-native` compiles cleanly from `standalone_cli.c` with `c_fallback_bridge.c` and exports all required subcommands.
   - *Acceptance Criteria:* Subcommands `doctor`, `die-scan`, `rr-timetravel`, `qbdi-drcov`, and `omni-audit` execute with exit status 0 and output valid JSON.
 - [ ] **RF-BLD-02 (Deterministic Build Cache & ABI Fingerprinting):** Compute compiler and source hash fingerprints before native library load.
   - *Acceptance Criteria:* Stale or mismatched `.so` binaries are rejected with explicit rebuild prompt.

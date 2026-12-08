@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3  Statistical A/B Benchmarking & Experimentation Suite
+Morrow  Statistical A/B Benchmarking & Experimentation Suite
 ====================================================================
 Phase 41: Empirical A/B testing engine for comparing reverse engineering
 implementations, triage algorithms, and optimization variants.
@@ -353,7 +353,7 @@ class BinaryABBenchmarker:
         guard_badge = "✅ PASSED (100% Parity)" if guard.passed else f"❌ FAILED ({len(guard.mismatches)} mismatches)"
         sig_badge = "✅ Significant (p < 0.05)" if stat_sig else "⚠️ Not Significant (p >= 0.05)"
 
-        return f"""# R3V3R53//F0RG3  A/B Experiment Report: Binary Triage Optimization
+        return f"""# Morrow  A/B Experiment Report: Binary Triage Optimization
 **Target Artifact:** `{self.target_path}` ({self.file_size / (1024*1024):.2f} MB)  
 **Sample Size:** N={ctrl.sample_size} trials per variant (after {self.warmup_runs} warmup runs)  
 **Guardrail Verification:** {guard_badge}  

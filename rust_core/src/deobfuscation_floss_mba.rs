@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Deobfuscation, MBA Synthesizer, OLLVM Unflattener & FLOSS Solver
+//! Morrow — Native Rust Deobfuscation, MBA Synthesizer, OLLVM Unflattener & FLOSS Solver
 //! (`deobfuscation_floss_mba.rs`)
 //!
 //! Ports the complete deobfuscation and string/config recovery subsystem into zero-copy Rust:

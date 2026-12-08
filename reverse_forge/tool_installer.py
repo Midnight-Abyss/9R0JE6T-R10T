@@ -207,7 +207,7 @@ class ToolchainInstaller:
 
         try:
             print(f"[*] Fetching archive: {url}")
-            req = urllib.request.Request(url, headers={"User-Agent": "R3V3R53-F0RG3-Installer/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Morrow-Installer/1.0"})
             with urllib.request.urlopen(req, timeout=60) as response:
                 archive_bytes = response.read()
 

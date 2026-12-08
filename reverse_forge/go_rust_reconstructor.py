@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 58: Go (`runtime.pclntab`) & Rust (`v0` / `_ZN`) Semantic Reconstructor
+Morrow — Phase 58: Go (`runtime.pclntab`) & Rust (`v0` / `_ZN`) Semantic Reconstructor
 Recovers high-level function names, package namespaces, source files, and panic metadata from
 stripped Go and Rust binaries:
   1. Go `runtime.pclntab` Parser across Go 1.2–1.15 (`0xfffffffb`), Go 1.16–1.17 (`0xfffffffa`),

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 68: Automated CWE Vulnerability & Exploit Primitive Scanner Engine
+Morrow — Phase 68: Automated CWE Vulnerability & Exploit Primitive Scanner Engine
 Statically audits binaries, instruction streams, sections, mitigations, and cross-references for
 6 concrete classes of memory-corruption and logic vulnerabilities:
   1. CWE-120 / CWE-787: Classic Stack/Heap Buffer Overflow Sinks (`gets`, `strcpy`, `strcat`, `sprintf`, `vsprintf`, `scanf`)

@@ -1,5 +1,5 @@
 /*
- * R3V3R53//F0RG3 — C-ABI Native Machine-Code Accelerator (`c_fallback_bridge.c`)
+ * Morrow — C-ABI Native Machine-Code Accelerator (`c_fallback_bridge.c`)
  * Implements the exact same C-ABI entry points exported by `rust_core/src/lib.rs`:
  *   - `rf_rust_entropy(ptr, len)`
  *   - `rf_rust_flirt_crc16(ptr, len)`

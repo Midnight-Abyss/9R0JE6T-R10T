@@ -1,8 +1,8 @@
 [package]
-name = "reverse-forge-core"
+name = "morrow-core"
 version = "26.0.0"
 edition = "2021"
-authors = ["R3V3R53//F0RG3 Architecture Team"]
+authors = ["Morrow Architecture Team"]
 description = "Zero-copy, low-memory native Rust reverse-engineering suite (18 modules: Ghidra P-Code/Heritage SSA/CollapseStructure, Rizin jmptbl, MBA/FLOSS/OLLVM, C++ RTTI/Go/Rust/PDB, Taint/VSA/CWE, Binwalk, PCAP/Netzob, Diaphora, Volatility/PE-sieve, ImHex, YARA/SIGMA & Layer-2 Bridge)."
 license = "GPL-3.0-only"
 
@@ -12,7 +12,7 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [[bin]]
-name = "reverse-forge-rs"
+name = "morrow-rs"
 path = "src/main.rs"
 
 [features]

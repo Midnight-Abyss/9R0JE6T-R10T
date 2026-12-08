@@ -1,8 +1,8 @@
 """
-R3V3R53//F0RG3 — Phase 78: Universal Layer-1 -> Layer-2 Bridge Exporter
+Morrow — Phase 78: Universal Layer-1 -> Layer-2 Bridge Exporter
 (`tier2_bridge_exporter.py`)
 Implements the Two-Layer Reverse Engineering Workflow:
-  - Layer 1 (Reverse-Forge): Sub-200ms automated triage, CWE vulnerability sink detection,
+  - Layer 1 (Morrow): Sub-200ms automated triage, CWE vulnerability sink detection,
     CAPA behavioral mapping, FLOSS/XOR string deobfuscation, FLIRT/PDB recovery, and C2 extraction.
   - Layer 2 (IDA Pro, Ghidra, Binary Ninja, x64dbg): Deep interactive manual reverse engineering.
 
@@ -33,7 +33,7 @@ class Layer2BridgePackage:
 
 class Tier2BridgeExporter:
     """
-    Exports all Layer-1 Reverse-Forge triage discoveries (capabilities, CWE sinks,
+    Exports all Layer-1 Morrow triage discoveries (capabilities, CWE sinks,
     deobfuscated strings, C2 indicators, symbol renames, and comments) into
     IDA Pro, Ghidra, Binary Ninja, and x64dbg formats.
     """
@@ -81,7 +81,7 @@ class Tier2BridgeExporter:
         # 1. IDAPython Triage Overlay Script
         ida_lines = [
             "# ============================================================================",
-            f"# R3V3R53//F0RG3 Layer-1 -> Layer-2 IDAPython Triage Bridge",
+            f"# Morrow Layer-1 -> Layer-2 IDAPython Triage Bridge",
             f"# Artifact: {artifact} (SHA-256: {sha256[:24]}...)",
             "# ============================================================================",
             "import idc",
@@ -104,13 +104,13 @@ class Tier2BridgeExporter:
             "",
             "if __name__ == '__main__':",
             "    apply_reverse_forge_layer1_triage()",
-            f"    print('[+] Applied {total_ann} Reverse-Forge Layer-1 triage annotations to IDA Pro.')",
+            f"    print('[+] Applied {total_ann} Morrow Layer-1 triage annotations to IDA Pro.')",
         ])
 
         # 2. Ghidra Python Triage Script
         ghidra_lines = [
             "# ============================================================================",
-            "# R3V3R53//F0RG3 Layer-1 -> Layer-2 Ghidra Triage Bridge",
+            "# Morrow Layer-1 -> Layer-2 Ghidra Triage Bridge",
             "# @category ReverseForge.Triage",
             "# ============================================================================",
             "from ghidra.program.model.symbol import SourceType",
@@ -140,7 +140,7 @@ class Tier2BridgeExporter:
         # 3. Binary Ninja Triage Script
         binja_lines = [
             "# ============================================================================",
-            "# R3V3R53//F0RG3 Layer-1 -> Layer-2 Binary Ninja Triage Bridge",
+            "# Morrow Layer-1 -> Layer-2 Binary Ninja Triage Bridge",
             "# ============================================================================",
             "def apply_binja_triage(bv):",
         ]

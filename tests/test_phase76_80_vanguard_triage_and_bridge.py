@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phases 76–80 (`v13.0.0-vanguard`) Comprehensive Test Suite
+Morrow — Phases 76–80 (`v13.0.0-vanguard`) Comprehensive Test Suite
 Verifies the Strategic Layer-1 Triage & Layer-2 Bridge Architecture:
   - Phase 76: Multi-Container Archive, APK/IPA, PyInstaller (`MEI`) & Document Dropper Triage (`ArchiveContainerTriageEngine`)
   - Phase 77: Automated YARA Rule, SIGMA YAML & STIX 2.1 Threat-Intel Generator (`YaraSigmaIOCGenerator`)

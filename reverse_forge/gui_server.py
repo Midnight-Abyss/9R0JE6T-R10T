@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Synchronized 4-Pane Multi-Dock Reverse-Engineering Workbench (`gui_server.py`)
+Morrow — Synchronized 4-Pane Multi-Dock Reverse-Engineering Workbench (`gui_server.py`)
 ===============================================================================================
 v30.0.0 Studio & Functional Overhaul:
   - True 4-Pane Synchronized Split IDE (like Binary Ninja / Cutter / Ghidra):
@@ -60,7 +60,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9R0JE6T R10T // R3V3R53-F0RG3 Studio v30.0</title>
+<title>9R0JE6T R10T // Morrow Studio v30.0</title>
 <style>
 :root {
   --bg-dark: #090d16;
@@ -842,7 +842,7 @@ footer {
 
 <header>
   <div class="brand">
-    <div class="brand-logo">9R0JE6T R10T // R3V3R53-F0RG3</div>
+    <div class="brand-logo">9R0JE6T R10T // Morrow</div>
     <span class="badge" id="binary-format-badge">ELF / PE / Mach-O</span>
     <span class="badge badge-accent" id="active-func-badge">main @ 0x4730</span>
     <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono);" id="binary-name-label">Ready</span>
@@ -1087,7 +1087,7 @@ footer {
               <button class="btn" onclick="execNativeRustCmd('rr-timetravel')">[15] Mozilla rr Time-Travel</button>
               <button class="btn" onclick="execNativeRustCmd('qbdi-drcov')">[16] QBDI & drcov Trace</button>
             </div>
-            <pre id="console-output" class="code-view" style="margin:0;white-space:pre-wrap;color:#e2e8f0;">[R3V3R53//F0RG3 Studio v30.0 Ready]
+            <pre id="console-output" class="code-view" style="margin:0;white-space:pre-wrap;color:#e2e8f0;">[Morrow Studio v30.0 Ready]
 • Click "⚡ Load /bin/ls" or "📂 Upload Binary" in the top bar to index all functions, PLT/GOT symbols, and strings.
 • Click any function in the left sidebar to disassemble, build its Sugiyama CFG, and decompile it to C / P-Code / ESIL / VEX in &lt;15ms.</pre>
           </div>
@@ -1207,7 +1207,7 @@ footer {
 
 <footer>
   <div class="status-left">
-    <div class="status-item">Engine: <strong>R3V3R53//F0RG3 v30.0 (55 Native Rust Modules + Whole-Binary Indexer)</strong></div>
+    <div class="status-item">Engine: <strong>Morrow v30.0 (55 Native Rust Modules + Whole-Binary Indexer)</strong></div>
     <div class="status-item">Current VA: <strong id="status-va">0x00401000</strong></div>
   </div>
   <div class="status-right">
@@ -3350,7 +3350,7 @@ async function execNativeRustCmd(cmd) {
   try {
     const data = await fetchWorkbenchJson(`/api/native-rust?cmd=${encodeURIComponent(cmd)}&path=${encodeURIComponent(path)}`);
     if (!data.result) throw new Error('The native engine returned no result');
-    logConsole(`NATIVE RUST ENGINE [reverse-forge-native ${cmd}]`, JSON.stringify(data.result, null, 2));
+    logConsole(`NATIVE RUST ENGINE [morrow-native ${cmd}]`, JSON.stringify(data.result, null, 2));
     setStatus(`NATIVE RUST ${cmd.toUpperCase()} COMPLETE`, 'var(--success)');
   } catch (error) {
     setStatus('NATIVE RUST OPERATION FAILED: ' + error.message, 'var(--danger)');
@@ -3364,9 +3364,9 @@ async function runNativeRustOmniAudit() {
 
 function exportCHeader() {
   const lines = [
-    "/* Auto-Generated C Header — R3V3R53//F0RG3 Studio v30.0 */",
-    "#ifndef REVERSE_FORGE_TYPES_H",
-    "#define REVERSE_FORGE_TYPES_H",
+    "/* Auto-Generated C Header — Morrow Studio v30.0 */",
+    "#ifndef MORROW_TYPES_H",
+    "#define MORROW_TYPES_H",
     "#include <stdint.h>",
     "#include <stddef.h>",
     "",
@@ -3383,7 +3383,7 @@ function exportCHeader() {
     if (clean === "main") lines.push(`int main(int argc, char** argv); /* @ ${f.addr} (${f.size} bytes) */`);
     else lines.push(`int64_t ${clean}(int64_t arg1, int64_t arg2); /* @ ${f.addr} (${f.size} bytes) */`);
   });
-  lines.push("", "#endif /* REVERSE_FORGE_TYPES_H */");
+  lines.push("", "#endif /* MORROW_TYPES_H */");
   const hdrText = lines.join("\n");
   try {
     const blob = new Blob([hdrText], { type: "text/x-c" });
@@ -4023,7 +4023,7 @@ job_manager = BackgroundJobManager()
 
 
 class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
-    """Hardened, zero-dependency 4-Pane Synchronized REST API & Web GUI server for R3V3R53//F0RG3."""
+    """Hardened, zero-dependency 4-Pane Synchronized REST API & Web GUI server for Morrow."""
 
     default_binary_path: Optional[str] = None
     project_db: ProjectWorkspaceDB = ProjectWorkspaceDB()
@@ -4375,7 +4375,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/status":
             self._json_response({
                 "status": "ready",
-                "engine": "R3V3R53//F0RG3",
+                "engine": "Morrow",
                 "version": "32.0.0-rust-bicentennial",
                 "active_engines": 118,
                 "rust_modules": 55,
@@ -4478,7 +4478,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": f"Disallowed native command: {cmd!r}"}, status=400)
                 return
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            bin_exec = os.path.join(root, "rust_core", "bin", "reverse-forge-native")
+            bin_exec = os.path.join(root, "rust_core", "bin", "morrow-native")
             if not os.path.isfile(bin_exec):
                 self._json_response({"status": "error", "error": "Native binary not compiled"}, status=404)
                 return
@@ -4982,7 +4982,7 @@ def start_gui_workbench(port: int = 8080, open_browser: bool = True, binary_path
         url += f"/?path={urllib.parse.quote(os.path.abspath(binary_path))}"
 
     print(f"\n  ╔════════════════════════════════════════════════════════════════════╗")
-    print(f"  ║   9R0JE6T R10T // R3V3R53-F0RG3  4-Pane Synchronized Studio v32.0 ║")
+    print(f"  ║   9R0JE6T R10T // Morrow  4-Pane Synchronized Studio v32.0 ║")
     print(f"  ║   Multi-Threaded · Path-Secured · Firebase Cloud · 55 Rust Modules ║")
     print(f"  ║   URL: {url:<54}║")
     print(f"  ╚════════════════════════════════════════════════════════════════════╝\n")

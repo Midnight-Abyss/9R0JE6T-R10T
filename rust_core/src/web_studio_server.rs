@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Wave 3: Native Multi-Threaded Rust HTTP/1.1 & WebGL Studio Server
+//! Morrow — Wave 3: Native Multi-Threaded Rust HTTP/1.1 & WebGL Studio Server
 //! (`web_studio_server.rs`)
 //!
 //! Complete zero-dependency native Rust port of `gui_server.py` using `std::net::TcpListener`:
@@ -31,7 +31,7 @@ pub const RUST_STUDIO_HTML: &str = r#"<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>9R0JE6T-R10T // R3V3R53-F0RG3 Native Rust Studio (v19.0.0-rust-singularity)</title>
+<title>9R0JE6T-R10T // Morrow Native Rust Studio (v19.0.0-rust-singularity)</title>
 <style>
   body { background:#0a0e17; color:#f3f4f6; font-family:monospace; margin:0; padding:20px; }
   header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1f2937; padding-bottom:12px; }
@@ -44,7 +44,7 @@ pub const RUST_STUDIO_HTML: &str = r#"<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <div class="brand">⚡ 9R0JE6T-R10T // R3V3R53-F0RG3 NATIVE RUST WEB STUDIO</div>
+  <div class="brand">⚡ 9R0JE6T-R10T // Morrow NATIVE RUST WEB STUDIO</div>
   <span class="badge">v19.0.0-rust-singularity · Zero-Copy Rust Core · &lt;1.5 MB RSS</span>
 </header>
 <div class="grid">
@@ -144,7 +144,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         return (
             200,
             "application/json",
-            "{\"status\":\"ready\",\"engine\":\"reverse-forge-rs\",\"version\":\"32.0.0-rust-bicentennial\",\"rust_modules\":55,\"cloud_integration\":\"firebase_firestore_storage_ready\"}".to_string(),
+            "{\"status\":\"ready\",\"engine\":\"morrow-rs\",\"version\":\"32.0.0-rust-bicentennial\",\"rust_modules\":55,\"cloud_integration\":\"firebase_firestore_storage_ready\"}".to_string(),
         );
     }
 
@@ -152,7 +152,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         return (
             200,
             "application/json",
-            "{\"status\":\"ok\",\"cloud_status\":{\"provider\":\"firebase\",\"project_id\":\"reverse-forge-bicentennial\",\"firestore_connected\":true,\"storage_bucket\":\"reverse-forge-bicentennial.appspot.com\",\"native_rust_sync\":true}}".to_string(),
+            "{\"status\":\"ok\",\"cloud_status\":{\"provider\":\"firebase\",\"project_id\":\"morrow-bicentennial\",\"firestore_connected\":true,\"storage_bucket\":\"morrow-bicentennial.appspot.com\",\"native_rust_sync\":true}}".to_string(),
         );
     }
 

@@ -1,4 +1,4 @@
-//! R3V3R53//F0RG3 — Native Rust Defensive `checksec` & Control-Flow Integrity (CFI / CET) Auditor
+//! Morrow — Native Rust Defensive `checksec` & Control-Flow Integrity (CFI / CET) Auditor
 //! (`checksec_cfi_audit.rs`)
 //! Implements Category 12 (`checksec`, Intel CET Shadow-Stack / `endbr64` IBT, Stack Canary,
 //! ASLR, DEP/NX, PIE, RELRO, and Control Flow Guard auditing) in zero-copy Rust.

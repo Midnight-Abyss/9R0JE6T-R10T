@@ -1,9 +1,9 @@
 # Phase 4.2 Dynamic Execution Entry Point Audit
 
-**Document:** `docs/PHASE4_2_EXECUTION_ENTRYPOINT_AUDIT.md`  
-**Date:** 2026-10-28  
-**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`R3V3R53//F0RG3`)  
-**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate  
+**Document:** `docs/PHASE4_2_EXECUTION_ENTRYPOINT_AUDIT.md`
+**Date:** 2026-10-28
+**Repository:** `M-Inc-lab/9R0JE6T-R10T` (`Morrow`)
+**Phase:** 4.2 — HIL Authorization Bypass Closure, Execution Boundary Hardening & Release Gate
 
 ---
 
@@ -11,7 +11,7 @@
 
 | ID | File | Function / Endpoint | Operation Type | Pre-Phase 4.2 Status | Post-Phase 4.2 Remediation Status | Fail-Closed Mechanism |
 |---|---|---|---|---|---|---|
-| **EP-01** | `reverse_forge/investigation_workflow.py` | `submit_hil_decision` | `DYNAMIC_SANDBOX` | **VULNERABLE** (Bypassed if `REVERSE_FORGE_ENV != "production"` and `strict_auth=False`) | **HARDENED** (Unconditional `CentralAuthorizationBoundary.evaluate_request`) | Raises `AuthorizationDeniedError` on missing/unverified credentials |
+| **EP-01** | `reverse_forge/investigation_workflow.py` | `submit_hil_decision` | `DYNAMIC_SANDBOX` | **VULNERABLE** (Bypassed if `MORROW_ENV != "production"` and `strict_auth=False`) | **HARDENED** (Unconditional `CentralAuthorizationBoundary.evaluate_request`) | Raises `AuthorizationDeniedError` on missing/unverified credentials |
 | **EP-02** | `reverse_forge/investigation_workflow.py` | `_run_stage6_dynamic_execution` | `DYNAMIC_SANDBOX` | **VULNERABLE** (State history poisoning via `_is_hil_approved`) | **HARDENED** (Requires `cryptographic_auth: True` + TOCTOU SHA-256 recheck) | Raises `AuthorizationDeniedError` before reading/executing binary |
 | **EP-03** | `reverse_forge/investigation_workflow.py` | `execute_next_stage` | `DYNAMIC_SANDBOX` | Calls EP-02 | **HARDENED** (Gated by EP-01 and EP-02) | Halts investigation, sets status to `BLOCKED_HIL` |
 | **EP-04** | `reverse_forge/investigation_workflow.py` | `run_to_completion_or_hil` | `DYNAMIC_SANDBOX` | Calls EP-03 in loop | **HARDENED** (Automatically pauses at Stage 5, returns `BLOCKED_HIL`) | Never advances past Stage 5 without HIL approval |

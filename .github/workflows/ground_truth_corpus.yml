@@ -1,4 +1,4 @@
-name: Abyssal Forge Ground-Truth Corpus
+name: Morrow Ground-Truth Corpus
 
 on:
   push:
@@ -39,14 +39,17 @@ jobs:
           python -m pip install -e . pytest
       - name: Compile and qualify ground-truth fixtures
         env:
-          PHASE_R_EVIDENCE_DIR: ${{ runner.temp }}/abyssal-forge-phase-r-evidence
+          PHASE_R_EVIDENCE_DIR: ${{ runner.temp }}/morrow-phase-r-evidence
+          PHASE_S_EVIDENCE_DIR: ${{ runner.temp }}/morrow-phase-s-evidence
         run: |
-          python -m pytest -q tests/test_phase_r_ground_truth_corpus.py
+          python -m pytest -q tests/test_phase_r_ground_truth_corpus.py tests/test_phase_s_differential_analysis.py
       - name: Upload machine-readable evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: phase-r-ground-truth-${{ matrix.target }}
-          path: ${{ runner.temp }}/abyssal-forge-phase-r-evidence/
+          name: morrow-phase-differential-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/morrow-phase-r-evidence/
+            ${{ runner.temp }}/morrow-phase-s-evidence/
           if-no-files-found: warn
           retention-days: 14

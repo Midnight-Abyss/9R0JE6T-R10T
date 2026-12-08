@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 4 & Phase 4.1 Authentication & Persistence Hardening Tests
+Morrow — Phase 4 & Phase 4.1 Authentication & Persistence Hardening Tests
 ==================================================================================
 Adversarial regression suite verifying all 18 test cases from Phase 4 §3 plus
 all Phase 4.1 §4 (JWT authentication & tenant authorization) and §7 (Persistence
@@ -305,9 +305,9 @@ class TestPhase4AuthHardening(unittest.TestCase):
 
     # T-14 ─────────────────────────────────────────────────────────────────
     def test_t14_mock_mode_in_production_rejected(self):
-        """Mock tokens must be rejected when REVERSE_FORGE_ENV=production."""
+        """Mock tokens must be rejected when MORROW_ENV=production."""
         with patch.dict(os.environ, {
-            "REVERSE_FORGE_ENV": "production",
+            "MORROW_ENV": "production",
             "FIREBASE_SERVICE_ACCOUNT_KEY": "fake_key_value",
         }):
             auth = FirebaseAuthManager(
@@ -323,7 +323,7 @@ class TestPhase4AuthHardening(unittest.TestCase):
     def test_t14b_allow_dev_mock_true_rejected_in_production(self):
         """Even allow_dev_mock=True cannot enable mock tokens in production."""
         with patch.dict(os.environ, {
-            "REVERSE_FORGE_ENV": "production",
+            "MORROW_ENV": "production",
             "FIREBASE_SERVICE_ACCOUNT_KEY": "fake_key",
         }):
             auth = FirebaseAuthManager(
@@ -339,7 +339,7 @@ class TestPhase4AuthHardening(unittest.TestCase):
     def test_t15_missing_verification_config_in_production(self):
         """In production without verification key, any real JWT must be rejected."""
         with patch.dict(os.environ, {
-            "REVERSE_FORGE_ENV": "production",
+            "MORROW_ENV": "production",
             "FIREBASE_SERVICE_ACCOUNT_KEY": "",
             "FIREBASE_JWT_VERIFICATION_KEY": "",
         }):
@@ -356,7 +356,7 @@ class TestPhase4AuthHardening(unittest.TestCase):
 
     def test_t15b_missing_verification_config_production_missing_header(self):
         """Missing auth header in production must return None."""
-        with patch.dict(os.environ, {"REVERSE_FORGE_ENV": "production"}):
+        with patch.dict(os.environ, {"MORROW_ENV": "production"}):
             auth = FirebaseAuthManager(project_id="prod-project")
             self.assertIsNone(auth.verify_bearer_token(None))
             self.assertIsNone(auth.verify_bearer_token(""))
@@ -826,7 +826,7 @@ class TestProductionPersistenceAdapterContracts(unittest.TestCase):
     def test_firebase_sync_manager_cannot_silently_fall_back(self):
         """FirebaseSyncManager in production mode must raise, not silently use simulation."""
         with patch.dict(os.environ, {
-            "REVERSE_FORGE_ENV": "production",
+            "MORROW_ENV": "production",
             "FIREBASE_SERVICE_ACCOUNT_KEY": "/nonexistent/path/service-account.json",
         }):
             with self.assertRaises(RuntimeError):

@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3  Interactive REPL — Stateful Cross-Platform TUI Workbench (v7.0)
+Morrow  Interactive REPL — Stateful Cross-Platform TUI Workbench (v7.0)
 ===============================================================================
 A polished, stateful interactive reverse-engineering shell wrapping all 54
 subcommands of the reverse_forge CLI plus instant target-aware workspace commands:
@@ -331,7 +331,7 @@ def _print_compact_commands() -> None:
 
 
 def _print_help() -> None:
-    print(f"\n  {_bold(_yellow('R3V3R53//F0RG3 Stateful Interactive Workbench'))}\n")
+    print(f"\n  {_bold(_yellow('Morrow Stateful Interactive Workbench'))}\n")
     print(f"  {_bold('1. Stateful Target Workflow (Recommended):')}")
     print(f"    {_green('load /bin/ls')}                 {_dim('# Load binary once into session')}")
     print(f"    {_green('info')}                         {_dim('# Instant executive dossier & checksec')}")
@@ -353,7 +353,7 @@ def _run_engine_command(raw_args: List[str]) -> bool:
     from reverse_forge.cli import main as cli_main
 
     old_argv = sys.argv
-    sys.argv = ["reverse-forge"] + raw_args
+    sys.argv = ["morrow"] + raw_args
 
     spinner = Spinner(label=f"Running: {raw_args[0]}")
     spinner.start()
@@ -671,7 +671,7 @@ def repl_main(initial_binary: Optional[str] = None) -> None:
             continue
 
         elif cmd == "version":
-            print(f"\n  {_bold('R3V3R53//F0RG3')} {_yellow('v26.0.0-rust-bicentennial')}")
+            print(f"\n  {_bold('Morrow')} {_yellow('v26.0.0-rust-bicentennial')}")
             print(f"  {_dim('47 internal engines · 54 subcommands · pure Python core')}\n")
             continue
 

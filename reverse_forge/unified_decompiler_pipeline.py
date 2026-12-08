@@ -1,5 +1,5 @@
 """
-R3V3R53//F0RG3 — Phase 62 & Phase 67: Unified 8-Pass End-to-End Decompilation Pipeline
+Morrow — Phase 62 & Phase 67: Unified 8-Pass End-to-End Decompilation Pipeline
 Unifies all siloed disassembly, lifting, multi-block SSA optimization, deobfuscation,
 control-flow structuring, FLIRT de-stripping, and struct-offset recovery engines into a
 single cohesive pipeline (`UnifiedDecompilerPipeline`):

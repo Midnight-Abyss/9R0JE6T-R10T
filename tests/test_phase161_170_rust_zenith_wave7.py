@@ -25,7 +25,7 @@ class TestPhase161To170RustZenithWave7(unittest.TestCase):
     def test_standalone_native_binary_wave7_commands_and_version(self):
         self.assertIn(reverse_forge.__version__, ("23.0.0-rust-zenith", "24.0.0-rust-omni-complete", "25.0.0-rust-transcendent", "26.0.0-rust-bicentennial",))
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        bin_path = os.path.join(root, "rust_core", "bin", "reverse-forge-native")
+        bin_path = os.path.join(root, "rust_core", "bin", "morrow-native")
         self.assertTrue(os.path.isfile(bin_path))
 
         doc = subprocess.check_output([bin_path, "doctor"], text=True)
