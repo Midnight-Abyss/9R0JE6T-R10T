@@ -101,7 +101,7 @@ cargo test --manifest-path rust_core/Cargo.toml --locked
 # Targeted control-flow and interprocedural analysis
 python -m pytest -q \
   tests/test_phase_t_control_flow_recovery.py \
-  tests/test_phase_u_interprocedural_dataflow.py \\\n  tests/test_phase_v_interprocedural_summaries.py
+  tests/test_phase_u_interprocedural_dataflow.py\
 
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
