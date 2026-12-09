@@ -105,6 +105,72 @@ class TestPhase23FineGrainedTaint(unittest.TestCase):
         self.assertEqual(result["candidates"][0]["architecture"], "arm64")
         self.assertEqual(result["candidates"][0]["cwe_id"], "CWE-119")
 
+    def test_cfg_may_join_preserves_taint_from_any_predecessor(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [
+            {"addr": "0x1", "successors": ["0x2", "0x3"], "instructions": [
+                ins("call", ["recv"], "0x1"),
+                ins("mov", ["rdx", "rax"], "0x2"),
+            ]},
+            {"addr": "0x2", "successors": ["0x4"], "instructions": [
+                ins("xor", ["rdx", "rdx"], "0x3"),
+            ]},
+            {"addr": "0x3", "successors": ["0x4"], "instructions": [
+                ins("nop", [], "0x4"),
+            ]},
+            {"addr": "0x4", "successors": [], "instructions": [
+                ins("call", ["memcpy"], "0x5"),
+            ]},
+        ]
+        tracker = FineGrainedTaintTracker("amd64")
+        result = tracker.analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertEqual(result["block_count"], 4)
+        self.assertEqual(len(result["violations"]), 1)
+        self.assertEqual(result["violations"][0].cwe_id, "CWE-119")
+
+    def test_cfg_join_reports_clean_when_all_predecessors_kill_taint(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [
+            {"addr": "0x1", "successors": ["0x2", "0x3"], "instructions": [
+                ins("call", ["recv"], "0x1"),
+                ins("mov", ["rdx", "rax"], "0x2"),
+            ]},
+            {"addr": "0x2", "successors": ["0x4"], "instructions": [
+                ins("xor", ["rdx", "rdx"], "0x3"),
+                ins("xor", ["rsi", "rsi"], "0x3a"),
+            ]},
+            {"addr": "0x3", "successors": ["0x4"], "instructions": [
+                ins("xor", ["rdx", "rdx"], "0x4"),
+                ins("xor", ["rsi", "rsi"], "0x4a"),
+            ]},
+            {"addr": "0x4", "successors": [], "instructions": [
+                ins("call", ["memcpy"], "0x5"),
+            ]},
+        ]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertEqual(result["violations"], [])
+
+    def test_cfg_block_visit_budget_is_reported(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        instruction = lifter.lift_instruction("call", ["recv"])
+        blocks = [
+            {"addr": "0x1", "successors": ["0x2"], "instructions": [instruction]},
+            {"addr": "0x2", "successors": ["0x1"], "instructions": []},
+        ]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(
+            blocks, max_block_visits=1)
+        self.assertFalse(result["converged"])
+        self.assertEqual(result["reason"], "block_visit_budget_exhausted")
+
     def test_runtime_taint_command_emits_candidate_not_confirmed_finding(self):
         state = AnalysisState(target_path="fixture", sha256="abc", size=1)
         state.facts["function_analyses"] = [{
@@ -128,7 +194,7 @@ class TestPhase23FineGrainedTaint(unittest.TestCase):
         self.assertEqual(candidate["cwe_id"], "CWE-119")
         self.assertEqual(candidate["sink"], "memcpy")
         self.assertEqual(candidate["validation_status"],
-                         "candidate_requires_path_sensitive_manual_validation")
+                         "candidate_requires_path_feasibility_manual_validation")
 
     def test_indirect_call_taint_violation(self):
         self.tracker.mark_tainted("rax", TaintTag.TAINTED_POINTER, "heap_metadata")

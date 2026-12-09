@@ -64,13 +64,13 @@ class TestPhase17EvidenceGraph(unittest.TestCase):
             "taint_source": "recv",
             "taint_tag": "TAINTED_INPUT",
             "violation_type": "TAINTED_LENGTH_ARGUMENT",
-            "validation_status": "candidate_requires_path_sensitive_manual_validation",
+            "validation_status": "candidate_requires_path_feasibility_manual_validation",
         }]}
         state.facts["evidence_graph"] = AnalysisCommandRegistry._build_evidence_graph(state)["evidence_graph"]
         queried = AnalysisCommandRegistry._query_evidence_graph(state)["evidence_queries"]
         self.assertEqual(queried["summary"]["taint_candidates"], 1)
         self.assertEqual(queried["taint_candidates"][0]["validation_status"],
-                         "candidate_requires_path_sensitive_manual_validation")
+                         "candidate_requires_path_feasibility_manual_validation")
 
     def test_taint_candidates_are_preserved_as_heuristic_graph_edges(self):
         from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
@@ -85,7 +85,7 @@ class TestPhase17EvidenceGraph(unittest.TestCase):
             "taint_source": "recv",
             "taint_tag": "TAINTED_INPUT",
             "violation_type": "TAINTED_LENGTH_ARGUMENT",
-            "validation_status": "candidate_requires_path_sensitive_manual_validation",
+            "validation_status": "candidate_requires_path_feasibility_manual_validation",
         }]}
         graph = AnalysisCommandRegistry._build_evidence_graph(state)["evidence_graph"]
         candidate_nodes = [node for node in graph["nodes"] if node["type"] == "taint_candidate"]

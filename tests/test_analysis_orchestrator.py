@@ -56,6 +56,10 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(state.failed_commands, [])
         self.assertIn("analyze_taint_flows", state.completed_commands)
         self.assertEqual(state.facts["taint_analysis"]["status"], "analyzed")
+        self.assertGreater(state.facts["taint_analysis"]["cfg_function_count"], 0)
+        self.assertTrue(all(item["converged"]
+                            for item in state.facts["taint_analysis"]["cfg_telemetry"]
+                            if item["cfg_available"]))
         self.assertTrue(any("taint candidates" in item.lower()
                             for item in state.facts["evidence_graph"]["limitations"]))
         self.assertGreater(len(state.facts["functions"]), 0)

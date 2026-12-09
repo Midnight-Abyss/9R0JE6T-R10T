@@ -4,6 +4,7 @@ Tracks register and memory slot taint across low-level instructions (x86/x64/ARM
 enforcing taint rules across data-movement, pointer calculations, and sink arguments.
 """
 
+from collections import deque
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -295,6 +296,131 @@ class FineGrainedTaintTracker:
             if v:
                 violations.append(v)
         return violations
+
+    @staticmethod
+    def _merge_taint_states(states):
+        """May-analysis join: any predecessor taint survives at a CFG merge."""
+        merged = []
+        for map_index in (0, 1):
+            keys = set()
+            for state in states:
+                keys.update(state[map_index])
+            output = {}
+            for key in sorted(keys):
+                entries = [state[map_index][key] for state in states if key in state[map_index]]
+                tag = max(item[0] for item in entries)
+                origins = set()
+                for _, origin in entries:
+                    origins.update(part.strip() for part in str(origin).split("|") if part.strip())
+                output[key] = (tag, " | ".join(sorted(origins)))
+            merged.append(output)
+        return tuple(merged)
+
+    def analyze_uil_cfg(
+        self,
+        basic_blocks: List[Dict[str, Any]],
+        function_summaries: Optional[Dict[str, "FunctionTaintSummary"]] = None,
+        max_block_visits: int = 4096,
+    ) -> Dict[str, Any]:
+        """Run bounded forward may-taint data-flow over recovered CFG successors.
+
+        At joins, taint from any predecessor is retained. This is conservative:
+        branch feasibility and path predicates are not evaluated.
+        """
+        if not isinstance(basic_blocks, list) or not basic_blocks:
+            return {"violations": [], "converged": True, "block_visits": 0,
+                    "block_count": 0, "reason": "no_cfg_blocks"}
+        if isinstance(max_block_visits, bool) or not isinstance(max_block_visits, int) or max_block_visits < 1:
+            raise ValueError("max_block_visits must be a positive integer")
+        if len(basic_blocks) > 2000:
+            raise ValueError("CFG taint analysis exceeds the 2000-block limit")
+
+        blocks = {}
+        for block in basic_blocks:
+            if not isinstance(block, dict) or block.get("addr") is None:
+                continue
+            block_id = str(block["addr"]).strip().lower()
+            instructions = block.get("instructions", [])
+            successors = [str(value).strip().lower() for value in block.get("successors", [])]
+            if block_id:
+                blocks[block_id] = {
+                    "instructions": [item for item in instructions if item is not None],
+                    "successors": successors,
+                }
+        if not blocks:
+            return {"violations": [], "converged": True, "block_visits": 0,
+                    "block_count": 0, "reason": "no_valid_cfg_blocks"}
+        instruction_total = sum(len(item["instructions"]) for item in blocks.values())
+        if instruction_total > 50000:
+            raise ValueError("CFG taint analysis exceeds the 50000-instruction limit")
+
+        predecessors = {block_id: set() for block_id in blocks}
+        for block_id, block in blocks.items():
+            block["successors"] = [succ for succ in block["successors"] if succ in blocks]
+            for successor in block["successors"]:
+                predecessors[successor].add(block_id)
+        roots = sorted(block_id for block_id, preds in predecessors.items() if not preds)
+        if not roots:
+            roots = [min(blocks)]
+
+        empty_state = ({}, {})
+        in_states = {}
+        out_states = {}
+        queue = deque(roots)
+        queued = set(roots)
+        processed = set()
+        violations = {}
+        visits = 0
+
+        while queue and visits < max_block_visits:
+            block_id = queue.popleft()
+            queued.discard(block_id)
+            visits += 1
+            pred_states = [out_states[pred] for pred in sorted(predecessors[block_id])
+                           if pred in out_states]
+            incoming = self._merge_taint_states(pred_states) if pred_states else empty_state
+            first_visit = block_id not in processed
+            if not first_visit and in_states.get(block_id) == incoming:
+                continue
+            in_states[block_id] = incoming
+
+            tracker = FineGrainedTaintTracker(self.calling_convention)
+            tracker.reg_taint = dict(incoming[0])
+            tracker.mem_taint = dict(incoming[1])
+            for instruction in blocks[block_id]["instructions"]:
+                violation = tracker.step_uil_instruction(
+                    instruction, function_summaries=function_summaries
+                )
+                if violation is not None:
+                    key = (
+                        violation.sink_name, violation.violation_type,
+                        violation.trigger_instruction, violation.tainted_operand,
+                        violation.taint_source,
+                    )
+                    violations[key] = violation
+            outgoing = (dict(tracker.reg_taint), dict(tracker.mem_taint))
+            changed = out_states.get(block_id) != outgoing
+            out_states[block_id] = outgoing
+            processed.add(block_id)
+            if changed or first_visit:
+                for successor in blocks[block_id]["successors"]:
+                    if successor not in queued:
+                        queue.append(successor)
+                        queued.add(successor)
+
+        converged = not queue
+        return {
+            "violations": list(violations.values()),
+            "converged": converged,
+            "block_visits": visits,
+            "block_count": len(blocks),
+            "instruction_count": instruction_total,
+            "reason": None if converged else "block_visit_budget_exhausted",
+            "limitations": [
+                "CFG joins use conservative may-taint union across predecessors.",
+                "Branch predicates, path feasibility, and infeasible-edge pruning are not modeled.",
+            ],
+        }
 
     def get_active_taints(self) -> Dict[str, str]:
         """Return currently tainted registers and memory slots."""

@@ -1757,6 +1757,7 @@ class AnalysisCommandRegistry:
 
             lifter = UnifiedILLifter(target_arch=arch)
             stream = []
+            stream_by_va = {}
             for instruction in raw_instructions:
                 if not isinstance(instruction, dict):
                     continue
@@ -1773,16 +1774,36 @@ class AnalysisCommandRegistry:
                 if not operands and mnemonic.lower() not in {"ret", "retn"}:
                     continue
                 raw = f"{instruction.get('va', '')}: {mnemonic} {instruction.get('ops', '')}".strip()
-                stream.append(lifter.lift_instruction(mnemonic, operands, raw_text=raw))
+                lifted = lifter.lift_instruction(mnemonic, operands, raw_text=raw)
+                stream.append(lifted)
+                if instruction.get("va") is not None:
+                    stream_by_va[str(instruction["va"]).lower()] = lifted
             if not stream:
                 skipped.append({"function": name, "reason": "no_liftable_instructions"})
                 continue
+            cfg_blocks = []
+            for block in analysis.get("cfg", []) or []:
+                if not isinstance(block, dict):
+                    continue
+                block_instructions = []
+                for instruction in block.get("insns", []) or []:
+                    if not isinstance(instruction, dict):
+                        continue
+                    lifted = stream_by_va.get(str(instruction.get("va", "")).lower())
+                    if lifted is not None:
+                        block_instructions.append(lifted)
+                cfg_blocks.append({
+                    "addr": block.get("addr"),
+                    "successors": list(block.get("successors", []) or []),
+                    "instructions": block_instructions,
+                })
             streams.append({
                 "name": name,
                 "va": analysis.get("va"),
                 "arch": arch,
                 "calling_convention": calling_convention,
                 "instructions": stream,
+                "cfg_blocks": cfg_blocks,
                 "instruction_count": len(stream),
             })
             total_instructions += len(stream)
@@ -1805,12 +1826,31 @@ class AnalysisCommandRegistry:
             summaries = updated
 
         candidates = []
+        cfg_execution = {}
         for item in streams:
             try:
                 tracker = FineGrainedTaintTracker(calling_convention=item["calling_convention"])
-                violations = tracker.analyze_uil_stream(
-                    item["instructions"], function_summaries=summaries
-                )
+                if item["cfg_blocks"]:
+                    cfg_result = tracker.analyze_uil_cfg(
+                        item["cfg_blocks"], function_summaries=summaries
+                    )
+                    violations = cfg_result["violations"]
+                    cfg_execution[item["name"]] = {
+                        "converged": cfg_result["converged"],
+                        "block_visits": cfg_result["block_visits"],
+                        "block_count": cfg_result["block_count"],
+                        "reason": cfg_result.get("reason"),
+                    }
+                else:
+                    cfg_result = {"converged": True, "block_visits": 0,
+                                  "block_count": 0, "reason": "linear_fallback"}
+                    cfg_execution[item["name"]] = {
+                        "converged": True, "block_visits": 0,
+                        "block_count": 0, "reason": "linear_fallback",
+                    }
+                    violations = tracker.analyze_uil_stream(
+                        item["instructions"], function_summaries=summaries
+                    )
             except Exception as exc:
                 skipped.append({"function": item["name"],
                                 "reason": f"taint_execution_failed:{type(exc).__name__}"})
@@ -1829,10 +1869,16 @@ class AnalysisCommandRegistry:
                     "taint_source": violation.taint_source,
                     "taint_tag": violation.taint_tag_name,
                     "confidence": "heuristic",
-                    "validation_status": "candidate_requires_path_sensitive_manual_validation",
+                    "validation_status": "candidate_requires_path_feasibility_manual_validation",
+                    "analysis_mode": "cfg_may_analysis" if item["cfg_blocks"] else "linear_fallback",
                     "trace": list(violation.trace_log)[-40:],
                 })
 
+        cfg_telemetry = [
+            {"function": item["name"], "cfg_available": bool(item["cfg_blocks"]),
+             **cfg_execution.get(item["name"], {})}
+            for item in streams
+        ]
         summary_rows = []
         for name, summary in sorted(summaries.items()):
             summary_rows.append({
@@ -1847,7 +1893,9 @@ class AnalysisCommandRegistry:
         result = {
             "version": 1,
             "status": "analyzed" if streams else "not_supported",
-            "analysis_mode": "static_uil_linear_trace",
+            "analysis_mode": "static_uil_cfg_may_analysis_with_linear_fallback",
+            "cfg_function_count": sum(1 for item in cfg_telemetry if item["cfg_available"]),
+            "cfg_telemetry": cfg_telemetry,
             "function_count": len(streams),
             "instruction_count": total_instructions,
             "candidate_count": len(candidates),
@@ -1858,11 +1906,12 @@ class AnalysisCommandRegistry:
                 "max_functions": 12,
                 "max_instructions_per_function": max_per_function,
                 "max_total_instructions": max_total,
+                "max_cfg_block_visits_per_function": 4096,
                 "summary_iterations": 2,
             },
             "limitations": [
-                "UIL taint propagation is linear and not path-sensitive; branch feasibility and CFG merge states are not modeled.",
-                "Candidates are static review leads, not confirmed vulnerabilities or proof of exploitable input reachability.",
+                "CFG mode performs conservative may-taint joins; branch predicates and path feasibility are not modeled. Functions without usable recovered CFG use a linear fallback.",
+                "Candidates are static review leads, not confirmed vulnerabilities or proof of feasible/exploitable input reachability.",
                 "Source/sink coverage is limited to the tracker rule set and recovered direct call targets.",
                 "Unknown, indirect, dynamically resolved, and unmodeled calls are not treated as safe.",
                 "x86 32-bit stack calling conventions are not modeled by this adapter.",
