@@ -18,7 +18,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.
 - **Memory data-flow:** byte-range reaching definitions for frame-relative and absolute memory, CFG may/must joins, conservative unknown-store clobbering, overlap/alias observations, and evidence-only stack layout candidates.
 - **Type recovery:** ABI-gated parameter candidates, pointer-use evidence, return provenance candidates, stack-slot observations, object-offset layouts, and must-propagated interprocedural constraints. Candidate evidence is not promoted to confirmed source-language types.
-- **Offline learning:** a local SQLite feedback store records integrity-verified command execution outcomes and separately retains independently corroborated Phase-F observations. Cross-binary history can make small, bounded adjustments to future static command ranking; it cannot turn a hypothesis into a fact.
+- **Offline learning:** a local SQLite feedback store records integrity-verified command execution outcomes and separately retains independently corroborated Phase-F observations. Cross-binary history can make small, bounded adjustments to future static command ranking; it cannot turn a hypothesis into a fact. Promoted patterns also carry normalized technical feature signatures that can be matched against later evidence to produce advisory analysis priorities.
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
@@ -50,9 +50,15 @@ Morrow's adaptive learning store is local-only and uses Python's standard-librar
 The store keeps two distinct ledgers:
 
 - **Command execution history:** successful/failed static commands, evidence-yield counts, target hash, objective, format, architecture, and report hash. A command's success is an execution-reliability signal—not proof that its analysis is correct. Ranking adjustments are bounded to ±3, remain neutral until at least three distinct target binaries have contributed, and each binary contributes one aggregate sample so repeated runs of one file cannot dominate.
-- **Validated pattern observations:** only Phase-F supported/refuted candidates with clean validation, verified target integrity, resolved evidence IDs, and at least two independent support/refutation sources are retained. A recurring claim is surfaced as a promoted pattern only after the same disposition appears across at least three distinct target binaries. Conflicting dispositions block promotion.
+- **Validated pattern observations:** only Phase-F supported/refuted candidates with clean validation, verified target integrity, resolved evidence IDs, and at least two independent support/refutation sources are retained. Similar evidence feature signatures are clustered into a promoted pattern only after the same disposition appears across at least three distinct target binaries. Conflicting dispositions with similar signatures block promotion.
 
 The learning database is advisory and integrity-checkable. It does not rewrite prior reports, mutate the evidence graph, execute target binaries, or elevate unsupported hypotheses. It is separate from .rfdb analyst project files and the batch artifact corpus.
+
+## Cross-binary pattern reuse
+
+Validated Phase-F observations are converted into deterministic technical feature sets from their claims and resolved evidence descriptions. Addresses and function-local names are not used as matching features. A feature cluster is promoted only when similar signatures with a consistent finding disposition appear across at least three distinct binaries; conflicting dispositions with similar signatures block reuse.
+
+During adaptive planning, Morrow compares current facts and observations against promoted signatures using deterministic feature clustering and an overlap coefficient that tolerates broad fact corpora. A match can add at most four points to relevant static analysis commands and is recorded in the planner decision trace with its similarity and training-binary count. The current target is excluded from its own retrieval results. Matching is advisory: it does not create evidence, change a finding disposition, infer a vulnerability, or bypass normal command dependencies and static-only policy. Feature signatures have independent integrity hashes and retrieval fails closed if the store is corrupted.
 
 ## Supported platforms
 
@@ -120,7 +126,8 @@ python -m pytest -q \
   tests/test_phase_v_interprocedural_summaries.py \
   tests/test_phase_w_memory_dataflow.py \
   tests/test_phase_x_type_recovery.py \
-  tests/test_phase_y_local_learning.py
+  tests/test_phase_y_local_learning.py \
+  tests/test_investigation_intelligence.py
 
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
@@ -140,7 +147,8 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | reverse_forge/interprocedural_summaries.py | Return-site summaries and bounded nested-call return provenance |
 | reverse_forge/memory_dataflow.py | CFG-aware byte-level memory reaching definitions, conservative alias observations and stack layout candidates |
 | reverse_forge/type_recovery.py | Evidence-gated parameter/return candidates, object-offset layouts, and interprocedural type constraints |
-| reverse_forge/local_learning.py | Offline SQLite execution-feedback priors and independently validated cross-binary pattern observations |
+| reverse_forge/local_learning.py | Offline SQLite execution priors, validated pattern signatures, cross-binary retrieval and integrity checks |
+| reverse_forge/investigation_intelligence.py | Advisory pattern-similarity feedback in adaptive static command planning |
 | reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
 | reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
 | reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |

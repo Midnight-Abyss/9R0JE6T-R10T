@@ -283,9 +283,50 @@ class AdaptiveAnalysisPlanner:
         signals = self._signals(state)
         objective = str(getattr(state, "objective", "general"))
 
+        pattern_result = {"matches": [], "reason": "learning_store_unavailable"}
+        if self.learning_store is not None:
+            matcher = getattr(self.learning_store, "match_promoted_patterns", None)
+            if callable(matcher):
+                try:
+                    pattern_result = matcher(
+                        state.facts, observations=getattr(state, "observations", None),
+                        target_sha256=getattr(state, "sha256", None),
+                        limit=5, min_similarity=0.15,
+                    )
+                except Exception:
+                    pattern_result = {"matches": [], "reason": "pattern_match_unavailable"}
+
         ranked = []
         for command in runnable:
             score, reasons = self._score(command, objective, signals)
+            pattern_bonus = 0
+            command_id = str(command.command_id)
+            for match in pattern_result.get("matches", []):
+                if not isinstance(match, dict) or match.get("advisory_only") is not True:
+                    continue
+                # A refuted prior is visible in the trace but never suppresses
+                # analysis or changes command priority for a new binary.
+                if match.get("disposition") != "supported_candidate":
+                    continue
+                if not isinstance(match.get("pattern_key"), str):
+                    continue
+                raw_terms = match.get("matched_terms", [])
+                if not isinstance(raw_terms, list) or any(not isinstance(term, str) for term in raw_terms):
+                    continue
+                matched_terms = set(raw_terms)
+                hinted = set()
+                if matched_terms & {"memcpy", "strcpy", "strcat", "buffer", "bounds", "length", "capacity", "overflow"}:
+                    hinted.update({"deep_analyze_functions", "correlate_function_flows", "build_evidence_graph"})
+                if matched_terms & {"socket", "connect", "send", "recv", "network", "endpoint", "dns"}:
+                    hinted.update({"extract_xrefs", "correlate_function_flows", "deep_analyze_functions"})
+                if matched_terms & {"call", "branch", "control", "flow", "xref"}:
+                    hinted.update({"extract_xrefs", "build_evidence_graph", "correlate_function_flows"})
+                if not hinted:
+                    hinted.add("deep_analyze_functions")
+                if command_id in hinted and pattern_bonus < 4:
+                    score += 2
+                    pattern_bonus += 2
+                    reasons.append(f"validated-pattern-prior:{match['pattern_key'][:8]}:+2")
             if self.learning_store is not None:
                 try:
                     learned = self.learning_store.strategy_adjustment(
@@ -316,6 +357,17 @@ class AdaptiveAnalysisPlanner:
             "evidence_signals": {
                 key: value for key, value in signals.items() if value
             },
+            "validated_pattern_matches": [
+                {
+                    "pattern_key": item["pattern_key"],
+                    "disposition": item["disposition"],
+                    "similarity": item["similarity"],
+                    "distinct_training_binaries": item["distinct_training_binaries"],
+                    "matched_terms": item.get("matched_terms", []),
+                    "advisory_only": True,
+                }
+                for item in pattern_result.get("matches", [])
+            ],
             "runnable_candidates": [
                 {
                     "command_id": command.command_id,

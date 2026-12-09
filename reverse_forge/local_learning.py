@@ -17,8 +17,45 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_PATTERN_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "that", "this", "then",
+    "when", "where", "what", "which", "while", "before", "after", "during",
+    "function", "functions", "binary", "target", "artifact", "evidence", "observed",
+    "candidate", "supported", "refuted", "analysis", "static", "source", "result",
+    "true", "false", "none", "unknown", "value", "data", "used", "using",
+}
+
+
+def _pattern_terms(*values: Any) -> list[str]:
+    """Extract deterministic technical terms with strict input and memory bounds."""
+    fragments, pending, visited, consumed = [], list(values), 0, 0
+    max_nodes, max_fragments, max_chars = 2000, 500, 100_000
+    while pending and visited < max_nodes and len(fragments) < max_fragments and consumed < max_chars:
+        value = pending.pop()
+        visited += 1
+        if isinstance(value, str):
+            fragment = value[:min(4000, max_chars - consumed)].lower()
+            fragments.append(fragment)
+            consumed += len(fragment)
+        elif isinstance(value, dict):
+            for index, child in enumerate(value.values()):
+                if index >= 200:
+                    break
+                pending.append(child)
+        elif isinstance(value, (list, tuple, set)):
+            pending.extend(list(value)[:200])
+    terms = set()
+    for fragment in fragments:
+        for token in re.findall(r"[a-z][a-z0-9_]{2,}", fragment):
+            if token in _PATTERN_STOPWORDS or token.startswith(("sub_", "fun_", "loc_")):
+                continue
+            if re.fullmatch(r"[a-f0-9]{6,}", token):
+                continue
+            terms.add(token)
+            terms.update(part for part in token.split("_") if len(part) >= 3 and part not in _PATTERN_STOPWORDS)
+    return sorted(terms)[:256]
 
 
 def _canonical(value: Any) -> bytes:
@@ -102,6 +139,13 @@ class LocalLearningStore:
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_trials_context ON command_trials(objective, format, architecture, command_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_patterns_key ON validated_patterns(pattern_key)")
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS pattern_features (
+                    observation_id TEXT PRIMARY KEY REFERENCES validated_patterns(observation_id) ON DELETE CASCADE,
+                    feature_json TEXT NOT NULL,
+                    feature_sha256 TEXT NOT NULL
+                )
+            """)
             existing = conn.execute("SELECT value FROM learning_meta WHERE key='schema_version'").fetchone()
             if existing and int(existing["value"]) > SCHEMA_VERSION:
                 raise ValueError("Learning database schema is newer than this Morrow build")
@@ -262,32 +306,153 @@ class LocalLearningStore:
                       payload_json,_digest(payload),now))
                 recorded += cur.rowcount
                 skipped += int(cur.rowcount == 0)
+                feature_values = [claim]
+                feature_values.extend(
+                    evidence_by_id[evidence_id].get("description", "")
+                    for evidence_id in resolved if evidence_id in evidence_by_id
+                )
+                features = _pattern_terms(*feature_values)
+                if len(features) >= 2:
+                    feature_json = _canonical(features).decode("utf-8")
+                    conn.execute(
+                        "INSERT OR IGNORE INTO pattern_features(observation_id,feature_json,feature_sha256) VALUES(?,?,?)",
+                        (observation_id, feature_json, hashlib.sha256(feature_json.encode("utf-8")).hexdigest()),
+                    )
         return {"recorded": recorded, "skipped": skipped, "reason": "phase_f_validated_independent_evidence"}
 
     def promoted_patterns(self) -> list[dict]:
+        """Cluster similar validated observations across binaries, not exact prose."""
         with self._connect() as conn:
             rows = conn.execute("""
-                SELECT pattern_key, disposition, COUNT(DISTINCT target_sha256) AS binary_count,
-                       COUNT(*) AS observations
-                FROM validated_patterns GROUP BY pattern_key, disposition
-                ORDER BY pattern_key, disposition
+                SELECT p.pattern_key, p.disposition, p.target_sha256, f.feature_json
+                FROM validated_patterns p
+                JOIN pattern_features f ON f.observation_id=p.observation_id
+                ORDER BY p.disposition, p.pattern_key, p.target_sha256
             """).fetchall()
-            counts = {}
-            for row in rows:
-                counts.setdefault(row["pattern_key"], []).append(dict(row))
-        promoted = []
-        for key, groups in counts.items():
-            if len(groups) != 1:
+        clusters = []
+        for row in rows:
+            features = set(json.loads(row["feature_json"]))
+            if len(features) < 2:
                 continue
-            item = groups[0]
-            if item["binary_count"] >= self.min_pattern_binaries:
-                promoted.append({
-                    "pattern_key": key, "disposition": item["disposition"],
-                    "distinct_binaries": item["binary_count"],
-                    "observations": item["observations"],
-                    "promotion_policy": f"{self.min_pattern_binaries}_distinct_binaries_same_disposition",
+            candidates = []
+            for index, cluster in enumerate(clusters):
+                if cluster["disposition"] != row["disposition"]:
+                    continue
+                union = features | cluster["anchor_terms"]
+                similarity = len(features & cluster["anchor_terms"]) / len(union) if union else 0.0
+                if similarity >= 0.35:
+                    candidates.append((similarity, index))
+            if candidates:
+                _, selected = max(candidates, key=lambda item: (item[0], -item[1]))
+                cluster = clusters[selected]
+                cluster["rows"].append(row)
+            else:
+                clusters.append({
+                    "disposition": row["disposition"],
+                    "anchor_terms": features,
+                    "rows": [row],
                 })
+
+        # Opposing evidence with a similar feature signature blocks promotion.
+        conflicted = set()
+        for left_index, left in enumerate(clusters):
+            for right_index in range(left_index + 1, len(clusters)):
+                right = clusters[right_index]
+                if left["disposition"] == right["disposition"]:
+                    continue
+                union = left["anchor_terms"] | right["anchor_terms"]
+                similarity = len(left["anchor_terms"] & right["anchor_terms"]) / len(union) if union else 0.0
+                if similarity >= 0.35:
+                    conflicted.update((left_index, right_index))
+
+        promoted = []
+        for index, cluster in enumerate(clusters):
+            binaries = sorted({row["target_sha256"] for row in cluster["rows"]})
+            if index in conflicted or len(binaries) < self.min_pattern_binaries:
+                continue
+            anchor_terms = sorted(cluster["anchor_terms"])
+            member_keys = sorted({row["pattern_key"] for row in cluster["rows"]})
+            cluster_key = _digest({
+                "disposition": cluster["disposition"],
+                "anchor_terms": anchor_terms,
+            })
+            promoted.append({
+                "pattern_key": cluster_key,
+                "disposition": cluster["disposition"],
+                "distinct_binaries": len(binaries),
+                "observations": len(cluster["rows"]),
+                "member_pattern_keys": member_keys,
+                "feature_terms": anchor_terms,
+                "promotion_policy": f"{self.min_pattern_binaries}_distinct_binaries_similar_features_same_disposition",
+            })
+        promoted.sort(key=lambda item: item["pattern_key"])
         return promoted
+
+    def match_promoted_patterns(
+        self, facts: Any, *, observations: Any = None,
+        target_sha256: str | None = None, limit: int = 5,
+        min_similarity: float = 0.15,
+    ) -> dict:
+        """Return advisory cross-binary matches; never convert them into facts."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
+            raise ValueError("limit must be an integer between 1 and 20")
+        if isinstance(min_similarity, bool) or not isinstance(min_similarity, (int, float)) or not 0.0 <= min_similarity <= 1.0:
+            raise ValueError("min_similarity must be between 0 and 1")
+        integrity = self.verify_integrity()
+        if not integrity["valid"]:
+            return {"matches": [], "reason": "store_integrity_failed", "integrity": integrity}
+        query_terms = set(_pattern_terms(facts, observations))
+        if len(query_terms) < 2:
+            return {"matches": [], "reason": "insufficient_query_features", "query_terms": len(query_terms)}
+        excluded_target = _valid_sha256(target_sha256) if target_sha256 else None
+        promoted = self.promoted_patterns()
+        if not promoted:
+            return {"matches": [], "reason": "no_promoted_patterns", "query_terms": len(query_terms)}
+        with self._connect() as conn:
+            rows = conn.execute("""
+                SELECT p.pattern_key, p.disposition, p.target_sha256, f.feature_json
+                FROM validated_patterns p
+                JOIN pattern_features f ON f.observation_id=p.observation_id
+                ORDER BY p.pattern_key, p.target_sha256
+            """).fetchall()
+        matches = []
+        for pattern in promoted:
+            member_keys = set(pattern["member_pattern_keys"])
+            eligible_rows = [
+                row for row in rows
+                if row["pattern_key"] in member_keys
+                and row["disposition"] == pattern["disposition"]
+                and (not excluded_target or row["target_sha256"] != excluded_target)
+            ]
+            training_binaries = {row["target_sha256"] for row in eligible_rows}
+            if len(training_binaries) < 2:
+                continue
+            feature_terms = set(pattern["feature_terms"])
+            for row in eligible_rows:
+                feature_terms.update(json.loads(row["feature_json"]))
+            intersection = query_terms & feature_terms
+            denominator = min(len(query_terms), len(feature_terms))
+            # Overlap coefficient is robust when a target contributes a broad
+            # fact corpus but the promoted signature is intentionally compact.
+            similarity = len(intersection) / denominator if denominator else 0.0
+            if len(intersection) >= 2 and similarity >= float(min_similarity):
+                matches.append({
+                    "pattern_key": pattern["pattern_key"],
+                    "disposition": pattern["disposition"],
+                    "similarity": round(similarity, 4),
+                    "distinct_training_binaries": len(training_binaries),
+                    "matched_terms": sorted(query_terms & feature_terms)[:24],
+                    "advisory_only": True,
+                })
+        matches.sort(key=lambda item: (-item["similarity"], item["pattern_key"]))
+        return {
+            "matches": matches[:limit],
+            "reason": "cross_binary_feature_overlap" if matches else "no_similarity_above_threshold",
+            "query_terms": len(query_terms),
+            "excluded_current_target": bool(excluded_target),
+            "promotion_policy": "three_distinct_binaries_similar_features_same_disposition",
+            "similarity_metric": "overlap_coefficient",
+        }
 
     def verify_integrity(self) -> dict:
         errors = []
@@ -307,6 +472,15 @@ class LocalLearningStore:
                 if (_digest(payload) != row["payload_sha256"]
                         or _digest(payload) != row["observation_id"]):
                     errors.append({"table": "validated_patterns", "id": row["observation_id"]})
+            for row in conn.execute("SELECT * FROM pattern_features"):
+                if hashlib.sha256(row["feature_json"].encode("utf-8")).hexdigest() != row["feature_sha256"]:
+                    errors.append({"table": "pattern_features", "id": row["observation_id"]})
+                try:
+                    features = json.loads(row["feature_json"])
+                    if not isinstance(features, list) or any(not isinstance(x, str) for x in features):
+                        raise ValueError("invalid feature list")
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    errors.append({"table": "pattern_features", "id": row["observation_id"]})
         return {"valid": not errors, "error_count": len(errors), "errors": errors[:20]}
 
     def summary(self) -> dict:

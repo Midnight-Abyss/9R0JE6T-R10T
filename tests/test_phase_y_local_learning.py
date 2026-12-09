@@ -76,22 +76,24 @@ class TestPhaseYLocalLearning(unittest.TestCase):
         self.assertEqual(rejected["recorded"], 0)
         self.assertTrue(self.store.verify_integrity()["valid"])
 
-    def _phase_f(self, disposition="supported_candidate", target_sha=None):
+    def _phase_f(self, disposition="supported_candidate", target_sha=None, claim=None):
         return {
             "validation": {"status": "completed", "issue_count": 0},
             "evidence_registry": {
                 "ids": ["ev-1", "ev-2"],
                 "records": [
-                    {"id": "ev-1", "provenance": {
+                    {"id": "ev-1", "description": "memcpy copy length buffer capacity bounds validation",
+                     "provenance": {
                         "artifact": "target", "function": "validate", "source": "static-analysis"
                     }},
-                    {"id": "ev-2", "provenance": {
+                    {"id": "ev-2", "description": "destination buffer capacity and copy length",
+                     "provenance": {
                         "artifact": "target", "function": "copy", "source": "static-analysis"
                     }},
                 ],
             },
             "findings": [{
-                "claim": "function validates input length before copy",
+                "claim": claim or "function validates input length before copy using memcpy buffer capacity",
                 "disposition": disposition,
                 "evidence_ids": ["ev-1", "ev-2"],
                 "independent_support_sources": 2,
@@ -99,8 +101,8 @@ class TestPhaseYLocalLearning(unittest.TestCase):
             }],
         }
 
-    def _record_pattern(self, binary, disposition="supported_candidate", *, clean=True):
-        phase_f = self._phase_f(disposition)
+    def _record_pattern(self, binary, disposition="supported_candidate", *, clean=True, claim=None):
+        phase_f = self._phase_f(disposition, claim=claim)
         if not clean:
             phase_f["validation"] = {"status": "completed_with_issues", "issue_count": 1}
         return self.store.record_validated_patterns(
@@ -126,6 +128,18 @@ class TestPhaseYLocalLearning(unittest.TestCase):
         self._record_pattern("b")
         self.assertEqual(self.store.promoted_patterns(), [])
         self._record_pattern("c")
+        promoted = self.store.promoted_patterns()
+        self.assertEqual(len(promoted), 1)
+        self.assertEqual(promoted[0]["distinct_binaries"], 3)
+
+    def test_similar_findings_with_different_prose_form_one_cross_binary_pattern(self):
+        claims = (
+            "memcpy destination buffer size checked before copying input length",
+            "copy routine validates buffer capacity before writing source bytes",
+            "destination capacity bounds check guards memcpy operation",
+        )
+        for index, claim in enumerate(claims):
+            self._record_pattern(f"varied-{index}", claim=claim)
         promoted = self.store.promoted_patterns()
         self.assertEqual(len(promoted), 1)
         self.assertEqual(promoted[0]["distinct_binaries"], 3)
@@ -185,6 +199,163 @@ class TestPhaseYLocalLearning(unittest.TestCase):
         selected = planner.next_command(state)
         self.assertEqual(selected.command_id, "deep_analyze_functions")
         self.assertIn("local-execution-history:+2", planner.decisions[0]["reasons"])
+
+    def test_promoted_pattern_matches_similar_holdout_evidence(self):
+        for binary in ("train-a", "train-b", "train-c"):
+            self._record_pattern(binary)
+        result = self.store.match_promoted_patterns(
+            {"memory": {"api": "memcpy", "checks": ["buffer capacity", "copy length bounds"]}},
+            target_sha256=sha("holdout"),
+        )
+        self.assertEqual(len(result["matches"]), 1)
+        self.assertTrue(result["matches"][0]["advisory_only"])
+        self.assertIn("memcpy", result["matches"][0]["matched_terms"])
+
+    def test_current_target_is_excluded_from_pattern_retrieval(self):
+        for binary in ("train-a", "train-b", "train-c"):
+            self._record_pattern(binary)
+        result = self.store.match_promoted_patterns(
+            {"api": "memcpy buffer capacity copy length"},
+            target_sha256=sha("train-a"),
+        )
+        self.assertEqual(result["matches"][0]["distinct_training_binaries"], 2)
+
+    def test_single_shared_term_is_not_enough_for_a_pattern_match(self):
+        for binary in ("train-a", "train-b", "train-c"):
+            self._record_pattern(binary)
+        result = self.store.match_promoted_patterns(
+            {"api": "memcpy"},
+            target_sha256=sha("holdout"),
+        )
+        self.assertEqual(result["matches"], [])
+
+    def test_unpromoted_pattern_is_not_retrieved(self):
+        self._record_pattern("train-a")
+        result = self.store.match_promoted_patterns(
+            {"api": "memcpy buffer capacity copy length"},
+            target_sha256=sha("holdout"),
+        )
+        self.assertEqual(result["matches"], [])
+
+    def test_feature_integrity_tampering_fails_closed(self):
+        for binary in ("train-a", "train-b", "train-c"):
+            self._record_pattern(binary)
+        with sqlite3.connect(self.store.path) as conn:
+            conn.execute("UPDATE pattern_features SET feature_sha256=?", ("0" * 64,))
+        result = self.store.match_promoted_patterns(
+            {"api": "memcpy buffer capacity copy length"},
+            target_sha256=sha("holdout"),
+        )
+        self.assertEqual(result["reason"], "store_integrity_failed")
+
+    def test_refuted_pattern_is_traced_but_never_changes_command_priority(self):
+        class Store:
+            def match_promoted_patterns(self, facts, **kwargs):
+                return {"matches": [{
+                    "pattern_key": "b" * 64,
+                    "disposition": "refuted_candidate",
+                    "similarity": 0.9,
+                    "distinct_training_binaries": 3,
+                    "matched_terms": ["memcpy", "buffer"],
+                    "advisory_only": True,
+                }]}
+            def strategy_adjustment(self, **kwargs):
+                return {"bonus": 0, "eligible": False}
+
+        class Registry:
+            def runnable(self, state):
+                return [
+                    AnalysisCommand(command_id="extract_xrefs", description="xref", runner=lambda state: {}),
+                    AnalysisCommand(command_id="deep_analyze_functions", description="deep", runner=lambda state: {}),
+                ]
+
+        state = AnalysisState(
+            target_path="fixture", sha256=sha("refuted-holdout"), size=10,
+            format="ELF", architecture="x86_64", objective="general",
+        )
+        state.facts["memory"] = {"api": "memcpy", "buffer": "capacity"}
+        planner = AdaptiveAnalysisPlanner(Registry(), learning_store=Store())
+        planner.next_command(state)
+        decision = planner.decisions[0]
+        self.assertEqual(decision["validated_pattern_matches"][0]["disposition"], "refuted_candidate")
+        self.assertFalse(any("validated-pattern-prior:" in reason for reason in decision["reasons"]))
+
+    def test_adaptive_planner_uses_promoted_pattern_only_as_advisory_prior(self):
+        class Store:
+            def match_promoted_patterns(self, facts, **kwargs):
+                return {"matches": [{
+                    "pattern_key": "a" * 64,
+                    "disposition": "supported_candidate",
+                    "similarity": 0.61,
+                    "distinct_training_binaries": 3,
+                    "matched_terms": ["memcpy", "buffer", "capacity"],
+                    "advisory_only": True,
+                }]}
+            def strategy_adjustment(self, **kwargs):
+                return {"bonus": 0, "eligible": False}
+
+        class Registry:
+            def runnable(self, state):
+                return [
+                    AnalysisCommand(
+                        command_id="extract_xrefs", description="xref",
+                        runner=lambda state: {},
+                    ),
+                    AnalysisCommand(
+                        command_id="deep_analyze_functions", description="deep",
+                        runner=lambda state: {},
+                    ),
+                ]
+
+        state = AnalysisState(
+            target_path="fixture", sha256=sha("holdout"), size=10,
+            format="ELF", architecture="x86_64", objective="general",
+        )
+        state.facts["memory"] = {"api": "memcpy", "buffer": "capacity"}
+        planner = AdaptiveAnalysisPlanner(Registry(), learning_store=Store())
+        selected = planner.next_command(state)
+        self.assertEqual(selected.command_id, "deep_analyze_functions")
+        decision = planner.decisions[0]
+        self.assertTrue(decision["validated_pattern_matches"][0]["advisory_only"])
+        self.assertIn("validated-pattern-prior:", " ".join(decision["reasons"]))
+
+    def test_real_store_pattern_flows_into_adaptive_planner_trace(self):
+        for binary in ("real-a", "real-b", "real-c"):
+            self._record_pattern(binary)
+
+        class Registry:
+            def runnable(self, state):
+                return [
+                    AnalysisCommand(
+                        command_id="deep_analyze_functions", description="deep",
+                        runner=lambda state: {},
+                    ),
+                ]
+
+        state = AnalysisState(
+            target_path="holdout", sha256=sha("real-holdout"), size=10,
+            format="ELF", architecture="x86_64", objective="general",
+        )
+        state.facts["memory"] = {
+            "api": "memcpy", "buffer": "capacity", "check": "copy length bounds"
+        }
+        planner = AdaptiveAnalysisPlanner(Registry(), learning_store=self.store)
+        self.assertEqual(planner.next_command(state).command_id, "deep_analyze_functions")
+        matches = planner.decisions[0]["validated_pattern_matches"]
+        self.assertEqual(len(matches), 1)
+        self.assertTrue(matches[0]["advisory_only"])
+        self.assertEqual(matches[0]["distinct_training_binaries"], 3)
+
+    def test_schema_v1_database_upgrades_without_losing_ledger(self):
+        db = Path(self.temp.name) / "legacy-v1.sqlite3"
+        with sqlite3.connect(db) as conn:
+            conn.execute("CREATE TABLE learning_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            conn.execute("INSERT INTO learning_meta(key,value) VALUES('schema_version','1')")
+        upgraded = LocalLearningStore(db)
+        self.assertEqual(upgraded.summary()["schema_version"], 2)
+        with sqlite3.connect(db) as conn:
+            tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertIn("pattern_features", tables)
 
     def test_store_integrity_detects_tampered_trial(self):
         self._trial("a", "index_functions")
