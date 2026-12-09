@@ -185,6 +185,135 @@ class TestPhaseWMemoryDataflow(unittest.TestCase):
         self.assertEqual(load["offset"], 0x4008)
         self.assertEqual(load["reaching_status"], "must_reach")
 
+    def test_cfg_join_preserves_identical_global_pointer_facts(self):
+        instructions = [
+            {"va": "0x1000", "mnem": "cmp", "ops": "eax, 0"},
+            {
+                "va": "0x1010", "bytes": "48 8d 05 e9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1fe9]",
+            },
+            {
+                "va": "0x1020", "bytes": "48 8d 05 d9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1fd9]",
+            },
+            {"va": "0x1030", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010", "0x1020"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1030"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": ["0x1030"], "insns": [{"va": "0x1020"}]},
+            {"addr": "0x1030", "successors": [], "insns": [{"va": "0x1030"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg))
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "resolved")
+        self.assertEqual(access["region"], "global")
+        self.assertEqual(access["offset"], 0x3000)
+        self.assertTrue(result["summary"]["pointer_facts_converged"])
+
+    def test_cfg_join_discards_divergent_global_pointer_facts(self):
+        instructions = [
+            {"va": "0x1000", "mnem": "cmp", "ops": "eax, 0"},
+            {
+                "va": "0x1010", "bytes": "48 8d 05 e9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1fe9]",
+            },
+            {
+                "va": "0x1020", "bytes": "48 8d 05 d9 2f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x2fd9]",
+            },
+            {"va": "0x1030", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010", "0x1020"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1030"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": ["0x1030"], "insns": [{"va": "0x1020"}]},
+            {"addr": "0x1030", "successors": [], "insns": [{"va": "0x1030"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg))
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "unknown")
+        self.assertEqual(access["location_kind"], "unknown_pointer")
+        self.assertEqual(result["summary"]["unknown_accesses"], 1)
+
+    def test_cfg_join_discards_pointer_missing_on_one_predecessor(self):
+        instructions = [
+            {"va": "0x1000", "mnem": "cmp", "ops": "eax, 0"},
+            {
+                "va": "0x1010", "bytes": "48 8d 05 e9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1fe9]",
+            },
+            {"va": "0x1020", "mnem": "nop", "ops": ""},
+            {"va": "0x1030", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010", "0x1020"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1030"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": ["0x1030"], "insns": [{"va": "0x1020"}]},
+            {"addr": "0x1030", "successors": [], "insns": [{"va": "0x1030"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg))
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "unknown")
+
+    def test_cfg_loop_backedge_preserves_stable_pointer_fact(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 8d 05 f9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1ff9]",
+            },
+            {"va": "0x1010", "mnem": "nop", "ops": ""},
+            {"va": "0x1020", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1010", "0x1020"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": [], "insns": [{"va": "0x1020"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg))
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "resolved")
+        self.assertEqual(access["offset"], 0x3000)
+        self.assertTrue(result["summary"]["pointer_facts_converged"])
+
+    def test_cfg_loop_that_modifies_pointer_invalidates_loop_exit_alias(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 8d 05 f9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1ff9]",
+            },
+            {"va": "0x1010", "bytes": "48 83 c0 08", "mnem": "add", "ops": "rax, 8"},
+            {"va": "0x1020", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1010", "0x1020"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": [], "insns": [{"va": "0x1020"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg))
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "unknown")
+        self.assertTrue(result["summary"]["pointer_facts_converged"])
+
+    def test_pointer_fact_budget_exhaustion_fails_closed(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 8d 05 f9 1f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x1ff9]",
+            },
+            {"va": "0x1010", "mnem": "nop", "ops": ""},
+            {"va": "0x1020", "bytes": "48 89 18", "mnem": "mov", "ops": "qword ptr [rax], rbx"},
+        ]
+        cfg = [
+            {"addr": "0x1000", "successors": ["0x1010"], "insns": [{"va": "0x1000"}]},
+            {"addr": "0x1010", "successors": ["0x1020"], "insns": [{"va": "0x1010"}]},
+            {"addr": "0x1020", "successors": [], "insns": [{"va": "0x1020"}]},
+        ]
+        result = analyze_memory_dataflow(fn(instructions, cfg=cfg), max_iterations=1)
+        access = next(item for item in result["accesses"] if item["access"] == "write")
+        self.assertEqual(access["resolution"], "unknown")
+        self.assertFalse(result["summary"]["pointer_facts_converged"])
+
     def test_rip_relative_without_exact_instruction_length_stays_unknown(self):
         instructions = [
             {

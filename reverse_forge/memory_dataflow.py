@@ -262,6 +262,17 @@ def _update_pointer_facts(row: Dict[str, Any], facts: Dict[str, Tuple[str, int]]
         facts.clear()
 
 
+def _merge_pointer_facts(states: List[Dict[str, Tuple[str, int]]]) -> Dict[str, Tuple[str, int]]:
+    """Retain only register aliases identical on every available predecessor."""
+    if not states:
+        return {}
+    merged = dict(states[0])
+    for register, location in list(merged.items()):
+        if any(state.get(register) != location for state in states[1:]):
+            merged.pop(register, None)
+    return merged
+
+
 def _merge_may(states: List[Dict[Tuple[str, int], Set[str]]]) -> Dict[Tuple[str, int], Set[str]]:
     result: Dict[Tuple[str, int], Set[str]] = defaultdict(set)
     for state in states:
@@ -368,10 +379,65 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         reachable.add(current)
         queue.extend(sorted(successors[current] - reachable))
 
+    # Compute must-alias pointer facts across the CFG before collecting any
+    # memory effects. A fact survives a join only when every incoming path
+    # carries exactly the same (region, offset) for that full-width register.
+    # Nodes are initially processed when at least one predecessor has an
+    # available output; loop back-edges are incorporated when their outputs
+    # become available, avoiding the "empty back-edge kills everything"
+    # initialization error common in must analyses.
+    pointer_in: Dict[str, Dict[str, Tuple[str, int]]] = {}
+    pointer_out: Dict[str, Dict[str, Tuple[str, int]]] = {}
+    pointer_queue = deque([entry])
+    pointer_queued = {entry}
+    pointer_limit = max_iterations or max(32, len(reachable) * 16)
+    pointer_iterations = 0
+
+    def pointer_transfer(
+        block_id: str, incoming: Dict[str, Tuple[str, int]]
+    ) -> Dict[str, Tuple[str, int]]:
+        facts = dict(incoming)
+        for instruction in blocks[block_id]:
+            _update_pointer_facts(instruction, facts)
+        return facts
+
+    while pointer_queue and pointer_iterations < pointer_limit:
+        block_id = pointer_queue.popleft()
+        pointer_queued.discard(block_id)
+        pointer_iterations += 1
+        predecessor_states = [
+            pointer_out[pred]
+            for pred in sorted(predecessors[block_id] & reachable)
+            if pred in pointer_out
+        ]
+        if block_id == entry:
+            predecessor_states.insert(0, {})
+        if block_id != entry and not predecessor_states:
+            continue
+
+        incoming = _merge_pointer_facts(predecessor_states)
+        outgoing = pointer_transfer(block_id, incoming)
+        output_changed = pointer_out.get(block_id) != outgoing
+        pointer_in[block_id] = incoming
+        pointer_out[block_id] = outgoing
+        if output_changed:
+            for successor in sorted(successors[block_id] & reachable):
+                if successor not in pointer_queued:
+                    pointer_queue.append(successor)
+                    pointer_queued.add(successor)
+
+    pointer_converged = not pointer_queue
+    if not pointer_converged:
+        # Fail closed: incomplete pointer states must not be used to create
+        # stable memory identities or must-reaching claims.
+        pointer_in = {block_id: {} for block_id in reachable}
+    else:
+        pointer_in = {block_id: pointer_in.get(block_id, {}) for block_id in reachable}
+
     # First pass: identify stable accesses and the byte universe.
     known_bytes: Set[Tuple[str, int]] = set()
     for block_id in sorted(reachable):
-        pointer_facts: Dict[str, Tuple[str, int]] = {}
+        pointer_facts: Dict[str, Tuple[str, int]] = dict(pointer_in[block_id])
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
@@ -386,7 +452,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     # single instruction share a definition ID.
     definition_rows: Dict[str, Dict[str, Any]] = {}
     for block_id in sorted(reachable):
-        pointer_facts = {}
+        pointer_facts = dict(pointer_in[block_id])
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
@@ -403,7 +469,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
 
     universe: Dict[Tuple[str, int], Set[str]] = {key: set() for key in known_bytes}
     for block_id in sorted(reachable):
-        pointer_facts = {}
+        pointer_facts = dict(pointer_in[block_id])
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
@@ -417,7 +483,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
 
     def transfer(block_id: str, incoming: Dict[Tuple[str, int], Set[str]], mode: str) -> Dict[Tuple[str, int], Set[str]]:
         state = {key: set(values) for key, values in incoming.items()}
-        pointer_facts: Dict[str, Tuple[str, int]] = {}
+        pointer_facts: Dict[str, Tuple[str, int]] = dict(pointer_in[block_id])
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
@@ -479,7 +545,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     for block_id in order:
         may_state = {key: set(values) for key, values in may_in[block_id].items()}
         must_state = {key: set(values) for key, values in must_in[block_id].items()}
-        pointer_facts = {}
+        pointer_facts = dict(pointer_in[block_id])
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
@@ -576,19 +642,23 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         "ambiguous_loads": sum(item["reaching_status"] in {"ambiguous_may_reach", "partially_defined"} for item in loads),
         "unknown_accesses": sum(item["resolution"] != "resolved" for item in accesses),
         "alias_pairs": len(aliases), "layout_candidates": len(layout_candidates),
-        "reachable_blocks": len(reachable), "converged": not changed and not must_changed,
+        "reachable_blocks": len(reachable), "converged": not changed and not must_changed and pointer_converged,
+        "pointer_facts_converged": pointer_converged,
+        "pointer_facts_iterations": pointer_iterations,
         "iterations": iterations + must_iterations,
     }
     limitations = [
         "Only x86/x64 explicit memory operands are modeled; implicit memory effects and other architectures are not analyzed.",
         "Stable locations cover RBP/EBP frame-relative, absolute, and x64 RIP-relative references with exact instruction VA/encoded length; RSP-relative and EIP-relative references remain unresolved.",
-        "Same-basic-block LEA/copy/add/sub-derived stack/global pointer facts are recognized; pointer facts are not propagated across CFG joins or calls.",
+        "Must-alias LEA/copy/add/sub-derived stack/global pointer facts are propagated across CFG joins only when every predecessor agrees exactly; facts are invalidated at calls and are not treated as path-feasible.",
         "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
         "RIP-relative identities use the loaded image VA and displacement; relocation expressions, runtime rebasing, GOT/PLT binding, and loader writes are not interpreted.",
         "Heap objects, allocator lifetimes, escaped pointers across calls, interprocedural memory side effects, and custom calling conventions are not modeled.",
         "Layout candidates report observed offsets and access widths; they do not infer C field types or prove structure boundaries.",
         "Static reaching definitions do not establish feasible runtime paths, exploitability, or vulnerability.",
     ]
+    if not pointer_converged:
+        limitations.append("Pointer-fact CFG propagation reached its iteration budget; all cross-block pointer identities were discarded.")
     if not summary["converged"]:
         limitations.append("Memory dataflow reached its iteration budget before convergence; reaching-definition claims must be treated as incomplete.")
     return {

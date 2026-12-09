@@ -123,4 +123,5 @@ Items are prioritized according to the non-negotiable engineering principles:
 - [x] Propagate same-basic-block LEA/copy/add/sub pointer facts for stack-frame and global memory regions, with full-width register checks.
 - [x] Feed resolved RIP-relative accesses into existing byte-level CFG may/must reaching definitions, overlap aliases, and stack/global layout observations without reading runtime memory or applying loader relocations.
 - [x] Added a deterministic compiled ELF fixture where a RIP-relative global store must-reaches a later RIP-relative load; the generated executable is compiled and statically analyzed but never launched.
-- [ ] Add CFG-join pointer-fact propagation, relocation-aware global/GOT handling, and interprocedural memory-effect summaries. RSP-relative normalization remains separately gated on stack-delta evidence.
+- [x] Add must-alias CFG joins for pointer facts, retaining an alias only when all available predecessor outputs agree on the exact register, region, and offset; loops use a bounded worklist and discard facts on non-convergence.
+- [ ] Add relocation-aware global/GOT handling and interprocedural memory-effect summaries. RSP-relative normalization remains separately gated on stack-delta evidence.
