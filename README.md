@@ -100,6 +100,18 @@ an adapter is marked implemented_but_unwired; a policy denial is
 blocked_by_policy; a skipped command is not_run; and failures are reported as
 failed. Catalog presence is never treated as proof that an operation ran.
 
+
+### Failure isolation and bounded recovery
+
+A failed command is recorded with its exception class and quarantined; Morrow
+does not blindly retry unknown failures. Commands depending on missing output
+facts remain blocked, while independent commands continue to collect evidence.
+The default failure budget is three failed commands and can be configured from
+one to ten using max_command_failures on the controller/runtime API. Reaching
+the budget stops the run with command_failure_budget_exhausted. A report with
+both successful and failed commands is partial, not failed, and can be resumed
+from its last checkpoint.
+
 ## Cross-binary pattern reuse
 
 Validated Phase-F observations are converted into deterministic technical feature sets from their claims and resolved evidence descriptions. Addresses and function-local names are not used as matching features. A feature cluster is promoted only when similar signatures with a consistent finding disposition appear across at least three distinct binaries; conflicting dispositions with similar signatures block reuse.

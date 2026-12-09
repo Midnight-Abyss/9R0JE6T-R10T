@@ -288,10 +288,12 @@ class UnifiedInvestigationController:
     def resume(self, session_id: str, *, intent: str, target: str,
                output: Optional[str] = None, max_steps: int = 100,
                max_seconds: float = 300.0,
-               allowed_roots: Optional[Sequence[str]] = None) -> dict:
+               allowed_roots: Optional[Sequence[str]] = None,
+               max_command_failures: int = 3) -> dict:
         """Resume a partial/interrupted static analysis from its last command boundary."""
         return self.run(intent=intent, target=target, output=output,
                         max_steps=max_steps, max_seconds=max_seconds,
+                        max_command_failures=max_command_failures,
                         allowed_roots=allowed_roots, resume_session_id=session_id)
 
     def _persist_session(self, session: InvestigationSession, target_sha256: str,
@@ -334,11 +336,16 @@ class UnifiedInvestigationController:
         tenant_id: str = "default",
         allowed_roots: Optional[Sequence[str]] = None,
         resume_session_id: Optional[str] = None,
+        max_command_failures: int = 3,
     ) -> dict:
         if isinstance(max_seconds, bool) or not isinstance(max_seconds, (int, float)):
             raise ValueError("max_seconds must be a finite number")
         if not math.isfinite(float(max_seconds)) or not 0.1 <= float(max_seconds) <= 3600.0:
             raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
+        if (isinstance(max_command_failures, bool)
+                or not isinstance(max_command_failures, int)
+                or not 1 <= max_command_failures <= 10):
+            raise ValueError("max_command_failures must be an integer between 1 and 10")
         if resume_session_id:
             stored = self.session_store.get(resume_session_id)
             if stored is None:
@@ -389,7 +396,8 @@ class UnifiedInvestigationController:
             "catalog_only_count": len(capabilities.catalog_only),
             "rejected_count": len(rejected),
         })
-        session.transition("RUNNING", {"max_steps": max_steps, "max_seconds": float(max_seconds)})
+        session.transition("RUNNING", {"max_steps": max_steps, "max_seconds": float(max_seconds),
+            "max_command_failures": max_command_failures})
         self._persist_session(session, scope.target_sha256, {"type": "runtime_started",
             "capability_digest": capabilities.digest})
 
@@ -403,6 +411,7 @@ class UnifiedInvestigationController:
                 "arch_hint": arch_hint,
                 "max_steps": max_steps,
                 "max_seconds": float(max_seconds),
+                "max_command_failures": max_command_failures,
                 "registry": filtered_registry,
                 "expected_sha256": scope.target_sha256,
             }
@@ -491,6 +500,7 @@ class UnifiedInvestigationController:
             },
             "limitations": [
                 "Time budgets are cooperative between synchronous commands; an individual Python command cannot be forcibly interrupted safely.",
+                "Failed commands are quarantined and independent analysis continues within a bounded failure budget; dependent commands remain blocked and blind retries are not performed.",
                 "Session checkpoints and hash-chained event history persist locally in SQLite WAL; resume restarts from the last completed command boundary, so an interrupted in-flight command may run again.",
                 "Catalog-only capabilities are descriptive and have no execution adapter unless an explicit adapter is registered.",
                 "Dynamic execution, network access and target mutation remain disabled.",

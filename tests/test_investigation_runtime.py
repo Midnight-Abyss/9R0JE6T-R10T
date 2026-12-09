@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from reverse_forge.analysis_orchestrator import AnalysisCommand, AnalysisCommandRegistry
 from reverse_forge.investigation_runtime import (
     InvestigationRuntime,
     _build_static_registry,
@@ -81,6 +82,53 @@ class TestInvestigationRuntime(unittest.TestCase):
         self.assertEqual(result["enum"], "example")
         self.assertEqual(result["bytes"]["length"], 2)
         self.assertEqual(result["nested"][1]["ok"], True)
+
+    def test_failed_command_report_is_partial_when_independent_work_succeeds(self):
+        import tempfile
+        from pathlib import Path
+        runtime = InvestigationRuntime()
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"failure isolation runtime fixture")
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "fragile": AnalysisCommand("fragile", "fails", produces={"fragile_fact"},
+                    runner=lambda state: (_ for _ in ()).throw(OSError("fixture read failure"))),
+                "dependent": AnalysisCommand("dependent", "needs failed output",
+                    requires={"fragile_fact"}, produces={"dependent_fact"},
+                    runner=lambda state: {"dependent_fact": True}),
+                "independent": AnalysisCommand("independent", "independent",
+                    produces={"independent_fact"}, runner=lambda state: {"independent_fact": True}),
+            }
+            report = runtime.run(
+                intent="general binary reconnaissance",
+                target=str(target),
+                output=str(Path(temp) / "report.json"),
+                registry=registry,
+                max_steps=10,
+                max_seconds=10,
+            )
+            self.assertEqual(report["execution_status"], "partial")
+            self.assertEqual(report["planning"]["failed_commands"], ["fragile"])
+            self.assertIn("independent", report["planning"]["completed_commands"])
+            self.assertNotIn("dependent", report["planning"]["completed_commands"])
+            self.assertEqual(report["resource_budget"]["command_failures"], 1)
+            self.assertIn("no blind retries", report["resource_budget"]["failure_handling"])
+
+    def test_invalid_failure_budget_rejected(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"fixture")
+            for value in (0, 11, True, 1.5):
+                with self.subTest(value=value):
+                    with self.assertRaises(ValueError):
+                        InvestigationRuntime().run(
+                            intent="general binary reconnaissance",
+                            target=str(target),
+                            max_command_failures=value,
+                        )
 
     def test_invalid_max_steps_rejected(self):
         runtime = InvestigationRuntime()

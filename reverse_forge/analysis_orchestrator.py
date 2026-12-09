@@ -3586,7 +3586,7 @@ class AnalysisPlanner:
 
     def plan(self, state: AnalysisState, max_steps: int = 100) -> List[str]:
         planned: List[str] = []
-        simulated_commands = set(state.completed_commands)
+        simulated_commands = set(state.completed_commands) | set(state.failed_commands)
         simulated_facts = set(state.facts.keys())
         priority = {
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
@@ -3664,7 +3664,8 @@ class AnalysisOrchestrator:
         self.planner = planner or AnalysisPlanner(self.registry)
 
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
-            checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None) -> AnalysisState:
+            checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+            max_command_failures: int = 3) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -3674,11 +3675,18 @@ class AnalysisOrchestrator:
             or not 0.1 <= float(max_seconds) <= 3600.0
         ):
             raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
+        if (isinstance(max_command_failures, bool)
+                or not isinstance(max_command_failures, int)
+                or not 1 <= max_command_failures <= 10):
+            raise ValueError("max_command_failures must be an integer between 1 and 10")
         started_monotonic = time.monotonic()
         self.state.execution_started_at = time.time()
         self.state.stop_reason = None
         steps = 0
         while steps < max_steps:
+            if len(self.state.failed_commands) >= max_command_failures:
+                self.state.stop_reason = "command_failure_budget_exhausted"
+                break
             if max_seconds is not None and time.monotonic() - started_monotonic >= float(max_seconds):
                 self.state.stop_reason = "time_budget_exhausted"
                 break
@@ -3722,9 +3730,13 @@ class AnalysisOrchestrator:
                 error = None
             except Exception as exc:
                 status = "FAILED"
-                error = str(exc)
+                error = f"{type(exc).__name__}: {str(exc)}"[:2000]
                 self.state.failed_commands.append(command.command_id)
                 facts = {}
+                self.state.observations.append(
+                    f"Command {command.command_id} failed ({type(exc).__name__}); "
+                    "its dependent commands remain blocked while independent analysis may continue."
+                )
             finished = time.time()
             self.state.results.append(CommandResult(
                 command_id=command.command_id,
@@ -3739,8 +3751,10 @@ class AnalysisOrchestrator:
             if checkpoint_callback is not None:
                 checkpoint_callback(self.state.to_dict())
             steps += 1
-            if status == "FAILED":
-                self.state.stop_reason = "command_failed"
+            # Failed commands are quarantined and will not be selected again.
+            # Continue with independent commands; missing facts block dependents.
+            if status == "FAILED" and len(self.state.failed_commands) >= max_command_failures:
+                self.state.stop_reason = "command_failure_budget_exhausted"
                 break
         if self.state.stop_reason is None:
             if steps >= max_steps and self.planner.next_command(self.state) is not None:

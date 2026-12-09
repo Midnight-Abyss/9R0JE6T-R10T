@@ -163,6 +163,7 @@ class InvestigationRuntime:
         expected_sha256: Optional[str] = None,
         resume_state: Optional[Dict[str, Any]] = None,
         checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+        max_command_failures: int = 3,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
             raise ValueError("Investigation intent cannot be empty")
@@ -224,6 +225,11 @@ class InvestigationRuntime:
             registry._commands = safe_commands
             registry._phase_j_rejected_commands = rejected
 
+        if (isinstance(max_command_failures, bool)
+                or not isinstance(max_command_failures, int)
+                or not 1 <= max_command_failures <= 10):
+            raise ValueError("max_command_failures must be an integer between 1 and 10")
+
         orchestrator = AnalysisOrchestrator(
             target_path=str(target_path),
             registry=registry,
@@ -243,7 +249,8 @@ class InvestigationRuntime:
         ]
 
         state = orchestrator.run(max_steps=max_steps, max_seconds=float(max_seconds),
-                                 checkpoint_callback=checkpoint_callback)
+                                 checkpoint_callback=checkpoint_callback,
+                                 max_command_failures=max_command_failures)
         final_hash = _sha256_file(target_path)
 
         integrity_ok = initial_hash == final_hash
@@ -306,9 +313,12 @@ class InvestigationRuntime:
 
         if not integrity_ok:
             execution_status = "integrity_violation"
+        elif failed and completed:
+            execution_status = "partial"
         elif failed:
             execution_status = "failed"
-        elif state.stop_reason in {"time_budget_exhausted", "max_steps_reached"}:
+        elif state.stop_reason in {"time_budget_exhausted", "max_steps_reached",
+                                   "command_failure_budget_exhausted"}:
             execution_status = "partial"
         elif len(completed) < len(planned_ids):
             execution_status = "partial"
@@ -368,8 +378,11 @@ class InvestigationRuntime:
                 "max_steps": max_steps,
                 "steps_used": len(state.results),
                 "max_seconds": float(max_seconds),
+                "max_command_failures": max_command_failures,
+                "command_failures": len(failed),
                 "elapsed_seconds": round(time.time() - started, 3),
                 "stop_reason": state.stop_reason,
+                "failure_handling": "failed commands are quarantined; independent commands continue; dependent commands remain blocked; no blind retries",
                 "policy_rejections": list(state.policy_rejections),
                 "enforcement": "Checked between synchronous commands; individual command execution is not forcibly interrupted.",
             },

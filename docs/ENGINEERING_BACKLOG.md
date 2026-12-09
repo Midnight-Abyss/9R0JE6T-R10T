@@ -82,3 +82,14 @@ Items are prioritized according to the non-negotiable engineering principles:
   learning promotion, and a unified desktop evidence workbench remain open.
 - Legacy HIL-controlled execution and the unified static-only controller are
   separate product paths; no policy relaxation is implied by this roadmap.
+
+
+### Autonomous command-failure isolation
+- Failed static commands are quarantined in the checkpoint and are not retried
+  blindly. Their missing output facts naturally block dependent commands.
+- Independent commands continue, preserving useful partial evidence.
+- A configurable bounded failure budget (default 3, allowed 1–10) stops the
+  investigation after repeated command failures. The report records the budget,
+  count, stop reason, and no-blind-retry policy.
+- A run with both successful and failed commands is reported as partial rather
+  than failed, so the partial evidence remains usable and resumable.

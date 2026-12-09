@@ -179,6 +179,42 @@ class TestUnifiedController(unittest.TestCase):
             saved = json.loads(output.read_text())
             self.assertEqual(saved["unified_investigation"]["session"]["status"], "COMPLETED")
 
+    def test_partial_runtime_report_keeps_session_resumable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"safe fixture")
+            class PartialRuntime:
+                def run(self, **kwargs):
+                    return {
+                        "schema_version": "1.0",
+                        "execution_status": "partial",
+                        "execution_mode": "static_only",
+                        "target": {"path": kwargs["target"],
+                                   "sha256_before": kwargs["expected_sha256"],
+                                   "sha256_after": kwargs["expected_sha256"],
+                                   "integrity_verified": True},
+                        "security": {"target_integrity_verified": True,
+                                     "dynamic_actions_blocked": True},
+                        "intent": {"dynamic_requested": False, "dynamic_executed": False},
+                        "execution": {"facts": {}},
+                        "planning": {"planned_commands": ["fragile", "independent"],
+                                     "completed_commands": ["independent"],
+                                     "failed_commands": ["fragile"]},
+                        "resource_budget": {"max_steps": kwargs["max_steps"],
+                                            "max_seconds": kwargs["max_seconds"],
+                                            "steps_used": 2,
+                                            "command_failures": 1,
+                                            "stop_reason": "no_runnable_commands"},
+                    }
+            controller = UnifiedInvestigationController(runtime=PartialRuntime())
+            report = controller.run("inspect statically", str(target), max_steps=10,
+                                    max_seconds=10, allowed_roots=[temp])
+            session = report["unified_investigation"]["session"]
+            self.assertEqual(session["status"], "PARTIAL")
+            stored = controller.load_session(session["session_id"])
+            self.assertEqual(stored["session"]["status"], "PARTIAL")
+            self.assertTrue(stored["event_chain"]["valid"])
+
     def test_dynamic_intent_does_not_enable_dynamic_execution(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "sample.bin"
