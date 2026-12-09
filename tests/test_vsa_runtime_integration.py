@@ -1,0 +1,317 @@
+import platform
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
+from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+
+class TestDatalogVSASoundness(unittest.TestCase):
+    def test_unknown_index_register_does_not_receive_invented_bounds(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [(0x401000, "jmp", "[0x402000 + rax*8]")],
+            memory_table={0x402000: 0x401100, 0x402008: 0x401120},
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertEqual(
+            report.unresolved_indirect_targets[0x401000][0]["reason"],
+            "unbounded_index_register",
+        )
+
+    def test_missing_jump_table_contents_are_not_reported_as_code_targets(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "and", "rax, 3"),
+                (0x401004, "jmp", "[0x402000 + rax*8]"),
+            ]
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        unresolved = report.unresolved_indirect_targets[0x401004]
+        self.assertEqual(len(unresolved), 4)
+        self.assertTrue(all(item["reason"] == "memory_value_unavailable" for item in unresolved))
+        self.assertNotIn(0x402000, report.discovered_functions)
+
+    def test_explicit_jump_table_values_resolve_and_subregister_aliases_match(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "and", "eax, 3"),
+                (0x401004, "jmp", "[0x402000 + rax*8]"),
+            ],
+            initial_bounds={"rax": (0, 15)},
+            memory_table={
+                0x402000: 0x401100,
+                0x402008: 0x401120,
+                0x402010: 0x401140,
+                0x402018: 0x401160,
+            },
+        )
+        self.assertEqual(
+            report.indirect_call_targets[0x401004],
+            [0x401100, 0x401120, 0x401140, 0x401160],
+        )
+
+    def test_unsupported_memory_load_kills_stale_pointer_value(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "mov", "rax, 0x401200"),
+                (0x401005, "mov", "rcx, [0x402000 + rax*8]"),
+                (0x40100C, "call", "rcx"),
+            ]
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertFalse(any(target == 0x401200
+                             for targets in report.indirect_call_targets.values()
+                             for target in targets))
+
+    def test_unresolved_indexed_memory_write_kills_stale_destination(self):
+        report = DatalogVSAEngine().analyze_instruction_facts([
+            (0x401000, "mov", "rax, 0x401234"),
+            (0x401005, "mov", "rax, [rbx + rcx*8]"),
+            (0x40100C, "call", "rax"),
+        ])
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertTrue(any(
+            item.get("reason") == "unknown_or_non_singleton_base_register"
+            for rows in report.unresolved_indirect_targets.values()
+            for item in rows
+        ))
+
+    def test_register_indirect_call_does_not_dereference_the_register_value(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "mov", "rax, 0x402000"),
+                (0x401005, "call", "rax"),
+            ],
+            memory_table={0x402000: 0x401234},
+        )
+        self.assertEqual(report.indirect_call_targets[0x401005], [0x402000])
+
+    def test_unknown_indirect_register_is_reported_unresolved(self):
+        report = DatalogVSAEngine().analyze_instruction_facts([
+            (0x401000, "call", "rax"),
+        ])
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertEqual(
+            report.unresolved_indirect_targets[0x401000][0]["reason"],
+            "indirect_target_register_value_unknown",
+        )
+
+    def test_partial_register_writes_do_not_preserve_full_width_pointer_facts(self):
+        cases = [
+            [
+                (0x401000, "mov", "rax, 0x401234"),
+                (0x401005, "mov", "ax, 0x40"),
+                (0x401008, "call", "rax"),
+            ],
+            [
+                (0x401000, "mov", "rax, 0x401234"),
+                (0x401005, "xor", "al, al"),
+                (0x401008, "call", "rax"),
+            ],
+            [
+                (0x401000, "mov", "rax, 0x401234"),
+                (0x401005, "mov", "rbx, al"),
+                (0x401008, "call", "rbx"),
+            ],
+        ]
+        for instructions in cases:
+            with self.subTest(instructions=instructions):
+                report = DatalogVSAEngine().analyze_instruction_facts(instructions)
+                self.assertEqual(report.indirect_call_targets, {})
+
+    def test_32bit_arithmetic_wraparound_does_not_emit_unbounded_pointer(self):
+        report = DatalogVSAEngine().analyze_instruction_facts([
+            (0x401000, "mov", "eax, 0xffffffff"),
+            (0x401005, "add", "eax, 1"),
+            (0x401008, "call", "rax"),
+        ])
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertTrue(any(
+            item.get("reason") == "32bit_register_wraparound_not_modeled"
+            for rows in report.unresolved_indirect_targets.values()
+            for item in rows
+        ))
+
+    def test_32bit_register_source_is_not_copied_from_wide_value(self):
+        report = DatalogVSAEngine().analyze_instruction_facts([
+            (0x401000, "mov", "rax, 0x100000000"),
+            (0x401005, "mov", "rbx, eax"),
+            (0x401008, "call", "rbx"),
+        ])
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertTrue(any(
+            item.get("reason") == "32bit_source_projection_not_modeled"
+            for rows in report.unresolved_indirect_targets.values()
+            for item in rows
+        ))
+
+    def test_32bit_scaled_index_does_not_reuse_wide_register_value(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "mov", "rax, 0x100000000"),
+                (0x401005, "jmp", "[0x402000 + eax*8]"),
+            ],
+            memory_table={0x402000: 0x401200},
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertEqual(
+            report.unresolved_indirect_targets[0x401005][0]["reason"],
+            "unbounded_index_register",
+        )
+
+    def test_scaled_jump_table_enumeration_budget_does_not_emit_partial_targets(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [(0x401000, "jmp", "[0x402000 + rax*8]")],
+            initial_bounds={"rax": (0, 100)},
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertEqual(
+            report.unresolved_indirect_targets[0x401000][0]["reason"],
+            "value_set_enumeration_budget_exceeded",
+        )
+
+    def test_target_enumeration_budget_does_not_emit_partial_targets(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [(0x401000, "call", "rax")],
+            initial_bounds={"rax": (0, 100)},
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+        self.assertEqual(
+            report.unresolved_indirect_targets[0x401000][0]["reason"],
+            "value_set_enumeration_budget_exceeded",
+        )
+
+    def test_nonzeroing_xor_kills_stale_pointer_value(self):
+        report = DatalogVSAEngine().analyze_instruction_facts(
+            [
+                (0x401000, "mov", "rax, 0x401200"),
+                (0x401005, "xor", "rax, rbx"),
+                (0x401008, "call", "rax"),
+            ]
+        )
+        self.assertEqual(report.indirect_call_targets, {})
+
+    @unittest.skipUnless(
+        platform.system() == "Linux" and shutil.which("gcc"),
+        "requires Linux GCC to build the deterministic ELF fixture",
+    )
+    def test_compiled_elf_register_indirect_call_reaches_investigation_queue(self):
+        from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
+
+        fixture_source = Path(__file__).parent / "fixtures" / "vsa_indirect_call.S"
+        with tempfile.TemporaryDirectory(prefix="morrow-vsa-") as tmp:
+            binary = Path(tmp) / "vsa-indirect-call"
+            subprocess.run(
+                [
+                    shutil.which("gcc"),
+                    "-nostdlib",
+                    "-no-pie",
+                    "-Wl,-e,_start",
+                    str(fixture_source),
+                    "-o",
+                    str(binary),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            # Static-only qualification: the generated executable is read by the
+            # analysis pipeline and is never launched as a process.
+            state = AnalysisOrchestrator(str(binary)).run()
+
+        self.assertIn("analyze_value_sets", state.completed_commands)
+        self.assertIn("validate_value_set_targets", state.completed_commands)
+        candidates = state.facts["validated_value_set_analysis"]["candidates"]
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["flow_kind"], "indirect_call_candidate")
+        self.assertEqual(
+            candidate["structural_validation"]["classification"],
+            "matches_recovered_function_entry",
+        )
+        self.assertFalse(candidate["authoritative_cfg_edge"])
+        self.assertEqual(
+            state.facts["investigation_focus"]["selected_target"]["kind"],
+            "indirect_control_flow_candidate",
+        )
+        self.assertEqual(
+            state.facts["investigation_focus"]["selected_target"]["metadata"]["target_va"],
+            candidate["target_va"],
+        )
+
+    def test_indirect_call_through_register_is_reported_as_candidate(self):
+        state = AnalysisState(target_path="fixture", sha256="abc", size=1)
+        state.facts["metadata"] = {"sections": [{
+            "name": ".text", "virtual_address": "0x401000",
+            "size": 0x2000, "executable": True,
+        }]}
+        state.facts["function_analyses"] = [{
+            "name": "dispatch",
+            "va": "0x401000",
+            "arch": "x64",
+            "instructions": [
+                {"va": "0x401000", "mnem": "mov", "ops": "eax, 0x401234"},
+                {"va": "0x401005", "mnem": "call", "ops": "rax"},
+                {"va": "0x40100A", "mnem": "ret", "ops": ""},
+            ],
+        }]
+        result = AnalysisCommandRegistry._analyze_value_sets(state)["value_set_analysis"]
+        self.assertEqual(result["status"], "analyzed")
+        self.assertEqual(result["candidate_count"], 1)
+        candidate = result["candidates"][0]
+        self.assertEqual(candidate["target_va"], "0x401234")
+        self.assertEqual(candidate["flow_kind"], "indirect_call_candidate")
+        self.assertEqual(candidate["target_region_check"], "inside_recovered_executable_section")
+        self.assertEqual(candidate["executable_section"], ".text")
+        self.assertFalse(candidate["authoritative_cfg_edge"])
+        self.assertEqual(
+            candidate["validation_status"],
+            "candidate_requires_code_range_and_control_flow_validation",
+        )
+
+        state.facts["value_set_analysis"] = result
+        state.facts["functions"] = [{"name": "target_fn", "va": "0x401234", "size": 32}]
+        validated = AnalysisCommandRegistry._validate_value_set_targets(state)["validated_value_set_analysis"]
+        self.assertEqual(
+            validated["candidates"][0]["structural_validation"]["classification"],
+            "matches_recovered_function_entry",
+        )
+        self.assertFalse(validated["candidates"][0]["authoritative_cfg_edge"])
+        state.facts["validated_value_set_analysis"] = validated
+        state.facts["strings"] = {}
+        state.facts["xrefs"] = []
+        graph = AnalysisCommandRegistry._build_evidence_graph(state)["evidence_graph"]
+        self.assertTrue(any(
+            edge["kind"] == "candidate_indirect_target"
+            and edge["provenance"]["authoritative_cfg_edge"] is False
+            for edge in graph["edges"]
+        ))
+        self.assertFalse(any(
+            edge["kind"] == "calls" and edge["target"] == "function:0x401234"
+            for edge in graph["edges"]
+        ))
+
+        state.facts["evidence_graph"] = graph
+        query = AnalysisCommandRegistry._query_evidence_graph(state)["evidence_queries"]
+        state.facts["evidence_queries"] = query
+        self.assertEqual(query["summary"]["indirect_target_candidates"], 1)
+        self.assertEqual(query["indirect_target_candidates"][0]["target_va"], "0x401234")
+        self.assertEqual(
+            query["indirect_target_candidates"][0]["structural_validation"]["classification"],
+            "matches_recovered_function_entry",
+        )
+        queue = AnalysisCommandRegistry._prioritize_investigations(state)["investigation_targets"]
+        self.assertEqual(queue["targets"][0]["kind"], "indirect_control_flow_candidate")
+        self.assertEqual(queue["targets"][0]["metadata"]["target_va"], "0x401234")
+        state.facts["investigation_targets"] = queue
+        focus = AnalysisCommandRegistry._expand_investigation(state)["investigation_focus"]
+        self.assertEqual(focus["selected_target"]["kind"], "indirect_control_flow_candidate")
+        self.assertIn("STATIC VALUE-SET ANALYSIS", state.context_packet())
+
+
+if __name__ == "__main__":
+    unittest.main()

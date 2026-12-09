@@ -103,3 +103,16 @@ Items are prioritized according to the non-negotiable engineering principles:
 - Current flow is linear and bounded, not CFG/path-sensitive. Candidate output
   is not a confirmed vulnerability. Next work: CFG state joins, richer memory
   alias semantics, and corpus-backed precision/recall measurement.
+
+
+### Unified Datalog VSA runtime integration
+- [x] Wired DatalogVSAEngine into the dependency-driven investigation planner after deep function analysis.
+- [x] Added a dependent structural cross-check against recovered function entries, CFG block starts, instruction addresses, and executable section ranges; all matches remain candidate-only.
+- [x] Added bounded x64 per-function analysis (12 functions / 50,000 instructions) with register-derived indirect call/jump candidates, fixed-point points-to telemetry, and explicit unresolved-transfer reporting.
+- [x] Connected candidate targets to the evidence graph, query results, context packet, and ranked investigation queue with source-instruction provenance and authoritative_cfg_edge=false; no VSA output mutates recovered CFG blocks, verified calls, or function boundaries.
+- [x] Added a deterministic compiled x86-64 ELF fixture to validate register-indirect call recovery end-to-end; its executable is compiled and statically parsed but never launched.
+- [x] Removed speculative defaults for unknown index registers; missing table contents and unresolved memory loads no longer masquerade as code pointers. Unknown register writes and call-clobbered registers invalidate stale abstract values.
+- [x] Enforced complete-set enumeration budgets; large value sets become unresolved instead of silently truncating targets.
+- [x] Invalidated partial-width register facts, unsafe 32-bit projections/wraparound, and stale values across unresolved indexed-memory writes. Register-indirect branches use register values directly; they are not treated as implicit memory dereferences.
+- [ ] Add CFG-aware VSA joins and immutable executable-data/table extraction with relocation handling. Structural corroboration is already emitted, but candidates remain non-authoritative until stronger semantic validation is available.
+- [ ] Expand architecture-specific semantic coverage and measure indirect-target precision/recall on an oracle-backed multi-binary corpus.

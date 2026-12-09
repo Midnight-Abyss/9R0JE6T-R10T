@@ -28,12 +28,12 @@ class TestAnalysisOrchestrator(unittest.TestCase):
 
         state.add_facts({"metadata": {}})
         state.completed_commands.append("identify_binary")
-        plan = planner.plan(state, max_steps=16)
+        plan = planner.plan(state, max_steps=18)
         self.assertEqual(
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
              "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-             "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+             "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
              "expand_investigation", "plan_investigation_strategy",
              "execute_investigation_strategy", "iterate_investigation",
              "correlate_function_flows", "build_context"],
@@ -49,12 +49,23 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(state.completed_commands, [
             "identify_binary", "extract_strings", "index_functions",
             "detect_capabilities", "extract_xrefs", "prioritize_functions",
-            "deep_analyze_functions", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph",
+            "deep_analyze_functions", "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph",
             "prioritize_investigations", "expand_investigation", "plan_investigation_strategy", "execute_investigation_strategy", "iterate_investigation",
             "correlate_function_flows", "build_context", "build_dossier",
         ])
         self.assertEqual(state.failed_commands, [])
+        self.assertIn("analyze_value_sets", state.completed_commands)
+        self.assertIn("validate_value_set_targets", state.completed_commands)
         self.assertIn("analyze_taint_flows", state.completed_commands)
+        self.assertEqual(state.facts["value_set_analysis"]["status"], "analyzed")
+        self.assertEqual(
+            state.facts["validated_value_set_analysis"]["validation_mode"],
+            "static_recovered_structure_cross_check",
+        )
+        self.assertIn("STATIC VALUE-SET ANALYSIS", state.facts["context"])
+        self.assertEqual(state.facts["value_set_analysis"]["engine"], "DatalogVSAEngine")
+        self.assertTrue(all(candidate["authoritative_cfg_edge"] is False
+                            for candidate in state.facts["value_set_analysis"]["candidates"]))
         self.assertEqual(state.facts["taint_analysis"]["status"], "analyzed")
         self.assertGreater(state.facts["taint_analysis"]["cfg_function_count"], 0)
         self.assertTrue(all(item["converged"]

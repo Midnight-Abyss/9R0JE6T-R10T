@@ -316,6 +316,29 @@ class AnalysisState:
                     f"[{edge.get('confidence', 'unknown')}]"
                 )
 
+        value_set_analysis = (self.facts.get("validated_value_set_analysis") or self.facts.get("value_set_analysis", {}) or {})
+        if value_set_analysis:
+            lines += ["STATIC VALUE-SET ANALYSIS"]
+            lines.append(
+                f"- status: {value_set_analysis.get('status')}; "
+                f"functions: {value_set_analysis.get('function_count', 0)}; "
+                f"instructions: {value_set_analysis.get('instruction_count', 0)}; "
+                f"indirect-target candidates: {value_set_analysis.get('candidate_count', 0)}; "
+                f"unresolved transfers: {value_set_analysis.get('unresolved_transfer_count', 0)}"
+            )
+            for candidate in value_set_analysis.get("candidates", [])[:12]:
+                lines.append(
+                    f"- {candidate.get('function')} @ {candidate.get('instruction_va')} "
+                    f"-> {candidate.get('target_va')} "
+                    f"[{candidate.get('flow_kind', 'indirect_control_transfer_candidate')}; "
+                    f"{candidate.get('target_region_check', 'unknown')}; heuristic]"
+                )
+            for unresolved in value_set_analysis.get("unresolved_transfers", [])[:6]:
+                lines.append(
+                    f"- unresolved {unresolved.get('function')} @ "
+                    f"{unresolved.get('instruction_va')}: {unresolved.get('reason')}"
+                )
+
         taint_analysis = self.facts.get("taint_analysis", {}) or {}
         if taint_analysis:
             lines += ["STATIC TAINT REVIEW CANDIDATES"]
@@ -505,6 +528,20 @@ class AnalysisCommandRegistry:
             runner=self._deep_analyze_functions,
         ))
         self.register(AnalysisCommand(
+            "analyze_value_sets",
+            "Run bounded x64 value-set analysis and emit non-authoritative indirect-control-flow candidates.",
+            requires={"function_analyses"},
+            produces={"value_set_analysis"},
+            runner=self._analyze_value_sets,
+        ))
+        self.register(AnalysisCommand(
+            "validate_value_set_targets",
+            "Cross-check VSA candidates against recovered executable sections, function entries, CFG blocks, and instruction addresses.",
+            requires={"metadata", "functions", "function_analyses", "value_set_analysis"},
+            produces={"validated_value_set_analysis"},
+            runner=self._validate_value_set_targets,
+        ))
+        self.register(AnalysisCommand(
             "analyze_taint_flows",
             "Run bounded UIL-based static taint analysis and emit review candidates.",
             requires={"function_analyses"},
@@ -514,7 +551,7 @@ class AnalysisCommandRegistry:
         self.register(AnalysisCommand(
             "build_evidence_graph",
             "Normalize accumulated static analysis observations into a deterministic evidence graph.",
-            requires={"function_analyses", "taint_analysis", "strings", "xrefs"},
+            requires={"function_analyses", "validated_value_set_analysis", "taint_analysis", "strings", "xrefs"},
             produces={"evidence_graph"},
             runner=self._build_evidence_graph,
         ))
@@ -1701,6 +1738,343 @@ class AnalysisCommandRegistry:
         return result
 
     @staticmethod
+    def _analyze_value_sets(state: AnalysisState) -> Dict[str, Any]:
+        """Run bounded x64 VSA over recovered instruction streams.
+
+        VSA output is a candidate-evidence source only. It does not rewrite
+        recovered CFG blocks, call edges, function boundaries, or planner facts.
+        """
+        from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+        def parse_va(value: Any) -> Optional[int]:
+            if value is None:
+                return None
+            if isinstance(value, int):
+                return value
+            token = str(value).strip()
+            try:
+                return int(token, 0)
+            except ValueError:
+                try:
+                    return int(token, 16)
+                except ValueError:
+                    return None
+
+        analyses = [
+            item for item in state.facts.get("function_analyses", [])
+            if isinstance(item, dict) and item.get("status") != "FAILED"
+        ][:12]
+        executable_sections = []
+        for section in (state.facts.get("metadata", {}) or {}).get("sections", []) or []:
+            if not isinstance(section, dict) or not section.get("executable"):
+                continue
+            start = parse_va(section.get("virtual_address") or section.get("address"))
+            raw_size = section.get("virtual_size") or section.get("raw_size") or section.get("size")
+            try:
+                size = int(raw_size) if raw_size is not None else 0
+            except (TypeError, ValueError):
+                size = 0
+            if start is not None and size > 0:
+                executable_sections.append((start, start + size, str(section.get("name") or "")))
+        function_rows = []
+        skipped = []
+        total_instructions = 0
+        max_per_function = 10000
+        max_total = 50000
+
+        for analysis in analyses:
+            name = str(analysis.get("name") or "unknown_function")
+            raw_arch = str(analysis.get("arch") or "").strip().lower()
+            if raw_arch not in {"x64", "x86_64", "amd64", "x86-64"}:
+                skipped.append({
+                    "function": name,
+                    "reason": f"unsupported_or_unverified_architecture:{raw_arch or 'unknown'}",
+                })
+                continue
+            raw_instructions = analysis.get("instructions", [])
+            if not isinstance(raw_instructions, list) or not raw_instructions:
+                skipped.append({"function": name, "reason": "no_recovered_instructions"})
+                continue
+            if len(raw_instructions) > max_per_function:
+                skipped.append({"function": name, "reason": "per_function_instruction_budget_exceeded"})
+                continue
+            if total_instructions + len(raw_instructions) > max_total:
+                skipped.append({"function": name, "reason": "total_instruction_budget_exceeded"})
+                continue
+
+            instructions = []
+            instruction_by_va = {}
+            for row in raw_instructions:
+                if not isinstance(row, dict):
+                    continue
+                va = parse_va(row.get("va"))
+                mnemonic = str(row.get("mnem") or "").strip().lower()
+                operands = str(row.get("ops") or "").strip()
+                if va is None or not mnemonic:
+                    continue
+                instructions.append((va, mnemonic, operands))
+                instruction_by_va[va] = {
+                    "va": hex(va),
+                    "mnemonic": mnemonic,
+                    "operands": operands,
+                }
+            if not instructions:
+                skipped.append({"function": name, "reason": "no_parseable_instructions"})
+                continue
+
+            try:
+                report = DatalogVSAEngine(arch="x64").analyze_instruction_facts(
+                    instructions,
+                    initial_bounds=None,
+                    memory_table=None,
+                )
+            except Exception as exc:
+                skipped.append({
+                    "function": name,
+                    "reason": f"vsa_execution_failed:{type(exc).__name__}",
+                })
+                continue
+
+            function_rows.append({
+                "name": name,
+                "va": analysis.get("va"),
+                "instruction_count": len(instructions),
+                "instruction_by_va": instruction_by_va,
+                "report": report,
+            })
+            total_instructions += len(instructions)
+
+        candidates = []
+        unresolved = []
+        summaries = []
+        for item in function_rows:
+            report = item["report"]
+            target_map = report.indirect_call_targets or {}
+            for source_va, targets in sorted(target_map.items()):
+                source = item["instruction_by_va"].get(source_va, {})
+                mnemonic = str(source.get("mnemonic") or "").lower()
+                flow_kind = (
+                    "indirect_call_candidate" if mnemonic in {"call", "callq"}
+                    else "indirect_jump_candidate" if mnemonic in {"jmp", "ljmp"}
+                    else "indirect_control_transfer_candidate"
+                )
+                for target_va in sorted(set(targets)):
+                    section_match = next(
+                        (name for start, end, name in executable_sections
+                         if start <= target_va < end),
+                        None,
+                    )
+                    if section_match is not None:
+                        region_check = "inside_recovered_executable_section"
+                    elif executable_sections:
+                        region_check = "outside_recovered_executable_sections"
+                    else:
+                        region_check = "executable_section_map_unavailable"
+                    candidates.append({
+                        "candidate_id": f"{item['name']}:{hex(source_va)}:{hex(target_va)}",
+                        "function": item["name"],
+                        "function_va": item["va"],
+                        "instruction_va": hex(source_va),
+                        "mnemonic": mnemonic,
+                        "operands": source.get("operands", ""),
+                        "target_va": hex(target_va),
+                        "target_value": target_va,
+                        "target_region_check": region_check,
+                        "executable_section": section_match,
+                        "flow_kind": flow_kind,
+                        "confidence": "heuristic",
+                        "validation_status": "candidate_requires_code_range_and_control_flow_validation",
+                        "authoritative_cfg_edge": False,
+                        "provenance": "DatalogVSAEngine.indirect_call_targets",
+                    })
+            for source_va, rows in sorted((report.unresolved_indirect_targets or {}).items()):
+                source = item["instruction_by_va"].get(source_va, {})
+                for unresolved_item in rows:
+                    unresolved.append({
+                        "function": item["name"],
+                        "function_va": item["va"],
+                        "instruction_va": hex(source_va),
+                        "mnemonic": source.get("mnemonic"),
+                        **dict(unresolved_item),
+                    })
+            summaries.append({
+                "function": item["name"],
+                "function_va": item["va"],
+                "instruction_count": item["instruction_count"],
+                "resolved_transfer_count": len(target_map),
+                "candidate_target_count": sum(len(values) for values in target_map.values()),
+                "unresolved_transfer_count": len(report.unresolved_indirect_targets or {}),
+                "register_value_set_count": len(report.register_value_sets),
+                "points_to_register_count": len(report.points_to_facts),
+                "datalog_iterations": report.datalog_iterations,
+            })
+
+        result = {
+            "version": 1,
+            "status": "analyzed" if function_rows else "not_supported",
+            "engine": "DatalogVSAEngine",
+            "analysis_mode": "bounded_linear_x64_vsa_candidate_analysis",
+            "function_count": len(function_rows),
+            "instruction_count": total_instructions,
+            "candidate_count": len(candidates),
+            "candidates": candidates[:1000],
+            "unresolved_transfer_count": len(unresolved),
+            "unresolved_transfers": unresolved[:1000],
+            "function_summaries": summaries,
+            "skipped_functions": skipped,
+            "limits": {
+                "max_functions": 12,
+                "max_instructions_per_function": max_per_function,
+                "max_total_instructions": max_total,
+                "max_targets_per_transfer": 64,
+                "max_candidates": 1000,
+                "memory_table_supplied": False,
+            },
+            "limitations": [
+                "The adapter currently supports x64 only; unsupported architectures are skipped rather than interpreted with x64 semantics.",
+                "The engine is a linear instruction-stream analysis and does not compute CFG joins, branch feasibility, or path-sensitive register states.",
+                "No binary memory image, relocation-resolved table contents, or trusted jump-table entries are supplied; indirect memory loads therefore remain unresolved.",
+                "Candidate targets require independent executable-range, function-boundary, and control-flow validation.",
+                "Candidates are stored as heuristic evidence only and never mutate authoritative CFG blocks, recovered call edges, function boundaries, or execution policy.",
+                "No target process is executed and no network access is performed.",
+            ],
+        }
+        state.observations.append(
+            f"VSA processed {len(function_rows)} x64 function(s), "
+            f"emitting {len(candidates)} indirect-target candidate(s) and "
+            f"{len(unresolved)} unresolved transfer(s)."
+        )
+        return {"value_set_analysis": result}
+
+    @staticmethod
+    def _validate_value_set_targets(state: AnalysisState) -> Dict[str, Any]:
+        """Cross-check VSA targets against recovered static code structure.
+
+        Structural matches improve triage but do not prove transfer feasibility and
+        never create authoritative CFG or call-graph edges.
+        """
+        source = copy.deepcopy(state.facts.get("value_set_analysis", {}) or {})
+
+        def parse_va(value: Any) -> Optional[int]:
+            return AnalysisCommandRegistry._parse_address(value)
+
+        function_entries: Dict[int, str] = {}
+        block_entries: Dict[int, str] = {}
+        instruction_addresses: Dict[int, str] = {}
+        for function in state.facts.get("functions", []) or []:
+            if not isinstance(function, dict):
+                continue
+            address = parse_va(function.get("va", function.get("addr", function.get("address"))))
+            if address is not None:
+                function_entries.setdefault(
+                    address, str(function.get("name") or function.get("symbol") or "")
+                )
+
+        for analysis in state.facts.get("function_analyses", []) or []:
+            if not isinstance(analysis, dict) or analysis.get("status") == "FAILED":
+                continue
+            function_name = str(analysis.get("name") or "unknown_function")
+            entry = parse_va(analysis.get("va", analysis.get("addr")))
+            if entry is not None:
+                function_entries.setdefault(entry, function_name)
+            for block in analysis.get("cfg", []) or []:
+                if isinstance(block, dict):
+                    address = parse_va(block.get("addr"))
+                    if address is not None:
+                        block_entries.setdefault(address, function_name)
+            for instruction in analysis.get("instructions", []) or []:
+                if isinstance(instruction, dict):
+                    address = parse_va(instruction.get("va"))
+                    if address is not None:
+                        instruction_addresses.setdefault(address, function_name)
+
+        executable_ranges = []
+        for section in (state.facts.get("metadata", {}) or {}).get("sections", []) or []:
+            if not isinstance(section, dict) or not section.get("executable"):
+                continue
+            start = parse_va(section.get("virtual_address") or section.get("address"))
+            size = parse_va(
+                section.get("virtual_size") or section.get("raw_size") or section.get("size")
+            )
+            if start is not None and size is not None and size > 0:
+                executable_ranges.append((start, start + size, str(section.get("name") or "")))
+
+        summary = {
+            "matches_recovered_function_entry": 0,
+            "matches_recovered_basic_block": 0,
+            "matches_recovered_instruction": 0,
+            "inside_executable_section_only": 0,
+            "outside_or_unknown_executable_sections": 0,
+        }
+        candidates = []
+        for candidate in source.get("candidates", []) or []:
+            if not isinstance(candidate, dict):
+                continue
+            row = dict(candidate)
+            target = parse_va(row.get("target_value", row.get("target_va")))
+            section = next(
+                ((start, end, name) for start, end, name in executable_ranges
+                 if target is not None and start <= target < end),
+                None,
+            )
+            matched_function = None
+            if target is not None and target in function_entries:
+                classification = "matches_recovered_function_entry"
+                matched_function = function_entries[target]
+            elif target is not None and target in block_entries:
+                classification = "matches_recovered_basic_block"
+                matched_function = block_entries[target]
+            elif target is not None and target in instruction_addresses:
+                classification = "matches_recovered_instruction"
+                matched_function = instruction_addresses[target]
+            elif section is not None:
+                classification = "inside_executable_section_only"
+            else:
+                classification = "outside_or_unknown_executable_sections"
+            summary[classification] += 1
+
+            row["structural_validation"] = {
+                "classification": classification,
+                "matched_function": matched_function,
+                "executable_section": section[2] if section else None,
+                "inside_recovered_executable_section": section is not None,
+                "matches_recovered_function_entry": classification == "matches_recovered_function_entry",
+                "matches_recovered_basic_block": classification == "matches_recovered_basic_block",
+                "matches_recovered_instruction": classification == "matches_recovered_instruction",
+                "authoritative_cfg_edge": False,
+            }
+            row["target_region_check"] = (
+                "inside_recovered_executable_section"
+                if section else
+                "outside_recovered_executable_sections" if executable_ranges else
+                "executable_section_map_unavailable"
+            )
+            row["executable_section"] = section[2] if section else None
+            row["validation_status"] = classification + "_still_non_authoritative"
+            row["authoritative_cfg_edge"] = False
+            candidates.append(row)
+
+        result = {
+            **source,
+            "version": 1,
+            "validation_mode": "static_recovered_structure_cross_check",
+            "candidates": candidates[:1000],
+            "candidate_count": len(candidates),
+            "structural_validation_summary": summary,
+            "limitations": list(source.get("limitations", [])) + [
+                "Structural matches corroborate addresses only; they do not prove branch feasibility or runtime execution.",
+                "No validation result promotes a VSA candidate into the authoritative CFG, call graph, or recovered function set.",
+            ],
+        }
+        state.observations.append(
+            f"Structurally checked {len(candidates)} VSA candidate(s): "
+            f"{summary['matches_recovered_function_entry']} function-entry, "
+            f"{summary['matches_recovered_basic_block']} block, "
+            f"{summary['matches_recovered_instruction']} instruction match(es)."
+        )
+        return {"validated_value_set_analysis": result}
+
+    @staticmethod
     def _analyze_taint_flows(state: AnalysisState) -> Dict[str, Any]:
         """Run bounded, heuristic UIL taint analysis over recovered function traces.
 
@@ -2516,6 +2890,54 @@ class AnalysisCommandRegistry:
                     {"source": "referenced_strings", "va": string_va},
                 )
 
+        value_sets = (state.facts.get("validated_value_set_analysis") or state.facts.get("value_set_analysis", {}) or {})
+        for index, candidate in enumerate(value_sets.get("candidates", []) or []):
+            if not isinstance(candidate, dict):
+                continue
+            function_name = str(candidate.get("function") or "unknown_function")
+            source_va = candidate.get("instruction_va")
+            target_va = candidate.get("target_va")
+            if source_va is None or target_va is None:
+                continue
+            source_id = instruction_id(source_va)
+            target_id = f"code_location_candidate:{str(target_va).strip().lower()}"
+            function_id = f"function:{function_name}"
+            add_node(function_id, "function", function_name)
+            add_node(source_id, "instruction", str(source_va), function=function_name)
+            add_node(
+                target_id,
+                "code_location_candidate",
+                str(target_va),
+                va=target_va,
+                confidence="heuristic",
+                validation_status=candidate.get("validation_status"),
+                structural_validation=candidate.get("structural_validation", {}),
+                target_region_check=candidate.get("target_region_check"),
+                executable_section=candidate.get("executable_section"),
+                provenance={
+                    "source": "value_set_analysis",
+                    "candidate_id": candidate.get("candidate_id"),
+                },
+            )
+            add_edge(
+                function_id, "contains", source_id,
+                "indirect control-transfer instruction observed in function analysis",
+                "heuristic",
+                {"source": "value_set_analysis", "function": function_name},
+            )
+            add_edge(
+                source_id, "candidate_indirect_target", target_id,
+                "VSA-derived abstract target requiring independent validation",
+                "heuristic",
+                {
+                    "source": "value_set_analysis",
+                    "candidate_id": candidate.get("candidate_id"),
+                    "flow_kind": candidate.get("flow_kind"),
+                    "authoritative_cfg_edge": False,
+                    "validation_status": candidate.get("validation_status"),
+                },
+            )
+
         taint = state.facts.get("taint_analysis", {}) or {}
         for index, candidate in enumerate(taint.get("candidates", []) or []):
             if not isinstance(candidate, dict):
@@ -2584,7 +3006,7 @@ class AnalysisCommandRegistry:
             "edges": edge_list,
             "limitations": [
                 "Taint candidates are linear UIL heuristics; the graph does not establish path feasibility or runtime exploitability.",
-                "Pointer arithmetic, aliasing beyond existing phase outputs, indirect calls, and runtime execution are not inferred.",
+                "VSA-derived indirect targets remain heuristic candidate edges, not validated CFG/call edges; broader pointer aliasing and runtime execution are not inferred.",
                 "Multiple observations of the same graph relation are deduplicated while preserving the first deterministic provenance record.",
             ],
         }
@@ -2671,6 +3093,33 @@ class AnalysisCommandRegistry:
             [node for node in nodes.values() if node.get("type") == "taint_candidate"],
             key=lambda node: str(node.get("id", "")),
         )
+        indirect_target_candidates = []
+        for edge in graph.get("edges", []) or []:
+            if edge.get("kind") != "candidate_indirect_target":
+                continue
+            source = nodes.get(edge.get("source"), {}) or {}
+            target = nodes.get(edge.get("target"), {}) or {}
+            indirect_target_candidates.append({
+                "id": (edge.get("provenance", {}) or {}).get("candidate_id"),
+                "function": source.get("function"),
+                "instruction_id": edge.get("source"),
+                "instruction_va": source.get("label"),
+                "target_id": edge.get("target"),
+                "target_va": target.get("va"),
+                "target_region_check": target.get("target_region_check"),
+                "executable_section": target.get("executable_section"),
+                "structural_validation": target.get("structural_validation", {}),
+                "flow_kind": (edge.get("provenance", {}) or {}).get("flow_kind"),
+                "confidence": edge.get("confidence", "heuristic"),
+                "validation_status": (edge.get("provenance", {}) or {}).get("validation_status"),
+            })
+        indirect_target_candidates.sort(
+            key=lambda item: (
+                str(item.get("function") or ""),
+                str(item.get("instruction_va") or ""),
+                str(item.get("target_va") or ""),
+            )
+        )
         result = {
             "version": 1,
             "object_api_paths": object_api_paths,
@@ -2681,20 +3130,24 @@ class AnalysisCommandRegistry:
                  "validation_status": item.get("validation_status")}
                 for item in taint_candidates[:500]
             ],
+            "indirect_target_candidates": indirect_target_candidates[:500],
             "summary": {
                 "object_api_paths": len(object_api_paths),
                 "alias_chains": len(alias_paths),
                 "taint_candidates": len(taint_candidates),
+                "indirect_target_candidates": len(indirect_target_candidates),
             },
             "limitations": [
                 "Queries traverse explicit graph edges only; they do not infer new pointer aliases or runtime taint.",
                 "A path is an evidence relationship, not proof of runtime data flow or exploitability.",
+                "Indirect target candidates are not validated function boundaries or authoritative control-flow edges.",
                 "Traversal is bounded to keep results deterministic and prevent graph explosion.",
             ],
         }
         state.observations.append(
             f"Queried evidence graph: {len(object_api_paths)} object-to-API path(s), "
-            f"{len(alias_paths)} alias chain(s)."
+            f"{len(alias_paths)} alias chain(s), and "
+            f"{len(indirect_target_candidates)} indirect-target candidate(s)."
         )
         return {"evidence_queries": result}
 
@@ -2703,8 +3156,9 @@ class AnalysisCommandRegistry:
         """Rank bounded, evidence-backed investigation targets deterministically.
 
         This is a triage queue, not a vulnerability detector. Scores combine
-        explicit query evidence with existing object-capacity observations.
-        No new pointer, taint, or exploitability inference is introduced.
+        explicit query evidence, object-capacity observations, and VSA-derived
+        indirect-transfer candidates. A candidate is not promoted to a verified
+        call edge, function boundary, or vulnerability.
         """
         evidence_queries = state.facts.get("evidence_queries", {}) or {}
         analyses = state.facts.get("function_analyses", []) or []
@@ -2767,6 +3221,54 @@ class AnalysisCommandRegistry:
                 confidence,
                 basis,
                 {"api": api_name},
+            )
+
+        for candidate in evidence_queries.get("indirect_target_candidates", []) or []:
+            function_name = str(candidate.get("function") or "unknown_function")
+            source_va = candidate.get("instruction_va")
+            target_va = candidate.get("target_va")
+            if source_va is None or target_va is None:
+                continue
+            basis = [
+                "VSA-derived indirect control-transfer candidate",
+                "requires executable-range and function-boundary validation",
+            ]
+            structural = candidate.get("structural_validation", {}) or {}
+            classification = str(structural.get("classification") or "")
+            score = 12
+            if classification == "matches_recovered_function_entry":
+                basis.append("target matches a recovered function entry")
+                score = 24
+            elif classification == "matches_recovered_basic_block":
+                basis.append("target matches a recovered basic-block entry")
+                score = 21
+            elif classification == "matches_recovered_instruction":
+                basis.append("target matches a recovered instruction address")
+                score = 18
+            elif candidate.get("target_region_check") == "inside_recovered_executable_section":
+                basis.append("target lies inside a recovered executable section")
+                score = 15
+            add_target(
+                "indirect_control_flow_candidate",
+                score,
+                [
+                    f"function:{function_name}",
+                    f"instruction:{str(source_va).strip().lower()}",
+                    f"code_location_candidate:{str(target_va).strip().lower()}",
+                ],
+                "heuristic",
+                basis,
+                {
+                    "function": function_name,
+                    "instruction_va": source_va,
+                    "target_va": target_va,
+                    "flow_kind": candidate.get("flow_kind"),
+                    "target_region_check": candidate.get("target_region_check"),
+                    "executable_section": candidate.get("executable_section"),
+                    "candidate_id": candidate.get("id"),
+                    "validation_status": candidate.get("validation_status"),
+                    "structural_validation": structural,
+                },
             )
 
         for analysis in analyses:
@@ -3883,7 +4385,9 @@ class AnalysisPlanner:
             "extract_xrefs": 50,
             "prioritize_functions": 60,
             "deep_analyze_functions": 70,
-            "analyze_taint_flows": 75,
+            "analyze_value_sets": 74,
+            "validate_value_set_targets": 75,
+            "analyze_taint_flows": 76,
             "build_evidence_graph": 80,
             "query_evidence_graph": 90,
             "prioritize_investigations": 100,
@@ -3905,7 +4409,8 @@ class AnalysisPlanner:
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
-            "analyze_taint_flows": 75,
+            "analyze_value_sets": 74, "validate_value_set_targets": 75,
+            "analyze_taint_flows": 76,
             "build_evidence_graph": 80, "query_evidence_graph": 90,
             "prioritize_investigations": 100, "expand_investigation": 105,
             "plan_investigation_strategy": 107, "execute_investigation_strategy": 108,

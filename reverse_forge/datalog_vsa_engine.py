@@ -86,6 +86,7 @@ class DatalogVSAReport:
     indirect_call_targets: Dict[int, List[int]]
     register_value_sets: Dict[str, Dict[str, int]]
     datalog_iterations: int
+    unresolved_indirect_targets: Dict[int, List[Dict[str, Any]]] = field(default_factory=dict)
 
 
 class DatalogVSAEngine:
@@ -103,6 +104,50 @@ class DatalogVSAEngine:
     def __init__(self, arch: str = "x64"):
         self.arch = arch.lower()
         self.lifter = UnifiedILLifter(target_arch=self.arch)
+
+    @staticmethod
+    def _normalize_register(token: str) -> str:
+        value = str(token or "").strip().lower().lstrip("%")
+        aliases = {
+            "al": "rax", "ah": "rax", "ax": "rax", "eax": "rax", "rax": "rax",
+            "bl": "rbx", "bh": "rbx", "bx": "rbx", "ebx": "rbx", "rbx": "rbx",
+            "cl": "rcx", "ch": "rcx", "cx": "rcx", "ecx": "rcx", "rcx": "rcx",
+            "dl": "rdx", "dh": "rdx", "dx": "rdx", "edx": "rdx", "rdx": "rdx",
+            "sil": "rsi", "si": "rsi", "esi": "rsi", "rsi": "rsi",
+            "dil": "rdi", "di": "rdi", "edi": "rdi", "rdi": "rdi",
+            "bpl": "rbp", "bp": "rbp", "ebp": "rbp", "rbp": "rbp",
+            "spl": "rsp", "sp": "rsp", "esp": "rsp", "rsp": "rsp",
+            "ip": "rip", "eip": "rip", "rip": "rip",
+        }
+        if value in aliases:
+            return aliases[value]
+        match = re.fullmatch(r"r(8|9|1[0-5])(?:d|w|b)?", value)
+        return f"r{match.group(1)}" if match else value
+
+    @staticmethod
+    def _is_register_name(token: str) -> bool:
+        value = DatalogVSAEngine._normalize_register(token)
+        return value in {
+            "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "rip",
+        } or bool(re.fullmatch(r"r(?:8|9|1[0-5])", value))
+
+    @staticmethod
+    def _is_partial_width_register(token: str) -> bool:
+        value = str(token or "").strip().lower().lstrip("%")
+        if value in {
+            "al", "ah", "ax", "bl", "bh", "bx", "cl", "ch", "cx",
+            "dl", "dh", "dx", "sil", "si", "dil", "di", "bpl", "bp",
+            "spl", "sp",
+        }:
+            return True
+        return bool(re.fullmatch(r"r(?:8|9|1[0-5])(?:w|b)", value))
+
+    @staticmethod
+    def _is_32bit_register(token: str) -> bool:
+        value = str(token or "").strip().lower().lstrip("%")
+        return value in {
+            "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eip",
+        } or bool(re.fullmatch(r"r(?:8|9|1[0-5])d", value))
 
     @classmethod
     def _parse_int(cls, token: Optional[str]) -> Optional[int]:
@@ -130,7 +175,7 @@ class DatalogVSAEngine:
         if initial_bounds:
             for reg, (lo, hi) in initial_bounds.items():
                 stride = 1 if lo < hi else 0
-                vsa_state[reg.lower()] = StridedInterval(stride=stride, lower=lo, upper=hi)
+                vsa_state[self._normalize_register(reg)] = StridedInterval(stride=stride, lower=lo, upper=hi)
 
         mem_cells: Dict[int, int] = dict(memory_table or {})
 
@@ -140,6 +185,33 @@ class DatalogVSAEngine:
         points_to: Dict[str, Set[str]] = {}
         assign_edges: Set[Tuple[str, str]] = set()
         indirect_targets: Dict[int, List[int]] = {}
+        unresolved_indirect: Dict[int, List[Dict[str, Any]]] = {}
+
+        def unresolved(addr: int, reason: str, **details: Any) -> None:
+            unresolved_indirect.setdefault(addr, []).append({"reason": reason, **details})
+
+        def enumerate_complete(interval: StridedInterval, limit: int = 64) -> Optional[List[int]]:
+            if interval.lower > interval.upper:
+                return []
+            if interval.stride <= 0:
+                return [interval.lower]
+            cardinality = ((interval.upper - interval.lower) // interval.stride) + 1
+            if cardinality > limit:
+                return None
+            return interval.enumerate_values(max_elements=limit)
+
+        def invalidate_scaled_destination(mnemonic: str, operands: List[str]) -> None:
+            if mnemonic in {"jmp", "call", "br", "blr"} or not operands:
+                return
+            raw_destination = operands[0]
+            if (
+                self._is_register_name(raw_destination)
+                or self._is_partial_width_register(raw_destination)
+                or self._is_32bit_register(raw_destination)
+            ):
+                destination = self._normalize_register(raw_destination)
+                vsa_state.pop(destination, None)
+                points_to.pop(destination, None)
 
         for addr, mnem, op_str in instructions:
             m = mnem.strip().lower()
@@ -153,95 +225,315 @@ class DatalogVSAEngine:
             m_scale = self.SCALE_MEM_RE.search(op_str)
             if m_scale:
                 if m_scale.group(1):
-                    base_val = self._parse_int(m_scale.group(1)) or 0
-                    idx_reg = m_scale.group(2).lower()
+                    parsed_base = self._parse_int(m_scale.group(1))
+                    base_val = parsed_base
+                    raw_base_reg = None
+                    raw_idx_reg = m_scale.group(2)
+                    idx_reg = self._normalize_register(raw_idx_reg)
                     scale = int(m_scale.group(3))
                 else:
-                    base_reg = m_scale.group(4).lower()
-                    base_si = vsa_state.get(base_reg, StridedInterval(0, 0, 0))
-                    base_val = base_si.lower
-                    idx_reg = m_scale.group(5).lower()
+                    raw_base_reg = m_scale.group(4)
+                    base_reg = self._normalize_register(raw_base_reg)
+                    base_si = vsa_state.get(base_reg)
+                    base_val = base_si.lower if base_si and base_si.is_singleton() else None
+                    if (
+                        self._is_partial_width_register(raw_base_reg)
+                        or (
+                            self._is_32bit_register(raw_base_reg)
+                            and base_si is not None
+                            and (base_si.lower < 0 or base_si.upper > 0xFFFFFFFF)
+                        )
+                    ):
+                        base_val = None
+                    raw_idx_reg = m_scale.group(5)
+                    idx_reg = self._normalize_register(raw_idx_reg)
                     scale = int(m_scale.group(6))
 
-                idx_si = vsa_state.get(idx_reg, StridedInterval(1, 0, 3))
-                addr_si = StridedInterval(0, base_val, base_val).add(idx_si.scale(scale))
+                idx_si = vsa_state.get(idx_reg)
+                if (
+                    self._is_partial_width_register(raw_idx_reg)
+                    or (
+                        self._is_32bit_register(raw_idx_reg)
+                        and idx_si is not None
+                        and (idx_si.lower < 0 or idx_si.upper > 0xFFFFFFFF)
+                    )
+                ):
+                    idx_si = None
+                if base_val is None:
+                    unresolved(addr, "unknown_or_non_singleton_base_register", base_register=raw_base_reg)
+                    invalidate_scaled_destination(m, ops)
+                    continue
+                if idx_si is None:
+                    unresolved(addr, "unbounded_index_register", index_register=raw_idx_reg)
+                    invalidate_scaled_destination(m, ops)
+                    continue
 
+                addr_si = StridedInterval(0, base_val, base_val).add(idx_si.scale(scale))
+                slot_addresses = enumerate_complete(addr_si)
+                if slot_addresses is None:
+                    unresolved(
+                        addr, "value_set_enumeration_budget_exceeded",
+                        max_elements=64, lower=addr_si.lower,
+                        upper=addr_si.upper, stride=addr_si.stride,
+                    )
+                    invalidate_scaled_destination(m, ops)
+                    continue
                 if m in ("jmp", "call", "br", "blr"):
                     resolved: List[int] = []
-                    for slot_addr in addr_si.enumerate_values():
-                        target_va = mem_cells.get(slot_addr, slot_addr)
+                    for slot_addr in slot_addresses:
+                        if slot_addr not in mem_cells:
+                            unresolved(addr, "memory_value_unavailable", table_slot=hex(slot_addr))
+                            continue
+                        target_va = mem_cells[slot_addr]
                         resolved.append(target_va)
                         functions.add(target_va)
                         call_edges.add((addr, hex(target_va)))
-                    indirect_targets[addr] = resolved
+                    if resolved:
+                        indirect_targets[addr] = sorted(set(resolved))
+                    if m == "call":
+                        for reg in ("rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"):
+                            vsa_state.pop(reg, None)
+                            points_to.pop(reg, None)
                     continue
-                elif ops:
-                    dst_reg = ops[0].lower()
-                    vsa_state[dst_reg] = addr_si
+                elif m in {"mov", "movzx", "movsx", "movsxd", "lea"} and ops:
+                    dst_reg = self._normalize_register(ops[0])
+                    if self._is_partial_width_register(ops[0]):
+                        vsa_state.pop(dst_reg, None)
+                        points_to.pop(dst_reg, None)
+                        unresolved(addr, "partial_register_write_not_modeled",
+                                   destination_register=ops[0])
+                        continue
+                    if m == "lea":
+                        vsa_state[dst_reg] = addr_si
+                    else:
+                        loaded = [mem_cells[slot] for slot in slot_addresses if slot in mem_cells]
+                        if slot_addresses and len(loaded) == len(slot_addresses):
+                            lo, hi = min(loaded), max(loaded)
+                            stride = 0
+                            if len(loaded) > 1:
+                                import math
+                                stride = math.gcd(*(abs(loaded[i] - loaded[i - 1]) for i in range(1, len(loaded))))
+                            vsa_state[dst_reg] = StridedInterval(stride, lo, hi)
+                        else:
+                            vsa_state.pop(dst_reg, None)
+                            unresolved(addr, "memory_load_values_unavailable",
+                                   destination_register=dst_reg)
+                    continue
+                else:
+                    invalidate_scaled_destination(m, ops)
+                    if ops and m not in {"jmp", "call", "br", "blr"}:
+                        unresolved(addr, "indexed_memory_operation_not_modeled",
+                                   mnemonic=m, operands=op_str)
                     continue
 
             # Lift instruction to UnifiedIL
             uil = self.lifter.lift_instruction(m, ops, raw_text=f"{mnem} {op_str}")
 
             if uil.opcode == "ASSIGN" and uil.dest and uil.src1:
-                dst = uil.dest.lower()
-                src = uil.src1.lower()
-                imm = self._parse_int(src)
-                if imm is not None:
+                dst = self._normalize_register(uil.dest)
+                src = self._normalize_register(uil.src1)
+                imm = self._parse_int(uil.src1)
+                if self._is_partial_width_register(uil.dest) or (
+                    imm is None and self._is_partial_width_register(uil.src1)
+                ):
+                    vsa_state.pop(dst, None)
+                    points_to.pop(dst, None)
+                    unresolved(addr, "partial_register_semantics_not_modeled",
+                               destination_register=uil.dest, source_operand=uil.src1)
+                elif imm is not None:
                     vsa_state[dst] = StridedInterval(0, imm, imm)
                     points_to.setdefault(dst, set()).add(hex(imm))
-                else:
+                elif src in vsa_state:
+                    source_interval = vsa_state[src]
+                    if self._is_32bit_register(uil.src1) and (
+                        source_interval.lower < 0 or source_interval.upper > 0xFFFFFFFF
+                    ):
+                        vsa_state.pop(dst, None)
+                        points_to.pop(dst, None)
+                        unresolved(addr, "32bit_source_projection_not_modeled",
+                                   source_register=uil.src1,
+                                   lower=source_interval.lower,
+                                   upper=source_interval.upper)
+                        continue
+                    vsa_state[dst] = source_interval
+                    if points_to.get(src):
+                        points_to.setdefault(dst, set()).update(points_to[src])
+                    else:
+                        points_to.pop(dst, None)
                     assign_edges.add((dst, src))
-                    if src in vsa_state:
-                        vsa_state[dst] = vsa_state[src]
+                else:
+                    vsa_state.pop(dst, None)
+                    points_to.pop(dst, None)
+                    assign_edges.add((dst, src))
 
             elif uil.opcode in ("ADD", "SUB", "SHL", "AND") and uil.dest and uil.src1 and uil.src2:
-                dst = uil.dest.lower()
-                s1 = uil.src1.lower()
-                s2 = uil.src2.lower()
-                si1 = vsa_state.get(s1, StridedInterval(0, self._parse_int(s1) or 0, self._parse_int(s1) or 0))
-                imm2 = self._parse_int(s2)
-                si2 = vsa_state.get(s2, StridedInterval(0, imm2 or 0, imm2 or 0))
-                if uil.opcode == "ADD":
-                    vsa_state[dst] = si1.add(si2)
-                elif uil.opcode == "SUB":
-                    vsa_state[dst] = si1.sub(si2)
-                elif uil.opcode == "SHL" and imm2 is not None:
-                    vsa_state[dst] = si1.scale(1 << max(0, min(16, imm2)))
+                dst = self._normalize_register(uil.dest)
+                s1 = self._normalize_register(uil.src1)
+                s2 = self._normalize_register(uil.src2)
+                si1 = vsa_state.get(s1)
+                imm2 = self._parse_int(uil.src2)
+                si2 = vsa_state.get(s2) if imm2 is None else StridedInterval(0, imm2, imm2)
+                narrow_write = self._is_partial_width_register(uil.dest)
+                source_partial = (
+                    self._is_partial_width_register(uil.src1)
+                    or (imm2 is None and self._is_partial_width_register(uil.src2))
+                )
+                source_32_projection_unknown = (
+                    (
+                        self._is_32bit_register(uil.src1)
+                        and si1 is not None
+                        and (si1.lower < 0 or si1.upper > 0xFFFFFFFF)
+                    )
+                    or (
+                        imm2 is None
+                        and self._is_32bit_register(uil.src2)
+                        and si2 is not None
+                        and (si2.lower < 0 or si2.upper > 0xFFFFFFFF)
+                    )
+                )
+                computed = None
+                if narrow_write or source_partial or source_32_projection_unknown:
+                    vsa_state.pop(dst, None)
+                    unresolved(
+                        addr,
+                        "32bit_source_projection_not_modeled"
+                        if source_32_projection_unknown else
+                        "partial_register_semantics_not_modeled",
+                        destination_register=uil.dest,
+                        source_operands=[uil.src1, uil.src2],
+                    )
                 elif uil.opcode == "AND" and imm2 is not None and imm2 >= 0:
-                    vsa_state[dst] = StridedInterval(1, 0, min( max(0, si1.upper), imm2 ))
+                    computed = StridedInterval(1 if imm2 > 0 else 0, 0, imm2)
+                elif si1 is not None and si2 is not None:
+                    if uil.opcode == "ADD":
+                        computed = si1.add(si2)
+                    elif uil.opcode == "SUB":
+                        computed = si1.sub(si2)
+                    elif uil.opcode == "SHL" and imm2 is not None and 0 <= imm2 <= 16:
+                        computed = si1.scale(1 << imm2)
+
+                if computed is not None:
+                    if self._is_32bit_register(uil.dest) and (
+                        computed.lower < 0 or computed.upper > 0xFFFFFFFF
+                    ):
+                        vsa_state.pop(dst, None)
+                        unresolved(addr, "32bit_register_wraparound_not_modeled",
+                                   destination_register=uil.dest,
+                                   lower=computed.lower, upper=computed.upper)
+                    else:
+                        vsa_state[dst] = computed
+                elif not (narrow_write or source_partial or source_32_projection_unknown):
+                    vsa_state.pop(dst, None)
+                points_to.pop(dst, None)
 
             elif uil.opcode == "LOAD" and uil.dest and uil.src1:
-                dst = uil.dest.lower()
-                base = uil.src1.lower()
-                base_si = vsa_state.get(base, StridedInterval(0, 0, 0))
-                slot_si = base_si.add(StridedInterval(0, uil.offset, uil.offset))
-                loaded_vals = [mem_cells.get(a, a) for a in slot_si.enumerate_values()]
-                if loaded_vals:
-                    lo, hi = min(loaded_vals), max(loaded_vals)
-                    stride = (loaded_vals[1] - loaded_vals[0]) if len(loaded_vals) > 1 else 0
-                    vsa_state[dst] = StridedInterval(abs(stride), lo, hi)
-                    for lv in loaded_vals:
-                        points_to.setdefault(dst, set()).add(hex(lv))
+                dst = self._normalize_register(uil.dest)
+                base = self._normalize_register(uil.src1)
+                base_si = vsa_state.get(base)
+                if base_si is None:
+                    vsa_state.pop(dst, None)
+                    points_to.pop(dst, None)
+                    unresolved(addr, "load_address_unknown", destination_register=dst)
+                else:
+                    slot_si = base_si.add(StridedInterval(0, uil.offset, uil.offset))
+                    slots = enumerate_complete(slot_si)
+                    if slots is None:
+                        vsa_state.pop(dst, None)
+                        points_to.pop(dst, None)
+                        unresolved(
+                            addr, "value_set_enumeration_budget_exceeded",
+                            max_elements=64, lower=slot_si.lower,
+                            upper=slot_si.upper, stride=slot_si.stride,
+                        )
+                        continue
+                    loaded_vals = [mem_cells[a] for a in slots if a in mem_cells]
+                    if slots and len(loaded_vals) == len(slots):
+                        lo, hi = min(loaded_vals), max(loaded_vals)
+                        stride = 0
+                        if len(loaded_vals) > 1:
+                            import math
+                            stride = math.gcd(*(abs(loaded_vals[i] - loaded_vals[i - 1])
+                                                for i in range(1, len(loaded_vals))))
+                        vsa_state[dst] = StridedInterval(stride, lo, hi)
+                        points_to[dst] = {hex(value) for value in loaded_vals}
+                    else:
+                        vsa_state.pop(dst, None)
+                        points_to.pop(dst, None)
+                        unresolved(addr, "load_values_unavailable", destination_register=dst)
 
             elif uil.opcode in ("CALL", "JUMP") and uil.dest:
-                target_tok = uil.dest.strip().lower()
+                target_tok = self._normalize_register(uil.dest)
                 imm_t = self._parse_int(target_tok)
                 if imm_t is not None:
                     if uil.opcode == "CALL":
                         functions.add(imm_t)
                     call_edges.add((addr, hex(imm_t)))
                 elif target_tok in vsa_state:
+                    target_values = enumerate_complete(vsa_state[target_tok])
+                    if target_values is None:
+                        interval = vsa_state[target_tok]
+                        unresolved(
+                            addr, "value_set_enumeration_budget_exceeded",
+                            register=target_tok, max_elements=64,
+                            lower=interval.lower, upper=interval.upper,
+                            stride=interval.stride,
+                        )
+                        target_values = []
                     resolved = []
-                    for v in vsa_state[target_tok].enumerate_values():
-                        target_va = mem_cells.get(v, v)
+                    for v in target_values:
+                        # A register-indirect transfer consumes the register
+                        # value itself. It is not an implicit memory dereference.
+                        target_va = v
                         resolved.append(target_va)
                         if uil.opcode == "CALL":
                             functions.add(target_va)
                         call_edges.add((addr, hex(target_va)))
-                    indirect_targets[addr] = resolved
+                    if resolved:
+                        indirect_targets[addr] = sorted(set(resolved))
                 else:
-                    call_edges.add((addr, target_tok))
+                    if self._is_register_name(uil.dest):
+                        unresolved(
+                            addr, "indirect_target_register_value_unknown",
+                            register=target_tok,
+                        )
+                    elif "[" in str(uil.dest) or "(" in str(uil.dest):
+                        unresolved(
+                            addr, "memory_indirect_target_not_resolved",
+                            operand=str(uil.dest),
+                        )
+                    else:
+                        call_edges.add((addr, target_tok))
+                if uil.opcode == "CALL":
+                    for reg in ("rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"):
+                        vsa_state.pop(reg, None)
+                        points_to.pop(reg, None)
+
+            else:
+                write_mnemonics = {
+                    "mov", "movzx", "movsx", "movsxd", "lea", "xor", "or", "and",
+                    "imul", "mul", "div", "idiv", "inc", "dec", "neg", "not",
+                    "shl", "shr", "sar", "rol", "ror", "pop", "setne", "sete",
+                }
+                if m in write_mnemonics and ops:
+                    destination = self._normalize_register(ops[0])
+                    if self._is_partial_width_register(ops[0]):
+                        vsa_state.pop(destination, None)
+                        points_to.pop(destination, None)
+                        unresolved(addr, "partial_register_semantics_not_modeled",
+                                   destination_register=ops[0])
+                    elif m == "xor" and len(ops) > 1 and destination == self._normalize_register(ops[1]):
+                        vsa_state[destination] = StridedInterval(0, 0, 0)
+                        points_to.pop(destination, None)
+                    elif m == "and" and len(ops) > 1:
+                        mask = self._parse_int(ops[1])
+                        if mask is not None and mask >= 0:
+                            vsa_state[destination] = StridedInterval(1 if mask > 0 else 0, 0, mask)
+                        else:
+                            vsa_state.pop(destination, None)
+                        points_to.pop(destination, None)
+                    else:
+                        vsa_state.pop(destination, None)
+                        points_to.pop(destination, None)
 
         # Stratified Fixed-Point Datalog Saturation for Transitive PointsTo(X, Obj) :- Assign(X, Y), PointsTo(Y, Obj)
         iterations = 0
@@ -267,6 +559,9 @@ class DatalogVSAEngine:
                 for k, v in vsa_state.items()
             },
             datalog_iterations=iterations,
+            unresolved_indirect_targets={
+                address: rows for address, rows in sorted(unresolved_indirect.items())
+            },
         )
 
     def sweep_executable_section(self, code_bytes: bytes, base_addr: int = 0x401000) -> List[int]:

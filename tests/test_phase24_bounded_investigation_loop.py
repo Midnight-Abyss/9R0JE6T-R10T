@@ -21,7 +21,7 @@ class TestPhase24InvestigationIteration(unittest.TestCase):
         state.completed_commands.extend([
             "identify_binary", "extract_strings", "index_functions", "detect_capabilities",
             "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-            "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+            "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
             "expand_investigation", "plan_investigation_strategy", "execute_investigation_strategy",
         ])
         self.assertEqual(

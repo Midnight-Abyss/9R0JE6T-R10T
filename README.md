@@ -22,6 +22,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.\n- **Integrated static taint review:** bounded UIL-based CFG may-taint joins with linear fallback, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or branch-feasibility claim.
+- **Integrated value-set analysis:** bounded x64 strided-interval analysis, explicit unresolved-transfer reporting, and indirect target candidates checked against recovered code structure. Candidates remain heuristic; no speculative target is promoted into the verified CFG or call graph.
 - **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
 - **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification.
 
@@ -40,6 +41,7 @@ Morrow distinguishes recovered facts, static evidence, heuristics, and unresolve
 | Return values | x86-64 RAX definitions at decoded return sites; direct parameter dependencies and bounded nested-call composition | Requires explicit supported ABI and unique CFG reaching definitions; semantic use and runtime feasibility are not proven |
 | Interprocedural return summaries | x86-64 RAX return-site definitions; direct parameter dependencies and bounded composition through verified internal calls | Requires explicit supported ABI and unique CFG reaching definitions; does not prove semantic use, runtime feasibility, or taint |
 | Taint | The unified runtime lifts bounded x64/Win64, ARM64, and MIPS function traces to UIL, computes bounded parameter summaries, and emits source-to-sink review candidates into the evidence graph | CFG may-taint joins are conservative and do not evaluate branch predicates/path feasibility; unsupported ABIs and unresolved calls remain gaps; no candidate is a confirmed vulnerability |
+| Value-set analysis | DatalogVSAEngine runs on bounded x64 function instruction streams; validate_value_set_targets cross-checks candidates against recovered executable sections, functions, CFG blocks, and instructions | Linear analysis only; no CFG joins, path feasibility, relocation-aware memory image, or runtime table read; structural matches remain heuristic and never become authoritative CFG/call edges |
 
 Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
 
