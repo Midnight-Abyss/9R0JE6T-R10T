@@ -93,3 +93,13 @@ Items are prioritized according to the non-negotiable engineering principles:
   count, stop reason, and no-blind-retry policy.
 - A run with both successful and failed commands is reported as partial rather
   than failed, so the partial evidence remains usable and resumable.
+
+
+### Static taint runtime integration
+- Wired the existing UIL taint tracker into the unified command planner after
+  function recovery and before evidence-graph construction.
+- The adapter emits CWE-tagged heuristic candidates and parameter summaries,
+  and the evidence graph preserves source/candidate/sink provenance.
+- Current flow is linear and bounded, not CFG/path-sensitive. Candidate output
+  is not a confirmed vulnerability. Next work: CFG state joins, richer memory
+  alias semantics, and corpus-backed precision/recall measurement.

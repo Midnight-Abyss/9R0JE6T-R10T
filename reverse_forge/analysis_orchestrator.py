@@ -316,6 +316,21 @@ class AnalysisState:
                     f"[{edge.get('confidence', 'unknown')}]"
                 )
 
+        taint_analysis = self.facts.get("taint_analysis", {}) or {}
+        if taint_analysis:
+            lines += ["STATIC TAINT REVIEW CANDIDATES"]
+            lines.append(
+                f"- status: {taint_analysis.get('status')}; "
+                f"functions: {taint_analysis.get('function_count', 0)}; "
+                f"instructions: {taint_analysis.get('instruction_count', 0)}; "
+                f"candidates: {taint_analysis.get('candidate_count', 0)}"
+            )
+            for candidate in taint_analysis.get("candidates", [])[:10]:
+                lines.append(
+                    f"- {candidate.get('cwe_id')} {candidate.get('function')} -> "
+                    f"{candidate.get('sink')} [{candidate.get('confidence', 'heuristic')}]"
+                )
+
         relationship_summary = self.facts.get("relationship_summary", {})
         if relationship_summary:
             lines += ["INTERPROCEDURAL EVIDENCE"]
@@ -490,9 +505,16 @@ class AnalysisCommandRegistry:
             runner=self._deep_analyze_functions,
         ))
         self.register(AnalysisCommand(
+            "analyze_taint_flows",
+            "Run bounded UIL-based static taint analysis and emit review candidates.",
+            requires={"function_analyses"},
+            produces={"taint_analysis"},
+            runner=self._analyze_taint_flows,
+        ))
+        self.register(AnalysisCommand(
             "build_evidence_graph",
             "Normalize accumulated static analysis observations into a deterministic evidence graph.",
-            requires={"function_analyses", "strings", "xrefs"},
+            requires={"function_analyses", "taint_analysis", "strings", "xrefs"},
             produces={"evidence_graph"},
             runner=self._build_evidence_graph,
         ))
@@ -1658,6 +1680,202 @@ class AnalysisCommandRegistry:
         return {"function_analyses": analyses}
 
     @staticmethod
+    def _split_assembly_operands(value: str) -> List[str]:
+        """Split operands on top-level commas, preserving bracketed ARM/MIPS syntax."""
+        result: List[str] = []
+        start = 0
+        depth = 0
+        for index, char in enumerate(str(value or "")):
+            if char in "[(":
+                depth += 1
+            elif char in "])":
+                depth = max(0, depth - 1)
+            elif char == "," and depth == 0:
+                part = str(value)[start:index].strip()
+                if part:
+                    result.append(part)
+                start = index + 1
+        tail = str(value or "")[start:].strip()
+        if tail:
+            result.append(tail)
+        return result
+
+    @staticmethod
+    def _analyze_taint_flows(state: AnalysisState) -> Dict[str, Any]:
+        """Run bounded, heuristic UIL taint analysis over recovered function traces.
+
+        The result is a review queue only: the current UIL tracker processes a
+        linear instruction stream and is not path-sensitive or a proof of a
+        feasible runtime flow.
+        """
+        from reverse_forge.fine_grain_taint_engine import FineGrainedTaintTracker
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+
+        analyses = [
+            item for item in state.facts.get("function_analyses", [])
+            if isinstance(item, dict) and item.get("status") != "FAILED"
+        ][:12]
+        streams: List[Dict[str, Any]] = []
+        skipped: List[Dict[str, str]] = []
+        total_instructions = 0
+        max_per_function = 10000
+        max_total = 50000
+
+        for analysis in analyses:
+            name = str(analysis.get("name") or "unknown_function")
+            arch_raw = str(analysis.get("arch") or "unknown").lower()
+            if arch_raw in {"x86_64", "amd64", "x64"}:
+                arch, default_abi = "x64", "amd64"
+            elif arch_raw in {"arm64", "aarch64"}:
+                arch, default_abi = "arm64", "arm64"
+            elif arch_raw in {"mips", "mips32", "mips64"}:
+                arch, default_abi = "mips", "mips"
+            else:
+                skipped.append({"function": name, "reason": f"unsupported_or_unmodeled_architecture:{arch_raw}"})
+                continue
+
+            abi_value = str(state.facts.get("abi") or analysis.get("abi") or default_abi).lower()
+            if arch == "x64":
+                calling_convention = "win64" if abi_value in {
+                    "win64", "windows", "windows_x64", "ms", "ms64"
+                } else "amd64"
+            else:
+                calling_convention = default_abi
+
+            raw_instructions = analysis.get("instructions", [])
+            if not isinstance(raw_instructions, list) or not raw_instructions:
+                skipped.append({"function": name, "reason": "no_recovered_instructions"})
+                continue
+            if len(raw_instructions) > max_per_function or total_instructions + len(raw_instructions) > max_total:
+                skipped.append({"function": name, "reason": "instruction_budget_exceeded"})
+                continue
+
+            resolved_calls = {}
+            for call in analysis.get("call_instructions", []) or []:
+                if isinstance(call, dict) and call.get("va") is not None and call.get("operand"):
+                    resolved_calls[str(call["va"]).lower()] = str(call["operand"])
+
+            lifter = UnifiedILLifter(target_arch=arch)
+            stream = []
+            for instruction in raw_instructions:
+                if not isinstance(instruction, dict):
+                    continue
+                mnemonic = str(instruction.get("mnem") or "").strip()
+                if not mnemonic:
+                    continue
+                operands = AnalysisCommandRegistry._split_assembly_operands(
+                    str(instruction.get("ops") or "")
+                )
+                if mnemonic.lower() in {"call", "callq", "bl", "blr", "jal", "jalr"}:
+                    resolved = resolved_calls.get(str(instruction.get("va", "")).lower())
+                    if resolved:
+                        operands = [resolved]
+                if not operands and mnemonic.lower() not in {"ret", "retn"}:
+                    continue
+                raw = f"{instruction.get('va', '')}: {mnemonic} {instruction.get('ops', '')}".strip()
+                stream.append(lifter.lift_instruction(mnemonic, operands, raw_text=raw))
+            if not stream:
+                skipped.append({"function": name, "reason": "no_liftable_instructions"})
+                continue
+            streams.append({
+                "name": name,
+                "va": analysis.get("va"),
+                "arch": arch,
+                "calling_convention": calling_convention,
+                "instructions": stream,
+                "instruction_count": len(stream),
+            })
+            total_instructions += len(stream)
+
+        summaries: Dict[str, Any] = {}
+        for _ in range(2):
+            updated = {}
+            for item in streams:
+                try:
+                    summary = FineGrainedTaintTracker.compute_function_summary(
+                        item["name"].lower(),
+                        item["instructions"],
+                        calling_convention=item["calling_convention"],
+                        existing_summaries=summaries,
+                    )
+                    updated[item["name"].lower()] = summary
+                except Exception as exc:
+                    skipped.append({"function": item["name"],
+                                    "reason": f"summary_failed:{type(exc).__name__}"})
+            summaries = updated
+
+        candidates = []
+        for item in streams:
+            try:
+                tracker = FineGrainedTaintTracker(calling_convention=item["calling_convention"])
+                violations = tracker.analyze_uil_stream(
+                    item["instructions"], function_summaries=summaries
+                )
+            except Exception as exc:
+                skipped.append({"function": item["name"],
+                                "reason": f"taint_execution_failed:{type(exc).__name__}"})
+                continue
+            for index, violation in enumerate(violations):
+                candidates.append({
+                    "candidate_id": f"{item['name']}:{item.get('va')}:{index}",
+                    "function": item["name"],
+                    "function_va": item.get("va"),
+                    "architecture": item["arch"],
+                    "sink": violation.sink_name,
+                    "violation_type": violation.violation_type,
+                    "cwe_id": violation.cwe_id,
+                    "trigger_instruction": violation.trigger_instruction,
+                    "tainted_operand": violation.tainted_operand,
+                    "taint_source": violation.taint_source,
+                    "taint_tag": violation.taint_tag_name,
+                    "confidence": "heuristic",
+                    "validation_status": "candidate_requires_path_sensitive_manual_validation",
+                    "trace": list(violation.trace_log)[-40:],
+                })
+
+        summary_rows = []
+        for name, summary in sorted(summaries.items()):
+            summary_rows.append({
+                "function": name,
+                "parameter_to_return_taint": sorted(summary.param_to_return_taint),
+                "parameter_to_sink_violations": {
+                    str(index): [list(row) for row in rows]
+                    for index, rows in sorted(summary.param_to_sink_violations.items())
+                },
+            })
+
+        result = {
+            "version": 1,
+            "status": "analyzed" if streams else "not_supported",
+            "analysis_mode": "static_uil_linear_trace",
+            "function_count": len(streams),
+            "instruction_count": total_instructions,
+            "candidate_count": len(candidates),
+            "candidates": candidates[:500],
+            "function_summaries": summary_rows,
+            "skipped_functions": skipped,
+            "limits": {
+                "max_functions": 12,
+                "max_instructions_per_function": max_per_function,
+                "max_total_instructions": max_total,
+                "summary_iterations": 2,
+            },
+            "limitations": [
+                "UIL taint propagation is linear and not path-sensitive; branch feasibility and CFG merge states are not modeled.",
+                "Candidates are static review leads, not confirmed vulnerabilities or proof of exploitable input reachability.",
+                "Source/sink coverage is limited to the tracker rule set and recovered direct call targets.",
+                "Unknown, indirect, dynamically resolved, and unmodeled calls are not treated as safe.",
+                "x86 32-bit stack calling conventions are not modeled by this adapter.",
+                "No target process is executed and no network access is performed.",
+            ],
+        }
+        state.observations.append(
+            f"UIL taint analysis processed {len(streams)} function(s), "
+            f"producing {len(candidates)} candidate flow(s)."
+        )
+        return {"taint_analysis": result}
+
+    @staticmethod
     def _analyze_memory_api_call_sites(
         disassembly_lines: List[Dict[str, Any]],
         arch: str = "x64",
@@ -2249,6 +2467,40 @@ class AnalysisCommandRegistry:
                     {"source": "referenced_strings", "va": string_va},
                 )
 
+        taint = state.facts.get("taint_analysis", {}) or {}
+        for index, candidate in enumerate(taint.get("candidates", []) or []):
+            if not isinstance(candidate, dict):
+                continue
+            function_name = str(candidate.get("function") or "unknown_function")
+            candidate_id = f"taint_candidate:{function_name}:{candidate.get('function_va')}:{index}"
+            source_name = str(candidate.get("taint_source") or "unknown_source")
+            source_id = f"taint_source:{source_name}"
+            sink_name = str(candidate.get("sink") or "unknown_sink")
+            sink_id = f"api:{sink_name.lower()}"
+            add_node(source_id, "taint_source", source_name,
+                     provenance={"source": "taint_analysis", "function": function_name})
+            add_node(candidate_id, "taint_candidate",
+                     f"{candidate.get('cwe_id', 'CWE-UNKNOWN')} candidate: {sink_name}",
+                     function=function_name, confidence="heuristic",
+                     validation_status=candidate.get("validation_status"),
+                     provenance={"source": "taint_analysis", "candidate_id": candidate.get("candidate_id")})
+            add_node(sink_id, "api", sink_name,
+                     provenance={"source": "taint_analysis"})
+            add_edge(source_id, "candidate_tainted_flow", candidate_id,
+                     "linear UIL taint propagation candidate", "heuristic",
+                     {"source": "taint_analysis", "taint_tag": candidate.get("taint_tag")})
+            add_edge(candidate_id, "candidate_sink", sink_id,
+                     str(candidate.get("violation_type") or "taint sink candidate"),
+                     "heuristic",
+                     {"source": "taint_analysis", "cwe_id": candidate.get("cwe_id"),
+                      "trigger_instruction": candidate.get("trigger_instruction")})
+            function_id = f"function:{function_name}"
+            add_node(function_id, "function", function_name,
+                     provenance={"source": "function_analyses", "function": function_name})
+            add_edge(function_id, "contains_candidate", candidate_id,
+                     "heuristic taint candidate belongs to recovered function", "heuristic",
+                     {"source": "taint_analysis"})
+
         for xref in state.facts.get("xrefs", []) or []:
             if not isinstance(xref, dict):
                 continue
@@ -2282,7 +2534,7 @@ class AnalysisCommandRegistry:
             "nodes": node_list,
             "edges": edge_list,
             "limitations": [
-                "The graph normalizes existing static evidence; it does not add dynamic taint analysis.",
+                "Taint candidates are linear UIL heuristics; the graph does not establish path feasibility or runtime exploitability.",
                 "Pointer arithmetic, aliasing beyond existing phase outputs, indirect calls, and runtime execution are not inferred.",
                 "Multiple observations of the same graph relation are deduplicated while preserving the first deterministic provenance record.",
             ],
@@ -2366,13 +2618,24 @@ class AnalysisCommandRegistry:
             max_depth=6,
         )
 
+        taint_candidates = sorted(
+            [node for node in nodes.values() if node.get("type") == "taint_candidate"],
+            key=lambda node: str(node.get("id", "")),
+        )
         result = {
             "version": 1,
             "object_api_paths": object_api_paths,
             "alias_chains": alias_paths,
+            "taint_candidates": [
+                {"id": item.get("id"), "label": item.get("label"),
+                 "function": item.get("function"),
+                 "validation_status": item.get("validation_status")}
+                for item in taint_candidates[:500]
+            ],
             "summary": {
                 "object_api_paths": len(object_api_paths),
                 "alias_chains": len(alias_paths),
+                "taint_candidates": len(taint_candidates),
             },
             "limitations": [
                 "Queries traverse explicit graph edges only; they do not infer new pointer aliases or runtime taint.",
@@ -3571,6 +3834,7 @@ class AnalysisPlanner:
             "extract_xrefs": 50,
             "prioritize_functions": 60,
             "deep_analyze_functions": 70,
+            "analyze_taint_flows": 75,
             "build_evidence_graph": 80,
             "query_evidence_graph": 90,
             "prioritize_investigations": 100,
@@ -3592,6 +3856,7 @@ class AnalysisPlanner:
             "identify_binary": 10, "extract_strings": 20, "index_functions": 30,
             "detect_capabilities": 40, "extract_xrefs": 50,
             "prioritize_functions": 60, "deep_analyze_functions": 70,
+            "analyze_taint_flows": 75,
             "build_evidence_graph": 80, "query_evidence_graph": 90,
             "prioritize_investigations": 100, "expand_investigation": 105,
             "plan_investigation_strategy": 107, "execute_investigation_strategy": 108,

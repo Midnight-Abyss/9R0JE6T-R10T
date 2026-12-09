@@ -51,5 +51,49 @@ class TestPhase17EvidenceGraph(unittest.TestCase):
         self.assertFalse(any(e["kind"] == "passes_to" and e["target"] == "instruction:0x1018" for e in graph["edges"]))
 
 
+    def test_graph_query_reports_taint_candidates_without_confirming_them(self):
+        from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
+        state = AnalysisState(target_path="fixture", sha256="abc", size=1)
+        state.facts["function_analyses"] = [{"name": "handle_packet", "va": "0x401000"}]
+        state.facts["taint_analysis"] = {"candidates": [{
+            "candidate_id": "handle_packet:0x401000:0",
+            "function": "handle_packet",
+            "function_va": "0x401000",
+            "sink": "memcpy",
+            "cwe_id": "CWE-119",
+            "taint_source": "recv",
+            "taint_tag": "TAINTED_INPUT",
+            "violation_type": "TAINTED_LENGTH_ARGUMENT",
+            "validation_status": "candidate_requires_path_sensitive_manual_validation",
+        }]}
+        state.facts["evidence_graph"] = AnalysisCommandRegistry._build_evidence_graph(state)["evidence_graph"]
+        queried = AnalysisCommandRegistry._query_evidence_graph(state)["evidence_queries"]
+        self.assertEqual(queried["summary"]["taint_candidates"], 1)
+        self.assertEqual(queried["taint_candidates"][0]["validation_status"],
+                         "candidate_requires_path_sensitive_manual_validation")
+
+    def test_taint_candidates_are_preserved_as_heuristic_graph_edges(self):
+        from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
+        state = AnalysisState(target_path="fixture", sha256="abc", size=1)
+        state.facts["function_analyses"] = [{"name": "handle_packet", "va": "0x401000"}]
+        state.facts["taint_analysis"] = {"candidates": [{
+            "candidate_id": "handle_packet:0x401000:0",
+            "function": "handle_packet",
+            "function_va": "0x401000",
+            "sink": "memcpy",
+            "cwe_id": "CWE-119",
+            "taint_source": "recv",
+            "taint_tag": "TAINTED_INPUT",
+            "violation_type": "TAINTED_LENGTH_ARGUMENT",
+            "validation_status": "candidate_requires_path_sensitive_manual_validation",
+        }]}
+        graph = AnalysisCommandRegistry._build_evidence_graph(state)["evidence_graph"]
+        candidate_nodes = [node for node in graph["nodes"] if node["type"] == "taint_candidate"]
+        self.assertEqual(len(candidate_nodes), 1)
+        self.assertEqual(candidate_nodes[0]["confidence"], "heuristic")
+        self.assertTrue(any(edge["kind"] == "candidate_tainted_flow" for edge in graph["edges"]))
+        self.assertTrue(any(edge["kind"] == "candidate_sink" for edge in graph["edges"]))
+
+
 if __name__ == "__main__":
     unittest.main()

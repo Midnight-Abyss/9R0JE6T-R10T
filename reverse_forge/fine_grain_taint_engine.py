@@ -86,7 +86,7 @@ class FineGrainedTaintTracker:
         "popen": {
             0: ("CWE-78", "TAINTED_COMMAND_EXECUTION"),
         },
-        "WinExec": {
+        "winexec": {
             0: ("CWE-78", "TAINTED_COMMAND_EXECUTION"),
         },
     }
@@ -100,6 +100,21 @@ class FineGrainedTaintTracker:
         self.mem_taint: Dict[str, Tuple[TaintTag, str]] = {}
         self.trace_log: List[str] = []
 
+    @staticmethod
+    def _normalize_call_target(value: str) -> str:
+        """Normalize disassembler symbol decorations without guessing numeric targets."""
+        target = str(value or "").strip().lower()
+        if "<" in target and ">" in target:
+            target = target.split("<", 1)[1].split(">", 1)[0].strip()
+        target = target.rsplit("!", 1)[-1]
+        target = target.split("@", 1)[0]
+        target = target.split("+", 1)[0].strip()
+        for prefix in ("__imp_", "_imp_", "__gi_", "imp_"):
+            if target.startswith(prefix):
+                target = target[len(prefix):]
+                break
+        return target.lstrip("_")
+
     def _canonical_reg(self, reg_name: str) -> str:
         cleaned = reg_name.strip().lower().lstrip("%$")
         return self.REG_ALIASES.get(cleaned, cleaned)
@@ -107,6 +122,11 @@ class FineGrainedTaintTracker:
     @staticmethod
     def _canonical_mem(mem_expr: str) -> str:
         return "".join(mem_expr.strip("[]* ").split()).lower()
+
+    @classmethod
+    def _normalize_mem_expr(cls, mem_expr: str) -> str:
+        """Normalize UIL abstract-memory keys identically to explicit taint markers."""
+        return cls._canonical_mem(mem_expr)
 
     def mark_tainted(
         self,
@@ -210,7 +230,7 @@ class FineGrainedTaintTracker:
 
         # 5. Call invocation & dangerous sink check
         if op in ("call", "bl") and operands:
-            target_fn = operands[0].strip().lstrip("_@")
+            target_fn = self._normalize_call_target(operands[0])
             arg_regs = self.ARG_REGS_WIN64 if self.calling_convention == "win64" else self.ARG_REGS_AMD64
 
             # Check if calling a recognized dangerous sink
@@ -235,7 +255,7 @@ class FineGrainedTaintTracker:
                             return violation
 
             # If calling a source function like 'recv', 'read', return register (rax) becomes tainted
-            if target_fn in ("recv", "read", "fgets", "fread", "WSARecv", "scanf"):
+            if target_fn in ("recv", "read", "fgets", "fread", "wsarecv", "scanf"):
                 self.reg_taint["rax"] = (TaintTag.TAINTED_LENGTH, target_fn)
                 self.trace_log.append(f"TAINT_SOURCE_CALL: {target_fn} tainted return Reg[rax]")
 
@@ -369,7 +389,7 @@ class FineGrainedTaintTracker:
             return None
 
         if op == "CALL" and dst:
-            target_fn = dst.lstrip("_@")
+            target_fn = self._normalize_call_target(dst)
             arg_regs = self._arg_regs_for_arch()
             ret_reg = self._ret_reg_for_arch()
 
@@ -419,7 +439,7 @@ class FineGrainedTaintTracker:
                             self.trace_log.append(f"UIL_SUMMARY_RET: {target_fn} propagated param {p_idx} ({r_name}) -> {ret_reg}")
 
             # 3. Taint sources
-            if target_fn in ("recv", "read", "fgets", "fread", "WSARecv", "scanf", "getenv"):
+            if target_fn in ("recv", "read", "fgets", "fread", "wsarecv", "scanf", "getenv"):
                 self.reg_taint[self._canonical_reg(ret_reg)] = (TaintTag.TAINTED_INPUT, target_fn)
                 if len(arg_regs) >= 2 and target_fn in ("recv", "read"):
                     self.reg_taint[self._canonical_reg(arg_regs[1])] = (TaintTag.TAINTED_INPUT, target_fn)

@@ -4,6 +4,7 @@ Tests for Phase 23 & Phase 24: Fine-Grained Assembly Taint Tracker & CFG Patch D
 
 import unittest
 from reverse_forge.fine_grain_taint_engine import FineGrainedTaintTracker, TaintTag
+from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
 from reverse_forge.bindiff_engine import BinaryDiffEngine, FunctionCFG
 
 
@@ -48,6 +49,86 @@ class TestPhase23FineGrainedTaint(unittest.TestCase):
         self.assertEqual(v.sink_name, "system")
         self.assertEqual(v.cwe_id, "CWE-78")
         self.assertEqual(v.violation_type, "TAINTED_COMMAND_EXECUTION")
+
+    def test_plt_and_import_decorated_sink_names_are_normalized(self):
+        self.tracker.mark_tainted("rdx", TaintTag.TAINTED_LENGTH, "recv_buffer")
+        violation = self.tracker.step_instruction("call", ["memcpy@plt"])
+        self.assertIsNotNone(violation)
+        self.assertEqual(violation.cwe_id, "CWE-119")
+        self.tracker.clear_taint("rdx")
+        self.tracker.mark_tainted("rdi", TaintTag.TAINTED_INPUT, "web_request")
+        violation = self.tracker.step_instruction("call", ["__imp_system"])
+        self.assertIsNotNone(violation)
+        self.assertEqual(violation.cwe_id, "CWE-78")
+
+    def test_arm64_uil_sink_uses_arm64_argument_registers(self):
+        tracker = FineGrainedTaintTracker(calling_convention="arm64")
+        tracker.mark_tainted("x0", TaintTag.TAINTED_INPUT, "network_input")
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="arm64")
+        instruction = lifter.lift_instruction("bl", ["system"])
+        violation = tracker.step_uil_instruction(instruction)
+        self.assertIsNotNone(violation)
+        self.assertEqual(violation.cwe_id, "CWE-78")
+
+    def test_win64_sink_uses_third_argument_register_r8(self):
+        tracker = FineGrainedTaintTracker(calling_convention="win64")
+        tracker.mark_tainted("r8", TaintTag.TAINTED_LENGTH, "untrusted_length")
+        violation = tracker.step_instruction("call", ["memcpy@plt"])
+        self.assertIsNotNone(violation)
+        self.assertEqual(violation.cwe_id, "CWE-119")
+        self.assertEqual(violation.tainted_operand, "r8")
+
+    def test_assembly_operand_split_preserves_arm64_memory_commas(self):
+        split = AnalysisCommandRegistry._split_assembly_operands("x0, [x1, #16], x2")
+        self.assertEqual(split, ["x0", "[x1, #16]", "x2"])
+
+    def test_arm64_runtime_taint_command_emits_candidate(self):
+        state = AnalysisState(target_path="fixture", sha256="abc", size=1)
+        state.facts["function_analyses"] = [{
+            "name": "arm_handler",
+            "va": "0x1000",
+            "arch": "arm64",
+            "instructions": [
+                {"va": "0x1000", "mnem": "bl", "ops": "recv"},
+                {"va": "0x1004", "mnem": "mov", "ops": "x2, x0"},
+                {"va": "0x1008", "mnem": "bl", "ops": "memcpy"},
+            ],
+            "call_instructions": [
+                {"va": "0x1000", "operand": "recv"},
+                {"va": "0x1008", "operand": "memcpy"},
+            ],
+        }]
+        result = AnalysisCommandRegistry._analyze_taint_flows(state)["taint_analysis"]
+        self.assertEqual(result["status"], "analyzed")
+        self.assertEqual(result["candidate_count"], 1)
+        self.assertEqual(result["candidates"][0]["architecture"], "arm64")
+        self.assertEqual(result["candidates"][0]["cwe_id"], "CWE-119")
+
+    def test_runtime_taint_command_emits_candidate_not_confirmed_finding(self):
+        state = AnalysisState(target_path="fixture", sha256="abc", size=1)
+        state.facts["function_analyses"] = [{
+            "name": "handle_packet",
+            "va": "0x401000",
+            "arch": "x64",
+            "instructions": [
+                {"va": "0x401000", "mnem": "call", "ops": "recv"},
+                {"va": "0x401005", "mnem": "mov", "ops": "rdx, rax"},
+                {"va": "0x401008", "mnem": "call", "ops": "memcpy"},
+            ],
+            "call_instructions": [
+                {"va": "0x401000", "operand": "recv@plt"},
+                {"va": "0x401008", "operand": "memcpy@plt"},
+            ],
+        }]
+        result = AnalysisCommandRegistry._analyze_taint_flows(state)["taint_analysis"]
+        self.assertEqual(result["status"], "analyzed")
+        self.assertEqual(result["candidate_count"], 1)
+        candidate = result["candidates"][0]
+        self.assertEqual(candidate["cwe_id"], "CWE-119")
+        self.assertEqual(candidate["sink"], "memcpy")
+        self.assertEqual(candidate["validation_status"],
+                         "candidate_requires_path_sensitive_manual_validation")
 
     def test_indirect_call_taint_violation(self):
         self.tracker.mark_tainted("rax", TaintTag.TAINTED_POINTER, "heap_metadata")

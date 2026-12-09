@@ -36,6 +36,10 @@ class UnifiedILLifter:
     def lift_instruction(self, mnemonic: str, operands: List[str], raw_text: str = "") -> UILInstruction:
         """Translates an architecture-specific mnemonic + operands into UILInstruction."""
         op = mnemonic.strip().lower()
+        if op in {"callq"}:
+            op = "call"
+        elif op in {"retq", "retn"}:
+            op = "ret"
         cleaned_ops = [p.strip().rstrip(",") for p in operands if p.strip().rstrip(",")]
         raw = raw_text or f"{mnemonic} {', '.join(operands)}"
 

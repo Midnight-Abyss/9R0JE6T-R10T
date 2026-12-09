@@ -28,12 +28,12 @@ class TestAnalysisOrchestrator(unittest.TestCase):
 
         state.add_facts({"metadata": {}})
         state.completed_commands.append("identify_binary")
-        plan = planner.plan(state, max_steps=15)
+        plan = planner.plan(state, max_steps=16)
         self.assertEqual(
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
              "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+             "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
              "expand_investigation", "plan_investigation_strategy",
              "execute_investigation_strategy", "iterate_investigation",
              "correlate_function_flows", "build_context"],
@@ -49,11 +49,15 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(state.completed_commands, [
             "identify_binary", "extract_strings", "index_functions",
             "detect_capabilities", "extract_xrefs", "prioritize_functions",
-            "deep_analyze_functions", "build_evidence_graph", "query_evidence_graph",
+            "deep_analyze_functions", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph",
             "prioritize_investigations", "expand_investigation", "plan_investigation_strategy", "execute_investigation_strategy", "iterate_investigation",
             "correlate_function_flows", "build_context", "build_dossier",
         ])
         self.assertEqual(state.failed_commands, [])
+        self.assertIn("analyze_taint_flows", state.completed_commands)
+        self.assertEqual(state.facts["taint_analysis"]["status"], "analyzed")
+        self.assertTrue(any("taint candidates" in item.lower()
+                            for item in state.facts["evidence_graph"]["limitations"]))
         self.assertGreater(len(state.facts["functions"]), 0)
         self.assertIn("TARGET", state.facts["context"])
 

@@ -21,7 +21,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Offline learning:** a local SQLite feedback store records integrity-verified command execution outcomes and separately retains independently corroborated Phase-F observations. Cross-binary history can make small, bounded adjustments to future static command ranking; it cannot turn a hypothesis into a fact. Promoted patterns also carry normalized technical feature signatures that can be matched against later evidence to produce advisory analysis priorities.
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
-- **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
+- **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.\n- **Integrated static taint review:** bounded UIL-based propagation over recovered function traces, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or path-feasibility claim.
 - **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
 - **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification.
 
@@ -39,7 +39,7 @@ Morrow distinguishes recovered facts, static evidence, heuristics, and unresolve
 | Interprocedural arguments | SysV AMD64 and Windows x64 register arguments when both functions share an explicit ABI and call-site reaching definitions are available; AAPCS64 register mapping is accepted only with upstream-provided reaching-definition evidence | Stack arguments, custom conventions, variadic details, and unverified targets remain unresolved |
 | Return values | x86-64 RAX definitions at decoded return sites; direct parameter dependencies and bounded nested-call composition | Requires explicit supported ABI and unique CFG reaching definitions; semantic use and runtime feasibility are not proven |
 | Interprocedural return summaries | x86-64 RAX return-site definitions; direct parameter dependencies and bounded composition through verified internal calls | Requires explicit supported ABI and unique CFG reaching definitions; does not prove semantic use, runtime feasibility, or taint |
-| Taint | Separate instruction-level taint evidence | Argument provenance alone does not establish taint or a vulnerability |
+| Taint | The unified runtime lifts bounded x64/Win64, ARM64, and MIPS function traces to UIL, computes bounded parameter summaries, and emits source-to-sink review candidates into the evidence graph | Linear instruction order is not CFG/path-sensitive; unsupported ABIs and unresolved calls remain gaps; no candidate is a confirmed vulnerability |
 
 Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
 
