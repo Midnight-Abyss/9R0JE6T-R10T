@@ -165,3 +165,36 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 ## Project status
 
 Version **0.0.1** is the current package version. CI and qualification workflows provide the authoritative evidence for the current commit. A passing test suite does not imply that every analyzer supports every binary format, architecture, ABI, or optimization level.
+
+## Phase AA — Learning quality and poisoning resistance
+
+The local learning ledger is schema v3. Pattern observations now carry a
+hash-protected source-family identity. When a corpus harness can establish that
+multiple compiler, optimization, or stripping variants came from one source
+family, they count as one independent family for promotion. When lineage is
+unknown, Morrow conservatively treats the exact target hash as its family; it
+does not infer lineage from filenames or compiler metadata. Holdout matching can
+exclude the entire current source family, not just the exact binary hash.
+
+Pattern evaluation is separate from pattern promotion. A caller may record
+explicit oracle-attested outcomes (true_positive, false_positive,
+false_negative, true_negative, or unknown) with a stable oracle-report digest. A
+true-negative label is rejected unless coverage is explicitly complete.
+Precision, recall, and false-positive rate aggregate once per source family;
+repeated builds cannot multiply a label, and conflicting labels within a family
+collapse to unknown. Unknowns are visible but excluded from denominators. Duplicate
+(pattern, target, oracle-report) evaluations are idempotent. Evaluation metrics
+are descriptive and advisory: they do not rewrite findings, silently suppress
+analysis, or promote unvalidated claims.
+
+The ledger remains local/offline. Source-family lineage and evaluation rows are
+integrity checked. Existing schema-v2 databases migrate conservatively by
+assigning each legacy target its own source family; no historical relationship
+is guessed. Source-family digests and the oracle-attested flag are caller-supplied
+trust assertions, not cryptographic proof of lineage or oracle authenticity.
+The ground-truth fixture emits a source-file digest so its build variants can be
+grouped reproducibly. Negative outcomes (false negatives and true negatives)
+require complete coverage. Five or more distinct-family oracle predictions with
+precision below 0.5 remove only the pattern's planner priority bonus; they do not
+suppress analysis. Static analysis remains read-only and target binaries are
+never executed.

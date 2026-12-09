@@ -291,6 +291,14 @@ class AdaptiveAnalysisPlanner:
                     pattern_result = matcher(
                         state.facts, observations=getattr(state, "observations", None),
                         target_sha256=getattr(state, "sha256", None),
+                        target_source_family_sha256=(
+                            state.facts.get("source_family_sha256")
+                            or (
+                                state.facts.get("metadata", {}).get("source_family_sha256")
+                                if isinstance(state.facts.get("metadata"), dict) else None
+                            )
+                            if isinstance(state.facts, dict) else None
+                        ),
                         limit=5, min_similarity=0.15,
                     )
                 except Exception:
@@ -307,6 +315,8 @@ class AdaptiveAnalysisPlanner:
                 # A refuted prior is visible in the trace but never suppresses
                 # analysis or changes command priority for a new binary.
                 if match.get("disposition") != "supported_candidate":
+                    continue
+                if match.get("planner_eligible") is False:
                     continue
                 if not isinstance(match.get("pattern_key"), str):
                     continue
@@ -363,6 +373,10 @@ class AdaptiveAnalysisPlanner:
                     "disposition": item["disposition"],
                     "similarity": item["similarity"],
                     "distinct_training_binaries": item["distinct_training_binaries"],
+                    "distinct_training_source_families": item.get("distinct_training_source_families", 0),
+                    "evaluation": item.get("evaluation", {}),
+                    "quality_status": item.get("quality_status", "unavailable"),
+                    "planner_eligible": item.get("planner_eligible", True),
                     "matched_terms": item.get("matched_terms", []),
                     "advisory_only": True,
                 }

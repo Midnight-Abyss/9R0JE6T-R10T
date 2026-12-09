@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _PATTERN_STOPWORDS = {
     "the", "and", "for", "with", "from", "into", "that", "this", "then",
@@ -146,6 +146,40 @@ class LocalLearningStore:
                     feature_sha256 TEXT NOT NULL
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS pattern_lineage (
+                    observation_id TEXT PRIMARY KEY REFERENCES validated_patterns(observation_id) ON DELETE CASCADE,
+                    source_family_sha256 TEXT NOT NULL,
+                    lineage_sha256 TEXT NOT NULL
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS pattern_evaluations (
+                    evaluation_id TEXT PRIMARY KEY,
+                    pattern_key TEXT NOT NULL,
+                    target_sha256 TEXT NOT NULL,
+                    source_family_sha256 TEXT NOT NULL,
+                    oracle_report_sha256 TEXT NOT NULL,
+                    outcome TEXT NOT NULL CHECK(outcome IN
+                        ('true_positive','false_positive','false_negative','true_negative','unknown')),
+                    coverage_complete INTEGER NOT NULL CHECK(coverage_complete IN (0,1)),
+                    payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    created_utc TEXT NOT NULL,
+                    UNIQUE(pattern_key,target_sha256,oracle_report_sha256)
+                )
+            """)
+            # Existing v2 observations are conservatively assigned their own
+            # binary hash as the family identity. No source-family relationship
+            # is inferred from filenames, compiler strings, or build metadata.
+            for row in conn.execute("SELECT observation_id,target_sha256 FROM validated_patterns"):
+                family = row["target_sha256"]
+                lineage = {"observation_id": row["observation_id"], "source_family_sha256": family}
+                conn.execute(
+                    "INSERT OR IGNORE INTO pattern_lineage(observation_id,source_family_sha256,lineage_sha256) VALUES(?,?,?)",
+                    (row["observation_id"], family, _digest(lineage)),
+                )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_evaluations_pattern ON pattern_evaluations(pattern_key,outcome)")
             existing = conn.execute("SELECT value FROM learning_meta WHERE key='schema_version'").fetchone()
             if existing and int(existing["value"]) > SCHEMA_VERSION:
                 raise ValueError("Learning database schema is newer than this Morrow build")
@@ -222,9 +256,14 @@ class LocalLearningStore:
 
     def record_validated_patterns(self, *, target_sha256: str, phase_f: dict,
                                   target_integrity_verified: bool,
-                                  source_report_sha256: str) -> dict:
+                                  source_report_sha256: str,
+                                  source_family_sha256: str | None = None) -> dict:
         target_sha = _valid_sha256(target_sha256)
         report_hash = _valid_sha256(source_report_sha256)
+        # Unknown family is treated as this exact binary, never guessed from
+        # compiler/filename/architecture. Corpus harnesses may supply a trusted
+        # source-family digest to group compiler/optimization variants.
+        source_family = _valid_sha256(source_family_sha256 or target_sha)
         if not target_integrity_verified or not isinstance(phase_f, dict):
             return {"recorded": 0, "skipped": 0, "reason": "target_integrity_unverified"}
         validation = phase_f.get("validation", {})
@@ -306,6 +345,11 @@ class LocalLearningStore:
                       payload_json,_digest(payload),now))
                 recorded += cur.rowcount
                 skipped += int(cur.rowcount == 0)
+                lineage = {"observation_id": observation_id, "source_family_sha256": source_family}
+                conn.execute(
+                    "INSERT OR IGNORE INTO pattern_lineage(observation_id,source_family_sha256,lineage_sha256) VALUES(?,?,?)",
+                    (observation_id, source_family, _digest(lineage)),
+                )
                 feature_values = [claim]
                 feature_values.extend(
                     evidence_by_id[evidence_id].get("description", "")
@@ -324,9 +368,11 @@ class LocalLearningStore:
         """Cluster similar validated observations across binaries, not exact prose."""
         with self._connect() as conn:
             rows = conn.execute("""
-                SELECT p.pattern_key, p.disposition, p.target_sha256, f.feature_json
+                SELECT p.pattern_key, p.disposition, p.target_sha256,
+                       l.source_family_sha256, f.feature_json
                 FROM validated_patterns p
                 JOIN pattern_features f ON f.observation_id=p.observation_id
+                JOIN pattern_lineage l ON l.observation_id=p.observation_id
                 ORDER BY p.disposition, p.pattern_key, p.target_sha256
             """).fetchall()
         clusters = []
@@ -368,7 +414,8 @@ class LocalLearningStore:
         promoted = []
         for index, cluster in enumerate(clusters):
             binaries = sorted({row["target_sha256"] for row in cluster["rows"]})
-            if index in conflicted or len(binaries) < self.min_pattern_binaries:
+            families = sorted({row["source_family_sha256"] for row in cluster["rows"]})
+            if index in conflicted or len(families) < self.min_pattern_binaries:
                 continue
             anchor_terms = sorted(cluster["anchor_terms"])
             member_keys = sorted({row["pattern_key"] for row in cluster["rows"]})
@@ -380,6 +427,7 @@ class LocalLearningStore:
                 "pattern_key": cluster_key,
                 "disposition": cluster["disposition"],
                 "distinct_binaries": len(binaries),
+                "distinct_source_families": len(families),
                 "observations": len(cluster["rows"]),
                 "member_pattern_keys": member_keys,
                 "feature_terms": anchor_terms,
@@ -390,8 +438,8 @@ class LocalLearningStore:
 
     def match_promoted_patterns(
         self, facts: Any, *, observations: Any = None,
-        target_sha256: str | None = None, limit: int = 5,
-        min_similarity: float = 0.15,
+        target_sha256: str | None = None, target_source_family_sha256: str | None = None,
+        limit: int = 5, min_similarity: float = 0.15,
     ) -> dict:
         """Return advisory cross-binary matches; never convert them into facts."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
@@ -405,14 +453,17 @@ class LocalLearningStore:
         if len(query_terms) < 2:
             return {"matches": [], "reason": "insufficient_query_features", "query_terms": len(query_terms)}
         excluded_target = _valid_sha256(target_sha256) if target_sha256 else None
+        excluded_family = _valid_sha256(target_source_family_sha256) if target_source_family_sha256 else None
         promoted = self.promoted_patterns()
         if not promoted:
             return {"matches": [], "reason": "no_promoted_patterns", "query_terms": len(query_terms)}
         with self._connect() as conn:
             rows = conn.execute("""
-                SELECT p.pattern_key, p.disposition, p.target_sha256, f.feature_json
+                SELECT p.pattern_key, p.disposition, p.target_sha256,
+                       l.source_family_sha256, f.feature_json
                 FROM validated_patterns p
                 JOIN pattern_features f ON f.observation_id=p.observation_id
+                JOIN pattern_lineage l ON l.observation_id=p.observation_id
                 ORDER BY p.pattern_key, p.target_sha256
             """).fetchall()
         matches = []
@@ -423,9 +474,11 @@ class LocalLearningStore:
                 if row["pattern_key"] in member_keys
                 and row["disposition"] == pattern["disposition"]
                 and (not excluded_target or row["target_sha256"] != excluded_target)
+                and (not excluded_family or row["source_family_sha256"] != excluded_family)
             ]
             training_binaries = {row["target_sha256"] for row in eligible_rows}
-            if len(training_binaries) < 2:
+            training_families = {row["source_family_sha256"] for row in eligible_rows}
+            if len(training_binaries) < 2 or len(training_families) < 2:
                 continue
             feature_terms = set(pattern["feature_terms"])
             for row in eligible_rows:
@@ -436,11 +489,26 @@ class LocalLearningStore:
             # fact corpus but the promoted signature is intentionally compact.
             similarity = len(intersection) / denominator if denominator else 0.0
             if len(intersection) >= 2 and similarity >= float(min_similarity):
+                evaluation = self.pattern_evaluation_metrics(pattern["pattern_key"])
+                labelled_predictions = (
+                    evaluation["counts"]["true_positive"] +
+                    evaluation["counts"]["false_positive"]
+                )
+                quality_status = "insufficient_oracle_samples"
+                if labelled_predictions >= 5:
+                    quality_status = (
+                        "low_precision" if evaluation["precision"] is not None
+                        and evaluation["precision"] < 0.5 else "oracle_evaluated_usable"
+                    )
                 matches.append({
                     "pattern_key": pattern["pattern_key"],
                     "disposition": pattern["disposition"],
                     "similarity": round(similarity, 4),
                     "distinct_training_binaries": len(training_binaries),
+                    "distinct_training_source_families": len(training_families),
+                    "evaluation": evaluation,
+                    "quality_status": quality_status,
+                    "planner_eligible": quality_status != "low_precision",
                     "matched_terms": sorted(query_terms & feature_terms)[:24],
                     "advisory_only": True,
                 })
@@ -450,7 +518,8 @@ class LocalLearningStore:
             "reason": "cross_binary_feature_overlap" if matches else "no_similarity_above_threshold",
             "query_terms": len(query_terms),
             "excluded_current_target": bool(excluded_target),
-            "promotion_policy": "three_distinct_binaries_similar_features_same_disposition",
+            "excluded_current_source_family": bool(excluded_family),
+            "promotion_policy": "three_distinct_source_families_similar_features_same_disposition",
             "similarity_metric": "overlap_coefficient",
         }
 
@@ -481,7 +550,112 @@ class LocalLearningStore:
                         raise ValueError("invalid feature list")
                 except (TypeError, ValueError, json.JSONDecodeError):
                     errors.append({"table": "pattern_features", "id": row["observation_id"]})
+            lineage_rows = conn.execute("""
+                SELECT l.*, p.target_sha256 FROM pattern_lineage l
+                JOIN validated_patterns p ON p.observation_id=l.observation_id
+            """).fetchall()
+            for row in lineage_rows:
+                payload = {"observation_id": row["observation_id"],
+                           "source_family_sha256": row["source_family_sha256"]}
+                if _digest(payload) != row["lineage_sha256"] or not _SHA256.fullmatch(row["source_family_sha256"]):
+                    errors.append({"table": "pattern_lineage", "id": row["observation_id"]})
+            expected_lineage = conn.execute("SELECT COUNT(*) AS n FROM validated_patterns").fetchone()["n"]
+            if len(lineage_rows) != expected_lineage:
+                errors.append({"table": "pattern_lineage", "id": "missing_lineage"})
+            for row in conn.execute("SELECT * FROM pattern_evaluations"):
+                try:
+                    payload = json.loads(row["payload_json"])
+                    expected_fields = {
+                        "pattern_key": row["pattern_key"],
+                        "target_sha256": row["target_sha256"],
+                        "source_family_sha256": row["source_family_sha256"],
+                        "oracle_report_sha256": row["oracle_report_sha256"],
+                        "outcome": row["outcome"],
+                        "coverage_complete": bool(row["coverage_complete"]),
+                    }
+                    if (_digest(payload) != row["payload_sha256"]
+                            or _digest(payload) != row["evaluation_id"]
+                            or payload != expected_fields):
+                        errors.append({"table": "pattern_evaluations", "id": row["evaluation_id"]})
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    errors.append({"table": "pattern_evaluations", "id": row["evaluation_id"]})
         return {"valid": not errors, "error_count": len(errors), "errors": errors[:20]}
+
+    def record_pattern_evaluation(self, *, pattern_key: str, target_sha256: str,
+                                  source_family_sha256: str | None = None,
+                                  oracle_report_sha256: str, outcome: str,
+                                  coverage_complete: bool, oracle_attested: bool) -> dict:
+        """Record an explicit oracle-labelled holdout outcome; no inferred negatives."""
+        pattern = _valid_sha256(pattern_key)
+        target = _valid_sha256(target_sha256)
+        family = _valid_sha256(source_family_sha256 or target)
+        report = _valid_sha256(oracle_report_sha256)
+        allowed = {"true_positive", "false_positive", "false_negative", "true_negative", "unknown"}
+        if outcome not in allowed:
+            raise ValueError("unsupported pattern evaluation outcome")
+        if not isinstance(coverage_complete, bool) or not isinstance(oracle_attested, bool):
+            raise ValueError("coverage_complete and oracle_attested must be booleans")
+        if not oracle_attested:
+            return {"recorded": 0, "reason": "oracle_attestation_required"}
+        if outcome in {"false_negative", "true_negative"} and not coverage_complete:
+            return {"recorded": 0, "reason": "complete_coverage_required_for_negative_outcome"}
+        payload = {
+            "pattern_key": pattern, "target_sha256": target,
+            "source_family_sha256": family, "oracle_report_sha256": report,
+            "outcome": outcome, "coverage_complete": coverage_complete,
+        }
+        evaluation_id = _digest(payload)
+        payload_json = _canonical(payload).decode("utf-8")
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            cur = conn.execute("""
+                INSERT OR IGNORE INTO pattern_evaluations
+                (evaluation_id,pattern_key,target_sha256,source_family_sha256,oracle_report_sha256,
+                 outcome,coverage_complete,payload_json,payload_sha256,created_utc)
+                VALUES(?,?,?,?,?,?,?,?,?,?)
+            """, (evaluation_id, pattern, target, family, report, outcome,
+                  int(coverage_complete), payload_json, _digest(payload), now))
+        return {"recorded": cur.rowcount, "duplicate": cur.rowcount == 0,
+                "evaluation_id": evaluation_id, "outcome": outcome}
+
+    def pattern_evaluation_metrics(self, pattern_key: str | None = None) -> dict:
+        """Return oracle metrics aggregated once per independent source family.
+
+        Conflicting labels within one family collapse to unknown, preventing
+        compiler variants or repeated builds from multiplying the same evidence.
+        """
+        query = "SELECT source_family_sha256, outcome FROM pattern_evaluations"
+        params = ()
+        if pattern_key is not None:
+            query += " WHERE pattern_key=?"
+            params = (_valid_sha256(pattern_key),)
+        with self._connect() as conn:
+            rows = conn.execute(query, params).fetchall()
+        family_labels: dict[str, set[str]] = {}
+        for row in rows:
+            family_labels.setdefault(row["source_family_sha256"], set()).add(row["outcome"])
+        counts = {name: 0 for name in
+                  ("true_positive", "false_positive", "false_negative", "true_negative", "unknown")}
+        for labels in family_labels.values():
+            # Multiple labels, or any explicit unknown, make this family
+            # ambiguous. Never pick the most favorable observation.
+            label = next(iter(labels)) if len(labels) == 1 and "unknown" not in labels else "unknown"
+            counts[label] += 1
+        tp, fp = counts["true_positive"], counts["false_positive"]
+        fn, tn = counts["false_negative"], counts["true_negative"]
+        precision_denominator = tp + fp
+        recall_denominator = tp + fn
+        fpr_denominator = fp + tn
+        return {
+            "counts": counts, "total": len(family_labels),
+            "distinct_source_families": len(family_labels),
+            "raw_observations": len(rows),
+            "precision": round(tp / precision_denominator, 4) if precision_denominator else None,
+            "recall": round(tp / recall_denominator, 4) if recall_denominator else None,
+            "false_positive_rate": round(fp / fpr_denominator, 4) if fpr_denominator else None,
+            "metric_source": "explicit_oracle_labels_aggregated_per_source_family",
+            "unknown_excluded_from_denominators": True,
+        }
 
     def summary(self) -> dict:
         with self._connect() as conn:
@@ -492,6 +666,8 @@ class LocalLearningStore:
         return {
             "schema_version": SCHEMA_VERSION, "command_trials": trials,
             "validated_pattern_observations": patterns, "distinct_trial_binaries": binaries,
-            "promoted_pattern_count": len(promoted), "integrity": self.verify_integrity(),
+            "promoted_pattern_count": len(promoted),
+            "pattern_evaluations": self.pattern_evaluation_metrics(),
+            "integrity": self.verify_integrity(),
             "network_access": False, "target_execution": False,
         }

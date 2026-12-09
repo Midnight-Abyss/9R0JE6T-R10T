@@ -293,6 +293,9 @@ def test_phase_r_ground_truth_compiled_library(variant: str, tmp_path: Path) -> 
         "schema_version": 1,
         "project": "Morrow",
         "phase": "R",
+        # Hash of the source fixture groups debug/optimized/stripped builds
+        # without guessing lineage from output filenames or compiler flags.
+        "source_family_sha256": _sha256(SOURCE),
         "platform": platform.platform(),
         "target_format": expected_format,
         "variant": variant,
