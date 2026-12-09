@@ -255,9 +255,11 @@ class UnifiedInvestigationController:
         self,
         runtime: Optional[InvestigationRuntime] = None,
         policy: Optional[ExecutionPolicy] = None,
+        learning_store=None,
     ):
         self.runtime = runtime or InvestigationRuntime()
         self.policy = policy or ExecutionPolicy()
+        self.learning_store = learning_store
         self._sessions: Dict[str, InvestigationSession] = {}
 
     def get_session(self, session_id: str) -> Optional[InvestigationSession]:
@@ -409,6 +411,31 @@ class UnifiedInvestigationController:
             output_path = Path.cwd() / "reports" / f"{Path(scope.target_path).name}.unified-investigation.json"
         if output_path.resolve() == Path(scope.target_path):
             raise ValueError("Report output cannot overwrite the target artifact")
+        try:
+            if self.learning_store is None:
+                from reverse_forge.local_learning import LocalLearningStore
+                self.learning_store = LocalLearningStore()
+            target_sha = str(report.get("target", {}).get("sha256_after", ""))
+            phase_f_hash = str((phase_f or {}).get("report_sha256", ""))
+            if not phase_f_hash:
+                phase_f_hash = hashlib.sha256(
+                    json.dumps(phase_f or {}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
+            learning_result = self.learning_store.record_validated_patterns(
+                target_sha256=target_sha,
+                phase_f=phase_f or {},
+                target_integrity_verified=bool(report.get("target", {}).get("integrity_verified")),
+                source_report_sha256=phase_f_hash,
+            )
+            report["unified_investigation"]["learning"] = {
+                **learning_result,
+                "store_summary": self.learning_store.summary(),
+                "promotion_policy": "three_distinct_binaries_with_consistent_disposition",
+            }
+        except Exception as exc:
+            report["unified_investigation"]["learning"] = {
+                "status": "unavailable", "error": str(exc)[:300]
+            }
         report["report_path"] = str(output_path)
         self._atomic_write(output_path, report)
         return report

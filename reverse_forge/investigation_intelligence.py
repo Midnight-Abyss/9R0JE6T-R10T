@@ -163,6 +163,7 @@ class AdaptiveAnalysisPlanner:
         max_seconds: float = 60.0,
         max_steps: int = 100,
         stagnation_limit: int = 4,
+        learning_store=None,
     ):
         if not 1 <= max_seconds <= 600:
             raise ValueError("max_seconds must be between 1 and 600")
@@ -172,6 +173,7 @@ class AdaptiveAnalysisPlanner:
             raise ValueError("stagnation_limit must be between 2 and 10")
 
         self.registry = registry
+        self.learning_store = learning_store
         self.max_seconds = float(max_seconds)
         self.max_steps = max_steps
         self.stagnation_limit = stagnation_limit
@@ -284,6 +286,20 @@ class AdaptiveAnalysisPlanner:
         ranked = []
         for command in runnable:
             score, reasons = self._score(command, objective, signals)
+            if self.learning_store is not None:
+                try:
+                    learned = self.learning_store.strategy_adjustment(
+                        objective=objective,
+                        format=str(getattr(state, "format", "Unknown")),
+                        architecture=str(getattr(state, "architecture", "Unknown")),
+                        command_id=str(command.command_id),
+                    )
+                    adjustment = int(learned.get("bonus", 0))
+                    if adjustment:
+                        score += adjustment
+                        reasons.append(f"local-execution-history:{adjustment:+d}")
+                except Exception:
+                    pass
             ranked.append((score, command, reasons))
 
         ranked.sort(
@@ -458,10 +474,13 @@ class InvestigationIntelligenceRuntime:
 
         registry = _build_static_registry()
 
+        from reverse_forge.local_learning import LocalLearningStore
+        learning_store = LocalLearningStore()
         planner = AdaptiveAnalysisPlanner(
             registry,
             max_seconds=float(max_seconds),
             max_steps=max_steps,
+            learning_store=learning_store,
         )
 
         orchestrator = AnalysisOrchestrator(
@@ -584,6 +603,28 @@ class InvestigationIntelligenceRuntime:
             },
         }
 
+        try:
+            learning_payload = json.dumps(
+                {k: v for k, v in report.items() if k != "report_path"},
+                sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            ).encode("utf-8")
+            learning_hash = hashlib.sha256(learning_payload).hexdigest()
+            learning_result = learning_store.record_command_trials(
+                target_sha256=initial_hash,
+                objective=objective,
+                format=str(state.format or "Unknown"),
+                architecture=str(state.architecture or "Unknown"),
+                command_results=results,
+                report_sha256=learning_hash,
+                target_integrity_verified=integrity_ok,
+            )
+            report["learning"] = {
+                **learning_result,
+                "store_summary": learning_store.summary(),
+                "strategy_feedback": "bounded_execution_reliability_prior",
+            }
+        except Exception as exc:
+            report["learning"] = {"status": "unavailable", "error": str(exc)[:300]}
         if output:
             report_path = Path(output).expanduser().absolute()
         else:

@@ -18,6 +18,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.
 - **Memory data-flow:** byte-range reaching definitions for frame-relative and absolute memory, CFG may/must joins, conservative unknown-store clobbering, overlap/alias observations, and evidence-only stack layout candidates.
 - **Type recovery:** ABI-gated parameter candidates, pointer-use evidence, return provenance candidates, stack-slot observations, object-offset layouts, and must-propagated interprocedural constraints. Candidate evidence is not promoted to confirmed source-language types.
+- **Offline learning:** a local SQLite feedback store records integrity-verified command execution outcomes and separately retains independently corroborated Phase-F observations. Cross-binary history can make small, bounded adjustments to future static command ranking; it cannot turn a hypothesis into a fact.
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
@@ -41,6 +42,17 @@ Morrow distinguishes recovered facts, static evidence, heuristics, and unresolve
 | Taint | Separate instruction-level taint evidence | Argument provenance alone does not establish taint or a vulnerability |
 
 Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
+
+## Local learning and offline operation
+
+Morrow's adaptive learning store is local-only and uses Python's standard-library SQLite implementation. By default it is stored at ~/.local/share/morrow/learning.sqlite3; set the MORROW_LEARNING_DB environment variable to select another local path. No model endpoint, remote database, telemetry service, or network connection is used by this learning path.
+
+The store keeps two distinct ledgers:
+
+- **Command execution history:** successful/failed static commands, evidence-yield counts, target hash, objective, format, architecture, and report hash. A command's success is an execution-reliability signal—not proof that its analysis is correct. Ranking adjustments are bounded to ±3, remain neutral until at least three distinct target binaries have contributed, and each binary contributes one aggregate sample so repeated runs of one file cannot dominate.
+- **Validated pattern observations:** only Phase-F supported/refuted candidates with clean validation, verified target integrity, resolved evidence IDs, and at least two independent support/refutation sources are retained. A recurring claim is surfaced as a promoted pattern only after the same disposition appears across at least three distinct target binaries. Conflicting dispositions block promotion.
+
+The learning database is advisory and integrity-checkable. It does not rewrite prior reports, mutate the evidence graph, execute target binaries, or elevate unsupported hypotheses. It is separate from .rfdb analyst project files and the batch artifact corpus.
 
 ## Supported platforms
 
@@ -107,7 +119,8 @@ python -m pytest -q \
   tests/test_phase_u_interprocedural_dataflow.py \
   tests/test_phase_v_interprocedural_summaries.py \
   tests/test_phase_w_memory_dataflow.py \
-  tests/test_phase_x_type_recovery.py
+  tests/test_phase_x_type_recovery.py \
+  tests/test_phase_y_local_learning.py
 
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
@@ -127,6 +140,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | reverse_forge/interprocedural_summaries.py | Return-site summaries and bounded nested-call return provenance |
 | reverse_forge/memory_dataflow.py | CFG-aware byte-level memory reaching definitions, conservative alias observations and stack layout candidates |
 | reverse_forge/type_recovery.py | Evidence-gated parameter/return candidates, object-offset layouts, and interprocedural type constraints |
+| reverse_forge/local_learning.py | Offline SQLite execution-feedback priors and independently validated cross-binary pattern observations |
 | reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
 | reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
 | reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |
