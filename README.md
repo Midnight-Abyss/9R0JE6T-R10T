@@ -17,6 +17,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Control-flow recovery:** CFG reachability, invalid successor reporting, direct calls, validated indirect calls, tail calls, and recursive strongly connected components.
 - **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.
 - **Memory data-flow:** byte-range reaching definitions for frame-relative and absolute memory, CFG may/must joins, conservative unknown-store clobbering, overlap/alias observations, and evidence-only stack layout candidates.
+- **Type recovery:** ABI-gated parameter candidates, pointer-use evidence, return provenance candidates, stack-slot observations, object-offset layouts, and must-propagated interprocedural constraints. Candidate evidence is not promoted to confirmed source-language types.
 - **Interprocedural argument provenance:** conservative caller-value to callee-parameter-slot binding over verified internal call edges, with ABI matching and source-instruction provenance.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
@@ -105,7 +106,8 @@ python -m pytest -q \
   tests/test_phase_t_control_flow_recovery.py \
   tests/test_phase_u_interprocedural_dataflow.py \
   tests/test_phase_v_interprocedural_summaries.py \
-  tests/test_phase_w_memory_dataflow.py
+  tests/test_phase_w_memory_dataflow.py \
+  tests/test_phase_x_type_recovery.py
 
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
@@ -124,6 +126,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | reverse_forge/interprocedural_dataflow.py | ABI-aware caller argument provenance over verified call edges |
 | reverse_forge/interprocedural_summaries.py | Return-site summaries and bounded nested-call return provenance |
 | reverse_forge/memory_dataflow.py | CFG-aware byte-level memory reaching definitions, conservative alias observations and stack layout candidates |
+| reverse_forge/type_recovery.py | Evidence-gated parameter/return candidates, object-offset layouts, and interprocedural type constraints |
 | reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
 | reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
 | reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |

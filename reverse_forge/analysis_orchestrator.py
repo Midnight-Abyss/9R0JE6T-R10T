@@ -3422,6 +3422,11 @@ class AnalysisCommandRegistry:
             {"function": item.get("name"), **(item.get("memory_dataflow") or {})}
             for item in analyses if isinstance(item.get("memory_dataflow"), dict)
         ]
+        from reverse_forge.type_recovery import recover_type_evidence
+        type_recovery = recover_type_evidence(
+            analyses, interprocedural_dataflow, interprocedural_summaries,
+            abi=state.facts.get("abi"),
+        )
         memory_summary = {
             "functions_analyzed": len(memory_dataflow),
             "memory_accesses": sum(item.get("summary", {}).get("access_count", 0) for item in memory_dataflow),
@@ -3456,6 +3461,10 @@ class AnalysisCommandRegistry:
             "interprocedural_composed_call_returns": interprocedural_summaries["summary"]["composed_call_return_flows"],
             "interprocedural_summary_iterations": interprocedural_summaries["summary"]["fixed_point_iterations"],
             "memory_dataflow": memory_summary,
+            "type_recovery": type_recovery["summary"],
+            "type_recovery_parameter_candidates": type_recovery["summary"]["parameter_candidates"],
+            "type_recovery_pointer_candidates": type_recovery["summary"]["pointer_parameter_candidates"],
+            "type_recovery_object_layout_candidates": type_recovery["summary"]["object_layout_candidates"],
             "limitations": [
                 "Only prioritized functions are included in the current graph.",
                 "Indirect calls and unresolved targets may be missing.",
@@ -3479,6 +3488,7 @@ class AnalysisCommandRegistry:
             "interprocedural_dataflow": interprocedural_dataflow,
             "interprocedural_summaries": interprocedural_summaries,
             "memory_dataflow": memory_dataflow,
+            "type_recovery": type_recovery,
         }
 
     @staticmethod
