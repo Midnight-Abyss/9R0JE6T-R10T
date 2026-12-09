@@ -174,6 +174,7 @@ class UnifiedCapabilityRegistry:
                 "produces": sorted(command.produces),
                 "risk": str(command.risk),
                 "execution_adapter": "internal_analysis_command",
+                "status": "available",
                 "executable": True,
             })
         self.catalog_only = []
@@ -187,6 +188,7 @@ class UnifiedCapabilityRegistry:
                 "sandboxed": bool(tool.is_sandboxed),
                 "security_review_status": str(tool.security_review_status),
                 "execution_adapter": None,
+                "status": "implemented_but_unwired",
                 "executable": False,
                 "classification": "catalog_metadata_only",
             })
@@ -197,7 +199,7 @@ class UnifiedCapabilityRegistry:
 
     def to_dict(self) -> dict:
         return {
-            "schema_version": "1.0",
+            "schema_version": "2.0",
             "digest": self.digest,
             "executable_command_count": len(self.commands),
             "catalog_only_count": len(self.catalog_only),
@@ -211,9 +213,9 @@ _ALLOWED_TRANSITIONS = {
     "CREATED": {"VALIDATING", "FAILED"},
     "VALIDATING": {"PLANNING", "FAILED"},
     "PLANNING": {"RUNNING", "FAILED"},
-    "RUNNING": {"COMPLETED", "PARTIAL", "FAILED", "INTEGRITY_VIOLATION"},
+    "RUNNING": {"COMPLETED", "PARTIAL", "FAILED", "INTEGRITY_VIOLATION", "VALIDATING"},
     "COMPLETED": set(),
-    "PARTIAL": set(),
+    "PARTIAL": {"VALIDATING"},
     "FAILED": set(),
     "INTEGRITY_VIOLATION": set(),
 }
@@ -230,6 +232,7 @@ class InvestigationSession:
     capability_digest: Optional[str] = None
     events: list = field(default_factory=list)
     errors: list = field(default_factory=list)
+    runtime_checkpoint: Optional[dict] = None
 
     def transition(self, next_status: str, detail: Optional[dict] = None) -> None:
         if next_status not in _ALLOWED_TRANSITIONS.get(self.status, set()):
@@ -245,7 +248,9 @@ class InvestigationSession:
         })
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        value = asdict(self)
+        value.pop("runtime_checkpoint", None)
+        return value
 
 
 class UnifiedInvestigationController:
@@ -256,11 +261,43 @@ class UnifiedInvestigationController:
         runtime: Optional[InvestigationRuntime] = None,
         policy: Optional[ExecutionPolicy] = None,
         learning_store=None,
+        session_store=None,
     ):
         self.runtime = runtime or InvestigationRuntime()
         self.policy = policy or ExecutionPolicy()
         self.learning_store = learning_store
+        if session_store is None:
+            from reverse_forge.investigation_session_store import InvestigationSessionStore
+            session_store = InvestigationSessionStore()
+        self.session_store = session_store
         self._sessions: Dict[str, InvestigationSession] = {}
+
+    def load_session(self, session_id: str) -> Optional[dict]:
+        """Load and integrity-check a durable session checkpoint."""
+        stored = self.session_store.get(session_id)
+        if stored is None:
+            return None
+        chain = self.session_store.verify_chain(session_id)
+        if not chain.get("valid"):
+            raise RuntimeError("Investigation session event chain failed integrity verification")
+        return {**stored, "event_chain": chain}
+
+    def list_sessions(self, limit: int = 100) -> list[dict]:
+        return self.session_store.list(limit=limit)
+
+    def resume(self, session_id: str, *, intent: str, target: str,
+               output: Optional[str] = None, max_steps: int = 100,
+               max_seconds: float = 300.0,
+               allowed_roots: Optional[Sequence[str]] = None) -> dict:
+        """Resume a partial/interrupted static analysis from its last command boundary."""
+        return self.run(intent=intent, target=target, output=output,
+                        max_steps=max_steps, max_seconds=max_seconds,
+                        allowed_roots=allowed_roots, resume_session_id=session_id)
+
+    def _persist_session(self, session: InvestigationSession, target_sha256: str,
+                         event: Optional[dict] = None) -> dict:
+        return self.session_store.checkpoint(asdict(session),
+            target_sha256=target_sha256, event=event)
 
     def get_session(self, session_id: str) -> Optional[InvestigationSession]:
         return self._sessions.get(session_id)
@@ -296,25 +333,44 @@ class UnifiedInvestigationController:
         max_seconds: float = 300.0,
         tenant_id: str = "default",
         allowed_roots: Optional[Sequence[str]] = None,
+        resume_session_id: Optional[str] = None,
     ) -> dict:
         if isinstance(max_seconds, bool) or not isinstance(max_seconds, (int, float)):
             raise ValueError("max_seconds must be a finite number")
         if not math.isfinite(float(max_seconds)) or not 0.1 <= float(max_seconds) <= 3600.0:
             raise ValueError("max_seconds must be between 0.1 and 3600 seconds")
-        session = InvestigationSession()
+        if resume_session_id:
+            stored = self.session_store.get(resume_session_id)
+            if stored is None:
+                raise KeyError(f"Investigation session not found: {resume_session_id}")
+            chain = self.session_store.verify_chain(resume_session_id)
+            if not chain.get("valid"):
+                raise RuntimeError("Investigation session event chain failed integrity verification")
+            session = InvestigationSession(**stored["session"])
+            if session.status not in {"PARTIAL", "RUNNING"}:
+                raise ValueError("Only partial or interrupted running sessions can be resumed")
+            session.events.append({"timestamp": _utc_now(), "event": "resume_requested"})
+        else:
+            session = InvestigationSession()
         self._sessions[session.session_id] = session
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 100:
             raise ValueError("max_steps must be an integer between 1 and 100")
-        session.transition("VALIDATING")
+        session.transition("VALIDATING", {"resumed_from_checkpoint": bool(resume_session_id)})
         try:
             scope = InvestigationScope.bind(target, tenant_id, allowed_roots)
         except Exception as exc:
             session.errors.append({"stage": "scope_validation", "error": str(exc)[:1000]})
             session.transition("FAILED", {"reason": "scope_validation_failed"})
             raise
+        if resume_session_id and stored["target_sha256"] != scope.target_sha256:
+            raise RuntimeError("Resume target SHA-256 does not match the persisted session")
+        if resume_session_id and session.scope and session.scope.get("target_sha256") != scope.target_sha256:
+            raise RuntimeError("Resume scope binding does not match the persisted target")
         session.scope = scope.to_dict()
         session.policy = self.policy.to_dict()
+        self._persist_session(session, scope.target_sha256, {"type": "scope_bound"})
         session.transition("PLANNING", {"target_sha256": scope.target_sha256})
+        self._persist_session(session, scope.target_sha256, {"type": "planning_started"})
 
         raw_registry = AnalysisCommandRegistry()
         try:
@@ -323,6 +379,7 @@ class UnifiedInvestigationController:
         except Exception as exc:
             session.errors.append({"stage": "policy_or_registry", "error": str(exc)[:1000]})
             session.transition("FAILED", {"reason": "capability_policy_failed"})
+            self._persist_session(session, scope.target_sha256, {"type": "terminal", "status": "FAILED"})
             raise
         session.capability_digest = capabilities.digest
         session.events.append({
@@ -333,25 +390,58 @@ class UnifiedInvestigationController:
             "rejected_count": len(rejected),
         })
         session.transition("RUNNING", {"max_steps": max_steps, "max_seconds": float(max_seconds)})
+        self._persist_session(session, scope.target_sha256, {"type": "runtime_started",
+            "capability_digest": capabilities.digest})
 
         started = time.monotonic()
         try:
-            report = self.runtime.run(
-                intent=intent,
-                target=scope.target_path,
-                output=output,
-                format_hint=format_hint,
-                arch_hint=arch_hint,
-                max_steps=max_steps,
-                max_seconds=float(max_seconds),
-                registry=filtered_registry,
-                expected_sha256=scope.target_sha256,
-            )
+            runtime_kwargs = {
+                "intent": intent,
+                "target": scope.target_path,
+                "output": output,
+                "format_hint": format_hint,
+                "arch_hint": arch_hint,
+                "max_steps": max_steps,
+                "max_seconds": float(max_seconds),
+                "registry": filtered_registry,
+                "expected_sha256": scope.target_sha256,
+            }
+            if isinstance(self.runtime, InvestigationRuntime):
+                def checkpoint_runtime(state_payload):
+                    session.runtime_checkpoint = state_payload
+                    session.updated_at = _utc_now()
+                    self._persist_session(session, scope.target_sha256,
+                        {"type": "analysis_checkpoint",
+                         "completed_commands": len(state_payload.get("completed_commands", []))})
+                runtime_kwargs["checkpoint_callback"] = checkpoint_runtime
+                runtime_kwargs["resume_state"] = session.runtime_checkpoint if resume_session_id else None
+            report = self.runtime.run(**runtime_kwargs)
         except Exception as exc:
             session.errors.append({"stage": "runtime", "error": str(exc)[:1000]})
             session.transition("FAILED", {"reason": "runtime_failed"})
+            self._persist_session(session, scope.target_sha256, {"type": "terminal", "status": "FAILED"})
             raise
         elapsed = time.monotonic() - started
+
+        # Catalog metadata is not an execution adapter. Report it explicitly.
+        for item in capabilities.catalog_only:
+            report.setdefault("capability_status", []).append({
+                "capability_id": item["capability_id"],
+                "status": "implemented_but_unwired",
+                "availability": "implemented_but_unwired",
+                "execution_status": "not_run",
+                "reason": "catalog_entry_has_no_runtime_adapter",
+                "adapter": None,
+            })
+        if report.get("intent", {}).get("dynamic_requested"):
+            report.setdefault("capability_status", []).append({
+                "capability_id": "dynamic_execution",
+                "status": "blocked_by_policy",
+                "availability": "implemented_but_unwired",
+                "execution_status": "blocked_by_policy",
+                "reason": "unified_controller_static_only_policy",
+                "adapter": None,
+            })
 
         pipeline_errors = []
         phase_g = phase_e = phase_f = None
@@ -385,6 +475,8 @@ class UnifiedInvestigationController:
         session.transition(terminal, {"elapsed_seconds": round(elapsed, 3), **summary})
         report["unified_investigation"] = {
             "session": session.to_dict(),
+            "durability": {"backend": "local_sqlite_wal", "checkpointed": True,
+                           "resume_semantics": "resumes from the last completed command boundary after target identity revalidation"},
             "scope": scope.to_dict(),
             "policy": self.policy.to_dict(),
             "capabilities": capabilities.to_dict(),
@@ -398,9 +490,9 @@ class UnifiedInvestigationController:
                 "errors": pipeline_errors,
             },
             "limitations": [
-                "Static command time limits are enforced between commands; an individual synchronous command is not forcibly interrupted.",
-                "Session state is retained in memory by this controller instance and embedded in the report; cross-process resume is not implemented.",
-                "Catalog-only capabilities are descriptive and have no execution adapter.",
+                "Time budgets are cooperative between synchronous commands; an individual Python command cannot be forcibly interrupted safely.",
+                "Session checkpoints and hash-chained event history persist locally in SQLite WAL; resume restarts from the last completed command boundary, so an interrupted in-flight command may run again.",
+                "Catalog-only capabilities are descriptive and have no execution adapter unless an explicit adapter is registered.",
                 "Dynamic execution, network access and target mutation remain disabled.",
             ],
         }
@@ -436,7 +528,27 @@ class UnifiedInvestigationController:
             report["unified_investigation"]["learning"] = {
                 "status": "unavailable", "error": str(exc)[:300]
             }
+        try:
+            if self.learning_store is not None:
+                target_info = report.get("target", {})
+                metadata = report.get("execution", {}).get("facts", {}).get("metadata", {})
+                command_trials = self.learning_store.record_command_trials(
+                    target_sha256=str(target_info.get("sha256_after", "")),
+                    objective=str(report.get("intent", {}).get("orchestrator_objective", "general")),
+                    format=str(metadata.get("format", "Unknown")),
+                    architecture=str(metadata.get("architecture", "Unknown")),
+                    command_results=report.get("execution", {}).get("commands", []),
+                    report_sha256=phase_f_hash,
+                    target_integrity_verified=bool(target_info.get("integrity_verified")),
+                )
+                report["unified_investigation"]["learning"]["command_trials"] = command_trials
+        except Exception as exc:
+            report["unified_investigation"]["learning"]["command_trials"] = {
+                "status": "unavailable", "error": str(exc)[:300]
+            }
         report["report_path"] = str(output_path)
+        self._persist_session(session, scope.target_sha256, {"type": "terminal",
+            "status": terminal, "report_path": str(output_path)})
         self._atomic_write(output_path, report)
         return report
 

@@ -68,3 +68,16 @@ All routes into sensitive operations (`PipelineStateMachine` stages `0..11`, `GU
 
 1. **Toolchain & Build Fingerprinting**: Native shared objects are cached with SHA-256 fingerprints incorporating `Cargo.toml`, `c_fallback_bridge.c`, `standalone_cli.c`, `src/*.rs`, compiler versions, build flags, host platform, and ABI version (`v2`).
 2. **ABI Verification Vectors**: Validates FLIRT CRC-16 (`0x906E`), empty-buffer Shannon entropy (`0.0`), and FNV1a-64 (`0xf9e6e6ef197c2b25`) before activating any native library.
+
+
+## 6. Unified static investigation durability and resume
+
+The unified controller persists scope-bound session checkpoints to a local
+SQLite database using WAL and FULL synchronous mode. Checkpoints are SHA-256
+verified, and session events form an append-only hash chain. Session restore
+validates the target's canonical path, SHA-256, and size before restoring
+analysis facts. Command runners are never deserialized from checkpoint data;
+the current registry and static-only execution policy are rebuilt on resume.
+Only completed command boundaries are checkpointed. If a process stops during
+a synchronous read-only command, that command may be repeated on resume.
+Hard mid-call cancellation and exactly-once execution are not claimed.

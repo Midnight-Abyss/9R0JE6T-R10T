@@ -78,6 +78,9 @@ class TestCapabilityManifest(unittest.TestCase):
         self.assertGreater(first["executable_command_count"], 0)
         self.assertTrue(all(not item["executable"] for item in first["catalog_only"]))
         self.assertTrue(all(item["execution_adapter"] is None for item in first["catalog_only"]))
+        self.assertTrue(all(item["status"] == "available" for item in first["commands"]))
+        self.assertTrue(all(item["status"] == "implemented_but_unwired" for item in first["catalog_only"]))
+        self.assertEqual(first["schema_version"], "2.0")
 
 
 class TestOrchestratorBudgets(unittest.TestCase):

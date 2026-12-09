@@ -48,3 +48,37 @@ Items are prioritized according to the non-negotiable engineering principles:
 - [x] **RF-BMK-01 (Empirical Baseline Specification):** Comprehensive evaluation framework across 6 dimensions with documented reference fixtures (`/bin/ls`, synthetic PE32+, Juliet test suite).
   - *Acceptance Criteria:* Published in `docs/BENCHMARK_METHODOLOGY.md` with measured microbenchmark table.
 - [ ] **RF-BMK-02 (Automated Benchmark Harness):** CLI tool `python -m reverse_forge.cli benchmark` to output machine-readable JSON performance reports comparing cold vs warm cache states.
+
+## Morrow autonomous-runtime closure and roadmap execution (2026-12)
+
+### Implemented in the runtime-closure increment
+- Added a local SQLite/WAL session journal with versioned checkpoints, bounded
+  listing, checkpoint SHA-256 verification, and append-only hash-chained events.
+- The unified controller persists scope binding, planning, runtime start, and
+  terminal state. Its load-session and list-sessions APIs expose verified local
+  history.
+- Runtime reports distinguish capability availability from per-run execution
+  status. Catalog-only entries remain implemented-but-unwired; policy-rejected
+  operations are blocked-by-policy; skipped commands are not-run; failed
+  commands are failed.
+- Dynamic intent is reported as blocked by the unified static-only policy. It
+  never grants authorization.
+- Integrity-verified command outcomes are recorded in the existing local
+  learning trial ledger, allowing cross-binary strategy effectiveness data to
+  accumulate without network access.
+
+### Remaining roadmap work (not represented as completed)
+- Safe continuation is implemented at command boundaries: AnalysisState
+  checkpoints are schema-validated, target-path/hash/size bound, and restored
+  without deserializing command runners. The orchestrator resumes only commands
+  not already completed. A crash during a synchronous command can cause that
+  read-only command to be repeated; command-level exactly-once execution is not
+  claimed.
+- Per-command hard cancellation requires process isolation or a cooperative
+  cancellation API in every adapter. Current synchronous in-process runners
+  remain bounded only between commands.
+- Full adapter coverage for catalog entries, advanced ARM64 lifting,
+  integrated taint/vulnerability paths, decompiler reconstruction, calibrated
+  learning promotion, and a unified desktop evidence workbench remain open.
+- Legacy HIL-controlled execution and the unified static-only controller are
+  separate product paths; no policy relaxation is implied by this roadmap.

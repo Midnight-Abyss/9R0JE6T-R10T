@@ -235,10 +235,11 @@ class InvestigationWorkflowEngine:
                     state.status = "BLOCKED_HIL"
                     state.hil_pending_request = {
                         "action": "dynamic_execution",
-                        "title": "Authorize Sandboxed Dynamic Execution",
+                        "title": "Authorize Bounded In-Memory Emulation",
                         "description": (
-                            f"The investigation requires dynamic emulation/execution under {state.spec.target_artifact_path} "
-                            "to collect runtime register and memory traces. Confirm sandboxed execution?"
+                            f"The investigation requests bounded in-memory emulation of a target-derived code slice "
+                            f"from {state.spec.target_artifact_path}. This micro-visor does not launch the target as an "
+                            "operating-system process or provide host runtime telemetry. Confirm this isolated emulation?"
                         ),
                         "options": ["APPROVE_SANDBOXED", "REJECT_STATIC_ONLY"],
                         "timestamp": datetime.now(timezone.utc).isoformat(),

@@ -340,6 +340,53 @@ class AnalysisState:
         lines.extend(f"- {x}" for x in self.completed_commands)
         return "\n".join(lines)
 
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any], *, target_path: str,
+                  target_sha256: str, target_size: int) -> "AnalysisState":
+        """Restore a validated checkpoint; command runners are never deserialized."""
+        if not isinstance(payload, dict):
+            raise ValueError("Analysis checkpoint must be an object")
+        if os.path.abspath(str(payload.get("target_path", ""))) != os.path.abspath(target_path):
+            raise ValueError("Analysis checkpoint target path mismatch")
+        if str(payload.get("sha256", "")).lower() != str(target_sha256).lower():
+            raise ValueError("Analysis checkpoint target hash mismatch")
+        if int(payload.get("size", -1)) != int(target_size):
+            raise ValueError("Analysis checkpoint target size mismatch")
+        allowed = {
+            "target_path", "sha256", "size", "objective", "investigation_target_rank",
+            "investigation_max_iterations", "stop_reason", "execution_started_at",
+            "execution_finished_at", "policy_rejections", "format", "architecture",
+            "entry_point", "facts", "observations", "unresolved_questions",
+            "completed_commands", "failed_commands", "results", "context_packet",
+        }
+        if set(payload) - allowed:
+            raise ValueError("Analysis checkpoint contains unknown fields")
+        restored = cls(
+            target_path=os.path.abspath(target_path), sha256=target_sha256,
+            size=target_size, objective=str(payload.get("objective", "general")),
+            investigation_target_rank=payload.get("investigation_target_rank"),
+            investigation_max_iterations=int(payload.get("investigation_max_iterations", 3)),
+            format=str(payload.get("format", "Unknown")),
+            architecture=str(payload.get("architecture", "Unknown")),
+            entry_point=payload.get("entry_point"),
+            facts=payload.get("facts", {}),
+            observations=payload.get("observations", []),
+            unresolved_questions=payload.get("unresolved_questions", []),
+            completed_commands=payload.get("completed_commands", []),
+            failed_commands=payload.get("failed_commands", []),
+            stop_reason=payload.get("stop_reason"),
+            execution_started_at=payload.get("execution_started_at"),
+            execution_finished_at=payload.get("execution_finished_at"),
+            policy_rejections=payload.get("policy_rejections", []),
+        )
+        if not isinstance(restored.facts, dict) or not all(isinstance(x, str) for x in restored.completed_commands):
+            raise ValueError("Analysis checkpoint facts or command state is malformed")
+        results = payload.get("results", [])
+        if not isinstance(results, list) or len(results) > 1000:
+            raise ValueError("Analysis checkpoint results are malformed or excessive")
+        restored.results = [CommandResult(**item) for item in results]
+        return restored
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "target_path": self.target_path,
@@ -3576,6 +3623,7 @@ class AnalysisOrchestrator:
         objective: str = "general",
         investigation_target_rank: Optional[int] = None,
         investigation_max_iterations: int = 3,
+        resume_state: Optional[Dict[str, Any]] = None,
     ) -> None:
         target_path = os.path.abspath(target_path)
         if not os.path.isfile(target_path):
@@ -3606,10 +3654,17 @@ class AnalysisOrchestrator:
             investigation_target_rank=investigation_target_rank,
             investigation_max_iterations=investigation_max_iterations,
         )
+        if resume_state is not None:
+            self.state = AnalysisState.from_dict(
+                resume_state, target_path=target_path,
+                target_sha256=hashlib.sha256(data).hexdigest(), target_size=len(data))
+            if self.state.objective != objective:
+                raise ValueError("Analysis checkpoint objective mismatch")
         self.registry = registry or AnalysisCommandRegistry()
         self.planner = planner or AnalysisPlanner(self.registry)
 
-    def run(self, max_steps: int = 100, max_seconds: Optional[float] = None) -> AnalysisState:
+    def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
+            checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -3681,6 +3736,8 @@ class AnalysisOrchestrator:
                 facts=facts,
                 error=error,
             ))
+            if checkpoint_callback is not None:
+                checkpoint_callback(self.state.to_dict())
             steps += 1
             if status == "FAILED":
                 self.state.stop_reason = "command_failed"

@@ -19,7 +19,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from reverse_forge.analysis_orchestrator import (
     AnalysisCommandRegistry,
@@ -161,6 +161,8 @@ class InvestigationRuntime:
         max_seconds: float = 300.0,
         registry: Optional[AnalysisCommandRegistry] = None,
         expected_sha256: Optional[str] = None,
+        resume_state: Optional[Dict[str, Any]] = None,
+        checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
             raise ValueError("Investigation intent cannot be empty")
@@ -226,6 +228,7 @@ class InvestigationRuntime:
             target_path=str(target_path),
             registry=registry,
             objective=objective,
+            resume_state=resume_state,
         )
 
         # This is a planning preview. Actual command selection remains
@@ -239,7 +242,8 @@ class InvestigationRuntime:
             for command in planned_commands
         ]
 
-        state = orchestrator.run(max_steps=max_steps, max_seconds=float(max_seconds))
+        state = orchestrator.run(max_steps=max_steps, max_seconds=float(max_seconds),
+                                 checkpoint_callback=checkpoint_callback)
         final_hash = _sha256_file(target_path)
 
         integrity_ok = initial_hash == final_hash
@@ -259,6 +263,46 @@ class InvestigationRuntime:
 
         completed = list(state.completed_commands)
         failed = list(state.failed_commands)
+        result_by_id = {item["command_id"]: item for item in command_results}
+        capability_status = []
+        for command in registry.list():
+            result = result_by_id.get(command.command_id)
+            if result is not None:
+                status = "available" if result.get("status") == "COMPLETED" else (
+                    "failed" if result.get("status") == "FAILED" else "blocked_by_policy")
+                reason = result.get("error")
+            elif state.stop_reason == "time_budget_exhausted":
+                status, reason = "not_run", "time_budget_exhausted"
+            elif state.stop_reason == "max_steps_reached":
+                status, reason = "not_run", "max_steps_reached"
+            else:
+                status, reason = "not_run", "dependencies_not_satisfied_or_not_selected"
+            capability_status.append({
+                "capability_id": command.command_id,
+                "status": status,
+                "availability": "available",
+                "execution_status": status,
+                "reason": reason,
+                "adapter": "internal_analysis_command",
+            })
+        for rejected in getattr(registry, "_phase_j_rejected_commands", []):
+            capability_status.append({
+                "capability_id": str(rejected.get("command_id", "unknown")),
+                "status": "blocked_by_policy",
+                "availability": "implemented_but_unwired",
+                "execution_status": "blocked_by_policy",
+                "reason": rejected.get("reason", "risk_not_allowed"),
+                "adapter": None,
+            })
+        for rejected in getattr(registry, "_phase_c_rejected_commands", []):
+            capability_status.append({
+                "capability_id": str(rejected),
+                "status": "blocked_by_policy",
+                "availability": "implemented_but_unwired",
+                "execution_status": "blocked_by_policy",
+                "reason": "static_only_registry_filter",
+                "adapter": None,
+            })
 
         if not integrity_ok:
             execution_status = "integrity_violation"
@@ -310,6 +354,7 @@ class InvestigationRuntime:
                 ),
                 "dynamic_executed": False,
             },
+            "capability_status": capability_status,
             "planning": {
                 "planned_commands": planned_ids,
                 "completed_commands": completed,

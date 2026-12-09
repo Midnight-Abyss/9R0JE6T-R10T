@@ -5,6 +5,36 @@
 
 ---
 
+
+
+## Current unified-runtime operational status (2026-12-10)
+
+The historical capability entries below describe individual engines and
+integrations; they do not imply that every entry is wired into the unified
+controller. The controller's per-run capability manifest is authoritative for
+what is executable in a given investigation.
+
+| Operational status | Meaning |
+|---|---|
+| available | An internal adapter is registered and can be selected by the runtime. |
+| implemented_but_unwired | Code or catalog metadata exists, but no runtime adapter is registered. |
+| unsupported | The requested operation or target is explicitly unsupported. |
+| blocked_by_policy | An execution policy intentionally denied the operation. |
+| failed | An invoked adapter failed during this investigation. |
+| not_run | Available work was not selected or the investigation budget ended first. |
+
+The unified controller is static-only. Dynamic intent is descriptive and is
+reported as blocked_by_policy; it is not an authorization grant. The legacy
+HIL workflow's bounded in-memory micro-visor is a separate path and does not
+execute the target as an operating-system process.
+
+Session checkpoints are persisted locally in SQLite/WAL and hash-chained.
+Partial/interrupted sessions can resume at a completed-command boundary after
+the target path, SHA-256, and size are revalidated. A command interrupted while
+running may be repeated after restart; exactly-once command execution is not
+claimed. Synchronous in-process commands cannot currently be forcibly
+preempted mid-call.
+
 ## 1. Maturity Classification Definitions
 
 Every capability in this matrix is classified into exactly one of seven rigorous engineering tiers:
