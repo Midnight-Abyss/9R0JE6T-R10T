@@ -28,7 +28,9 @@ class InvestigationSessionStore:
     SCHEMA_VERSION = 1
 
     def __init__(self, path: str | os.PathLike[str] | None = None):
-        default = Path.home() / ".local" / "share" / "morrow" / "sessions.sqlite3"
+        default = Path(os.environ.get("MORROW_SESSION_DB", "")).expanduser() if os.environ.get("MORROW_SESSION_DB") else (
+            Path.home() / ".local" / "share" / "morrow" / "sessions.sqlite3"
+        )
         self.path = Path(path).expanduser() if path else default
         if self.path.exists() and self.path.is_symlink():
             raise ValueError("Session database cannot be a symbolic link")

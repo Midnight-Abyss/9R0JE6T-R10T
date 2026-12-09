@@ -54,6 +54,52 @@ The store keeps two distinct ledgers:
 
 The learning database is advisory and integrity-checkable. It does not rewrite prior reports, mutate the evidence graph, execute target binaries, or elevate unsupported hypotheses. It is separate from .rfdb analyst project files and the batch artifact corpus.
 
+
+## Autonomous session persistence and resume
+
+The unified static investigation controller persists sessions locally in
+SQLite/WAL at ~/.local/share/morrow/sessions.sqlite3 by default. Set
+MORROW_SESSION_DB to choose another local database. Checkpoints are SHA-256
+verified and session events are hash-chained. Session records and checkpoint
+history can be loaded by a new controller instance.
+
+Partial investigations can resume at the last completed command boundary. The
+resume path revalidates the canonical target path, SHA-256, and size, then
+rebuilds the current command registry and static-only policy; executable
+callables are never deserialized. If a process stops during a synchronous
+command, that read-only command may be repeated after resume. Morrow does not
+claim exactly-once execution or hard cancellation in the middle of an in-process
+command.
+
+The controller API is available directly:
+
+~~~python
+from reverse_forge.investigation_controller import UnifiedInvestigationController
+
+controller = UnifiedInvestigationController()
+partial = controller.run(
+    intent="Perform static vulnerability research",
+    target="/path/to/authorized-target",
+    max_steps=1,
+)
+session_id = partial["unified_investigation"]["session"]["session_id"]
+
+# A fresh controller instance can load and resume the same session.
+controller = UnifiedInvestigationController()
+history = controller.load_session(session_id)
+completed = controller.resume(
+    session_id,
+    intent="Perform static vulnerability research",
+    target="/path/to/authorized-target",
+    max_steps=100,
+)
+~~~
+
+Each report includes per-capability execution status. A catalog entry without
+an adapter is marked implemented_but_unwired; a policy denial is
+blocked_by_policy; a skipped command is not_run; and failures are reported as
+failed. Catalog presence is never treated as proof that an operation ran.
+
 ## Cross-binary pattern reuse
 
 Validated Phase-F observations are converted into deterministic technical feature sets from their claims and resolved evidence descriptions. Addresses and function-local names are not used as matching features. A feature cluster is promoted only when similar signatures with a consistent finding disposition appear across at least three distinct binaries; conflicting dispositions with similar signatures block reuse.
