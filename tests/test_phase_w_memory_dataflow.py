@@ -1,4 +1,9 @@
+import platform
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from reverse_forge.memory_dataflow import analyze_memory_dataflow
 
@@ -125,6 +130,131 @@ class TestPhaseWMemoryDataflow(unittest.TestCase):
         load = next(item for item in result["accesses"] if item["site_va"] == "0x1008" and item["access"] == "read")
         self.assertEqual(load["reaching_status"], "ambiguous_may_reach")
         self.assertIsNone(load["must_reaching_definition"])
+
+    def test_rip_relative_load_resolves_exact_effective_global_address(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 8b 05 f9 2f 00 00",
+                "mnem": "mov", "ops": "rax, qword ptr [rip + 0x2ff9]",
+            },
+        ]
+        result = analyze_memory_dataflow(fn(instructions))
+        load = result["accesses"][0]
+        self.assertEqual(load["resolution"], "resolved")
+        self.assertEqual(load["location_kind"], "global_rip_relative")
+        self.assertEqual(load["region"], "global")
+        self.assertEqual(load["offset"], 0x4000)
+
+    def test_rip_relative_store_and_load_share_reaching_definition(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 89 05 f9 2f 00 00",
+                "mnem": "mov", "ops": "qword ptr [rip + 0x2ff9], rax",
+            },
+            {
+                "va": "0x1007", "bytes": "48 8b 0d f2 2f 00 00",
+                "mnem": "mov", "ops": "rcx, qword ptr [rip + 0x2ff2]",
+            },
+        ]
+        result = analyze_memory_dataflow(fn(instructions))
+        store = next(item for item in result["accesses"] if item["access"] == "write")
+        load = next(item for item in result["accesses"] if item["access"] == "read")
+        self.assertEqual(store["offset"], 0x4000)
+        self.assertEqual(load["offset"], 0x4000)
+        self.assertEqual(load["reaching_status"], "must_reach")
+        self.assertEqual(load["must_reaching_definition"], f"fixture:{store['site_va']}")
+
+    def test_rip_relative_lea_copy_and_displacement_preserve_global_alias(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "48 8d 05 f9 2f 00 00",
+                "mnem": "lea", "ops": "rax, [rip + 0x2ff9]",
+            },
+            {"va": "0x1007", "bytes": "48 89 c3", "mnem": "mov", "ops": "rbx, rax"},
+            {"va": "0x100a", "bytes": "48 83 c3 08", "mnem": "add", "ops": "rbx, 8"},
+            {"va": "0x100e", "bytes": "48 89 1b", "mnem": "mov", "ops": "qword ptr [rbx], rbx"},
+            {
+                "va": "0x1011", "bytes": "48 8b 15 f0 2f 00 00",
+                "mnem": "mov", "ops": "rdx, qword ptr [rip + 0x2ff0]",
+            },
+        ]
+        result = analyze_memory_dataflow(fn(instructions))
+        store = next(item for item in result["accesses"] if item["access"] == "write")
+        load = next(item for item in result["accesses"] if item["access"] == "read")
+        self.assertEqual(store["offset"], 0x4008)
+        self.assertEqual(load["offset"], 0x4008)
+        self.assertEqual(load["reaching_status"], "must_reach")
+
+    def test_rip_relative_without_exact_instruction_length_stays_unknown(self):
+        instructions = [
+            {
+                "va": "0x1000",
+                "mnem": "mov", "ops": "rax, qword ptr [rip + 0x20]",
+            },
+        ]
+        result = analyze_memory_dataflow(fn(instructions))
+        load = result["accesses"][0]
+        self.assertEqual(load["resolution"], "unknown")
+        self.assertEqual(load["location_kind"], "global_candidate")
+
+    def test_eip_relative_is_not_misread_as_x64_rip_relative(self):
+        instructions = [
+            {
+                "va": "0x1000", "bytes": "8b 05 20 00 00 00",
+                "mnem": "mov", "ops": "eax, dword ptr [eip + 0x20]",
+            },
+        ]
+        result = analyze_memory_dataflow(fn(instructions, arch="x86"))
+        self.assertEqual(result["accesses"][0]["resolution"], "unknown")
+
+    @unittest.skipUnless(
+        platform.system() == "Linux" and shutil.which("gcc"),
+        "requires Linux GCC to build the deterministic ELF fixture",
+    )
+    def test_compiled_elf_rip_relative_global_store_reaches_load(self):
+        from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
+
+        fixture_source = Path(__file__).parent / "fixtures" / "memory_rip_relative_global.c"
+        with tempfile.TemporaryDirectory(prefix="morrow-rip-memory-") as tmp:
+            binary = Path(tmp) / "rip-relative-global"
+            subprocess.run(
+                [
+                    shutil.which("gcc"),
+                    "-O0",
+                    "-g",
+                    "-fno-pie",
+                    "-no-pie",
+                    str(fixture_source),
+                    "-o",
+                    str(binary),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            # The generated executable is never launched; only static analysis
+            # reads its ELF bytes and recovered instruction encodings.
+            state = AnalysisOrchestrator(str(binary)).run()
+
+        function = next(
+            item for item in state.facts["function_analyses"]
+            if item.get("name") == "touch_global"
+        )
+        memory = function["memory_dataflow"]
+        stores = [item for item in memory["accesses"] if item["access"] == "write"]
+        loads = [item for item in memory["accesses"] if item["access"] == "read"]
+        self.assertEqual(len(stores), 1)
+        self.assertEqual(len(loads), 1)
+        self.assertEqual(stores[0]["resolution"], "resolved")
+        self.assertEqual(loads[0]["resolution"], "resolved")
+        self.assertEqual(stores[0]["location_kind"], "global_rip_relative")
+        self.assertEqual(loads[0]["location_kind"], "global_rip_relative")
+        self.assertEqual(stores[0]["region"], "global")
+        self.assertEqual(loads[0]["region"], "global")
+        self.assertEqual(stores[0]["offset"], loads[0]["offset"])
+        self.assertEqual(loads[0]["reaching_status"], "must_reach")
+        self.assertEqual(memory["summary"]["must_reaching_loads"], 1)
+        self.assertEqual(memory["summary"]["unknown_accesses"], 0)
 
     def test_unsupported_architecture_is_explicit(self):
         result = analyze_memory_dataflow(fn([], arch="arm64"))

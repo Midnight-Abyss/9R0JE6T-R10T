@@ -116,3 +116,11 @@ Items are prioritized according to the non-negotiable engineering principles:
 - [x] Invalidated partial-width register facts, unsafe 32-bit projections/wraparound, and stale values across unresolved indexed-memory writes. Register-indirect branches use register values directly; they are not treated as implicit memory dereferences.
 - [ ] Add CFG-aware VSA joins and immutable executable-data/table extraction with relocation handling. Structural corroboration is already emitted, but candidates remain non-authoritative until stronger semantic validation is available.
 - [ ] Expand architecture-specific semantic coverage and measure indirect-target precision/recall on an oracle-backed multi-binary corpus.
+
+
+### RIP-relative global memory identity
+- [x] Resolve x64 RIP-relative effective addresses using the exact instruction VA, signed displacement, and encoded instruction length; missing size evidence remains unresolved.
+- [x] Propagate same-basic-block LEA/copy/add/sub pointer facts for stack-frame and global memory regions, with full-width register checks.
+- [x] Feed resolved RIP-relative accesses into existing byte-level CFG may/must reaching definitions, overlap aliases, and stack/global layout observations without reading runtime memory or applying loader relocations.
+- [x] Added a deterministic compiled ELF fixture where a RIP-relative global store must-reaches a later RIP-relative load; the generated executable is compiled and statically analyzed but never launched.
+- [ ] Add CFG-join pointer-fact propagation, relocation-aware global/GOT handling, and interprocedural memory-effect summaries. RSP-relative normalization remains separately gated on stack-delta evidence.

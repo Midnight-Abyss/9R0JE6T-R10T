@@ -1,9 +1,11 @@
 """Conservative, CFG-aware memory reaching-definitions for x86-64.
 
-The analysis intentionally models only locations whose identity is supported by
-static operand evidence: frame-pointer-relative stack bytes and absolute
-addresses. RSP-relative and general pointer expressions remain unknown unless a
-same-basic-block LEA/copy chain proves a frame-relative address.
+The analysis models locations whose identity is supported by static operand
+and encoding evidence: frame-pointer-relative stack bytes, absolute addresses,
+and x86-64 RIP-relative effective addresses with exact instruction VA/length.
+Same-basic-block LEA/copy/add/sub chains can preserve stack-frame or global
+pointer identity. RSP-relative and other unproven pointer expressions remain
+unknown.
 """
 from __future__ import annotations
 
@@ -71,7 +73,31 @@ def _operand_width(operand: str) -> Optional[int]:
     return _REG_WIDTH.get(token)
 
 
-def _memory_location(operand: str, pointer_facts: Dict[str, Tuple[str, int]]) -> Dict[str, Any]:
+def _instruction_size(row: Dict[str, Any]) -> Optional[int]:
+    explicit = row.get("size", row.get("instruction_size"))
+    try:
+        size = int(explicit) if explicit is not None else 0
+    except (TypeError, ValueError):
+        size = 0
+    if size > 0:
+        return size
+
+    raw = row.get("bytes", row.get("raw_bytes"))
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        return len(raw) if len(raw) > 0 else None
+    if isinstance(raw, str):
+        compact = re.sub(r"[^0-9a-fA-F]", "", raw)
+        if compact and len(compact) % 2 == 0:
+            return len(compact) // 2
+    return None
+
+
+def _memory_location(
+    operand: str,
+    pointer_facts: Dict[str, Tuple[str, int]],
+    instruction: Optional[Dict[str, Any]] = None,
+    arch: str = "x64",
+) -> Dict[str, Any]:
     text = operand.strip().lower()
     size_match = re.match(r"^\s*(byte|word|dword|qword|tbyte|xmmword|ymmword|zmmword)\s+ptr\s+", text)
     declared_width = _SIZE_BYTES[size_match.group(1)] if size_match else None
@@ -89,16 +115,11 @@ def _memory_location(operand: str, pointer_facts: Dict[str, Tuple[str, int]]) ->
         return {"known": True, "kind": "global_absolute", "region": "global",
                 "offset": address, "width": declared_width, "expression": expression}
 
-    # Parse one base register plus an optional constant displacement. RIP and
-    # RSP are deliberately not normalized without instruction-size/stack-delta
-    # evidence.
+    # Parse one base register plus an optional constant displacement.
     base_match = re.match(r"^([a-z][a-z0-9]*)(.*)$", expression)
     if not base_match:
         return {"known": False, "kind": "unknown_pointer", "width": declared_width}
     base, tail = base_match.group(1), base_match.group(2)
-    if base in {"rip", "eip", "rsp", "esp"}:
-        return {"known": False, "kind": "global_candidate" if base in {"rip", "eip"} else "stack_pointer_unstable",
-                "width": declared_width, "expression": expression}
     displacement = 0
     if tail:
         disp_match = re.fullmatch(r"([+-])(0x[0-9a-f]+|[0-9]+)", tail)
@@ -108,13 +129,40 @@ def _memory_location(operand: str, pointer_facts: Dict[str, Tuple[str, int]]) ->
         magnitude = int(disp_match.group(2), 16 if disp_match.group(2).startswith("0x") else 10)
         displacement = magnitude if disp_match.group(1) == "+" else -magnitude
 
+    # x86-64 RIP-relative effective addresses are the address of the next
+    # instruction plus the signed displacement. Fail closed without the exact
+    # instruction VA and encoded length; never infer length from the mnemonic.
+    if base == "rip":
+        row = instruction or {}
+        instruction_va = _va(row.get("va"))
+        instruction_size = _instruction_size(row)
+        if str(arch or "").lower() in {"x64", "amd64", "x86_64", "x86-64"} and (
+            instruction_va is not None and instruction_size is not None
+        ):
+            address = (instruction_va + instruction_size + displacement) & 0xFFFFFFFFFFFFFFFF
+            return {
+                "known": True, "kind": "global_rip_relative", "region": "global",
+                "offset": address, "width": declared_width, "expression": expression,
+                "instruction_va": _hex(instruction_va), "instruction_size": instruction_size,
+                "displacement": displacement,
+            }
+        return {"known": False, "kind": "global_candidate", "width": declared_width,
+                "expression": expression, "reason": "rip_relative_instruction_size_unavailable"}
+
+    # RSP/EIP relative expressions require additional address-size or stack
+    # delta evidence not provided by this analysis.
+    if base in {"eip", "rsp", "esp"}:
+        return {"known": False, "kind": "stack_pointer_unstable" if base in {"rsp", "esp"} else "global_candidate",
+                "width": declared_width, "expression": expression}
+
     if base in {"rbp", "ebp"}:
         return {"known": True, "kind": "stack_frame", "region": "stack_frame",
                 "offset": displacement, "width": declared_width, "expression": expression}
     pointer = pointer_facts.get(base)
-    if pointer and pointer[0] == "stack_frame":
-        return {"known": True, "kind": "stack_frame", "region": "stack_frame",
-                "offset": pointer[1] + displacement, "width": declared_width,
+    if pointer and pointer[0] in {"stack_frame", "global"}:
+        region = pointer[0]
+        return {"known": True, "kind": "stack_frame" if region == "stack_frame" else "global_pointer",
+                "region": region, "offset": pointer[1] + displacement, "width": declared_width,
                 "expression": expression, "derived_from": base}
     return {"known": False, "kind": "unknown_pointer", "width": declared_width,
             "expression": expression}
@@ -130,8 +178,8 @@ def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int
     read_modify_write = {"add", "sub", "and", "or", "xor", "inc", "dec", "neg", "not", "shl", "shr", "sar", "rol", "ror"}
     if mnemonic in move_ops and len(operands) >= 2:
         destination, source = operands[0], operands[1]
-        dest_loc = _memory_location(destination, pointer_facts)
-        src_loc = _memory_location(source, pointer_facts)
+        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"))
+        src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"))
         if dest_loc["kind"] != "not_memory":
             width = dest_loc.get("width") or _operand_width(source)
             effects.append({**dest_loc, "access": "write", "width": width})
@@ -141,25 +189,25 @@ def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int
         return effects
     if mnemonic in read_modify_write and operands:
         destination = operands[0]
-        dest_loc = _memory_location(destination, pointer_facts)
+        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"))
         if dest_loc["kind"] != "not_memory":
             width = dest_loc.get("width") or ( _operand_width(operands[1]) if len(operands) > 1 else None )
             effects.append({**dest_loc, "access": "read", "width": width})
             effects.append({**dest_loc, "access": "write", "width": width})
         for source in operands[1:]:
-            src_loc = _memory_location(source, pointer_facts)
+            src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"))
             if src_loc["kind"] != "not_memory":
                 effects.append({**src_loc, "access": "read", "width": src_loc.get("width") or _operand_width(destination)})
         return effects
     if mnemonic in {"cmp", "test", "bt"}:
         for operand in operands:
-            location = _memory_location(operand, pointer_facts)
+            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"))
             if location["kind"] != "not_memory":
                 effects.append({**location, "access": "read",
                                 "width": location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)})
     elif mnemonic == "xchg":
         for operand in operands:
-            location = _memory_location(operand, pointer_facts)
+            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"))
             if location["kind"] != "not_memory":
                 width = location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)
                 effects.extend([{**location, "access": "read", "width": width},
@@ -174,15 +222,24 @@ def _update_pointer_facts(row: Dict[str, Any], facts: Dict[str, Tuple[str, int]]
         return
     destination = _reg(operands[0])
     if mnemonic == "lea" and len(operands) >= 2 and destination:
-        location = _memory_location(operands[1], facts)
-        if location.get("known") and location.get("kind") == "stack_frame":
-            facts[destination] = ("stack_frame", int(location["offset"]))
+        location = _memory_location(
+            operands[1], facts, row, str(row.get("arch") or "x64")
+        )
+        destination_width = _REG_WIDTH.get(operands[0].strip().lower().lstrip("%"))
+        if (
+            location.get("known")
+            and location.get("region") in {"stack_frame", "global"}
+            and destination_width == 8
+        ):
+            facts[destination] = (str(location["region"]), int(location["offset"]))
         else:
             facts.pop(destination, None)
         return
     if mnemonic in {"mov", "movabs"} and len(operands) >= 2 and destination:
         source = _reg(operands[1])
-        if source and source in facts:
+        destination_width = _REG_WIDTH.get(operands[0].strip().lower().lstrip("%"))
+        source_width = _REG_WIDTH.get(operands[1].strip().lower().lstrip("%"))
+        if source and source in facts and destination_width == 8 and source_width == 8:
             facts[destination] = facts[source]
         else:
             facts.pop(destination, None)
@@ -190,7 +247,8 @@ def _update_pointer_facts(row: Dict[str, Any], facts: Dict[str, Tuple[str, int]]
     if mnemonic in {"add", "sub"} and len(operands) >= 2 and destination:
         current = facts.get(destination)
         immediate = operands[1].strip().lower()
-        if current and re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)", immediate):
+        destination_width = _REG_WIDTH.get(operands[0].strip().lower().lstrip("%"))
+        if current and destination_width == 8 and re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)", immediate):
             amount = int(immediate, 16 if immediate.startswith("0x") else 10)
             facts[destination] = (current[0], current[1] + (amount if mnemonic == "add" else -amount))
         else:
@@ -228,8 +286,9 @@ def _merge_must(states: List[Dict[Tuple[str, int], Set[str]]], universe: Dict[Tu
 def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: Optional[int] = None) -> Dict[str, Any]:
     """Compute bounded CFG-aware byte-level memory reaching definitions.
 
-    Only x86/x64 frame-pointer-relative and absolute memory references are
-    assigned stable identities. Unknown stores conservatively may-clobber all
+    Stable identities cover x86/x64 frame-pointer-relative and absolute
+    references plus x64 RIP-relative addresses whose exact instruction encoding
+    supplies the next-instruction address. Unknown stores conservatively may-clobber all
     known locations; they never create must-reaching claims.
     """
     arch = str(function_analysis.get("arch") or "x64").lower()
@@ -243,7 +302,11 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
             "limitations": [f"Memory dataflow currently supports x86/x64; {arch} is not analyzed."],
         }
 
-    rows = [row for row in function_analysis.get("instructions", []) if isinstance(row, dict)]
+    rows = [
+        {**row, "arch": str(row.get("arch") or arch)}
+        for row in function_analysis.get("instructions", [])
+        if isinstance(row, dict)
+    ]
     rows = sorted(rows, key=lambda row: _va(row.get("va")) if _va(row.get("va")) is not None else -1)
     row_by_va = {_va(row.get("va")): row for row in rows if _va(row.get("va")) is not None}
     raw_blocks = [item for item in function_analysis.get("cfg", []) if isinstance(item, dict)]
@@ -518,10 +581,11 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     }
     limitations = [
         "Only x86/x64 explicit memory operands are modeled; implicit memory effects and other architectures are not analyzed.",
-        "Stable locations are limited to RBP/EBP frame-relative and absolute-address operands; RSP-relative and RIP-relative references remain unresolved.",
-        "Same-basic-block LEA/copy-derived frame pointers are recognized; pointer facts are not propagated across CFG joins or calls.",
+        "Stable locations cover RBP/EBP frame-relative, absolute, and x64 RIP-relative references with exact instruction VA/encoded length; RSP-relative and EIP-relative references remain unresolved.",
+        "Same-basic-block LEA/copy/add/sub-derived stack/global pointer facts are recognized; pointer facts are not propagated across CFG joins or calls.",
         "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
-        "Heap objects, allocator lifetimes, escaped pointers, interprocedural memory side effects, and custom calling conventions are not modeled.",
+        "RIP-relative identities use the loaded image VA and displacement; relocation expressions, runtime rebasing, GOT/PLT binding, and loader writes are not interpreted.",
+        "Heap objects, allocator lifetimes, escaped pointers across calls, interprocedural memory side effects, and custom calling conventions are not modeled.",
         "Layout candidates report observed offsets and access widths; they do not infer C field types or prove structure boundaries.",
         "Static reaching definitions do not establish feasible runtime paths, exploitability, or vulnerability.",
     ]
