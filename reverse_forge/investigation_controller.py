@@ -230,6 +230,8 @@ class InvestigationSession:
     scope: Optional[dict] = None
     policy: Optional[dict] = None
     capability_digest: Optional[str] = None
+    intent_sha256: Optional[str] = None
+    session_schema_version: int = 2
     events: list = field(default_factory=list)
     errors: list = field(default_factory=list)
     runtime_checkpoint: Optional[dict] = None
@@ -346,6 +348,17 @@ class UnifiedInvestigationController:
                 or not isinstance(max_command_failures, int)
                 or not 1 <= max_command_failures <= 10):
             raise ValueError("max_command_failures must be an integer between 1 and 10")
+        raw_registry = AnalysisCommandRegistry()
+        try:
+            filtered_registry, rejected = self.policy.filter_registry(raw_registry)
+            capabilities = UnifiedCapabilityRegistry(filtered_registry)
+        except Exception as exc:
+            raise RuntimeError("Current capability registry failed policy validation") from exc
+
+        normalized_intent = " ".join(str(intent).split())
+        if not normalized_intent:
+            raise ValueError("Investigation intent must not be empty")
+        intent_sha256 = _canonical_hash({"intent": normalized_intent})
         if resume_session_id:
             stored = self.session_store.get(resume_session_id)
             if stored is None:
@@ -356,6 +369,21 @@ class UnifiedInvestigationController:
             session = InvestigationSession(**stored["session"])
             if session.status not in {"PARTIAL", "RUNNING"}:
                 raise ValueError("Only partial or interrupted running sessions can be resumed")
+            if stored.get("schema_version") != self.session_store.SCHEMA_VERSION:
+                raise ValueError(
+                    "Legacy investigation session lacks current resume bindings; "
+                    "start a new investigation instead of resuming an unbound checkpoint"
+                )
+            if not session.intent_sha256 or session.intent_sha256 != intent_sha256:
+                raise ValueError("Resume intent does not match the persisted investigation intent")
+            if not session.capability_digest or session.capability_digest != capabilities.digest:
+                raise ValueError(
+                    "Resume capability registry mismatch; checkpoint command semantics changed"
+                )
+            if not isinstance(session.policy, dict) or (
+                _canonical_hash(session.policy) != _canonical_hash(self.policy.to_dict())
+            ):
+                raise ValueError("Resume execution policy does not match the persisted policy")
             session.events.append({"timestamp": _utc_now(), "event": "resume_requested"})
         else:
             session = InvestigationSession()
@@ -373,22 +401,25 @@ class UnifiedInvestigationController:
             raise RuntimeError("Resume target SHA-256 does not match the persisted session")
         if resume_session_id and session.scope and session.scope.get("target_sha256") != scope.target_sha256:
             raise RuntimeError("Resume scope binding does not match the persisted target")
+        if resume_session_id:
+            previous_scope = session.scope or {}
+            current_scope = scope.to_dict()
+            if previous_scope.get("tenant_id") != current_scope.get("tenant_id"):
+                raise RuntimeError("Resume tenant binding does not match the persisted session")
+            if sorted(previous_scope.get("allowed_roots") or []) != sorted(current_scope.get("allowed_roots") or []):
+                raise RuntimeError("Resume allowed-root scope does not match the persisted session")
         session.scope = scope.to_dict()
         session.policy = self.policy.to_dict()
+        session.intent_sha256 = intent_sha256
+        if not resume_session_id:
+            # Bind compatibility metadata before the first durable session write.
+            session.capability_digest = capabilities.digest
         self._persist_session(session, scope.target_sha256, {"type": "scope_bound"})
         session.transition("PLANNING", {"target_sha256": scope.target_sha256})
         self._persist_session(session, scope.target_sha256, {"type": "planning_started"})
 
-        raw_registry = AnalysisCommandRegistry()
-        try:
-            filtered_registry, rejected = self.policy.filter_registry(raw_registry)
-            capabilities = UnifiedCapabilityRegistry(filtered_registry)
-        except Exception as exc:
-            session.errors.append({"stage": "policy_or_registry", "error": str(exc)[:1000]})
-            session.transition("FAILED", {"reason": "capability_policy_failed"})
-            self._persist_session(session, scope.target_sha256, {"type": "terminal", "status": "FAILED"})
-            raise
-        session.capability_digest = capabilities.digest
+        if not resume_session_id:
+            session.capability_digest = capabilities.digest
         session.events.append({
             "timestamp": _utc_now(),
             "event": "capability_registry_built",

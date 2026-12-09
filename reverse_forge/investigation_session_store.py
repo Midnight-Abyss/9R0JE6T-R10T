@@ -25,7 +25,7 @@ def _digest(value: Any) -> str:
 
 
 class InvestigationSessionStore:
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: str | os.PathLike[str] | None = None):
         default = Path(os.environ.get("MORROW_SESSION_DB", "")).expanduser() if os.environ.get("MORROW_SESSION_DB") else (
@@ -116,7 +116,8 @@ class InvestigationSessionStore:
                 ON CONFLICT(session_id) DO UPDATE SET
                 status=excluded.status, updated_at=excluded.updated_at,
                 checkpoint_json=excluded.checkpoint_json,
-                checkpoint_sha256=excluded.checkpoint_sha256""",
+                checkpoint_sha256=excluded.checkpoint_sha256,
+                schema_version=excluded.schema_version""",
                 (sid, target_sha256.lower(), str(session.get("status", "UNKNOWN")),
                  str(session.get("created_at", now)), now, payload, payload_hash, self.SCHEMA_VERSION))
             conn.execute("""INSERT INTO session_events
@@ -136,10 +137,27 @@ class InvestigationSessionStore:
         raw = row["checkpoint_json"]
         if hashlib.sha256(raw.encode("utf-8")).hexdigest() != row["checkpoint_sha256"]:
             raise ValueError("Session checkpoint integrity verification failed")
-        session = json.loads(raw)
+        schema_version = row["schema_version"]
+        if isinstance(schema_version, bool) or schema_version not in {1, self.SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported investigation session schema version: {schema_version}")
+        try:
+            session = json.loads(raw)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("Investigation session checkpoint JSON is malformed") from exc
+        if not isinstance(session, dict):
+            raise ValueError("Investigation session checkpoint must be an object")
+        if schema_version == self.SCHEMA_VERSION and "session_schema_version" not in session:
+            raise ValueError("Current investigation session checkpoint lacks its embedded schema version")
+        embedded_schema = session.get("session_schema_version", 1)
+        if (
+            isinstance(embedded_schema, bool)
+            or not isinstance(embedded_schema, int)
+            or embedded_schema != schema_version
+        ):
+            raise ValueError("Investigation session schema version does not match its checkpoint record")
         return {"session": session, "target_sha256": row["target_sha256"],
                 "checkpoint_sha256": row["checkpoint_sha256"],
-                "schema_version": row["schema_version"]}
+                "schema_version": schema_version}
 
     def list(self, *, limit: int = 100) -> list[dict]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:

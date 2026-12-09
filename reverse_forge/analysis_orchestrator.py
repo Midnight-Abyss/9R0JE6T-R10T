@@ -378,19 +378,49 @@ class AnalysisState:
         lines.extend(f"- {x}" for x in self.completed_commands)
         return "\n".join(lines)
 
+    CHECKPOINT_SCHEMA_VERSION = 1
+    MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024
+
     @classmethod
-    def from_dict(cls, payload: Dict[str, Any], *, target_path: str,
-                  target_sha256: str, target_size: int) -> "AnalysisState":
-        """Restore a validated checkpoint; command runners are never deserialized."""
+    def from_dict(
+        cls,
+        payload: Dict[str, Any],
+        *,
+        target_path: str,
+        target_sha256: str,
+        target_size: int,
+        allowed_command_ids: Optional[Set[str]] = None,
+    ) -> "AnalysisState":
+        """Restore a bounded, versioned checkpoint without deserializing runners."""
         if not isinstance(payload, dict):
             raise ValueError("Analysis checkpoint must be an object")
+        try:
+            encoded = json.dumps(
+                payload, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Analysis checkpoint is not finite JSON data") from exc
+        if len(encoded) > cls.MAX_CHECKPOINT_BYTES:
+            raise ValueError("Analysis checkpoint exceeds the 32 MiB restore limit")
+
+        schema_version = payload.get("checkpoint_schema_version", 0)
+        if isinstance(schema_version, bool) or not isinstance(schema_version, int):
+            raise ValueError("Analysis checkpoint schema version is malformed")
+        if schema_version not in {0, cls.CHECKPOINT_SCHEMA_VERSION}:
+            raise ValueError(f"Unsupported analysis checkpoint schema version: {schema_version}")
+
         if os.path.abspath(str(payload.get("target_path", ""))) != os.path.abspath(target_path):
             raise ValueError("Analysis checkpoint target path mismatch")
-        if str(payload.get("sha256", "")).lower() != str(target_sha256).lower():
+        saved_hash = str(payload.get("sha256", "")).lower()
+        if saved_hash != str(target_sha256).lower():
             raise ValueError("Analysis checkpoint target hash mismatch")
-        if int(payload.get("size", -1)) != int(target_size):
+        saved_size = payload.get("size", -1)
+        if isinstance(saved_size, bool) or not isinstance(saved_size, int) or saved_size != int(target_size):
             raise ValueError("Analysis checkpoint target size mismatch")
+
         allowed = {
+            "checkpoint_schema_version",
             "target_path", "sha256", "size", "objective", "investigation_target_rank",
             "investigation_max_iterations", "stop_reason", "execution_started_at",
             "execution_finished_at", "policy_rejections", "format", "architecture",
@@ -399,34 +429,112 @@ class AnalysisState:
         }
         if set(payload) - allowed:
             raise ValueError("Analysis checkpoint contains unknown fields")
+
+        facts = payload.get("facts", {})
+        observations = payload.get("observations", [])
+        unresolved = payload.get("unresolved_questions", [])
+        completed = payload.get("completed_commands", [])
+        failed = payload.get("failed_commands", [])
+        policy_rejections = payload.get("policy_rejections", [])
+        if not isinstance(facts, dict):
+            raise ValueError("Analysis checkpoint facts are malformed")
+        for name, value, limit in (
+            ("observations", observations, 10000),
+            ("unresolved_questions", unresolved, 10000),
+            ("completed_commands", completed, 1000),
+            ("failed_commands", failed, 1000),
+            ("policy_rejections", policy_rejections, 1000),
+        ):
+            if not isinstance(value, list) or len(value) > limit:
+                raise ValueError(f"Analysis checkpoint {name} are malformed or excessive")
+        if not all(isinstance(item, str) for item in observations + unresolved):
+            raise ValueError("Analysis checkpoint observations are malformed")
+        if not all(isinstance(item, str) and 0 < len(item) <= 128 for item in completed + failed):
+            raise ValueError("Analysis checkpoint command identifiers are malformed")
+        if len(set(completed)) != len(completed) or len(set(failed)) != len(failed):
+            raise ValueError("Analysis checkpoint contains duplicate command identifiers")
+        if set(completed) & set(failed):
+            raise ValueError("Analysis checkpoint marks a command both completed and failed")
+        if allowed_command_ids is not None:
+            unknown_commands = (set(completed) | set(failed)) - set(allowed_command_ids)
+            if unknown_commands:
+                raise ValueError(
+                    "Analysis checkpoint references commands absent from the current registry: "
+                    + ", ".join(sorted(unknown_commands)[:8])
+                )
+
+        for key, value in (("objective", payload.get("objective", "general")),
+                           ("format", payload.get("format", "Unknown")),
+                           ("architecture", payload.get("architecture", "Unknown"))):
+            if not isinstance(value, str) or len(value) > 256:
+                raise ValueError(f"Analysis checkpoint {key} is malformed")
+        max_iterations = payload.get("investigation_max_iterations", 3)
+        if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or not 1 <= max_iterations <= 5:
+            raise ValueError("Analysis checkpoint investigation iteration count is invalid")
+
         restored = cls(
             target_path=os.path.abspath(target_path), sha256=target_sha256,
             size=target_size, objective=str(payload.get("objective", "general")),
             investigation_target_rank=payload.get("investigation_target_rank"),
-            investigation_max_iterations=int(payload.get("investigation_max_iterations", 3)),
+            investigation_max_iterations=max_iterations,
             format=str(payload.get("format", "Unknown")),
             architecture=str(payload.get("architecture", "Unknown")),
             entry_point=payload.get("entry_point"),
-            facts=payload.get("facts", {}),
-            observations=payload.get("observations", []),
-            unresolved_questions=payload.get("unresolved_questions", []),
-            completed_commands=payload.get("completed_commands", []),
-            failed_commands=payload.get("failed_commands", []),
+            facts=facts,
+            observations=observations,
+            unresolved_questions=unresolved,
+            completed_commands=completed,
+            failed_commands=failed,
             stop_reason=payload.get("stop_reason"),
             execution_started_at=payload.get("execution_started_at"),
             execution_finished_at=payload.get("execution_finished_at"),
-            policy_rejections=payload.get("policy_rejections", []),
+            policy_rejections=policy_rejections,
         )
-        if not isinstance(restored.facts, dict) or not all(isinstance(x, str) for x in restored.completed_commands):
-            raise ValueError("Analysis checkpoint facts or command state is malformed")
         results = payload.get("results", [])
         if not isinstance(results, list) or len(results) > 1000:
             raise ValueError("Analysis checkpoint results are malformed or excessive")
-        restored.results = [CommandResult(**item) for item in results]
+        restored_results = []
+        seen_results = set()
+        result_keys = {
+            "command_id", "status", "started_at", "finished_at",
+            "duration_ms", "produced", "facts", "error",
+        }
+        for item in results:
+            if not isinstance(item, dict) or set(item) - result_keys:
+                raise ValueError("Analysis checkpoint command result is malformed")
+            command_id = item.get("command_id")
+            status = item.get("status")
+            produced = item.get("produced", [])
+            result_facts = item.get("facts", {})
+            if not isinstance(command_id, str) or command_id not in (set(completed) | set(failed)):
+                raise ValueError("Analysis checkpoint result references an unrecorded command")
+            if command_id in seen_results:
+                raise ValueError("Analysis checkpoint contains duplicate command results")
+            if status not in {"COMPLETED", "FAILED", "BLOCKED"}:
+                raise ValueError("Analysis checkpoint command result status is invalid")
+            if (status == "COMPLETED") != (command_id in completed):
+                raise ValueError("Analysis checkpoint command result conflicts with command state")
+            if not isinstance(produced, list) or len(produced) > 100 or not all(isinstance(x, str) for x in produced):
+                raise ValueError("Analysis checkpoint produced-fact list is malformed")
+            if not isinstance(result_facts, dict):
+                raise ValueError("Analysis checkpoint command result facts are malformed")
+            for time_field in ("started_at", "finished_at", "duration_ms"):
+                numeric = item.get(time_field)
+                if isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(float(numeric)):
+                    raise ValueError("Analysis checkpoint command timing is malformed")
+            if item["duration_ms"] < 0 or item["finished_at"] < item["started_at"]:
+                raise ValueError("Analysis checkpoint command timing is inconsistent")
+            error = item.get("error")
+            if error is not None and (not isinstance(error, str) or len(error) > 2000):
+                raise ValueError("Analysis checkpoint command error is malformed")
+            restored_results.append(CommandResult(**item))
+            seen_results.add(command_id)
+        restored.results = restored_results
         return restored
 
     def to_dict(self) -> Dict[str, Any]:
         return {
+            "checkpoint_schema_version": self.CHECKPOINT_SCHEMA_VERSION,
             "target_path": self.target_path,
             "sha256": self.sha256,
             "size": self.size,
@@ -4465,6 +4573,8 @@ class AnalysisOrchestrator:
             or investigation_max_iterations > 5
         ):
             raise ValueError("Investigation max iterations must be an integer between 1 and 5")
+        self.registry = registry or AnalysisCommandRegistry()
+        self.planner = planner or AnalysisPlanner(self.registry)
         self.state = AnalysisState(
             target_path=target_path,
             sha256=hashlib.sha256(data).hexdigest(),
@@ -4476,12 +4586,10 @@ class AnalysisOrchestrator:
         if resume_state is not None:
             self.state = AnalysisState.from_dict(
                 resume_state, target_path=target_path,
-                target_sha256=hashlib.sha256(data).hexdigest(), target_size=len(data))
+                target_sha256=hashlib.sha256(data).hexdigest(), target_size=len(data),
+                allowed_command_ids=set(self.registry._commands))
             if self.state.objective != objective:
                 raise ValueError("Analysis checkpoint objective mismatch")
-        self.registry = registry or AnalysisCommandRegistry()
-        self.planner = planner or AnalysisPlanner(self.registry)
-
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
             checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             max_command_failures: int = 3) -> AnalysisState:
