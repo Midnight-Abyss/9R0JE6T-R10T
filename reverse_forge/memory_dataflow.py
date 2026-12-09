@@ -1,0 +1,536 @@
+"""Conservative, CFG-aware memory reaching-definitions for x86-64.
+
+The analysis intentionally models only locations whose identity is supported by
+static operand evidence: frame-pointer-relative stack bytes and absolute
+addresses. RSP-relative and general pointer expressions remain unknown unless a
+same-basic-block LEA/copy chain proves a frame-relative address.
+"""
+from __future__ import annotations
+
+import re
+from collections import defaultdict, deque
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+_SIZE_BYTES = {
+    "byte": 1, "word": 2, "dword": 4, "qword": 8,
+    "tbyte": 10, "xmmword": 16, "ymmword": 32, "zmmword": 64,
+}
+_REG_WIDTH = {
+    "al": 1, "ah": 1, "bl": 1, "bh": 1, "cl": 1, "ch": 1, "dl": 1, "dh": 1,
+    "sil": 1, "dil": 1, "bpl": 1, "spl": 1,
+    "ax": 2, "bx": 2, "cx": 2, "dx": 2, "si": 2, "di": 2, "bp": 2, "sp": 2,
+    "eax": 4, "ebx": 4, "ecx": 4, "edx": 4, "esi": 4, "edi": 4, "ebp": 4, "esp": 4,
+    "rax": 8, "rbx": 8, "rcx": 8, "rdx": 8, "rsi": 8, "rdi": 8, "rbp": 8, "rsp": 8,
+}
+for _n in range(8, 16):
+    _REG_WIDTH.update({f"r{_n}b": 1, f"r{_n}w": 2, f"r{_n}d": 4, f"r{_n}": 8})
+
+
+def _va(value: Any) -> Optional[int]:
+    try:
+        raw = str(value).strip().lower()
+        return int(raw, 16 if raw.startswith("0x") else 10)
+    except (TypeError, ValueError):
+        return None
+
+
+def _hex(value: Optional[int]) -> Optional[str]:
+    return hex(value) if value is not None else None
+
+
+def _split_operands(raw: str) -> List[str]:
+    # Intel x86 operands are comma-separated; bracketed memory expressions in
+    # this supported subset do not contain commas.
+    return [part.strip() for part in str(raw or "").split(",") if part.strip()]
+
+
+def _reg(value: str) -> Optional[str]:
+    value = value.strip().lower().lstrip("%")
+    if value in _REG_WIDTH:
+        if value.startswith("r") and value[1:-1].isdigit():
+            return value[:-1] if value.endswith(("b", "w", "d")) else value
+        aliases = {
+            "eax": "rax", "ax": "rax", "al": "rax", "ah": "rax",
+            "ebx": "rbx", "bx": "rbx", "bl": "rbx", "bh": "rbx",
+            "ecx": "rcx", "cx": "rcx", "cl": "rcx", "ch": "rcx",
+            "edx": "rdx", "dx": "rdx", "dl": "rdx", "dh": "rdx",
+            "esi": "rsi", "si": "rsi", "sil": "rsi",
+            "edi": "rdi", "di": "rdi", "dil": "rdi",
+            "ebp": "rbp", "bp": "rbp", "bpl": "rbp",
+            "esp": "rsp", "sp": "rsp", "spl": "rsp",
+        }
+        return aliases.get(value, value)
+    return None
+
+
+def _operand_width(operand: str) -> Optional[int]:
+    match = re.match(r"\s*(byte|word|dword|qword|tbyte|xmmword|ymmword|zmmword)\s+ptr\b", operand, re.I)
+    if match:
+        return _SIZE_BYTES[match.group(1).lower()]
+    token = operand.strip().lower()
+    return _REG_WIDTH.get(token)
+
+
+def _memory_location(operand: str, pointer_facts: Dict[str, Tuple[str, int]]) -> Dict[str, Any]:
+    text = operand.strip().lower()
+    size_match = re.match(r"^\s*(byte|word|dword|qword|tbyte|xmmword|ymmword|zmmword)\s+ptr\s+", text)
+    declared_width = _SIZE_BYTES[size_match.group(1)] if size_match else None
+    body = text[size_match.end():].strip() if size_match else text
+    match = re.fullmatch(r"(?:[a-z]{2,3}:)?\s*\[(.*)\]", body)
+    if not match:
+        return {"known": False, "kind": "not_memory", "width": declared_width}
+    expression = match.group(1).replace(" ", "")
+    if not expression or any(token in expression for token in ("*", ",", ":", "?")):
+        return {"known": False, "kind": "unknown_pointer", "width": declared_width}
+
+    # Absolute address: [0x401000] or [4198400].
+    if re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)", expression):
+        address = int(expression, 16 if expression.startswith("0x") else 10)
+        return {"known": True, "kind": "global_absolute", "region": "global",
+                "offset": address, "width": declared_width, "expression": expression}
+
+    # Parse one base register plus an optional constant displacement. RIP and
+    # RSP are deliberately not normalized without instruction-size/stack-delta
+    # evidence.
+    base_match = re.match(r"^([a-z][a-z0-9]*)(.*)$", expression)
+    if not base_match:
+        return {"known": False, "kind": "unknown_pointer", "width": declared_width}
+    base, tail = base_match.group(1), base_match.group(2)
+    if base in {"rip", "eip", "rsp", "esp"}:
+        return {"known": False, "kind": "global_candidate" if base in {"rip", "eip"} else "stack_pointer_unstable",
+                "width": declared_width, "expression": expression}
+    displacement = 0
+    if tail:
+        disp_match = re.fullmatch(r"([+-])(0x[0-9a-f]+|[0-9]+)", tail)
+        if not disp_match:
+            return {"known": False, "kind": "unknown_pointer", "width": declared_width,
+                    "expression": expression}
+        magnitude = int(disp_match.group(2), 16 if disp_match.group(2).startswith("0x") else 10)
+        displacement = magnitude if disp_match.group(1) == "+" else -magnitude
+
+    if base in {"rbp", "ebp"}:
+        return {"known": True, "kind": "stack_frame", "region": "stack_frame",
+                "offset": displacement, "width": declared_width, "expression": expression}
+    pointer = pointer_facts.get(base)
+    if pointer and pointer[0] == "stack_frame":
+        return {"known": True, "kind": "stack_frame", "region": "stack_frame",
+                "offset": pointer[1] + displacement, "width": declared_width,
+                "expression": expression, "derived_from": base}
+    return {"known": False, "kind": "unknown_pointer", "width": declared_width,
+            "expression": expression}
+
+
+def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int]]) -> List[Dict[str, Any]]:
+    mnemonic = str(row.get("mnem") or "").lower()
+    operands = _split_operands(str(row.get("ops") or ""))
+    if not operands or mnemonic in {"lea", "nop"}:
+        return []
+    effects: List[Dict[str, Any]] = []
+    move_ops = {"mov", "movabs", "movzx", "movsx", "movsxd"}
+    read_modify_write = {"add", "sub", "and", "or", "xor", "inc", "dec", "neg", "not", "shl", "shr", "sar", "rol", "ror"}
+    if mnemonic in move_ops and len(operands) >= 2:
+        destination, source = operands[0], operands[1]
+        dest_loc = _memory_location(destination, pointer_facts)
+        src_loc = _memory_location(source, pointer_facts)
+        if dest_loc["kind"] != "not_memory":
+            width = dest_loc.get("width") or _operand_width(source)
+            effects.append({**dest_loc, "access": "write", "width": width})
+        if src_loc["kind"] != "not_memory":
+            width = src_loc.get("width") or _operand_width(destination)
+            effects.append({**src_loc, "access": "read", "width": width})
+        return effects
+    if mnemonic in read_modify_write and operands:
+        destination = operands[0]
+        dest_loc = _memory_location(destination, pointer_facts)
+        if dest_loc["kind"] != "not_memory":
+            width = dest_loc.get("width") or ( _operand_width(operands[1]) if len(operands) > 1 else None )
+            effects.append({**dest_loc, "access": "read", "width": width})
+            effects.append({**dest_loc, "access": "write", "width": width})
+        for source in operands[1:]:
+            src_loc = _memory_location(source, pointer_facts)
+            if src_loc["kind"] != "not_memory":
+                effects.append({**src_loc, "access": "read", "width": src_loc.get("width") or _operand_width(destination)})
+        return effects
+    if mnemonic in {"cmp", "test", "bt"}:
+        for operand in operands:
+            location = _memory_location(operand, pointer_facts)
+            if location["kind"] != "not_memory":
+                effects.append({**location, "access": "read",
+                                "width": location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)})
+    elif mnemonic == "xchg":
+        for operand in operands:
+            location = _memory_location(operand, pointer_facts)
+            if location["kind"] != "not_memory":
+                width = location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)
+                effects.extend([{**location, "access": "read", "width": width},
+                                {**location, "access": "write", "width": width}])
+    return effects
+
+
+def _update_pointer_facts(row: Dict[str, Any], facts: Dict[str, Tuple[str, int]]) -> None:
+    mnemonic = str(row.get("mnem") or "").lower()
+    operands = _split_operands(str(row.get("ops") or ""))
+    if not operands:
+        return
+    destination = _reg(operands[0])
+    if mnemonic == "lea" and len(operands) >= 2 and destination:
+        location = _memory_location(operands[1], facts)
+        if location.get("known") and location.get("kind") == "stack_frame":
+            facts[destination] = ("stack_frame", int(location["offset"]))
+        else:
+            facts.pop(destination, None)
+        return
+    if mnemonic in {"mov", "movabs"} and len(operands) >= 2 and destination:
+        source = _reg(operands[1])
+        if source and source in facts:
+            facts[destination] = facts[source]
+        else:
+            facts.pop(destination, None)
+        return
+    if mnemonic in {"add", "sub"} and len(operands) >= 2 and destination:
+        current = facts.get(destination)
+        immediate = operands[1].strip().lower()
+        if current and re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)", immediate):
+            amount = int(immediate, 16 if immediate.startswith("0x") else 10)
+            facts[destination] = (current[0], current[1] + (amount if mnemonic == "add" else -amount))
+        else:
+            facts.pop(destination, None)
+        return
+    if destination:
+        facts.pop(destination, None)
+    if mnemonic in {"call", "callq"}:
+        # Without a validated ABI/callee summary, do not carry pointer facts
+        # across a call boundary.
+        facts.clear()
+
+
+def _merge_may(states: List[Dict[Tuple[str, int], Set[str]]]) -> Dict[Tuple[str, int], Set[str]]:
+    result: Dict[Tuple[str, int], Set[str]] = defaultdict(set)
+    for state in states:
+        for key, values in state.items():
+            result[key].update(values)
+    return {key: value for key, value in result.items() if value}
+
+
+def _merge_must(states: List[Dict[Tuple[str, int], Set[str]]], universe: Dict[Tuple[str, int], Set[str]]) -> Dict[Tuple[str, int], Set[str]]:
+    if not states:
+        return {}
+    result = {}
+    for key in universe:
+        common = set(states[0].get(key, set()))
+        for state in states[1:]:
+            common.intersection_update(state.get(key, set()))
+        if common:
+            result[key] = common
+    return result
+
+
+def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: Optional[int] = None) -> Dict[str, Any]:
+    """Compute bounded CFG-aware byte-level memory reaching definitions.
+
+    Only x86/x64 frame-pointer-relative and absolute memory references are
+    assigned stable identities. Unknown stores conservatively may-clobber all
+    known locations; they never create must-reaching claims.
+    """
+    arch = str(function_analysis.get("arch") or "x64").lower()
+    if arch not in {"x86", "i386", "x64", "amd64"}:
+        return {
+            "schema_version": 1, "analysis_mode": "static_evidence_only",
+            "summary": {"access_count": 0, "memory_definitions": 0, "resolved_loads": 0,
+                        "must_reaching_loads": 0, "ambiguous_loads": 0, "unknown_accesses": 0,
+                        "alias_pairs": 0, "converged": True, "iterations": 0},
+            "accesses": [], "definitions": [], "aliases": [], "layout_candidates": [],
+            "limitations": [f"Memory dataflow currently supports x86/x64; {arch} is not analyzed."],
+        }
+
+    rows = [row for row in function_analysis.get("instructions", []) if isinstance(row, dict)]
+    rows = sorted(rows, key=lambda row: _va(row.get("va")) if _va(row.get("va")) is not None else -1)
+    row_by_va = {_va(row.get("va")): row for row in rows if _va(row.get("va")) is not None}
+    raw_blocks = [item for item in function_analysis.get("cfg", []) if isinstance(item, dict)]
+    if not raw_blocks:
+        raw_blocks = [{"addr": rows[0].get("va") if rows else "0x0", "successors": [], "insns": rows}]
+
+    blocks: Dict[str, List[Dict[str, Any]]] = {}
+    block_starts: List[Tuple[int, str]] = []
+    for index, block in enumerate(raw_blocks):
+        start = _va(block.get("addr"))
+        key = _hex(start) if start is not None else f"block_{index}"
+        block_starts.append((start if start is not None else -1, key))
+        embedded = block.get("insns")
+        embedded_rows = []
+        if isinstance(embedded, list):
+            for item in embedded:
+                address = _va(item.get("va")) if isinstance(item, dict) else _va(item)
+                if address in row_by_va:
+                    embedded_rows.append(row_by_va[address])
+        blocks[key] = sorted(embedded_rows, key=lambda row: _va(row.get("va")) or 0)
+
+    # When CFG records contain only block starts, assign instructions by the
+    # half-open address interval ending at the next block start.
+    ordered_starts = sorted(block_starts)
+    for index, (start, key) in enumerate(ordered_starts):
+        if blocks[key]:
+            continue
+        next_start = ordered_starts[index + 1][0] if index + 1 < len(ordered_starts) else None
+        blocks[key] = [
+            row for row in rows
+            if _va(row.get("va")) is not None and start >= 0 and _va(row.get("va")) >= start
+            and (next_start is None or _va(row.get("va")) < next_start)
+        ]
+
+    start_to_key = {_va(block.get("addr")): key for (block, (_, key)) in zip(raw_blocks, block_starts)
+                    if _va(block.get("addr")) is not None}
+    successors: Dict[str, Set[str]] = {key: set() for key in blocks}
+    for block, (_, key) in zip(raw_blocks, block_starts):
+        for successor in block.get("successors", []) or []:
+            parsed = _va(successor.get("addr") if isinstance(successor, dict) else successor)
+            target = start_to_key.get(parsed)
+            if target is not None:
+                successors[key].add(target)
+    entry_address = _va(function_analysis.get("va") or function_analysis.get("addr"))
+    entry = start_to_key.get(entry_address) if ordered_starts and entry_address is not None else None
+    if entry is None:
+        entry = ordered_starts[0][1] if ordered_starts else next(iter(blocks))
+    predecessors: Dict[str, Set[str]] = {key: set() for key in blocks}
+    for source, targets in successors.items():
+        for target in targets:
+            predecessors[target].add(source)
+
+    reachable: Set[str] = set()
+    queue = deque([entry])
+    while queue:
+        current = queue.popleft()
+        if current in reachable:
+            continue
+        reachable.add(current)
+        queue.extend(sorted(successors[current] - reachable))
+
+    # First pass: identify stable accesses and the byte universe.
+    known_bytes: Set[Tuple[str, int]] = set()
+    for block_id in sorted(reachable):
+        pointer_facts: Dict[str, Tuple[str, int]] = {}
+        for row in blocks[block_id]:
+            address = _va(row.get("va"))
+            site = _hex(address) or str(row.get("va") or "unknown")
+            effects = _memory_effects(row, pointer_facts)
+            for effect in effects:
+                width = effect.get("width")
+                if effect.get("known") and isinstance(width, int) and 0 < width <= 64:
+                    known_bytes.update((str(effect["region"]), int(effect["offset"]) + index) for index in range(width))
+            _update_pointer_facts(row, pointer_facts)
+
+    # Stable definition IDs are instruction-site based; multiple writes from a
+    # single instruction share a definition ID.
+    definition_rows: Dict[str, Dict[str, Any]] = {}
+    for block_id in sorted(reachable):
+        pointer_facts = {}
+        for row in blocks[block_id]:
+            address = _va(row.get("va"))
+            site = _hex(address) or str(row.get("va") or "unknown")
+            for effect in _memory_effects(row, pointer_facts):
+                if effect.get("access") == "write":
+                    definition_id = f"{function_analysis.get('name', 'function')}:{site}"
+                    definition_rows[definition_id] = {
+                        "id": definition_id, "site_va": site, "mnemonic": str(row.get("mnem") or "").lower(),
+                        "region_kind": effect.get("kind"), "offset": effect.get("offset"),
+                        "width_bytes": effect.get("width"),
+                        "location_status": "resolved" if effect.get("known") and isinstance(effect.get("width"), int) else "unknown",
+                    }
+            _update_pointer_facts(row, pointer_facts)
+
+    universe: Dict[Tuple[str, int], Set[str]] = {key: set() for key in known_bytes}
+    for block_id in sorted(reachable):
+        pointer_facts = {}
+        for row in blocks[block_id]:
+            address = _va(row.get("va"))
+            site = _hex(address) or str(row.get("va") or "unknown")
+            for effect in _memory_effects(row, pointer_facts):
+                width = effect.get("width")
+                if effect.get("access") == "write" and effect.get("known") and isinstance(width, int) and 0 < width <= 64:
+                    definition_id = f"{function_analysis.get('name', 'function')}:{site}"
+                    for index in range(width):
+                        universe[(str(effect["region"]), int(effect["offset"]) + index)].add(definition_id)
+            _update_pointer_facts(row, pointer_facts)
+
+    def transfer(block_id: str, incoming: Dict[Tuple[str, int], Set[str]], mode: str) -> Dict[Tuple[str, int], Set[str]]:
+        state = {key: set(values) for key, values in incoming.items()}
+        pointer_facts: Dict[str, Tuple[str, int]] = {}
+        for row in blocks[block_id]:
+            address = _va(row.get("va"))
+            site = _hex(address) or str(row.get("va") or "unknown")
+            for effect in _memory_effects(row, pointer_facts):
+                if effect.get("access") != "write":
+                    continue
+                definition_id = f"{function_analysis.get('name', 'function')}:{site}"
+                width = effect.get("width")
+                if effect.get("known") and isinstance(width, int) and 0 < width <= 64:
+                    for index in range(width):
+                        key = (str(effect["region"]), int(effect["offset"]) + index)
+                        state[key] = {definition_id}
+                else:
+                    # Unknown writes may alias any known byte. They are added to
+                    # may states but clear all must states.
+                    for key in list(universe):
+                        if mode == "may":
+                            state.setdefault(key, set()).add(definition_id)
+                        else:
+                            state.pop(key, None)
+            _update_pointer_facts(row, pointer_facts)
+        return state
+
+    may_in = {key: {} for key in reachable}
+    may_out = {key: {} for key in reachable}
+    must_in = {key: ({} if key == entry else {loc: set(defs) for loc, defs in universe.items() if defs})
+               for key in reachable}
+    must_out = {key: {loc: set(defs) for loc, defs in universe.items() if defs} for key in reachable}
+    limit = max_iterations or max(16, len(reachable) * max(8, len(definition_rows) + 1))
+    changed = True
+    iterations = 0
+    order = sorted(reachable, key=lambda value: _va(value) if _va(value) is not None else 0)
+    while changed and iterations < limit:
+        changed = False
+        iterations += 1
+        for block_id in order:
+            preds = sorted(predecessors[block_id] & reachable)
+            incoming = _merge_may(([{}] if block_id == entry else []) + [may_out[p] for p in preds])
+            outgoing = transfer(block_id, incoming, "may")
+            if incoming != may_in[block_id] or outgoing != may_out[block_id]:
+                may_in[block_id], may_out[block_id] = incoming, outgoing
+                changed = True
+
+    must_changed = True
+    must_iterations = 0
+    while must_changed and must_iterations < limit:
+        must_changed = False
+        must_iterations += 1
+        for block_id in order:
+            preds = sorted(predecessors[block_id] & reachable)
+            incoming = _merge_must(([{}] if block_id == entry else []) + [must_out[p] for p in preds], universe)
+            outgoing = transfer(block_id, incoming, "must")
+            if incoming != must_in[block_id] or outgoing != must_out[block_id]:
+                must_in[block_id], must_out[block_id] = incoming, outgoing
+                must_changed = True
+
+    accesses: List[Dict[str, Any]] = []
+    layout: Dict[int, Dict[str, Any]] = defaultdict(lambda: {"offset": 0, "widths": set(), "access_count": 0, "read_count": 0, "write_count": 0})
+    for block_id in order:
+        may_state = {key: set(values) for key, values in may_in[block_id].items()}
+        must_state = {key: set(values) for key, values in must_in[block_id].items()}
+        pointer_facts = {}
+        for row in blocks[block_id]:
+            address = _va(row.get("va"))
+            site = _hex(address) or str(row.get("va") or "unknown")
+            effects = _memory_effects(row, pointer_facts)
+            for index, effect in enumerate(effects):
+                width = effect.get("width")
+                resolved_width = isinstance(width, int) and 0 < width <= 64
+                known = bool(effect.get("known")) and resolved_width
+                access = {
+                    "id": f"{function_analysis.get('name', 'function')}:{site}:{effect.get('access')}:{index}",
+                    "site_va": site, "mnemonic": str(row.get("mnem") or "").lower(),
+                    "access": effect.get("access"), "location_kind": effect.get("kind"),
+                    "region": effect.get("region") if effect.get("known") else None,
+                    "offset": effect.get("offset") if effect.get("known") else None,
+                    "width_bytes": width, "resolution": "resolved" if known else "unknown",
+                    "reaching_definitions": [], "must_reaching_definition": None,
+                    "reaching_status": "not_applicable",
+                }
+                if known:
+                    byte_keys = [(str(effect["region"]), int(effect["offset"]) + offset) for offset in range(width)]
+                    may_defs = set().union(*(may_state.get(key, set()) for key in byte_keys))
+                    must_per_byte = [must_state.get(key, set()) for key in byte_keys]
+                    must_defs = set.intersection(*must_per_byte) if must_per_byte else set()
+                    access["reaching_definitions"] = sorted(may_defs)
+                    if effect.get("access") == "read":
+                        if not may_defs:
+                            status = "no_reaching_definition"
+                        elif any(not may_state.get(key) for key in byte_keys):
+                            status = "partially_defined"
+                        elif len(must_defs) == 1 and all(must_state.get(key) == must_defs for key in byte_keys):
+                            status = "must_reach"
+                            access["must_reaching_definition"] = next(iter(must_defs))
+                        else:
+                            status = "ambiguous_may_reach"
+                        access["reaching_status"] = status
+                    else:
+                        access["reaching_status"] = "memory_definition"
+                    if effect.get("kind") == "stack_frame":
+                        item = layout[int(effect["offset"])]
+                        item["offset"] = int(effect["offset"])
+                        item["widths"].add(width)
+                        item["access_count"] += 1
+                        item["read_count"] += effect.get("access") == "read"
+                        item["write_count"] += effect.get("access") == "write"
+                else:
+                    access["reaching_status"] = "unknown_location_or_width"
+                accesses.append(access)
+                if effect.get("access") == "write":
+                    if known:
+                        definition_id = f"{function_analysis.get('name', 'function')}:{site}"
+                        for key in [(str(effect["region"]), int(effect["offset"]) + offset) for offset in range(width)]:
+                            may_state[key] = {definition_id}
+                            must_state[key] = {definition_id}
+                    else:
+                        for key in list(universe):
+                            may_state.setdefault(key, set()).add(f"{function_analysis.get('name', 'function')}:{site}")
+                            must_state.pop(key, None)
+            _update_pointer_facts(row, pointer_facts)
+
+    # Pairwise alias facts are emitted only for resolved locations.
+    resolved_accesses = [item for item in accesses if item["resolution"] == "resolved"]
+    aliases = []
+    for index, left in enumerate(resolved_accesses):
+        for right in resolved_accesses[index + 1:]:
+            if left["region"] != right["region"]:
+                continue
+            l0, l1 = int(left["offset"]), int(left["offset"]) + int(left["width_bytes"])
+            r0, r1 = int(right["offset"]), int(right["offset"]) + int(right["width_bytes"])
+            if max(l0, r0) >= min(l1, r1):
+                continue
+            exact = l0 == r0 and l1 == r1
+            aliases.append({
+                "left_access": left["id"], "right_access": right["id"],
+                "relation": "must_alias" if exact else "may_alias",
+                "overlap_bytes": min(l1, r1) - max(l0, r0),
+                "evidence": "same abstract memory region with equal range" if exact else "same abstract memory region with partial byte-range overlap",
+            })
+            if len(aliases) >= 2000:
+                break
+        if len(aliases) >= 2000:
+            break
+
+    layout_candidates = [
+        {"region": "stack_frame", "offset": offset, "observed_widths": sorted(item["widths"]),
+         "access_count": item["access_count"], "read_count": item["read_count"],
+         "write_count": item["write_count"], "type_inference": "not_asserted"}
+        for offset, item in sorted(layout.items())
+    ]
+    loads = [item for item in accesses if item["access"] == "read"]
+    summary = {
+        "access_count": len(accesses), "memory_definitions": len(definition_rows),
+        "resolved_loads": sum(item["resolution"] == "resolved" for item in loads),
+        "must_reaching_loads": sum(item["reaching_status"] == "must_reach" for item in loads),
+        "ambiguous_loads": sum(item["reaching_status"] in {"ambiguous_may_reach", "partially_defined"} for item in loads),
+        "unknown_accesses": sum(item["resolution"] != "resolved" for item in accesses),
+        "alias_pairs": len(aliases), "layout_candidates": len(layout_candidates),
+        "reachable_blocks": len(reachable), "converged": not changed and not must_changed,
+        "iterations": iterations + must_iterations,
+    }
+    limitations = [
+        "Only x86/x64 explicit memory operands are modeled; implicit memory effects and other architectures are not analyzed.",
+        "Stable locations are limited to RBP/EBP frame-relative and absolute-address operands; RSP-relative and RIP-relative references remain unresolved.",
+        "Same-basic-block LEA/copy-derived frame pointers are recognized; pointer facts are not propagated across CFG joins or calls.",
+        "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
+        "Heap objects, allocator lifetimes, escaped pointers, interprocedural memory side effects, and custom calling conventions are not modeled.",
+        "Layout candidates report observed offsets and access widths; they do not infer C field types or prove structure boundaries.",
+        "Static reaching definitions do not establish feasible runtime paths, exploitability, or vulnerability.",
+    ]
+    if not summary["converged"]:
+        limitations.append("Memory dataflow reached its iteration budget before convergence; reaching-definition claims must be treated as incomplete.")
+    return {
+        "schema_version": 1, "analysis_mode": "static_evidence_only",
+        "summary": summary, "accesses": accesses,
+        "definitions": [definition_rows[key] for key in sorted(definition_rows)],
+        "aliases": aliases, "layout_candidates": layout_candidates,
+        "limitations": limitations,
+    }

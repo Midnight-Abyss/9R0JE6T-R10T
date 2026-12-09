@@ -1528,6 +1528,13 @@ class AnalysisCommandRegistry:
                     bundle.disassembly_lines, bundle.arch,
                     str(state.facts.get("abi", "sysv"))
                 )
+                from reverse_forge.memory_dataflow import analyze_memory_dataflow
+                memory_dataflow = analyze_memory_dataflow({
+                    "name": bundle.name,
+                    "arch": bundle.arch,
+                    "instructions": bundle.disassembly_lines,
+                    "cfg": bundle.cfg_blocks,
+                })
                 analyses.append({
                     "name": bundle.name, "va": bundle.va, "addr": bundle.addr,
                     "size": bundle.size, "arch": bundle.arch,
@@ -1569,6 +1576,7 @@ class AnalysisCommandRegistry:
                         bundle.cfg_blocks, bundle.disassembly_lines, bundle.arch
                     ),
                     "memory_api_call_sites": memory_calls,
+                    "memory_dataflow": memory_dataflow,
                     "object_capacity_correlation": AnalysisCommandRegistry._correlate_object_capacity(
                         bundle.disassembly_lines, bundle.arch,
                         str(state.facts.get("abi", "sysv")), memory_calls
@@ -3410,6 +3418,20 @@ class AnalysisCommandRegistry:
         interprocedural_summaries = recover_interprocedural_summaries(
             analyses, control_flow_recovery, abi=state.facts.get("abi")
         )
+        memory_dataflow = [
+            {"function": item.get("name"), **(item.get("memory_dataflow") or {})}
+            for item in analyses if isinstance(item.get("memory_dataflow"), dict)
+        ]
+        memory_summary = {
+            "functions_analyzed": len(memory_dataflow),
+            "memory_accesses": sum(item.get("summary", {}).get("access_count", 0) for item in memory_dataflow),
+            "memory_definitions": sum(item.get("summary", {}).get("memory_definitions", 0) for item in memory_dataflow),
+            "must_reaching_loads": sum(item.get("summary", {}).get("must_reaching_loads", 0) for item in memory_dataflow),
+            "ambiguous_loads": sum(item.get("summary", {}).get("ambiguous_loads", 0) for item in memory_dataflow),
+            "unknown_accesses": sum(item.get("summary", {}).get("unknown_accesses", 0) for item in memory_dataflow),
+            "alias_pairs": sum(item.get("summary", {}).get("alias_pairs", 0) for item in memory_dataflow),
+            "converged_functions": sum(bool(item.get("summary", {}).get("converged")) for item in memory_dataflow),
+        }
         summary = {
             "objective": objective,
             "analyzed_functions": len(analyses),
@@ -3433,6 +3455,7 @@ class AnalysisCommandRegistry:
             "interprocedural_parameter_return_flows": interprocedural_summaries["summary"]["parameter_to_return_flows"],
             "interprocedural_composed_call_returns": interprocedural_summaries["summary"]["composed_call_return_flows"],
             "interprocedural_summary_iterations": interprocedural_summaries["summary"]["fixed_point_iterations"],
+            "memory_dataflow": memory_summary,
             "limitations": [
                 "Only prioritized functions are included in the current graph.",
                 "Indirect calls and unresolved targets may be missing.",
@@ -3455,6 +3478,7 @@ class AnalysisCommandRegistry:
             "control_flow_recovery": control_flow_recovery,
             "interprocedural_dataflow": interprocedural_dataflow,
             "interprocedural_summaries": interprocedural_summaries,
+            "memory_dataflow": memory_dataflow,
         }
 
     @staticmethod
