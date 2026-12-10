@@ -1,0 +1,129 @@
+# Morrow Feature Gap Map
+
+**Baseline:** main at 9e09a21d4d8a2f6b6a8b98c856565a6b4d983926
+**Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
+**Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
+
+This is the concise feature map. Detailed acceptance criteria, evidence requirements, and the execution loop live in ROADMAP_CAPABILITY_CLOSURE.md.
+
+## 1. Priority map, easiest to hardest within each group
+
+### P0 — Runtime integrity and recoverability
+
+| Order | Missing capability | Difficulty | State | Why it matters |
+|---:|---|---|---|---|
+| 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Makes automation observable and prevents ambiguous success claims. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium–Hard | Open | Allows bounded shutdown instead of waiting for synchronous work to finish. |
+| 3 | Per-command resource accounting and isolation for parsers/adapters | Hard | Open | Protects the host from pathological input and runaway analysis. |
+| 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
+
+**Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Exactly-once execution is not claimed.
+
+### P1 — Core semantic correctness and analysis depth
+
+| Order | Missing capability | Difficulty | State | Why it matters |
+|---:|---|---|---|---|
+| 1 | GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping for cases not covered by final slot address | Medium | Open | Extends symbol-aware memory reads beyond exact dynamic GOT slot addresses. |
+| 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Open | Distinguishes static slot identity from loader mutation policy without inventing runtime values. |
+| 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Open | Improves source-to-sink precision and reduces branch/path false positives. |
+| 4 | Tail-call, indirect-call/jump, unwind, and exception-edge recovery | Hard | Partial | Improves call graph and control-flow completeness. |
+| 5 | AArch64 decoder/lifter/ABI semantics with differential fixtures | Very Hard | Partial | Makes ARM64 support substantive rather than adapter-dependent. |
+| 6 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | Extends the current ELF64 immutable pointer-table slice across formats and encodings. |
+
+**Already delivered P1 foundations:** CFG-aware VSA joins; bounded ELF64 x86-64 immutable pointer-table extraction; interprocedural global may-read/write summaries; converged CFG stack deltas for RSP/ESP; relocation-backed GLOB_DAT/JUMP_SLOT GOT slot and PLT-read annotations; exact x64 67h EIP-relative effective-address support.
+
+### P2 — Reverse-engineering reconstruction
+
+| Order | Missing capability | Difficulty | State | Why it matters |
+|---:|---|---|---|---|
+| 1 | Dominator/post-dominator, loop, and switch structuring | Medium | Partial | Converts raw CFGs into useful control structures. |
+| 2 | String/import/API semantic correlation and wrapper summaries | Medium | Partial | Adds explainable program-intent context. |
+| 3 | Type and object-layout recovery from dataflow and debug-info oracles | Medium–Hard | Partial | Recovers fields, arrays, objects, and pointer types. |
+| 4 | Context-sensitive interprocedural data/control summaries | Hard | Partial | Builds whole-program understanding beyond direct global memory effects. |
+| 5 | Decompiler semantic equivalence and dependable structured pseudocode | Very Hard | Open | Moves readable approximation toward defensible reconstruction. |
+
+### P3 — Evaluation and autonomous improvement
+
+| Order | Missing capability | Difficulty | State | Why it matters |
+|---:|---|---|---|---|
+| 1 | Stable ground-truth corpus expansion and reproducible benchmark baselines | Easy–Medium | Partial | Gives every new phase measurable evidence. |
+| 2 | Oracle-backed precision/recall for CFG, VSA, taint, function recovery, and types | Medium | Open | Separates real improvements from plausible-looking output. |
+| 3 | Calibrated confidence and evidence-quality model | Medium–Hard | Partial | Prevents heuristic candidates from appearing confirmed. |
+| 4 | Learning promotion, rollback, drift, and poisoning controls | Hard | Partial | Enables offline improvement without corrupting strategy memory. |
+| 5 | Cross-binary strategy selection and budget allocation on held-out binaries | Hard | Open | Learns which analyses work for which binary families. |
+
+### P4 — Product integration and usability
+
+| Order | Missing capability | Difficulty | State | Why it matters |
+|---:|---|---|---|---|
+| 1 | Unified CLI status, inspect, resume, and diagnostics contract | Easy–Medium | Partial | Makes the runtime operable without internal Python APIs. |
+| 2 | Deterministic evidence dossier/report export with provenance and limitations | Medium | Partial | Makes results reviewable and reproducible. |
+| 3 | Optional Ghidra/IDA/Rizin differential adapters with version-pinned validation | Medium–Hard | Adapter-only | Adds independent evidence without becoming a hard dependency. |
+| 4 | Cross-platform clean installation and developer experience | Medium–Hard | Partial | Makes offline installation reliable on Linux, Windows, and macOS. |
+| 5 | Unified analyst workbench for evidence graph, CFG, disassembly, and review | Hard | Open | Provides the primary human review surface. |
+
+## 2. Recent implementation evidence
+
+| Increment | Commit | Local evidence | Hosted CI |
+|---|---|---|---|
+| Durable command-intent recovery and resume | d9e2324 | Full Python/Rust/package gates | All three workflows passed |
+| Interprocedural global memory effects | 4141aa1 | Compiled call/return fixture and evidence-graph integration | Not re-queried in this map |
+| CFG stack-delta / RSP normalization | c8924de | Full Python/Rust/package gates, clean wheel, and compiled ELF fixture | Main, ground-truth, and iOS workflows passed |
+| ELF64 GOT/PLT slot identity | 52b9481 | Lazy/full-RELRO compiled fixtures and real PLT indirect-read integration | Main, ground-truth, and iOS workflows passed |
+| x64 67h/EIP-relative effective address | 9e09a21 | Full local Python/Rust/package gates and clean-wheel compiled ELF fixture | Main, ground-truth, and iOS workflows in progress at map update |
+
+The latest EIP-relative commit is locally verified but is not marked hosted-green until all three runs complete.
+
+## 3. Dependency graph
+
+P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.
+
+P1 relocation/GOT slot identity plus stack and memory facts feed alias-aware taint, indirect call/jump and exception edges, and stronger interprocedural summaries.
+
+P2 dominators/loops, API correlation, and type/object facts feed structured decompilation and analyst-grade semantics.
+
+P3 benchmark corpus feeds oracle precision/recall, then confidence calibration, then learning promotion, rollback, and held-out strategy selection.
+
+P4 CLI diagnostics, dossier export, and adapters feed the analyst workbench.
+
+These arrows are hard dependencies only where the output is consumed by the next capability. Priority labels are not a waterfall.
+
+## 4. Adaptive implementation plan
+
+### Fast vertical-slice loop
+
+For each increment:
+
+1. Recon the existing implementation and identify the narrowest missing contract.
+2. Define what is known, unknown, and explicitly out of scope.
+3. Implement one end-to-end slice in the real runtime, not a disconnected prototype.
+4. Add a synthetic unit test and, when machine-code semantics change, a compiled static fixture.
+5. Add a negative/fail-closed case for malformed, conflicting, or budget-exhausted evidence.
+6. Run focused regressions, then the relevant full release gates.
+7. Use mstack verification/proof/review/security workflows and gstack QA as additional scrutiny, not as substitutes for tests.
+8. Update capability maturity, docs, and evidence.
+9. Commit/push the coherent slice, verify hosted CI, and immediately select the next independent high-value slice.
+
+### Non-absolute scheduling rules
+
+- Keep P0 integrity work protected, but allow independent P1/P3/P4 slices to proceed when they do not alter the same state contract.
+- Prefer medium slices with measurable acceptance over starting a very-hard architecture project prematurely.
+- Split hard work by evidence type, architecture, and consumer interface. Ship partial support honestly.
+- Parallelize only across clean ownership boundaries; serialize shared IR, schema, and planner changes.
+- Reorder when tests reveal a correctness blocker or a simpler high-impact slice.
+- Do not wait for an entire priority group to finish before moving to another group.
+- Never promote a heuristic result to authoritative CFG, a confirmed vulnerability, or a resolved runtime pointer without the appropriate evidence.
+
+### Next execution candidates
+
+1. **P0 cancellation/deadline checkpoints:** add cooperative cancellation at function, block, and command boundaries; report non-cancellable synchronous adapters explicitly.
+2. **P1 dynamic loader policy:** parse PT_DYNAMIC tags and classify JUMP_SLOT as eager-binding evidence, lazy-binding-possible, or unknown; retain GNU_RELRO coverage separately.
+3. **P1 GOTPCREL relocation evidence:** map relocation fields to instruction spans and correlate with exact effective slot addresses where available.
+4. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
+5. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
+
+This ordering is a starting queue, not a fixed sequence. If a smaller independent slice can be verified and shipped sooner, take it.
+
+## 5. Completion criteria
+
+A feature is not done because a module exists. It must be integrated, bounded, observable, fail closed under uncertainty, tested with relevant compiled/static fixtures, documented with honest maturity, and verified by local and hosted gates. Target binaries are never executed as part of ordinary static-analysis validation.

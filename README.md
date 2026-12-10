@@ -2,7 +2,7 @@
 
 ## Engineering roadmap
 
-The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/ROADMAP_CAPABILITY_CLOSURE.md](docs/ROADMAP_CAPABILITY_CLOSURE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied.
+The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/FEATURE_GAP_MAP.md](docs/FEATURE_GAP_MAP.md) and the [detailed capability roadmap](docs/ROADMAP_CAPABILITY_CLOSURE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied. Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
 
 
 [![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)

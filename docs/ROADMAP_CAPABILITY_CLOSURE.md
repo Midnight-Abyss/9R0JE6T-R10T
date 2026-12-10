@@ -1,7 +1,7 @@
 # Morrow Capability Closure Map and Adaptive Implementation Programme
 
 **Status:** Active roadmap
-**Baseline:** e9d37529ee2e0744f736e170e3409719f686aba8 plus the in-progress durable command-recovery worktree
+**Baseline:** 9e09a21d4d8a2f6b6a8b98c856565a6b4d983926 (main); P0 durable command recovery is committed as d9e2324
 **Operating model:** dependency-aware, evidence-gated, non-linear delivery
 **Product constraint:** offline-first; static analysis by default; never execute an analysed target as an ordinary host process.
 
@@ -28,7 +28,7 @@ The increment journals command intent before dispatch, persists result checkpoin
 - Per-command hard cancellation is unavailable for synchronous in-process adapters.
 - VSA now has bounded CFG state joins and an ELF64 x86-64 immutable pointer-table slice; PE/Mach-O, 32-bit relative-offset tables, and branch feasibility remain open.
 - Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
-- Memory analysis now propagates bounded global may-read/write effects across recovered direct calls and normalizes RSP/ESP-relative accesses with converged CFG stack deltas; full relocation/GOT/PLT memory semantics, EIP-relative address-size analysis, heap lifetime identity, and escaped-pointer identity remain open.
+- Memory analysis propagates bounded global may-read/write effects across recovered direct calls; RSP/ESP-relative accesses require converged CFG stack deltas; ELF64 GLOB_DAT/JUMP_SLOT GOT slots and PLT indirect reads carry symbol/relocation provenance; x64 67h EIP-relative addressing is resolved with exact instruction bytes. Runtime loader values, symbol interposition, GOTPCREL code-relocation mapping, heap lifetime identity, and escaped-pointer identity remain open.
 - Architecture-specific lifting and semantic validation are uneven; ARM64 is a major expansion target.
 - Advanced control-flow structuring and pseudocode semantic equivalence remain incomplete.
 - Learning effectiveness needs oracle-backed calibration, drift/poisoning tests, and reproducible benchmark evidence.
