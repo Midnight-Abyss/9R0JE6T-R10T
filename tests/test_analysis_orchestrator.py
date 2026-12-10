@@ -1,14 +1,17 @@
+import hashlib
 import os
 import tempfile
 import time
 import unittest
 
 from reverse_forge.analysis_orchestrator import (
+    AnalysisCancelled,
     AnalysisCommand,
     AnalysisCommandRegistry,
     AnalysisOrchestrator,
     AnalysisPlanner,
     AnalysisState,
+    _read_file_chunks,
 )
 
 
@@ -42,6 +45,62 @@ class TestAnalysisOrchestrator(unittest.TestCase):
              "execute_investigation_strategy"],
         )
 
+
+    def test_chunked_target_read_honors_cancellation_without_returning_partial_data(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"A" * 20000)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        checks = {"count": 0}
+
+        def cancel_after_two_chunks():
+            checks["count"] += 1
+            if checks["count"] >= 3:
+                raise AnalysisCancelled("test_cancelled_during_read")
+
+        with self.assertRaisesRegex(AnalysisCancelled, "test_cancelled_during_read"):
+            _read_file_chunks(
+                target_path,
+                cancel_check=cancel_after_two_chunks,
+                chunk_size=4096,
+            )
+        self.assertGreaterEqual(checks["count"], 3)
+
+    def test_chunked_target_read_enforces_budget_and_target_size(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"0123456789")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        original = b"0123456789"
+        state = AnalysisState(
+            target_path=target_path,
+            sha256=hashlib.sha256(original).hexdigest(),
+            size=len(original),
+        )
+        with self.assertRaisesRegex(ValueError, "target_exceeds_read_budget"):
+            state.read_target_bytes(max_bytes=9, chunk_size=4096)
+        state.size = 9
+        with self.assertRaisesRegex(RuntimeError, "target_size_changed_during_analysis"):
+            state.read_target_bytes(chunk_size=4096)
+
+    def test_chunked_target_read_rejects_same_size_target_mutation(self):
+        original = b"original-target"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        state = AnalysisState(
+            target_path=target_path,
+            sha256=hashlib.sha256(original).hexdigest(),
+            size=len(original),
+        )
+        with open(target_path, "wb") as target:
+            target.write(b"mutated-target!")
+        with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
+            state.read_target_bytes(chunk_size=4096)
 
     def test_cooperative_cancellation_is_checkpointed_and_safe_to_resume(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:

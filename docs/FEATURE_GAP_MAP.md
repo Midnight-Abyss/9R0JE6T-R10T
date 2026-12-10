@@ -1,10 +1,12 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at 0127fc82f3a71ca9bf02cdb41d63474ee6b5d85b (parser-cancellation increment in progress)
+**Baseline:** main at d4500a488f2bde39468653c48592cd8e1384fd7b; active cancellation work is stacked in PR #35 and the follow-on target-I/O branch
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
 This is the concise feature map. Detailed acceptance criteria, evidence requirements, and the execution loop live in ROADMAP_CAPABILITY_CLOSURE.md.
+
+The expanded rolling programme also maps new experimental features, promotion gates, and the non-absolute implementation workflow in [ROADMAP_NEXT_WAVE.md](ROADMAP_NEXT_WAVE.md).
 
 ## 1. Priority map, easiest to hardest within each group
 
@@ -13,7 +15,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, PE section/directory/import/export/TLS/base-relocation loops, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; target-file reads and synchronous native adapters remain; Mach-O fat-slice, load-command, symbol-table, code-signature, and entropy loops now have cooperative checkpoints. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, PE section/directory/import/export/TLS/base-relocation loops, Mach-O fat-slice/load-command/symbol-table/code-signature/entropy loops, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops. Orchestrator command-level target reads now use cancellable chunks; constructor/scope preflight hashing and synchronous native adapters remain. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, and a 16 MiB output cap. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
@@ -73,6 +75,8 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 | x64 67h/EIP-relative effective address | 9e09a21 | Full local Python/Rust/package gates and clean-wheel compiled ELF fixture | Main, ground-truth, and iOS workflows in progress at map update |
 
 The latest EIP-relative commit is locally verified but is not marked hosted-green until all three runs complete.
+
+| Cooperative Mach-O parsing and cancellable orchestrator target reads | PR #35 20db361 plus follow-on work | Full Python suite: 1,110 passed, 3 skipped, 45 subtests; Rust: 7 passed | PR #35 hosted checks passed; follow-on branch hosted qualification pending |
 
 ## 3. Dependency graph
 
