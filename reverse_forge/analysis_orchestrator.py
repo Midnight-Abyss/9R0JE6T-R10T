@@ -17,6 +17,7 @@ import os
 import re
 import time
 import uuid
+from io import BytesIO
 from dataclasses import asdict, dataclass, field
 from types import CodeType
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
@@ -28,6 +29,64 @@ from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndex
 
 class AnalysisCancelled(Exception):
     """Raised at safe analysis checkpoints when an operator cancels or a deadline expires."""
+
+
+MAX_TARGET_CACHE_BYTES = 256 * 1024 * 1024
+
+
+def _read_file_chunks(
+    path: str,
+    *,
+    cancel_check: Optional[Callable[[], None]] = None,
+    max_bytes: Optional[int] = None,
+    expected_sha256: Optional[str] = None,
+    chunk_size: int = 1024 * 1024,
+) -> bytes:
+    """Read a target in bounded chunks, checking cancellation between reads.
+
+    The helper never returns a partial buffer: cancellation and size-budget
+    failures propagate before callers can publish analysis facts.
+    """
+    if cancel_check is not None and not callable(cancel_check):
+        raise ValueError("cancel_check must be callable")
+    if (
+        isinstance(chunk_size, bool)
+        or not isinstance(chunk_size, int)
+        or not 4096 <= chunk_size <= 16 * 1024 * 1024
+    ):
+        raise ValueError("chunk_size must be between 4 KiB and 16 MiB")
+    if max_bytes is not None and (
+        isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0
+    ):
+        raise ValueError("max_bytes must be a non-negative integer")
+
+    if expected_sha256 is not None and (
+        not isinstance(expected_sha256, str)
+        or len(expected_sha256) != 64
+        or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
+    ):
+        raise ValueError("expected_sha256 must be a 64-character hexadecimal digest")
+
+    buffer = BytesIO()
+    digest = hashlib.sha256()
+    total = 0
+    with open(path, "rb") as stream:
+        while True:
+            if cancel_check is not None:
+                cancel_check()
+            chunk = stream.read(chunk_size)
+            if not chunk:
+                break
+            total += len(chunk)
+            if max_bytes is not None and total > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            digest.update(chunk)
+            buffer.write(chunk)
+    if cancel_check is not None:
+        cancel_check()
+    if expected_sha256 is not None and digest.hexdigest().lower() != expected_sha256.lower():
+        raise RuntimeError("target_hash_changed_during_analysis")
+    return buffer.getvalue()
 
 
 def _normalized_runner_code(code: CodeType) -> CodeType:
@@ -119,11 +178,48 @@ class AnalysisState:
     execution_finished_at: Optional[float] = None
     policy_rejections: List[Dict[str, str]] = field(default_factory=list)
     _cancellation_check: Optional[Callable[[], bool]] = field(default=None, repr=False, compare=False)
+    _target_data: Optional[bytes] = field(default=None, repr=False, compare=False)
 
     def check_cancelled(self) -> None:
         check = self._cancellation_check
         if check is not None and check():
             raise AnalysisCancelled("cancelled_at_cooperative_checkpoint")
+
+    def read_target_bytes(
+        self,
+        *,
+        max_bytes: Optional[int] = None,
+        chunk_size: int = 1024 * 1024,
+    ) -> bytes:
+        """Read the bound target with cooperative cancellation and size checks."""
+        self.check_cancelled()
+        data = self._target_data
+        if data is not None:
+            if len(data) != self.size:
+                raise RuntimeError("target_size_changed_during_analysis")
+            if max_bytes is not None and len(data) > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            return data
+
+        expected_sha256 = self.sha256
+        if (
+            not isinstance(expected_sha256, str)
+            or len(expected_sha256) != 64
+            or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
+        ):
+            expected_sha256 = None
+        data = _read_file_chunks(
+            self.target_path,
+            cancel_check=self.check_cancelled,
+            max_bytes=max_bytes,
+            expected_sha256=expected_sha256,
+            chunk_size=chunk_size,
+        )
+        if len(data) != self.size:
+            raise RuntimeError("target_size_changed_during_analysis")
+        if len(data) <= MAX_TARGET_CACHE_BYTES:
+            self._target_data = data
+        return data
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -835,8 +931,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _identify_binary(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         corr = CorrelationEngine()
         fmt = corr.identify_format(data)
         engine = BinaryIntelEngine(
@@ -851,8 +946,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_strings(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         strings = BinaryIntelEngine.extract_strings_from_bytes(data, min_len=4)
         count = sum(len(v) for v in strings.values())
         state.observations.append(f"Extracted {count} categorized strings.")
@@ -860,8 +954,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         indexer = WholeBinaryFunctionIndexer(
             data, state.facts["metadata"], cancel_check=state.check_cancelled
         )
@@ -875,8 +968,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _detect_capabilities(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         caps = [asdict(x) for x in BinaryIntelEngine(
             data, filepath=state.target_path, cancel_check=state.check_cancelled
         ).detect_capabilities()]
@@ -889,8 +981,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_xrefs(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         xrefs = [
             asdict(x)
             for x in BinaryIntelEngine(
@@ -1849,8 +1940,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         indexer = WholeBinaryFunctionIndexer(
             data, state.facts["metadata"], cancel_check=state.check_cancelled
         )
@@ -2025,8 +2115,9 @@ class AnalysisCommandRegistry:
                         "max_target_bytes": 256 * 1024 * 1024,
                     }
                 else:
-                    with target_file.open("rb") as stream:
-                        binary_data = stream.read(256 * 1024 * 1024 + 1)
+                    binary_data = state.read_target_bytes(
+                        max_bytes=256 * 1024 * 1024
+                    )
                     if binary_data[:4] == bytes((127, 69, 76, 70)):
                         indexer = WholeBinaryFunctionIndexer(
                             binary_data, state.facts.get("metadata", {}) or {},
@@ -2038,6 +2129,8 @@ class AnalysisCommandRegistry:
                             "status": "not_applicable",
                             "reason": "immutable_table_extraction_currently_elf64_x86_64_only",
                         }
+        except AnalysisCancelled:
+            raise
         except Exception as exc:
             memory_table = {}
             memory_table_metadata = {
@@ -4785,8 +4878,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _build_dossier(state: AnalysisState) -> Dict[str, Any]:
-        with open(state.target_path, "rb") as fh:
-            data = fh.read()
+        data = state.read_target_bytes()
         dossier = BinaryIntelEngine(
             data, filepath=state.target_path, cancel_check=state.check_cancelled
         ).get_full_dossier()
@@ -4872,12 +4964,36 @@ class AnalysisOrchestrator:
         investigation_target_rank: Optional[int] = None,
         investigation_max_iterations: int = 3,
         resume_state: Optional[Dict[str, Any]] = None,
+        expected_sha256: Optional[str] = None,
+        expected_size: Optional[int] = None,
     ) -> None:
         target_path = os.path.abspath(target_path)
         if not os.path.isfile(target_path):
             raise FileNotFoundError(f"Artifact not found: {target_path}")
-        with open(target_path, "rb") as fh:
-            data = fh.read()
+        if (expected_sha256 is None) != (expected_size is None):
+            raise ValueError("expected_sha256 and expected_size must be supplied together")
+        if expected_sha256 is not None:
+            if (
+                not isinstance(expected_sha256, str)
+                or len(expected_sha256) != 64
+                or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
+            ):
+                raise ValueError("expected_sha256 must be a 64-character hexadecimal digest")
+            if (
+                isinstance(expected_size, bool)
+                or not isinstance(expected_size, int)
+                or expected_size < 0
+            ):
+                raise ValueError("expected_size must be a non-negative integer")
+            size = os.path.getsize(target_path)
+            if size != expected_size:
+                raise RuntimeError("target_size_changed_before_analysis")
+            data = None
+            target_sha256 = expected_sha256.lower()
+        else:
+            data = _read_file_chunks(target_path)
+            size = len(data)
+            target_sha256 = hashlib.sha256(data).hexdigest()
         valid_objectives = {"general", "network", "persistence", "credential-access", "vulnerability-research"}
         if objective not in valid_objectives:
             raise ValueError(f"Unsupported analysis objective: {objective}")
@@ -4896,19 +5012,22 @@ class AnalysisOrchestrator:
             raise ValueError("Investigation max iterations must be an integer between 1 and 5")
         self.registry = registry or AnalysisCommandRegistry()
         self.planner = planner or AnalysisPlanner(self.registry)
+        cached_data = data if data is not None and len(data) <= MAX_TARGET_CACHE_BYTES else None
         self.state = AnalysisState(
             target_path=target_path,
-            sha256=hashlib.sha256(data).hexdigest(),
-            size=len(data),
+            sha256=target_sha256,
+            size=size,
             objective=objective,
             investigation_target_rank=investigation_target_rank,
             investigation_max_iterations=investigation_max_iterations,
+            _target_data=cached_data,
         )
         if resume_state is not None:
             self.state = AnalysisState.from_dict(
                 resume_state, target_path=target_path,
-                target_sha256=hashlib.sha256(data).hexdigest(), target_size=len(data),
+                target_sha256=target_sha256, target_size=size,
                 allowed_command_ids=set(self.registry._commands))
+            self.state._target_data = cached_data
             if self.state.objective != objective:
                 raise ValueError("Analysis checkpoint objective mismatch")
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,

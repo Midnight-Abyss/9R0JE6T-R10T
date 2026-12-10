@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 from reverse_forge.analysis_orchestrator import (
+    AnalysisCancelled,
     AnalysisCommandRegistry,
     AnalysisOrchestrator,
 )
@@ -97,10 +98,25 @@ def _json_safe(value: Any, depth: int = 0) -> Any:
     return repr(value)[:1000]
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_file(
+    path: Path,
+    *,
+    cancel_check: Optional[Callable[[], bool]] = None,
+    chunk_size: int = 1024 * 1024,
+) -> str:
+    if cancel_check is not None and not callable(cancel_check):
+        raise ValueError("cancel_check must be callable")
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or not 4096 <= chunk_size <= 16 * 1024 * 1024:
+        raise ValueError("chunk_size must be between 4 KiB and 16 MiB")
+
     digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        while True:
+            if cancel_check is not None and cancel_check():
+                raise AnalysisCancelled("cancelled_during_runtime_preflight_hash")
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
             digest.update(chunk)
     return digest.hexdigest()
 
@@ -194,7 +210,7 @@ class InvestigationRuntime:
         if not target_path.is_file():
             raise ValueError("Target must be a regular file")
 
-        initial_hash = _sha256_file(target_path)
+        initial_hash = _sha256_file(target_path, cancel_check=cancel_check)
         if expected_sha256 is not None and initial_hash.lower() != str(expected_sha256).lower():
             raise RuntimeError("Target SHA-256 changed after investigation scope binding")
         started = time.time()
@@ -243,6 +259,8 @@ class InvestigationRuntime:
             registry=registry,
             objective=objective,
             resume_state=resume_state,
+            expected_sha256=initial_hash,
+            expected_size=target_path.stat().st_size,
         )
 
         # This is a planning preview. Actual command selection remains
