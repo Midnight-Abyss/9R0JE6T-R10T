@@ -28,7 +28,7 @@ The increment journals command intent before dispatch, persists result checkpoin
 - Per-command hard cancellation is unavailable for synchronous in-process adapters.
 - VSA now has bounded CFG state joins and an ELF64 x86-64 immutable pointer-table slice; PE/Mach-O, 32-bit relative-offset tables, and branch feasibility remain open.
 - Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
-- Memory analysis now propagates bounded global may-read/write effects across recovered direct calls; full relocation/GOT/PLT memory semantics, evidence-backed RSP normalization, heap lifetime identity, and escaped-pointer identity remain open.
+- Memory analysis now propagates bounded global may-read/write effects across recovered direct calls and normalizes RSP/ESP-relative accesses with converged CFG stack deltas; full relocation/GOT/PLT memory semantics, EIP-relative address-size analysis, heap lifetime identity, and escaped-pointer identity remain open.
 - Architecture-specific lifting and semantic validation are uneven; ARM64 is a major expansion target.
 - Advanced control-flow structuring and pseudocode semantic equivalence remain incomplete.
 - Learning effectiveness needs oracle-backed calibration, drift/poisoning tests, and reproducible benchmark evidence.
@@ -59,7 +59,7 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 | 1 | CFG-aware VSA abstract-state joins | Medium | Recovers register values across branches and loops. | Implemented with branch/loop, budget, and static real-ELF integration checks; candidates remain heuristic. |
 | 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | Partial: ELF64 x86-64 read-only/verified RELRO 8-byte pointer slots and supported relocations implemented; PE/Mach-O, 32-bit relative-offset tables, and full oracle precision/recall remain. |
 | 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global may-read/write effects across recovered direct calls. | Implemented with compiled call/return fixture, recursive fixpoint, stack-local separation, unknown-call invalidation, and evidence-graph edges; heap and indirect-call propagation remain open. |
-| 4 | Evidence-backed stack-delta and RSP-relative normalization | Medium–Hard | Extends memory analysis beyond RIP-relative globals. | Prologue/epilogue, dynamic stack allocation, unwind and path-join fixtures. |
+| 4 | Evidence-backed CFG stack-delta / RSP normalization | Medium | Resolves stack-pointer-relative memory locations across prologues, joins, and loops. | Implemented with x86/x64 transfer rules, compiled ELF stack-frame fixture, identical/divergent joins, dynamic-allocation invalidation, and fail-closed CFG budgets. |
 | 5 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
 | 6 | Indirect call/jump and exception-edge recovery | Hard | Improves call graph and control-flow completeness. | Relocation-backed targets, unwind metadata, exception tables, tail calls. |
 | 7 | Architecture semantic expansion, AArch64 first | Very Hard | Makes non-x86 analysis substantive rather than adapter-dependent. | Decoder/lifter differential tests, ABI fixtures, real compiled binaries. |
@@ -137,11 +137,12 @@ This is an adaptive queue, not a serial checklist:
 3. [x] Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, compiled branch/loop fixtures, and a real-ELF unified-runtime check.
 4. [x] Implement the first relocation-aware immutable table slice for ELF64 x86-64; PE/Mach-O and relative-offset tables remain open.
 5. [x] Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
-6. [ ] Add evidence-backed stack-delta/RSP normalization.
-7. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
-8. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
-9. Improve decompiler structuring, type/object recovery, and semantic validation.
-10. Add learning calibration/promotion controls and the analyst workbench once the evidence model is stable.
+6. [x] Add evidence-backed CFG stack-delta/RSP normalization; divergent joins and dynamic stack changes remain unresolved.
+7. [ ] Add full GOT/PLT memory access semantics and EIP-relative address-size analysis.
+8. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
+9. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
+10. Improve decompiler structuring, type/object recovery, and semantic validation.
+11. Add learning calibration/promotion controls and the analyst workbench once the evidence model is stable.
 
 Small independent P3/P4 improvements may be interleaved when they unblock measurement or usability without destabilising P0/P1 work.
 

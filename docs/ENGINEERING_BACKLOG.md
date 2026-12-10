@@ -154,4 +154,5 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Added a deterministic compiled ELF fixture where a RIP-relative global store must-reaches a later RIP-relative load; the generated executable is compiled and statically analyzed but never launched.
 - [x] Add must-alias CFG joins for pointer facts, retaining an alias only when all available predecessor outputs agree on the exact register, region, and offset; loops use a bounded worklist and discard facts on non-convergence.
 - [x] Add bounded interprocedural memory-effect summaries: global may-read/write propagation over recovered direct calls, recursive fixed-point handling, stack-frame-local effects, and explicit unknown external/indirect callees. Evidence graph integration is enabled; VSA candidates remain non-authoritative.
-- [ ] Add relocation-aware global/GOT memory-access semantics and evidence-backed RSP-relative normalization; stack normalization remains gated on stack-delta evidence.
+- [x] Add evidence-backed CFG stack-delta analysis for x86/x64 and normalize RSP/ESP-relative memory accesses only when all available predecessor paths agree; dynamic allocation, alignment masks, malformed CFGs, and divergent joins fail closed.
+- [ ] Add relocation-aware global/GOT memory-access semantics, EIP-relative address-size analysis, and heap-object identity/lifetimes.

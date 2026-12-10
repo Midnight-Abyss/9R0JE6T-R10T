@@ -78,14 +78,20 @@ class TestPhaseWMemoryDataflow(unittest.TestCase):
         self.assertEqual(load["reaching_status"], "ambiguous_may_reach")
         self.assertIsNone(load["must_reaching_definition"])
 
-    def test_rsp_relative_memory_remains_unresolved(self):
+    def test_rsp_relative_memory_uses_entry_rsp_delta_when_stable(self):
         instructions = [
             {"va": "0x1000", "mnem": "mov", "ops": "qword ptr [rsp + 0x20], rax"},
             {"va": "0x1004", "mnem": "mov", "ops": "rbx, qword ptr [rsp + 0x20]"},
         ]
         result = analyze_memory_dataflow(fn(instructions))
-        self.assertEqual(result["summary"]["unknown_accesses"], 2)
-        self.assertTrue(all(item["location_kind"] == "stack_pointer_unstable" for item in result["accesses"]))
+        self.assertEqual(result["summary"]["unknown_accesses"], 0)
+        self.assertEqual(result["summary"]["rsp_relative_resolved_accesses"], 2)
+        self.assertEqual(
+            {row["offset"] for row in result["accesses"]},
+            {0x20},
+        )
+        self.assertTrue(all(item["location_kind"] == "stack_frame" for item in result["accesses"]))
+        self.assertTrue(all(item["stack_base"] == "entry_rsp" for item in result["accesses"]))
 
     def test_same_block_lea_and_copy_resolve_stack_pointer(self):
         instructions = [

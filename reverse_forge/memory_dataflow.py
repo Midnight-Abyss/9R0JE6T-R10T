@@ -97,6 +97,8 @@ def _memory_location(
     pointer_facts: Dict[str, Tuple[str, int]],
     instruction: Optional[Dict[str, Any]] = None,
     arch: str = "x64",
+    stack_delta: Optional[Dict[str, Any]] = None,
+    stack_delta_analysis_enabled: bool = False,
 ) -> Dict[str, Any]:
     text = operand.strip().lower()
     size_match = re.match(r"^\s*(byte|word|dword|qword|tbyte|xmmword|ymmword|zmmword)\s+ptr\s+", text)
@@ -149,11 +151,51 @@ def _memory_location(
         return {"known": False, "kind": "global_candidate", "width": declared_width,
                 "expression": expression, "reason": "rip_relative_instruction_size_unavailable"}
 
-    # RSP/EIP relative expressions require additional address-size or stack
-    # delta evidence not provided by this analysis.
-    if base in {"eip", "rsp", "esp"}:
-        return {"known": False, "kind": "stack_pointer_unstable" if base in {"rsp", "esp"} else "global_candidate",
-                "width": declared_width, "expression": expression}
+    if base in {"rsp", "esp"}:
+        normalized_arch = str(arch or "x64").lower()
+        is_x64 = normalized_arch in {"x64", "amd64", "x86_64", "x86-64"}
+        is_x86 = normalized_arch in {"x86", "i386"}
+        expected_base = "rsp" if is_x64 else "esp" if is_x86 else None
+        rsp_delta = stack_delta.get("rsp_delta") if isinstance(stack_delta, dict) else None
+        rbp_delta = stack_delta.get("rbp_delta") if isinstance(stack_delta, dict) else None
+        if (
+            base == expected_base
+            and isinstance(rsp_delta, int)
+            and not isinstance(rsp_delta, bool)
+            and (not stack_delta_analysis_enabled or bool(stack_delta.get("rsp_known", True)))
+        ):
+            if isinstance(rbp_delta, int) and not isinstance(rbp_delta, bool):
+                offset = rsp_delta - rbp_delta + displacement
+                frame_base = "rbp"
+            else:
+                offset = rsp_delta + displacement
+                frame_base = "entry_rsp"
+            return {
+                "known": True,
+                "kind": "stack_frame",
+                "region": "stack_frame",
+                "offset": offset,
+                "width": declared_width,
+                "expression": expression,
+                "addressing_register": base,
+                "stack_base": frame_base,
+                "stack_delta": {
+                    "rsp_delta": rsp_delta,
+                    "rbp_delta": rbp_delta if isinstance(rbp_delta, int) else None,
+                    "displacement": displacement,
+                },
+            }
+        return {
+            "known": False,
+            "kind": "stack_pointer_unstable",
+            "width": declared_width,
+            "expression": expression,
+            "reason": "rsp_delta_unavailable_or_conflicting",
+        }
+
+    if base == "eip":
+        return {"known": False, "kind": "global_candidate", "width": declared_width,
+                "expression": expression}
 
     if base in {"rbp", "ebp"}:
         return {"known": True, "kind": "stack_frame", "region": "stack_frame",
@@ -168,8 +210,19 @@ def _memory_location(
             "expression": expression}
 
 
-def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int]]) -> List[Dict[str, Any]]:
+def _memory_effects(
+    row: Dict[str, Any],
+    pointer_facts: Dict[str, Tuple[str, int]],
+    stack_deltas_by_va: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
     mnemonic = str(row.get("mnem") or "").lower()
+    instruction_va = _va(row.get("va"))
+    stack_delta = (
+        stack_deltas_by_va.get(_hex(instruction_va))
+        if stack_deltas_by_va is not None and instruction_va is not None
+        else None
+    )
+    stack_delta_enabled = stack_deltas_by_va is not None
     operands = _split_operands(str(row.get("ops") or ""))
     if not operands or mnemonic in {"lea", "nop"}:
         return []
@@ -178,8 +231,8 @@ def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int
     read_modify_write = {"add", "sub", "and", "or", "xor", "inc", "dec", "neg", "not", "shl", "shr", "sar", "rol", "ror"}
     if mnemonic in move_ops and len(operands) >= 2:
         destination, source = operands[0], operands[1]
-        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"))
-        src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"))
+        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
+        src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
         if dest_loc["kind"] != "not_memory":
             width = dest_loc.get("width") or _operand_width(source)
             effects.append({**dest_loc, "access": "write", "width": width})
@@ -189,25 +242,25 @@ def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int
         return effects
     if mnemonic in read_modify_write and operands:
         destination = operands[0]
-        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"))
+        dest_loc = _memory_location(destination, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
         if dest_loc["kind"] != "not_memory":
             width = dest_loc.get("width") or ( _operand_width(operands[1]) if len(operands) > 1 else None )
             effects.append({**dest_loc, "access": "read", "width": width})
             effects.append({**dest_loc, "access": "write", "width": width})
         for source in operands[1:]:
-            src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"))
+            src_loc = _memory_location(source, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
             if src_loc["kind"] != "not_memory":
                 effects.append({**src_loc, "access": "read", "width": src_loc.get("width") or _operand_width(destination)})
         return effects
     if mnemonic in {"cmp", "test", "bt"}:
         for operand in operands:
-            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"))
+            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
             if location["kind"] != "not_memory":
                 effects.append({**location, "access": "read",
                                 "width": location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)})
     elif mnemonic == "xchg":
         for operand in operands:
-            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"))
+            location = _memory_location(operand, pointer_facts, row, str(row.get("arch") or "x64"), stack_delta, stack_delta_enabled)
             if location["kind"] != "not_memory":
                 width = location.get("width") or next((_operand_width(x) for x in operands if _operand_width(x)), None)
                 effects.extend([{**location, "access": "read", "width": width},
@@ -215,15 +268,27 @@ def _memory_effects(row: Dict[str, Any], pointer_facts: Dict[str, Tuple[str, int
     return effects
 
 
-def _update_pointer_facts(row: Dict[str, Any], facts: Dict[str, Tuple[str, int]]) -> None:
+def _update_pointer_facts(
+    row: Dict[str, Any],
+    facts: Dict[str, Tuple[str, int]],
+    stack_deltas_by_va: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> None:
     mnemonic = str(row.get("mnem") or "").lower()
+    instruction_va = _va(row.get("va"))
+    stack_delta = (
+        stack_deltas_by_va.get(_hex(instruction_va))
+        if stack_deltas_by_va is not None and instruction_va is not None
+        else None
+    )
+    stack_delta_enabled = stack_deltas_by_va is not None
     operands = _split_operands(str(row.get("ops") or ""))
     if not operands:
         return
     destination = _reg(operands[0])
     if mnemonic == "lea" and len(operands) >= 2 and destination:
         location = _memory_location(
-            operands[1], facts, row, str(row.get("arch") or "x64")
+            operands[1], facts, row, str(row.get("arch") or "x64"),
+            stack_delta, stack_delta_enabled
         )
         destination_width = _REG_WIDTH.get(operands[0].strip().lower().lstrip("%"))
         if (
@@ -303,6 +368,15 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     known locations; they never create must-reaching claims.
     """
     arch = str(function_analysis.get("arch") or "x64").lower()
+    stack_delta_analysis = function_analysis.get("stack_delta_analysis")
+    stack_deltas_by_va = function_analysis.get("stack_deltas_by_va")
+    if not isinstance(stack_delta_analysis, dict) or not isinstance(stack_deltas_by_va, dict):
+        from reverse_forge.stack_delta_analysis import analyze_cfg_stack_deltas
+
+        stack_delta_analysis = analyze_cfg_stack_deltas(function_analysis)
+        stack_deltas_by_va = stack_delta_analysis.get("instruction_states", {})
+    if not isinstance(stack_deltas_by_va, dict):
+        stack_deltas_by_va = {}
     if arch not in {"x86", "i386", "x64", "amd64"}:
         return {
             "schema_version": 1, "analysis_mode": "static_evidence_only",
@@ -441,12 +515,12 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
-            effects = _memory_effects(row, pointer_facts)
+            effects = _memory_effects(row, pointer_facts, stack_deltas_by_va)
             for effect in effects:
                 width = effect.get("width")
                 if effect.get("known") and isinstance(width, int) and 0 < width <= 64:
                     known_bytes.update((str(effect["region"]), int(effect["offset"]) + index) for index in range(width))
-            _update_pointer_facts(row, pointer_facts)
+            _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
 
     # Stable definition IDs are instruction-site based; multiple writes from a
     # single instruction share a definition ID.
@@ -456,7 +530,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
-            for effect in _memory_effects(row, pointer_facts):
+            for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
                 if effect.get("access") == "write":
                     definition_id = f"{function_analysis.get('name', 'function')}:{site}"
                     definition_rows[definition_id] = {
@@ -465,7 +539,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                         "width_bytes": effect.get("width"),
                         "location_status": "resolved" if effect.get("known") and isinstance(effect.get("width"), int) else "unknown",
                     }
-            _update_pointer_facts(row, pointer_facts)
+            _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
 
     universe: Dict[Tuple[str, int], Set[str]] = {key: set() for key in known_bytes}
     for block_id in sorted(reachable):
@@ -473,13 +547,13 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
-            for effect in _memory_effects(row, pointer_facts):
+            for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
                 width = effect.get("width")
                 if effect.get("access") == "write" and effect.get("known") and isinstance(width, int) and 0 < width <= 64:
                     definition_id = f"{function_analysis.get('name', 'function')}:{site}"
                     for index in range(width):
                         universe[(str(effect["region"]), int(effect["offset"]) + index)].add(definition_id)
-            _update_pointer_facts(row, pointer_facts)
+            _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
 
     def transfer(block_id: str, incoming: Dict[Tuple[str, int], Set[str]], mode: str) -> Dict[Tuple[str, int], Set[str]]:
         state = {key: set(values) for key, values in incoming.items()}
@@ -487,7 +561,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
-            for effect in _memory_effects(row, pointer_facts):
+            for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
                 if effect.get("access") != "write":
                     continue
                 definition_id = f"{function_analysis.get('name', 'function')}:{site}"
@@ -504,7 +578,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                             state.setdefault(key, set()).add(definition_id)
                         else:
                             state.pop(key, None)
-            _update_pointer_facts(row, pointer_facts)
+            _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
         return state
 
     may_in = {key: {} for key in reachable}
@@ -549,7 +623,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         for row in blocks[block_id]:
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
-            effects = _memory_effects(row, pointer_facts)
+            effects = _memory_effects(row, pointer_facts, stack_deltas_by_va)
             for index, effect in enumerate(effects):
                 width = effect.get("width")
                 resolved_width = isinstance(width, int) and 0 < width <= 64
@@ -561,6 +635,9 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                     "region": effect.get("region") if effect.get("known") else None,
                     "offset": effect.get("offset") if effect.get("known") else None,
                     "width_bytes": width, "resolution": "resolved" if known else "unknown",
+                    "addressing_register": effect.get("addressing_register"),
+                    "stack_base": effect.get("stack_base"),
+                    "stack_delta": effect.get("stack_delta"),
                     "reaching_definitions": [], "must_reaching_definition": None,
                     "reaching_status": "not_applicable",
                 }
@@ -603,7 +680,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                         for key in list(universe):
                             may_state.setdefault(key, set()).add(f"{function_analysis.get('name', 'function')}:{site}")
                             must_state.pop(key, None)
-            _update_pointer_facts(row, pointer_facts)
+            _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
 
     # Pairwise alias facts are emitted only for resolved locations.
     resolved_accesses = [item for item in accesses if item["resolution"] == "resolved"]
@@ -642,6 +719,16 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         "ambiguous_loads": sum(item["reaching_status"] in {"ambiguous_may_reach", "partially_defined"} for item in loads),
         "unknown_accesses": sum(item["resolution"] != "resolved" for item in accesses),
         "alias_pairs": len(aliases), "layout_candidates": len(layout_candidates),
+        "rsp_relative_resolved_accesses": sum(
+            item.get("addressing_register") in {"rsp", "esp"} and item.get("resolution") == "resolved"
+            for item in accesses
+        ),
+        "rsp_relative_unknown_accesses": sum(
+            item.get("location_kind") == "stack_pointer_unstable"
+            for item in accesses
+        ),
+        "stack_delta_status": stack_delta_analysis.get("status", "unavailable"),
+        "stack_delta_known_rsp_instructions": stack_delta_analysis.get("summary", {}).get("known_rsp_instructions", 0),
         "reachable_blocks": len(reachable), "converged": not changed and not must_changed and pointer_converged,
         "pointer_facts_converged": pointer_converged,
         "pointer_facts_iterations": pointer_iterations,
@@ -649,7 +736,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     }
     limitations = [
         "Only x86/x64 explicit memory operands are modeled; implicit memory effects and other architectures are not analyzed.",
-        "Stable locations cover RBP/EBP frame-relative, absolute, and x64 RIP-relative references with exact instruction VA/encoded length; RSP-relative and EIP-relative references remain unresolved.",
+        "Stable locations cover RBP/EBP frame-relative, absolute, x64 RIP-relative references with exact instruction VA/encoded length, and RSP/ESP-relative references with converged CFG stack deltas; EIP-relative references remain unresolved.",
         "Must-alias LEA/copy/add/sub-derived stack/global pointer facts are propagated across CFG joins only when every predecessor agrees exactly; facts are invalidated at calls and are not treated as path-feasible.",
         "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
         "RIP-relative identities use the loaded image VA and displacement; relocation expressions, runtime rebasing, GOT/PLT binding, and loader writes are not interpreted.",
@@ -663,6 +750,11 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         limitations.append("Memory dataflow reached its iteration budget before convergence; reaching-definition claims must be treated as incomplete.")
     return {
         "schema_version": 1, "analysis_mode": "static_evidence_only",
+        "stack_delta_analysis": {
+            "status": stack_delta_analysis.get("status", "unavailable"),
+            "summary": stack_delta_analysis.get("summary", {}),
+            "limitations": stack_delta_analysis.get("limitations", []),
+        },
         "summary": summary, "accesses": accesses,
         "definitions": [definition_rows[key] for key in sorted(definition_rows)],
         "aliases": aliases, "layout_candidates": layout_candidates,
