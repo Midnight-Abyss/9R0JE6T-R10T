@@ -73,6 +73,43 @@ def _operand_width(operand: str) -> Optional[int]:
     return _REG_WIDTH.get(token)
 
 
+def _instruction_bytes(row: Dict[str, Any]) -> Optional[bytes]:
+    raw = row.get("bytes", row.get("raw_bytes"))
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        return bytes(raw) if raw else None
+    if isinstance(raw, str):
+        compact = re.sub(r"[^0-9a-fA-F]", "", raw)
+        if compact and len(compact) % 2 == 0:
+            try:
+                return bytes.fromhex(compact)
+            except ValueError:
+                return None
+    if isinstance(raw, (list, tuple)):
+        try:
+            values = [int(str(item), 16) if isinstance(item, str) else int(item) for item in raw]
+            if values and all(0 <= item <= 255 for item in values):
+                return bytes(values)
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _has_address_size_override(row: Dict[str, Any]) -> bool:
+    raw = _instruction_bytes(row)
+    if not raw:
+        return False
+    legacy_prefixes = {
+        0xF0, 0xF2, 0xF3, 0x2E, 0x36, 0x3E, 0x26, 0x64, 0x65, 0x66, 0x67
+    }
+    for byte in raw:
+        if byte == 0x67:
+            return True
+        if byte in legacy_prefixes or 0x40 <= byte <= 0x4F:
+            continue
+        break
+    return False
+
+
 def _instruction_size(row: Dict[str, Any]) -> Optional[int]:
     explicit = row.get("size", row.get("instruction_size"))
     try:
@@ -201,8 +238,39 @@ def _memory_location(
         }
 
     if base == "eip":
-        return {"known": False, "kind": "global_candidate", "width": declared_width,
-                "expression": expression}
+        row = instruction or {}
+        instruction_va = _va(row.get("va"))
+        instruction_size = _instruction_size(row)
+        normalized_arch = str(arch or "").lower()
+        if (
+            normalized_arch in {"x64", "amd64", "x86_64", "x86-64"}
+            and _has_address_size_override(row)
+            and instruction_va is not None
+            and instruction_size is not None
+        ):
+            # In long mode the 67h prefix truncates and zero-extends the
+            # otherwise RIP-relative effective address to 32 bits.
+            address = (instruction_va + instruction_size + displacement) & 0xFFFFFFFF
+            return {
+                "known": True,
+                "kind": "global_eip_relative",
+                "region": "global",
+                "offset": address,
+                "width": declared_width,
+                "expression": expression,
+                "addressing_register": "eip",
+                "address_size": 32,
+                "instruction_va": _hex(instruction_va),
+                "instruction_size": instruction_size,
+                "displacement": displacement,
+            }
+        return {
+            "known": False,
+            "kind": "global_candidate",
+            "width": declared_width,
+            "expression": expression,
+            "reason": "eip_relative_requires_x64_67_prefix_and_exact_instruction_length",
+        }
 
     if base in {"rbp", "ebp"}:
         return {"known": True, "kind": "stack_frame", "region": "stack_frame",
@@ -658,6 +726,8 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                     "offset": effect.get("offset") if effect.get("known") else None,
                     "width_bytes": width, "resolution": "resolved" if known else "unknown",
                     "addressing_register": effect.get("addressing_register"),
+                    "address_size": effect.get("address_size"),
+                    "effective_address": _hex(effect.get("offset")) if effect.get("addressing_register") == "eip" else None,
                     "stack_base": effect.get("stack_base"),
                     "stack_delta": effect.get("stack_delta"),
                     "reaching_definitions": [], "must_reaching_definition": None,
@@ -782,6 +852,15 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         ),
         "rsp_relative_unknown_accesses": sum(
             item.get("location_kind") == "stack_pointer_unstable"
+            for item in accesses
+        ),
+        "eip_relative_resolved_accesses": sum(
+            item.get("addressing_register") == "eip" and item.get("resolution") == "resolved"
+            for item in accesses
+        ),
+        "eip_relative_unknown_accesses": sum(
+            item.get("location_kind") == "global_candidate"
+            and "eip" in str(item.get("expression", "")).lower()
             for item in accesses
         ),
         "stack_delta_status": stack_delta_analysis.get("status", "unavailable"),

@@ -140,7 +140,7 @@ This is an adaptive queue, not a serial checklist:
 5. [x] Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
 6. [x] Add evidence-backed CFG stack-delta/RSP normalization; divergent joins and dynamic stack changes remain unresolved.
 7. [x] Add the first ELF64 GLOB_DAT/JUMP_SLOT GOT-slot and PLT-indirect-read annotation slice; lazy/full-RELRO fixtures pass and runtime loader values remain unknown.
-8. [ ] Add GOTPCREL relocation mapping, runtime lazy/eager binding and symbol-interposition semantics, plus EIP-relative address-size analysis.
+8. [ ] Add GOTPCREL relocation mapping and runtime lazy/eager binding and symbol-interposition semantics; x64 67h EIP-relative effective-address support is implemented with exact instruction bytes.
 9. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
 10. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
 11. Improve decompiler structuring, type/object recovery, and semantic validation.

@@ -78,6 +78,7 @@ class RecursiveDescentDisassembler:
         rex_b: int,
         byte_mode: bool = False,
         ptr_prefix: str = "",
+        address_size_32: bool = False,
     ) -> Tuple[str, str, int]:
         """
         Decode an x86/x64 ModR/M (+ optional SIB + disp8/disp32) operand starting at `modrm_pos`.
@@ -100,7 +101,7 @@ class RecursiveDescentDisassembler:
             return reg_name, gpr[rm_idx], 1
 
         # Memory addressing always uses 64-bit base registers in x64 mode
-        addr_gpr = self.X64_GPR64
+        addr_gpr = self.X64_GPR32 if address_size_32 else self.X64_GPR64
         consumed = 1
         base_expr = ""
 
@@ -128,7 +129,8 @@ class RecursiveDescentDisassembler:
                 disp32 = struct.unpack_from("<i", code, modrm_pos + consumed)[0]
                 consumed += 4
                 sign = "+" if disp32 >= 0 else "-"
-                rm_str = f"{ptr_prefix}[rip {sign} {hex(abs(disp32))}]".strip()
+                ip_register = "eip" if address_size_32 else "rip"
+                rm_str = f"{ptr_prefix}[{ip_register} {sign} {hex(abs(disp32))}]".strip()
                 return reg_name, rm_str, consumed
             return reg_name, "[rip]", consumed
         else:
@@ -161,6 +163,7 @@ class RecursiveDescentDisassembler:
         pos = offset
         n = len(code)
         rex_w, rex_r, rex_x, rex_b = False, 0, 0, 0
+        address_size_32 = False
         prefixes: List[str] = []
 
         seg_prefix = ""
@@ -170,6 +173,13 @@ class RecursiveDescentDisassembler:
             if b == 0x66:
                 prefixes.append("opsize16")
                 pos += 1
+            elif b == 0x67:
+                if self.arch in {"x64", "amd64", "x86_64", "x86-64"}:
+                    address_size_32 = True
+                    prefixes.append("addrsize32")
+                    pos += 1
+                else:
+                    return DecodedInstruction(va, 1, "db", "0x67", code[offset : offset + 1].hex())
             elif b == 0x64:
                 seg_prefix = "fs:"
                 prefixes.append("fs")
@@ -258,17 +268,17 @@ class RecursiveDescentDisassembler:
                 )
             if op2 in (0xB6, 0xB7, 0xBE, 0xBF, 0xAF) and pos + 3 <= n:
                 r_name, rm_str, m_len = self._decode_modrm_ea(
-                    code, pos + 2, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op2 in (0xB6, 0xBE))
+                    code, pos + 2, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op2 in (0xB6, 0xBE)), address_size_32=address_size_32
                 )
                 sz = (pos - offset) + 2 + m_len
                 mn_0f = {0xB6: "movzx", 0xB7: "movzx", 0xBE: "movsx", 0xBF: "movsx", 0xAF: "imul"}[op2]
                 return DecodedInstruction(va, sz, mn_0f, f"{gpr[((code[pos+2]>>3)&7)+(rex_r*8)]}, {rm_str}", code[offset : offset + sz].hex(), p_note)
             if op2 == 0x1F and pos + 3 <= n:
-                _, _, m_len = self._decode_modrm_ea(code, pos + 2, va, rex_w, rex_r, rex_x, rex_b)
+                _, _, m_len = self._decode_modrm_ea(code, pos + 2, va, rex_w, rex_r, rex_x, rex_b, address_size_32=address_size_32)
                 sz = (pos - offset) + 2 + m_len
                 return DecodedInstruction(va, sz, "nop", "", code[offset : offset + sz].hex(), p_note)
             if 0x40 <= op2 <= 0x4F and pos + 3 <= n:
-                r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 2, va, rex_w, rex_r, rex_x, rex_b)
+                r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 2, va, rex_w, rex_r, rex_x, rex_b, address_size_32=address_size_32)
                 sz = (pos - offset) + 2 + m_len
                 mn_cmov = "cmov" + self.JCC_MAP.get(op2 & 0x0F, "cc")[1:]
                 return DecodedInstruction(va, sz, mn_cmov, f"{r_name}, {rm_str}", code[offset : offset + sz].hex(), p_note)
@@ -279,7 +289,7 @@ class RecursiveDescentDisassembler:
                 return DecodedInstruction(va, sz, mn_set, rm_str, code[offset : offset + sz].hex(), p_note)
             if op2 in (0x10, 0x11, 0x28, 0x29, 0x57, 0x6F, 0x7E, 0x7F, 0xD6, 0xEF) and pos + 3 <= n:
                 xmm_idx = ((code[pos + 2] >> 3) & 7) + (rex_r * 8)
-                _, rm_str, m_len = self._decode_modrm_ea(code, pos + 2, va, True, rex_r, rex_x, rex_b, ptr_prefix="xmmword ptr " if ((code[pos + 2] >> 6) & 3) != 3 else "")
+                _, rm_str, m_len = self._decode_modrm_ea(code, pos + 2, va, True, rex_r, rex_x, rex_b, ptr_prefix="xmmword ptr " if ((code[pos + 2] >> 6) & 3) != 3 else "", address_size_32=address_size_32)
                 sz = (pos - offset) + 2 + m_len
                 sse_mn = {
                     0x10: "movups", 0x11: "movups", 0x28: "movaps", 0x29: "movaps",
@@ -339,13 +349,13 @@ class RecursiveDescentDisassembler:
 
         # MOVSXD (0x63 r64, r/m32)
         if op == 0x63 and pos + 2 <= n:
-            r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, True, rex_r, rex_x, rex_b, ptr_prefix="dword ptr " if ((code[pos + 1] >> 6) & 3) != 3 else "")
+            r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, True, rex_r, rex_x, rex_b, ptr_prefix="dword ptr " if ((code[pos + 1] >> 6) & 3) != 3 else "", address_size_32=address_size_32)
             sz = (pos - offset) + 1 + m_len
             return DecodedInstruction(va, sz, "movsxd", f"{r_name}, {rm_str}", code[offset : offset + sz].hex(), p_note)
 
         # IMUL 3-operand (0x69 imm32 / 0x6B imm8)
         if op in (0x69, 0x6B) and pos + 3 <= n:
-            r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b)
+            r_name, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, address_size_32=address_size_32)
             imm_pos = pos + 1 + m_len
             if op == 0x69 and imm_pos + 4 <= n:
                 imm_v = struct.unpack_from("<i", code, imm_pos)[0]
@@ -360,7 +370,7 @@ class RecursiveDescentDisassembler:
         if op in (0xC0, 0xC1, 0xD0, 0xD1, 0xD2, 0xD3) and pos + 2 <= n:
             sub_sh = (code[pos + 1] >> 3) & 7
             sh_map = {0: "rol", 1: "ror", 2: "rcl", 3: "rcr", 4: "shl", 5: "shr", 6: "sal", 7: "sar"}
-            _, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op in (0xC0, 0xD0, 0xD2)))
+            _, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op in (0xC0, 0xD0, 0xD2)), address_size_32=address_size_32)
             if op in (0xC0, 0xC1) and pos + 1 + m_len + 1 <= n:
                 cnt = code[pos + 1 + m_len]
                 sz = (pos - offset) + 1 + m_len + 1
@@ -372,7 +382,7 @@ class RecursiveDescentDisassembler:
         # Unary & Test Group F6/F7 (test imm, not, neg, mul, imul, div, idiv)
         if op in (0xF6, 0xF7) and pos + 2 <= n:
             sub_f = (code[pos + 1] >> 3) & 7
-            _, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op == 0xF6))
+            _, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=(op == 0xF6), address_size_32=address_size_32)
             if sub_f in (0, 1):
                 imm_pos = pos + 1 + m_len
                 if op == 0xF6 and imm_pos + 1 <= n:
@@ -398,7 +408,8 @@ class RecursiveDescentDisassembler:
             is_byte = op in (0x00, 0x02, 0x08, 0x0A, 0x20, 0x22, 0x28, 0x2A, 0x30, 0x32, 0x38, 0x3A, 0x84, 0x86, 0x88, 0x8A)
             p_pref = "" if op == 0x8D else (("byte ptr " if is_byte else ptr_hint) + seg_prefix)
             r_name, rm_str, m_len = self._decode_modrm_ea(
-                code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=is_byte, ptr_prefix=p_pref
+                code, pos + 1, va, rex_w, rex_r, rex_x, rex_b, byte_mode=is_byte,
+                ptr_prefix=p_pref, address_size_32=address_size_32
             )
             mn_map = {
                 0x88: "mov", 0x89: "mov", 0x8A: "mov", 0x8B: "mov",
@@ -456,7 +467,10 @@ class RecursiveDescentDisassembler:
         # Group FF (inc, dec, call r/m64, jmp r/m64, push r/m64)
         if op == 0xFF and pos + 2 <= n:
             sub_op = (code[pos + 1] >> 3) & 7
-            _, rm_str, m_len = self._decode_modrm_ea(code, pos + 1, va, True, rex_r, rex_x, rex_b)
+            _, rm_str, m_len = self._decode_modrm_ea(
+                code, pos + 1, va, True, rex_r, rex_x, rex_b,
+                address_size_32=address_size_32
+            )
             ff_map = {0: "inc", 1: "dec", 2: "call", 4: "jmp", 6: "push"}
             if sub_op in ff_map:
                 mn = ff_map[sub_op]

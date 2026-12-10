@@ -243,3 +243,82 @@ def test_x86_esp_relative_access_uses_four_byte_stack_delta():
     assert access["resolution"] == "resolved"
     assert access["offset"] == -12
     assert access["stack_base"] == "rbp"
+
+
+def test_x64_eip_relative_address_size_override_is_exactly_normalized():
+    row = {
+        "va": "0x100001000",
+        "bytes": "678b0500000000",
+        "mnem": "mov",
+        "ops": "eax, dword ptr [eip + 0x100]",
+        "arch": "x64",
+    }
+    memory = analyze_memory_dataflow(_function([row], va=0x100001000))
+    access = memory["accesses"][0]
+    assert access["resolution"] == "resolved"
+    assert access["location_kind"] == "global_eip_relative"
+    assert access["offset"] == 0x1107
+    assert access["addressing_register"] == "eip"
+    assert access["address_size"] == 32
+
+
+def test_eip_relative_without_67_prefix_or_exact_instruction_bytes_stays_unknown():
+    no_prefix = {
+        "va": "0x401000", "bytes": "8b0500000000", "mnem": "mov",
+        "ops": "eax, dword ptr [eip + 0x100]", "arch": "x64",
+    }
+    no_size = {
+        "va": "0x401000", "mnem": "mov",
+        "ops": "eax, dword ptr [eip + 0x100]", "arch": "x64",
+    }
+    for row in (no_prefix, no_size):
+        memory = analyze_memory_dataflow(_function([row]))
+        assert memory["accesses"][0]["resolution"] == "unknown"
+
+
+def test_compiled_elf_eip_relative_address_size_override_resolves_global():
+    import platform
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    import pytest
+
+    if platform.system() != "Linux" or not shutil.which("gcc") or not shutil.which("nm"):
+        pytest.skip("requires Linux GCC and nm to compile deterministic ELF fixture")
+
+    from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
+
+    source = Path(__file__).parent / "fixtures" / "eip_relative_address32.S"
+    with tempfile.TemporaryDirectory(prefix="morrow-eip-rel32-") as tmp:
+        binary = Path(tmp) / "eip-relative-address32"
+        subprocess.run(
+            [
+                shutil.which("gcc"), "-nostdlib", "-no-pie", "-Wl,-e,_start",
+                str(source), "-o", str(binary),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        nm = subprocess.check_output([shutil.which("nm"), "-n", str(binary)], text=True)
+        symbol_line = next(line for line in nm.splitlines() if line.rstrip().endswith(" shared_state"))
+        expected_va = int(symbol_line.split()[0], 16)
+        state = AnalysisOrchestrator(str(binary)).run(max_steps=100)
+
+    function = next(
+        row for row in state.facts["function_analyses"]
+        if any(
+            access.get("addressing_register") == "eip"
+            for access in row.get("memory_dataflow", {}).get("accesses", [])
+        )
+    )
+    access = next(
+        row for row in function["memory_dataflow"]["accesses"]
+        if row.get("addressing_register") == "eip"
+    )
+    assert access["resolution"] == "resolved"
+    assert access["offset"] == expected_va
+    assert access["address_size"] == 32
+    assert function["memory_dataflow"]["summary"]["eip_relative_resolved_accesses"] == 1
