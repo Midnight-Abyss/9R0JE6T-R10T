@@ -80,6 +80,36 @@ def _address_offset(match: re.Match) -> Optional[int]:
     return -value if displacement.group(1) == "-" else value
 
 
+def _indexed_address(match: re.Match) -> Optional[Dict[str, Any]]:
+    tail = (match.group(3) or "").strip()
+    indexed = re.fullmatch(
+        r"([+-])?\s*([a-z][a-z0-9]*)(?:\s*\*\s*(1|2|4|8|16))?"
+        r"(?:\s*([+-])\s*(0x[0-9a-f]+|[0-9]+))?",
+        tail,
+        re.IGNORECASE,
+    )
+    if indexed is None or "*" not in tail:
+        return None
+    index_register = _base_reg(indexed.group(2))
+    if index_register is None:
+        return None
+    raw_scale = indexed.group(3) or "1"
+    scale = int(raw_scale, 10)
+    raw_displacement = indexed.group(5)
+    displacement = (
+        int(raw_displacement, 16 if raw_displacement.lower().startswith("0x") else 10)
+        if raw_displacement else 0
+    )
+    if indexed.group(4) == "-":
+        displacement = -displacement
+    return {
+        "index_register": index_register,
+        "index_scale": scale,
+        "index_sign": -1 if indexed.group(1) == "-" else 1,
+        "constant_displacement": displacement,
+    }
+
+
 def _abi_for(function: Dict[str, Any], override: Optional[str]) -> Tuple[Optional[str], Tuple[str, ...]]:
     raw = override or function.get("abi") or function.get("calling_convention")
     if raw is None:
@@ -132,6 +162,7 @@ def _local_parameter_evidence(
                             "site_va": row.get("va"),
                             "offset": _address_offset(memory),
                             "width_bytes": width,
+                            **(_indexed_address(memory) or {}),
                             "access": _access_mode(mnemonic, op_index),
                             "mnemonic": mnemonic,
                         })
@@ -209,11 +240,36 @@ def _object_layouts(parameters: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "type_candidate": "width_only_no_source_type_asserted",
             })
         if accesses:
+            indexed_candidates = {}
+            for access in accesses:
+                scale = access.get("index_scale")
+                if not isinstance(scale, int) or scale not in {1, 2, 4, 8, 16}:
+                    continue
+                width = access.get("width_bytes")
+                key = (access.get("index_register"), scale, width)
+                indexed_candidates[key] = {
+                    "index_register": access.get("index_register"),
+                    "scale_bytes": scale,
+                    "element_size_candidate_bytes": scale,
+                    "access_width_bytes": width,
+                    "constant_displacement": access.get("constant_displacement", 0),
+                    "evidence_sites": sorted({
+                        str(item.get("site_va")) for item in accesses
+                        if item.get("index_register") == key[0]
+                        and item.get("index_scale") == scale
+                        and item.get("width_bytes") == width
+                    }),
+                    "confidence": "scale_matches_access_width" if width == scale else "scale_only",
+                    "status": "array_stride_candidate_not_confirmed",
+                }
             layouts.append({
                 "parameter_index": parameter["parameter_index"],
                 "base_register": parameter["register"],
                 "candidate_kind": "pointer_referenced_object",
                 "fields": fields,
+                "array_stride_candidates": [indexed_candidates[key] for key in sorted(
+                    indexed_candidates, key=lambda item: (str(item[0]), item[1], item[2] or 0)
+                )],
                 "unresolved_indexed_accesses": sum(item.get("offset") is None for item in accesses),
                 "status": "layout_candidate_not_confirmed",
             })

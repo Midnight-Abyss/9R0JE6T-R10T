@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -350,3 +351,45 @@ def test_normalized_section_mapping_checks_cancellation(tmp_path):
             b"\x90\xc3", metadata, cancel_check=cancel_during_sections
         )
     assert calls >= 5
+
+
+@pytest.mark.parametrize(
+    ("budget_name", "budget_value"),
+    [
+        ("MAX_ELF_PROGRAM_HEADERS", 1),
+        ("MAX_ELF_SECTIONS", 1),
+        ("MAX_ELF_SYMBOL_ENTRIES", 1),
+        ("MAX_ELF_RELOCATION_ENTRIES", 1),
+        ("MAX_PLT_SCAN_BYTES", 1),
+    ],
+)
+def test_elf_parser_budget_exhaustion_discards_partial_indexes(
+    tmp_path, budget_name, budget_value
+):
+    binary = _compile_fixture(tmp_path, "lazy")
+    with patch.object(WholeBinaryFunctionIndexer, budget_name, budget_value):
+        indexer = _index(binary)
+    assert indexer.elf_metadata["parse_status"] == "bounded_incomplete"
+    assert indexer.elf_metadata["parser_budget"]["status"] == "exhausted"
+    assert indexer.segments == []
+    assert indexer.executable_ranges == []
+    assert indexer.relocations == {}
+    assert indexer.got_symbols == {}
+    assert indexer.symtab_symbols == {}
+    assert indexer.function_symbol_vas == set()
+
+
+def test_normalized_section_budget_does_not_fall_back_to_unbounded_mapping():
+    metadata = {
+        "sections": [
+            {"name": f".text.{index}", "raw_offset": 0,
+             "virtual_address": 0x401000 + index * 2, "raw_size": 2,
+             "executable": True}
+            for index in range(3)
+        ]
+    }
+    with patch.object(WholeBinaryFunctionIndexer, "MAX_NORMALIZED_SECTIONS", 2):
+        indexer = WholeBinaryFunctionIndexer(b"\\x90\\xc3", metadata)
+    assert indexer.metadata_parse_status == "bounded_incomplete"
+    assert indexer.segments == []
+    assert indexer.executable_ranges == []

@@ -14,7 +14,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
 | 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; file reads and synchronous native adapters remain. |
-| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, alongside wall time/output/instruction metrics and a 16 MiB output cap. Peak-memory enforcement and worker isolation remain open. |
+| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, and a 16 MiB output cap. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
 **Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Cooperative cancellation now records a cancelled result without publishing facts; the command remains eligible for a fresh replay. Exactly-once execution and hard interruption of native calls are not claimed.
@@ -38,7 +38,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 |---:|---|---|---|---|
 | 1 | Dominator/post-dominator, loop, and switch structuring | Medium | Partial | Per-function reports now include dominator/postdominator sets and trees, natural-loop headers/latches/exits, and conservative switch candidates; irreducible SCC and exception-aware structuring remain open. |
 | 2 | String/import/API semantic correlation and wrapper summaries | Medium | Partial | Adds explainable program-intent context. |
-| 3 | Type and object-layout recovery from dataflow and debug-info oracles | Medium–Hard | Partial | Recovers fields, arrays, objects, and pointer types. |
+| 3 | Type and object-layout recovery from dataflow and debug-info oracles | Medium–Hard | Partial | Stack and pointer-object fields remain width-only candidates; scaled indexed operands now emit array-stride/element-size candidates without inventing constant field offsets or source types. Debug-info reconciliation and interprocedural layout merging remain. |
 | 4 | Context-sensitive interprocedural data/control summaries | Hard | Partial | Builds whole-program understanding beyond direct global memory effects. |
 | 5 | Decompiler semantic equivalence and dependable structured pseudocode | Very Hard | Open | Moves readable approximation toward defensible reconstruction. |
 

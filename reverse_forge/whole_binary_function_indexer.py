@@ -30,6 +30,10 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from reverse_forge.recursive_disassembler import RecursiveDescentDisassembler
 
 
+class _ParserBudgetExceeded(Exception):
+    """Raised when a binary-format table exceeds a deterministic parser work budget."""
+
+
 @dataclass
 class DiscoveredFunctionEntry:
     name: str
@@ -70,6 +74,13 @@ class WholeBinaryFunctionIndexer:
     and provides instant per-function CFG, Disassembly, and Multi-IR Decompilation.
     """
 
+    MAX_ELF_PROGRAM_HEADERS = 4096
+    MAX_ELF_SECTIONS = 8192
+    MAX_ELF_SYMBOL_ENTRIES = 1_000_000
+    MAX_ELF_RELOCATION_ENTRIES = 1_000_000
+    MAX_PLT_SCAN_BYTES = 32 * 1024 * 1024
+    MAX_NORMALIZED_SECTIONS = 8192
+
     def __init__(
         self,
         data: bytes,
@@ -79,6 +90,8 @@ class WholeBinaryFunctionIndexer:
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         self.cancel_check = cancel_check
+        self.metadata_parse_status = "not_applicable"
+        self.metadata_parse_error: Optional[str] = None
         self._checkpoint()
         self.data = data
         self.metadata = metadata or {}
@@ -167,7 +180,7 @@ class WholeBinaryFunctionIndexer:
                 self.arch = "x64"
                 self.elf_metadata["parse_status"] = "supported_elf64_little_x86_64"
                 self._parse_elf64_tables()
-                if self.elf_metadata.get("parse_status") == "malformed":
+                if self.elf_metadata.get("parse_status") in {"malformed", "bounded_incomplete"}:
                     return
             else:
                 self.elf_metadata["unsupported_reason"] = "ELF parser currently supports ELF64 little-endian x86-64 only"
@@ -175,7 +188,14 @@ class WholeBinaryFunctionIndexer:
         else:
             # Non-ELF formats may provide normalized section metadata.
             img_base = self._parse_hex_or_int(self.metadata.get("image_base"), 0)
-            for sec in self.metadata.get("sections", []):
+            normalized_sections = self.metadata.get("sections", [])
+            if not isinstance(normalized_sections, list):
+                normalized_sections = []
+            if len(normalized_sections) > self.MAX_NORMALIZED_SECTIONS:
+                self.metadata_parse_status = "bounded_incomplete"
+                self.metadata_parse_error = "normalized_section_count_exceeds_parser_budget"
+                return
+            for sec in normalized_sections:
                 self._checkpoint()
                 foff = self._parse_hex_or_int(sec.get("raw_offset") or sec.get("offset"), 0)
                 vaddr = self._parse_hex_or_int(sec.get("virtual_address") or sec.get("address"), 0)
@@ -192,6 +212,8 @@ class WholeBinaryFunctionIndexer:
                         if img_base and self.entry_va < img_base:
                             self.entry_va += img_base
 
+        if self.metadata_parse_status == "bounded_incomplete":
+            return
         if not self.segments:
             self.segments.append((self.entry_va, self.entry_va + len(self.data), 0))
         if not self.executable_ranges:
@@ -230,6 +252,8 @@ class WholeBinaryFunctionIndexer:
 
             dynamic_segments: List[Tuple[int, int]] = []
             if e_phnum:
+                if e_phnum > self.MAX_ELF_PROGRAM_HEADERS:
+                    raise _ParserBudgetExceeded("ELF program-header count exceeds parser budget")
                 if e_phentsize < 56 or e_phoff > len(d) or e_phnum > (len(d) - e_phoff) // e_phentsize:
                     raise ValueError("program-header table is truncated or has invalid entry size")
                 for i in range(e_phnum):
@@ -302,6 +326,8 @@ class WholeBinaryFunctionIndexer:
                 if sh0 is None:
                     raise ValueError("extended section-name index has no section zero")
                 e_shstrndx = int(sh0[6])
+            if e_shnum > self.MAX_ELF_SECTIONS:
+                raise _ParserBudgetExceeded("ELF section-header count exceeds parser budget")
             if e_shnum <= 0 or e_shnum > (len(d) - e_shoff) // e_shentsize:
                 raise ValueError("section-header table is truncated or has invalid count")
             if e_shstrndx >= e_shnum:
@@ -362,6 +388,7 @@ class WholeBinaryFunctionIndexer:
             symbol_tables: Dict[int, List[str]] = {}
             symbol_value_tables: Dict[int, List[int]] = {}
             symbol_defined_tables: Dict[int, List[bool]] = {}
+            symbol_entry_count = 0
             for sec in raw_sections:
                 self._checkpoint()
                 if sec["type"] not in (2, 11):
@@ -375,6 +402,9 @@ class WholeBinaryFunctionIndexer:
                 entsize = sec["entsize"] or 24
                 if entsize < 24 or sec["size"] % entsize:
                     raise ValueError(f"symbol table {sec['index']} has invalid entry size")
+                symbol_entry_count += sec["size"] // entsize
+                if symbol_entry_count > self.MAX_ELF_SYMBOL_ENTRIES:
+                    raise _ParserBudgetExceeded("ELF symbol-entry count exceeds parser budget")
                 names: List[str] = []
                 symbol_values: List[int] = []
                 symbol_defined: List[bool] = []
@@ -404,6 +434,7 @@ class WholeBinaryFunctionIndexer:
                 symbol_defined_tables[sec["index"]] = symbol_defined
 
             relocation_count = 0
+            relocation_entry_count = 0
             relocation_sections = []
             for sec in raw_sections:
                 self._checkpoint()
@@ -414,6 +445,9 @@ class WholeBinaryFunctionIndexer:
                 entsize = sec["entsize"] or expected
                 if entsize < expected or sec["size"] % entsize:
                     raise ValueError(f"relocation section {sec['index']} has invalid entry size")
+                relocation_entry_count += sec["size"] // entsize
+                if relocation_entry_count > self.MAX_ELF_RELOCATION_ENTRIES:
+                    raise _ParserBudgetExceeded("ELF relocation-entry count exceeds parser budget")
                 names = symbol_tables.get(sec["link"])
                 values = symbol_value_tables.get(sec["link"])
                 defined = symbol_defined_tables.get(sec["link"])
@@ -450,6 +484,13 @@ class WholeBinaryFunctionIndexer:
                     relocation_count += 1
                 relocation_sections.append(sec["name"])
 
+            plt_scan_bytes = sum(
+                int(sections[name]["size"])
+                for name in (".plt", ".plt.got", ".plt.sec")
+                if name in sections
+            )
+            if plt_scan_bytes > self.MAX_PLT_SCAN_BYTES:
+                raise _ParserBudgetExceeded("ELF PLT scan bytes exceed parser budget")
             for pname in (".plt", ".plt.got", ".plt.sec"):
                 self._checkpoint()
                 psec = sections.get(pname)
@@ -479,6 +520,29 @@ class WholeBinaryFunctionIndexer:
             meta["relocation_sections"] = relocation_sections
             meta["relocation_formats"] = sorted({item["relocation_format"] for item in self.relocations.values()})
             meta["parse_status"] = "supported_elf64_little_x86_64"
+        except _ParserBudgetExceeded as exc:
+            # Never expose a partial index as though the parser completed.
+            self.segments.clear()
+            self.relro_ranges.clear()
+            self.dynamic_tags.clear()
+            self.dynamic_metadata_status = "bounded_incomplete"
+            self.got_symbols.clear()
+            self.relocations.clear()
+            self.elf_sections.clear()
+            self.plt_symbols.clear()
+            self.symtab_symbols.clear()
+            self.symbol_sizes.clear()
+            self.function_symbol_vas.clear()
+            self.discovered_function_starts.clear()
+            self.executable_ranges.clear()
+            self.main_va = None
+            self.text_range = (0, min(len(self.data), 65536), 0x401000)
+            meta["parse_status"] = "bounded_incomplete"
+            meta["parse_error"] = str(exc)
+            meta["parser_budget"] = {"status": "exhausted", "reason": str(exc)}
+            meta["dynamic_linker_metadata"] = self.build_dynamic_linker_metadata()
+            meta["relocation_count"] = 0
+            meta["relocation_metadata_status"] = "bounded_incomplete"
         except (struct.error, ValueError, OverflowError) as exc:
             meta["parse_status"] = "malformed"
             meta["parse_error"] = str(exc)

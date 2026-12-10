@@ -272,3 +272,29 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Surface CPU totals/peak and a stable runtime-health diagnostic when the budget stops a command.
 - [x] Test CPU-budget cancellation, no partial fact publication, and invalid limits at orchestrator/runtime layers.
 - [ ] Enforce hard CPU limits for uncooperative native code and child processes using isolated workers.
+
+
+### Deterministic binary parser work budgets
+- [x] Cap ELF program headers, section headers, aggregate symbol entries, and aggregate relocation entries.
+- [x] Cap PT_DYNAMIC entries, PLT scan bytes, and normalized non-ELF section metadata.
+- [x] On budget exhaustion, discard partial address/symbol/relocation indexes and return bounded_incomplete without fallback mapping.
+- [x] Add fail-closed tests for each parser budget and normalized-section budget.
+- [ ] Add portable peak-memory observations and process-isolated memory/CPU enforcement.
+
+
+### Scaled-index array and element-size candidates
+- [x] Parse simple base + signed index*scale + constant-displacement memory operands.
+- [x] Preserve index register, sign, scale, access width, and constant displacement as separate evidence.
+- [x] Emit array element-size/stride candidates only from explicit encoded scale factors.
+- [x] Keep indexed field offsets unresolved and avoid asserting C array or element types.
+- [x] Test positive/negative index direction, constant displacement, and width/scale agreement.
+- [ ] Correlate candidates across functions and reconcile against debug-info/type-library oracles.
+
+
+### Fail-closed ELF parser work budgets
+- [x] Bound ELF program-header and section-header counts.
+- [x] Bound aggregate symbol and relocation entry counts.
+- [x] Bound PLT scan bytes and normalized section metadata counts.
+- [x] On budget exhaustion, discard partial indexes and report bounded_incomplete rather than exposing a partial parse as complete.
+- [x] Add tests for every parser budget and normalized-section budget exhaustion.
+- [ ] Add bounded memory allocation/peak-memory controls and parser recursion budgets.

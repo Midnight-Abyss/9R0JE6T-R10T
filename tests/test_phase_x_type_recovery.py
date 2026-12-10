@@ -67,7 +67,11 @@ class PhaseXTypeRecoveryTests(unittest.TestCase):
         param = result["function_types"][0]["parameters"][0]
         self.assertEqual(param["type_candidate"], "pointer_candidate")
         self.assertEqual(param["pointer_accesses"][0]["offset"], None)
-        self.assertEqual(result["function_types"][0]["object_layout_candidates"][0]["fields"], [])
+        layout = result["function_types"][0]["object_layout_candidates"][0]
+        self.assertEqual(layout["fields"], [])
+        self.assertEqual(layout["array_stride_candidates"][0]["index_register"], "rax")
+        self.assertEqual(layout["array_stride_candidates"][0]["element_size_candidate_bytes"], 4)
+        self.assertEqual(layout["array_stride_candidates"][0]["confidence"], "scale_matches_access_width")
 
     def test_object_layout_aggregates_offsets_without_inventing_field_types(self):
         result = recover_type_evidence([fn("object", [
@@ -78,6 +82,16 @@ class PhaseXTypeRecoveryTests(unittest.TestCase):
         self.assertEqual([item["offset"] for item in fields], [4, 16])
         self.assertEqual(fields[0]["observed_widths"], [4])
         self.assertEqual(fields[1]["type_candidate"], "width_only_no_source_type_asserted")
+
+    def test_indexed_address_preserves_constant_displacement_and_negative_index_sign(self):
+        result = recover_type_evidence([fn("indexed_negative", [
+            {"va": "0x1000", "mnem": "mov", "ops": "eax, dword ptr [rdi - rax*4 + 0x10]"},
+        ])])
+        access = result["function_types"][0]["parameters"][0]["pointer_accesses"][0]
+        self.assertIsNone(access["offset"])
+        self.assertEqual(access["index_sign"], -1)
+        self.assertEqual(access["constant_displacement"], 16)
+        self.assertEqual(access["index_scale"], 4)
 
     def test_stack_slots_use_memory_evidence_only(self):
         memory = {"accesses": [
