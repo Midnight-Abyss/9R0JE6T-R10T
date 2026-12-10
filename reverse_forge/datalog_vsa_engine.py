@@ -24,6 +24,15 @@ class StridedInterval:
     lower: int
     upper: int
 
+    def __post_init__(self) -> None:
+        values = (self.stride, self.lower, self.upper)
+        if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+            raise TypeError("strided interval bounds and stride must be integers")
+        if self.stride < 0 or self.lower > self.upper:
+            raise ValueError("strided interval must have non-negative stride and ordered bounds")
+        if self.stride == 0 and self.lower != self.upper:
+            raise ValueError("zero-stride interval must be a singleton")
+
     def is_singleton(self) -> bool:
         return self.lower == self.upper or self.stride == 0
 
@@ -87,6 +96,7 @@ class DatalogVSAReport:
     register_value_sets: Dict[str, Dict[str, int]]
     datalog_iterations: int
     unresolved_indirect_targets: Dict[int, List[Dict[str, Any]]] = field(default_factory=dict)
+    cfg_analysis: Dict[str, Any] = field(default_factory=dict)
 
 
 class DatalogVSAEngine:
@@ -166,6 +176,8 @@ class DatalogVSAEngine:
         instructions: List[Tuple[int, str, str]],
         initial_bounds: Optional[Dict[str, Tuple[int, int]]] = None,
         memory_table: Optional[Dict[int, int]] = None,
+        initial_value_sets: Optional[Dict[str, StridedInterval]] = None,
+        discover_entry: bool = True,
     ) -> DatalogVSAReport:
         """
         Populate initial Datalog base facts from an instruction stream, run Value-Set Analysis
@@ -176,11 +188,17 @@ class DatalogVSAEngine:
             for reg, (lo, hi) in initial_bounds.items():
                 stride = 1 if lo < hi else 0
                 vsa_state[self._normalize_register(reg)] = StridedInterval(stride=stride, lower=lo, upper=hi)
+        for reg, interval in (initial_value_sets or {}).items():
+            if not isinstance(interval, StridedInterval):
+                raise TypeError("initial_value_sets values must be StridedInterval instances")
+            if interval.stride < 0 or interval.lower > interval.upper:
+                raise ValueError("initial_value_sets contains an invalid interval")
+            vsa_state[self._normalize_register(reg)] = interval
 
         mem_cells: Dict[int, int] = dict(memory_table or {})
 
         # Datalog Extensional (EDB) & Intensional (IDB) Relations
-        functions: Set[int] = {instructions[0][0]} if instructions else set()
+        functions: Set[int] = {instructions[0][0]} if instructions and discover_entry else set()
         call_edges: Set[Tuple[int, str]] = set()
         points_to: Dict[str, Set[str]] = {}
         assign_edges: Set[Tuple[str, str]] = set()
@@ -561,6 +579,370 @@ class DatalogVSAEngine:
             datalog_iterations=iterations,
             unresolved_indirect_targets={
                 address: rows for address, rows in sorted(unresolved_indirect.items())
+            },
+        )
+
+    def analyze_cfg_facts(
+        self,
+        cfg_blocks: List[Dict[str, Any]],
+        *,
+        entry_va: Optional[int] = None,
+        initial_bounds: Optional[Dict[str, Tuple[int, int]]] = None,
+        memory_table: Optional[Dict[int, int]] = None,
+        initial_value_sets: Optional[Dict[str, StridedInterval]] = None,
+        max_iterations: Optional[int] = None,
+        max_blocks: int = 512,
+        max_total_instructions: int = 50000,
+        widen_after: int = 2,
+    ) -> DatalogVSAReport:
+        """Run bounded forward VSA over recovered basic blocks and successor edges.
+
+        A register fact survives a join only when every currently available
+        incoming path carries that register. Loop-carried intervals that keep
+        expanding are widened to unknown. Non-convergence returns no candidate
+        targets, preserving the candidate-only contract.
+        """
+        from collections import defaultdict, deque
+
+        if not isinstance(cfg_blocks, list) or not cfg_blocks:
+            raise ValueError("cfg_blocks must be a non-empty list")
+        if len(cfg_blocks) > max_blocks:
+            raise ValueError("CFG block budget exceeded")
+        if isinstance(widen_after, bool) or not isinstance(widen_after, int) or widen_after < 1:
+            raise ValueError("widen_after must be a positive integer")
+        if isinstance(max_blocks, bool) or not isinstance(max_blocks, int) or not 1 <= max_blocks <= 4096:
+            raise ValueError("max_blocks must be between 1 and 4096")
+        if (
+            isinstance(max_total_instructions, bool)
+            or not isinstance(max_total_instructions, int)
+            or not 1 <= max_total_instructions <= 100000
+        ):
+            raise ValueError("max_total_instructions must be between 1 and 100000")
+
+        def parse_address(value: Any) -> Optional[int]:
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return value
+            token = str(value or "").strip()
+            if not token:
+                return None
+            try:
+                return int(token, 0)
+            except ValueError:
+                return self._parse_int(token)
+
+        blocks: Dict[int, Dict[str, Any]] = {}
+        instruction_owners: Dict[int, int] = {}
+        invalid_edges = []
+        total_instructions = 0
+        for raw in cfg_blocks:
+            if not isinstance(raw, dict):
+                raise ValueError("CFG block must be an object")
+            address = parse_address(raw.get("addr", raw.get("start")))
+            if address is None or address in blocks:
+                raise ValueError("CFG block address is missing or duplicated")
+            raw_insns = raw.get("insns", raw.get("instructions", []))
+            if not isinstance(raw_insns, list) or not raw_insns:
+                raise ValueError("CFG block must contain recovered instructions")
+            instructions: List[Tuple[int, str, str]] = []
+            for row in raw_insns:
+                if not isinstance(row, dict):
+                    continue
+                va = parse_address(row.get("va", row.get("address")))
+                mnemonic = str(row.get("mnem", row.get("mnemonic", ""))).strip().lower()
+                operands = str(row.get("ops", row.get("operands", ""))).strip()
+                if va is None or not mnemonic:
+                    continue
+                owner = instruction_owners.get(va)
+                if owner is not None and owner != address:
+                    raise ValueError("instruction address is duplicated across CFG blocks")
+                instruction_owners[va] = address
+                instructions.append((va, mnemonic, operands))
+            instructions.sort(key=lambda item: item[0])
+            if not instructions:
+                raise ValueError("CFG block has no parseable instructions")
+            total_instructions += len(instructions)
+            if total_instructions > max_total_instructions:
+                raise ValueError("CFG instruction budget exceeded")
+            raw_successors = raw.get("successors", []) or []
+            if not isinstance(raw_successors, list):
+                raise ValueError("CFG successors must be a list")
+            successors = []
+            for value in raw_successors:
+                target = parse_address(value)
+                if target is None:
+                    invalid_edges.append({"source": hex(address), "target": str(value)[:128]})
+                    continue
+                successors.append(target)
+            blocks[address] = {
+                "instructions": instructions,
+                "successors": sorted(set(successors)),
+            }
+
+        entry = parse_address(entry_va) if entry_va is not None else min(blocks)
+        if entry not in blocks:
+            raise ValueError("CFG entry address is not a recovered block")
+
+        unknown_edges = []
+        successors: Dict[int, List[int]] = {}
+        predecessors: Dict[int, Set[int]] = {address: set() for address in blocks}
+        for address, block in blocks.items():
+            valid = []
+            for target in block["successors"]:
+                if target not in blocks:
+                    unknown_edges.append({"source": hex(address), "target": hex(target)})
+                    continue
+                valid.append(target)
+                predecessors[target].add(address)
+            successors[address] = valid
+
+        reachable: Set[int] = set()
+        queue = deque([entry])
+        while queue:
+            current = queue.popleft()
+            if current in reachable:
+                continue
+            reachable.add(current)
+            queue.extend(target for target in successors[current] if target not in reachable)
+
+        predecessors = {
+            address: {pred for pred in predecessors[address] if pred in reachable}
+            for address in reachable
+        }
+
+        # Identify cyclic CFG nodes so widening is applied to loops, not ordinary joins.
+        index = 0
+        stack: List[int] = []
+        on_stack: Set[int] = set()
+        indices: Dict[int, int] = {}
+        lowlinks: Dict[int, int] = {}
+        loop_nodes: Set[int] = set()
+
+        def visit(node: int) -> None:
+            nonlocal index
+            indices[node] = index
+            lowlinks[node] = index
+            index += 1
+            stack.append(node)
+            on_stack.add(node)
+            for target in successors[node]:
+                if target not in reachable:
+                    continue
+                if target not in indices:
+                    visit(target)
+                    lowlinks[node] = min(lowlinks[node], lowlinks[target])
+                elif target in on_stack:
+                    lowlinks[node] = min(lowlinks[node], indices[target])
+            if lowlinks[node] == indices[node]:
+                component = []
+                while stack:
+                    member = stack.pop()
+                    on_stack.remove(member)
+                    component.append(member)
+                    if member == node:
+                        break
+                if len(component) > 1 or node in successors[node]:
+                    loop_nodes.update(component)
+
+        for address in sorted(reachable):
+            if address not in indices:
+                visit(address)
+
+        initial_state: Dict[str, StridedInterval] = {}
+        for reg, (lo, hi) in (initial_bounds or {}).items():
+            if isinstance(lo, bool) or isinstance(hi, bool) or not isinstance(lo, int) or not isinstance(hi, int) or lo > hi:
+                raise ValueError("initial_bounds contains an invalid interval")
+            initial_state[self._normalize_register(reg)] = StridedInterval(1 if lo < hi else 0, lo, hi)
+        for reg, interval in (initial_value_sets or {}).items():
+            if not isinstance(interval, StridedInterval) or interval.stride < 0 or interval.lower > interval.upper:
+                raise ValueError("initial_value_sets contains an invalid interval")
+            initial_state[self._normalize_register(reg)] = interval
+
+        budget = max_iterations if max_iterations is not None else max(32, len(reachable) * 16)
+        if isinstance(budget, bool) or not isinstance(budget, int) or not 1 <= budget <= 100000:
+            raise ValueError("max_iterations must be between 1 and 100000")
+
+        in_states: Dict[int, Dict[str, StridedInterval]] = {}
+        out_states: Dict[int, Dict[str, StridedInterval]] = {}
+        block_reports: Dict[int, DatalogVSAReport] = {}
+        update_counts: Dict[Tuple[int, str], int] = defaultdict(int)
+        widened_registers: Dict[int, Set[str]] = defaultdict(set)
+        worklist = deque([entry])
+        queued = {entry}
+        evaluations = 0
+
+        def merge_predecessors(address: int) -> Dict[str, StridedInterval]:
+            incoming = []
+            if address == entry:
+                incoming.append(initial_state)
+            for pred in sorted(predecessors.get(address, set())):
+                if pred in out_states:
+                    incoming.append(out_states[pred])
+            if not incoming:
+                return {}
+            common = set(incoming[0])
+            for state in incoming[1:]:
+                common.intersection_update(state)
+            merged = {}
+            for reg in sorted(common):
+                interval = incoming[0][reg]
+                for state in incoming[1:]:
+                    interval = interval.join(state[reg])
+                merged[reg] = interval
+            return merged
+
+        converged = True
+        while worklist:
+            if evaluations >= budget:
+                converged = False
+                break
+            address = worklist.popleft()
+            queued.discard(address)
+            evaluations += 1
+            new_in = merge_predecessors(address)
+            old_in = in_states.get(address)
+            if old_in is not None and address in loop_nodes:
+                for reg in sorted(set(old_in).intersection(new_in)):
+                    before = old_in[reg]
+                    after = new_in[reg]
+                    if after.lower < before.lower or after.upper > before.upper:
+                        key = (address, reg)
+                        update_counts[key] += 1
+                        if update_counts[key] >= widen_after:
+                            widened_registers[address].add(reg)
+                for reg in widened_registers[address]:
+                    new_in.pop(reg, None)
+
+            in_states[address] = new_in
+            block_report = self.analyze_instruction_facts(
+                blocks[address]["instructions"],
+                memory_table=memory_table,
+                initial_value_sets=new_in,
+                discover_entry=False,
+            )
+            block_reports[address] = block_report
+            new_out = {
+                reg: StridedInterval(
+                    int(value["stride"]), int(value["lower"]), int(value["upper"])
+                )
+                for reg, value in block_report.register_value_sets.items()
+            }
+            if out_states.get(address) != new_out:
+                out_states[address] = new_out
+                for target in successors[address]:
+                    if target in reachable and target not in queued:
+                        worklist.append(target)
+                        queued.add(target)
+
+        if not converged:
+            unresolved = {}
+            for address in sorted(reachable):
+                for va, mnemonic, operands in blocks[address]["instructions"]:
+                    if mnemonic not in {"call", "callq", "jmp", "ljmp", "br", "blr"}:
+                        continue
+                    operand = str(operands or "").strip().lstrip("*%").strip()
+                    is_indirect = (
+                        self._is_register_name(operand)
+                        or "[" in operand
+                        or "(" in operand
+                    )
+                    if is_indirect:
+                        unresolved.setdefault(va, []).append({
+                            "reason": "cfg_vsa_non_convergence",
+                            "iteration_budget": budget,
+                            "mnemonic": mnemonic,
+                            "operands": operands,
+                        })
+            return DatalogVSAReport(
+                discovered_functions=[entry],
+                call_edges=[],
+                points_to_facts={},
+                indirect_call_targets={},
+                register_value_sets={},
+                datalog_iterations=0,
+                unresolved_indirect_targets=unresolved,
+                cfg_analysis={
+                    "enabled": True,
+                    "converged": False,
+                    "entry_va": hex(entry),
+                    "reachable_block_count": len(reachable),
+                    "block_evaluations": evaluations,
+                    "iteration_budget": budget,
+                    "loop_block_count": len(loop_nodes),
+                    "widened_registers": {
+                        hex(addr): sorted(values)
+                        for addr, values in sorted(widened_registers.items()) if values
+                    },
+                    "unknown_successor_count": len(unknown_edges) + len(invalid_edges),
+                    "invalid_successor_count": len(invalid_edges),
+                },
+            )
+
+        discovered_functions: Set[int] = {entry}
+        call_edges: Set[Tuple[int, str]] = set()
+        points_to: Dict[str, Set[str]] = {}
+        indirect_targets: Dict[int, Set[int]] = {}
+        unresolved: Dict[int, List[Dict[str, Any]]] = {}
+        datalog_iterations = 0
+        for report in block_reports.values():
+            call_edges.update(report.call_edges)
+            datalog_iterations += report.datalog_iterations
+            for reg, values in report.points_to_facts.items():
+                points_to.setdefault(reg, set()).update(values)
+            for va, targets in report.indirect_call_targets.items():
+                indirect_targets.setdefault(va, set()).update(targets)
+            for va, rows in report.unresolved_indirect_targets.items():
+                unresolved.setdefault(va, []).extend(rows)
+        for _, target in call_edges:
+            parsed = parse_address(target)
+            if parsed is not None:
+                discovered_functions.add(parsed)
+
+        exits = [
+            out_states[address] for address in sorted(reachable)
+            if not successors[address]
+        ]
+        exit_state: Dict[str, StridedInterval] = {}
+        if exits:
+            common = set(exits[0])
+            for state in exits[1:]:
+                common.intersection_update(state)
+            for reg in sorted(common):
+                interval = exits[0][reg]
+                for state in exits[1:]:
+                    interval = interval.join(state[reg])
+                exit_state[reg] = interval
+
+        return DatalogVSAReport(
+            discovered_functions=sorted(discovered_functions),
+            call_edges=sorted(call_edges),
+            points_to_facts={reg: sorted(values) for reg, values in sorted(points_to.items()) if values},
+            indirect_call_targets={
+                va: sorted(values) for va, values in sorted(indirect_targets.items())
+            },
+            register_value_sets={
+                reg: {"stride": value.stride, "lower": value.lower, "upper": value.upper}
+                for reg, value in sorted(exit_state.items())
+            },
+            datalog_iterations=datalog_iterations,
+            unresolved_indirect_targets={
+                va: rows for va, rows in sorted(unresolved.items())
+            },
+            cfg_analysis={
+                "enabled": True,
+                "converged": True,
+                "entry_va": hex(entry),
+                "reachable_block_count": len(reachable),
+                "block_evaluations": evaluations,
+                "iteration_budget": budget,
+                "loop_block_count": len(loop_nodes),
+                "widened_registers": {
+                    hex(addr): sorted(values)
+                    for addr, values in sorted(widened_registers.items()) if values
+                },
+                "unknown_successor_count": len(unknown_edges) + len(invalid_edges),
+                "invalid_successor_count": len(invalid_edges),
             },
         )
 

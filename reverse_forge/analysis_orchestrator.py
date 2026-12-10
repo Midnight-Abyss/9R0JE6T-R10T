@@ -1991,11 +1991,21 @@ class AnalysisCommandRegistry:
                 continue
 
             try:
-                report = DatalogVSAEngine(arch="x64").analyze_instruction_facts(
-                    instructions,
-                    initial_bounds=None,
-                    memory_table=None,
-                )
+                engine = DatalogVSAEngine(arch="x64")
+                cfg_blocks = analysis.get("cfg")
+                if isinstance(cfg_blocks, list) and cfg_blocks:
+                    report = engine.analyze_cfg_facts(
+                        cfg_blocks,
+                        entry_va=parse_va(analysis.get("va")),
+                        initial_bounds=None,
+                        memory_table=None,
+                    )
+                else:
+                    report = engine.analyze_instruction_facts(
+                        instructions,
+                        initial_bounds=None,
+                        memory_table=None,
+                    )
             except Exception as exc:
                 skipped.append({
                     "function": name,
@@ -2009,6 +2019,7 @@ class AnalysisCommandRegistry:
                 "instruction_count": len(instructions),
                 "instruction_by_va": instruction_by_va,
                 "report": report,
+                "cfg_analysis": report.cfg_analysis,
             })
             total_instructions += len(instructions)
 
@@ -2075,14 +2086,22 @@ class AnalysisCommandRegistry:
                 "register_value_set_count": len(report.register_value_sets),
                 "points_to_register_count": len(report.points_to_facts),
                 "datalog_iterations": report.datalog_iterations,
+                "cfg_analysis": dict(report.cfg_analysis or {}),
             })
 
         result = {
             "version": 1,
             "status": "analyzed" if function_rows else "not_supported",
             "engine": "DatalogVSAEngine",
-            "analysis_mode": "bounded_linear_x64_vsa_candidate_analysis",
+            "analysis_mode": (
+                "bounded_cfg_aware_x64_vsa_candidate_analysis"
+                if any(item.get("cfg_analysis", {}).get("enabled") for item in function_rows)
+                else "bounded_linear_x64_vsa_candidate_analysis"
+            ),
             "function_count": len(function_rows),
+            "cfg_function_count": sum(
+                bool(item.get("cfg_analysis", {}).get("enabled")) for item in function_rows
+            ),
             "instruction_count": total_instructions,
             "candidate_count": len(candidates),
             "candidates": candidates[:1000],
@@ -2094,13 +2113,17 @@ class AnalysisCommandRegistry:
                 "max_functions": 12,
                 "max_instructions_per_function": max_per_function,
                 "max_total_instructions": max_total,
+                "max_cfg_blocks_per_function": 512,
+                "max_cfg_block_evaluations": 8192,
+                "loop_widen_after_expanding_joins": 2,
                 "max_targets_per_transfer": 64,
                 "max_candidates": 1000,
                 "memory_table_supplied": False,
             },
             "limitations": [
                 "The adapter currently supports x64 only; unsupported architectures are skipped rather than interpreted with x64 semantics.",
-                "The engine is a linear instruction-stream analysis and does not compute CFG joins, branch feasibility, or path-sensitive register states.",
+                "CFG mode performs bounded forward register-state joins with conservative loop widening; it does not evaluate branch predicates or prove path feasibility.",
+                "Functions without recovered CFG blocks use the bounded linear fallback; malformed or over-budget CFGs are skipped rather than guessed.",
                 "No binary memory image, relocation-resolved table contents, or trusted jump-table entries are supplied; indirect memory loads therefore remain unresolved.",
                 "Candidate targets require independent executable-range, function-boundary, and control-flow validation.",
                 "Candidates are stored as heuristic evidence only and never mutate authoritative CFG blocks, recovered call edges, function boundaries, or execution policy.",

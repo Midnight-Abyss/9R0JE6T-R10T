@@ -141,7 +141,8 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Removed speculative defaults for unknown index registers; missing table contents and unresolved memory loads no longer masquerade as code pointers. Unknown register writes and call-clobbered registers invalidate stale abstract values.
 - [x] Enforced complete-set enumeration budgets; large value sets become unresolved instead of silently truncating targets.
 - [x] Invalidated partial-width register facts, unsafe 32-bit projections/wraparound, and stale values across unresolved indexed-memory writes. Register-indirect branches use register values directly; they are not treated as implicit memory dereferences.
-- [ ] Add CFG-aware VSA joins and immutable executable-data/table extraction with relocation handling. Structural corroboration is already emitted, but candidates remain non-authoritative until stronger semantic validation is available.
+- [x] Add CFG-aware VSA register-state joins with bounded worklist iteration, conservative loop widening, branch-join and loop regression tests, and static real-ELF integration. Candidate targets remain non-authoritative.
+- [ ] Add immutable executable-data/table extraction with relocation handling. Structural corroboration is already emitted, but candidates remain non-authoritative until stronger semantic validation is available.
 - [ ] Expand architecture-specific semantic coverage and measure indirect-target precision/recall on an oracle-backed multi-binary corpus.
 
 

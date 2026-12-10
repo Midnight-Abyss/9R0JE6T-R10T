@@ -3,6 +3,8 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+
+import pytest
 from pathlib import Path
 
 from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
@@ -315,3 +317,240 @@ class TestDatalogVSASoundness(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _branch_join_cfg():
+    return [
+        {
+            "addr": "0x1000",
+            "successors": ["0x1010", "0x1020"],
+            "insns": [
+                {"va": "0x1000", "mnem": "test", "ops": "edi, edi"},
+                {"va": "0x1002", "mnem": "je", "ops": "0x1020"},
+            ],
+        },
+        {
+            "addr": "0x1010",
+            "successors": ["0x1030"],
+            "insns": [
+                {"va": "0x1010", "mnem": "mov", "ops": "rax, 0x401100"},
+                {"va": "0x1017", "mnem": "jmp", "ops": "0x1030"},
+            ],
+        },
+        {
+            "addr": "0x1020",
+            "successors": ["0x1030"],
+            "insns": [
+                {"va": "0x1020", "mnem": "mov", "ops": "rax, 0x401200"},
+            ],
+        },
+        {
+            "addr": "0x1030",
+            "successors": [],
+            "insns": [
+                {"va": "0x1030", "mnem": "call", "ops": "rax"},
+            ],
+        },
+    ]
+
+
+def test_cfg_vsa_joins_branch_values_and_resolves_complete_target_set():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    report = DatalogVSAEngine().analyze_cfg_facts(
+        _branch_join_cfg(), entry_va=0x1000
+    )
+
+    assert report.cfg_analysis["enabled"] is True
+    assert report.cfg_analysis["converged"] is True
+    assert report.indirect_call_targets[0x1030] == [0x401100, 0x401200]
+    assert report.unresolved_indirect_targets == {}
+
+
+def test_cfg_vsa_drops_register_missing_on_one_predecessor():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    blocks = _branch_join_cfg()
+    blocks[2]["insns"] = [
+        {"va": "0x1020", "mnem": "nop", "ops": ""},
+    ]
+    report = DatalogVSAEngine().analyze_cfg_facts(blocks, entry_va=0x1000)
+
+    assert 0x1030 not in report.indirect_call_targets
+    assert report.unresolved_indirect_targets[0x1030][0]["reason"] == (
+        "indirect_target_register_value_unknown"
+    )
+
+
+def test_cfg_vsa_loop_growth_widens_register_to_unknown():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    blocks = [
+        {
+            "addr": "0x2000",
+            "successors": ["0x2010"],
+            "insns": [{"va": "0x2000", "mnem": "mov", "ops": "rax, 0x401000"}],
+        },
+        {
+            "addr": "0x2010",
+            "successors": ["0x2010", "0x2020"],
+            "insns": [
+                {"va": "0x2010", "mnem": "add", "ops": "rax, 8"},
+                {"va": "0x2014", "mnem": "jne", "ops": "0x2010"},
+            ],
+        },
+        {
+            "addr": "0x2020",
+            "successors": [],
+            "insns": [{"va": "0x2020", "mnem": "call", "ops": "rax"}],
+        },
+    ]
+    report = DatalogVSAEngine().analyze_cfg_facts(blocks, entry_va=0x2000)
+
+    assert report.cfg_analysis["converged"] is True
+    assert report.cfg_analysis["loop_block_count"] >= 1
+    assert "rax" in report.cfg_analysis["widened_registers"]["0x2010"]
+    assert 0x2020 not in report.indirect_call_targets
+    assert report.unresolved_indirect_targets[0x2020][0]["reason"] == (
+        "indirect_target_register_value_unknown"
+    )
+
+
+def test_cfg_vsa_iteration_budget_exhaustion_fails_closed():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    report = DatalogVSAEngine().analyze_cfg_facts(
+        _branch_join_cfg(), entry_va=0x1000, max_iterations=1
+    )
+
+    assert report.cfg_analysis["converged"] is False
+    assert report.indirect_call_targets == {}
+    assert report.unresolved_indirect_targets[0x1030][0]["reason"] == (
+        "cfg_vsa_non_convergence"
+    )
+
+
+def test_cfg_vsa_rejects_unknown_entry_and_malformed_blocks():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    engine = DatalogVSAEngine()
+    with pytest.raises(ValueError, match="entry address"):
+        engine.analyze_cfg_facts(_branch_join_cfg(), entry_va=0x9999)
+    with pytest.raises(ValueError, match="duplicated"):
+        engine.analyze_cfg_facts([_branch_join_cfg()[0], _branch_join_cfg()[0]])
+
+
+def test_vsa_runtime_adapter_uses_recovered_cfg_for_function():
+    state = AnalysisState(
+        target_path="/tmp/vsa-cfg-fixture.bin",
+        sha256="0" * 64,
+        size=1,
+    )
+    instructions = [
+        {"va": "0x1000", "mnem": "test", "ops": "edi, edi"},
+        {"va": "0x1002", "mnem": "je", "ops": "0x1020"},
+        {"va": "0x1010", "mnem": "mov", "ops": "rax, 0x401100"},
+        {"va": "0x1017", "mnem": "jmp", "ops": "0x1030"},
+        {"va": "0x1020", "mnem": "mov", "ops": "rax, 0x401200"},
+        {"va": "0x1030", "mnem": "call", "ops": "rax"},
+    ]
+    state.facts["function_analyses"] = [{
+        "name": "branch_dispatch",
+        "va": "0x1000",
+        "arch": "x64",
+        "instructions": instructions,
+        "cfg": _branch_join_cfg(),
+    }]
+    state.facts["metadata"] = {
+        "sections": [{
+            "name": ".text",
+            "virtual_address": "0x401000",
+            "virtual_size": 0x1000,
+            "executable": True,
+        }]
+    }
+
+    result = AnalysisCommandRegistry._analyze_value_sets(state)
+
+    result = result["value_set_analysis"]
+    assert result["analysis_mode"] == "bounded_cfg_aware_x64_vsa_candidate_analysis"
+    assert result["cfg_function_count"] == 1
+    assert result["candidate_count"] == 2
+    assert {row["target_value"] for row in result["candidates"]} == {
+        0x401100, 0x401200
+    }
+    assert all(row["authoritative_cfg_edge"] is False for row in result["candidates"])
+
+
+@pytest.mark.skipif(
+    platform.system() != "Linux" or not shutil.which("gcc"),
+    reason="requires Linux GCC to compile deterministic ELF fixture",
+)
+def test_compiled_elf_cfg_join_recovers_both_indirect_call_candidates():
+    from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
+
+    fixture_source = Path(__file__).parent / "fixtures" / "vsa_cfg_join.S"
+    with tempfile.TemporaryDirectory(prefix="morrow-vsa-cfg-") as tmp:
+        binary = Path(tmp) / "vsa-cfg-join"
+        subprocess.run(
+            [
+                shutil.which("gcc"),
+                "-nostdlib",
+                "-no-pie",
+                "-Wl,-e,_start",
+                str(fixture_source),
+                "-o",
+                str(binary),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        # Static-only qualification: compile and inspect; never execute target.
+        state = AnalysisOrchestrator(str(binary)).run()
+
+    assert "analyze_value_sets" in state.completed_commands
+    value_sets = state.facts["value_set_analysis"]
+    assert value_sets["analysis_mode"] == "bounded_cfg_aware_x64_vsa_candidate_analysis"
+    assert value_sets["cfg_function_count"] >= 1
+    candidates = [
+        row for row in value_sets["candidates"]
+        if row["mnemonic"] in {"call", "callq"}
+    ]
+    assert len(candidates) == 2
+    validated = state.facts["validated_value_set_analysis"]["candidates"]
+    assert {
+        row["structural_validation"]["matched_function"] for row in validated
+    } == {"target_a", "target_b"}
+    assert all(row["authoritative_cfg_edge"] is False for row in candidates)
+    assert all(row["authoritative_cfg_edge"] is False for row in validated)
+
+
+def test_cfg_vsa_records_invalid_and_unknown_successor_edges():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    blocks = _branch_join_cfg()
+    blocks[0]["successors"] = ["malformed-address", "0x9999"]
+    report = DatalogVSAEngine().analyze_cfg_facts(blocks, entry_va=0x1000)
+    assert report.cfg_analysis["invalid_successor_count"] == 1
+    assert report.cfg_analysis["unknown_successor_count"] == 2
+
+
+def test_cfg_vsa_rejects_instruction_address_reuse_across_blocks():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    blocks = _branch_join_cfg()
+    blocks[1]["insns"][0]["va"] = "0x1000"
+    with pytest.raises(ValueError, match="instruction address is duplicated"):
+        DatalogVSAEngine().analyze_cfg_facts(blocks, entry_va=0x1000)
+
+
+def test_strided_interval_rejects_invalid_or_non_finite_domain_shapes():
+    from reverse_forge.datalog_vsa_engine import StridedInterval
+
+    with pytest.raises(ValueError, match="zero-stride"):
+        StridedInterval(0, 1, 3)
+    with pytest.raises(ValueError, match="non-negative"):
+        StridedInterval(-1, 0, 4)
+    with pytest.raises(TypeError, match="integers"):
+        StridedInterval(1, 0, True)
