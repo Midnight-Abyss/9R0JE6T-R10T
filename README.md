@@ -216,6 +216,13 @@ python -m pytest -q \
 # Native build / formatting checks
 cargo check --manifest-path rust_core/Cargo.toml --locked
 git diff --check
+
+# Deterministic parser mutation smoke (no optional dependency)
+python scripts/fuzz_binary_parsers.py --smoke
+
+# Optional coverage-guided parser fuzzing
+pip install ".[fuzz]"
+python scripts/fuzz_binary_parsers.py /path/to/parser-corpus
 ~~~
 
 The CI workflows additionally qualify clean Python distributions, native artifacts, real host-compiled ELF/PE/Mach-O fixtures, release provenance, and iOS device/simulator integration.
