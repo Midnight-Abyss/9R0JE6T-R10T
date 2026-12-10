@@ -1,0 +1,103 @@
+"""Bounded, offline fuzz entry points for Morrow's static binary parsers.
+
+Coverage-guided mode is optional and uses Atheris. The deterministic smoke corpus
+runs with the Python standard library and never executes analysed inputs.
+"""
+from __future__ import annotations
+
+import io
+import zipfile
+from typing import Callable
+
+from reverse_forge.analysis_orchestrator import AnalysisCancelled
+from reverse_forge.archive_container_triage_engine import ArchiveContainerTriageEngine
+from reverse_forge.elf_analyzer import ELFAnalyzer
+from reverse_forge.macho_analyzer import MachOAnalyzer
+from reverse_forge.pe_analyzer import PEAnalyzer
+
+MAX_FUZZ_INPUT_BYTES = 8 * 1024 * 1024
+MAX_ELF_INPUT_BYTES = 1024 * 1024
+DEFAULT_MAX_CHECKPOINTS = 4096
+
+_MACHO_MAGICS = {
+    b"\xce\xfa\xed\xfe",
+    b"\xfe\xed\xfa\xce",
+    b"\xcf\xfa\xed\xfe",
+    b"\xfe\xed\xfa\xcf",
+    b"\xca\xfe\xba\xbe",
+    b"\xbe\xba\xfe\xca",
+}
+
+
+class _CheckpointBudget:
+    def __init__(self, limit: int):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError("max_checkpoints must be a non-negative integer")
+        self.limit = limit
+        self.count = 0
+
+    def __call__(self) -> None:
+        if self.count >= self.limit:
+            raise AnalysisCancelled("fuzz_work_budget_exhausted")
+        self.count += 1
+
+
+def fuzz_one_input(data: bytes, *, max_checkpoints: int = DEFAULT_MAX_CHECKPOINTS) -> None:
+    """Atheris target: route by file signature and let unexpected parser errors escape."""
+    if not isinstance(data, bytes) or len(data) > MAX_FUZZ_INPUT_BYTES:
+        return
+
+    budget = _CheckpointBudget(max_checkpoints)
+    try:
+        if data.startswith(b"\x7fELF") and len(data) <= MAX_ELF_INPUT_BYTES:
+            budget()
+            ELFAnalyzer(data).analyze()
+        elif data.startswith(b"MZ"):
+            budget()
+            PEAnalyzer(data, cancel_check=budget).analyze()
+        elif len(data) >= 4 and data[:4] in _MACHO_MAGICS:
+            budget()
+            MachOAnalyzer(data, cancel_check=budget).analyze()
+
+        is_zip = data.startswith(b"PK\x03\x04")
+        is_pdf = data.startswith(b"%PDF-")
+        is_ole2 = data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
+        is_pyinstaller = ArchiveContainerTriageEngine.PYINSTALLER_MAGIC in data[-4096:]
+        if is_zip or is_pdf or is_ole2 or is_pyinstaller:
+            budget()
+            ArchiveContainerTriageEngine(cancel_check=budget).triage_container(data)
+    except AnalysisCancelled as exc:
+        if str(exc) != "fuzz_work_budget_exhausted":
+            raise
+
+
+def _smoke_seeds() -> list[bytes]:
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("sample.bin", b"morrow-static-fuzz-seed")
+    return [
+        b"",
+        b"not-a-binary",
+        b"\x7fELF" + bytes(60),
+        b"MZ" + bytes(126),
+        b"\xcf\xfa\xed\xfe" + bytes(60),
+        b"\xca\xfe\xba\xbe" + bytes(60),
+        zip_buffer.getvalue(),
+        b"%PDF-1.7\n" + (b"/OpenAction " * 128),
+        b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128),
+    ]
+
+
+def run_smoke() -> int:
+    """Run a deterministic seed-and-mutation set without optional fuzz dependencies."""
+    cases = 0
+    for seed in _smoke_seeds():
+        fuzz_one_input(seed)
+        cases += 1
+        for offset in sorted({0, 1, 2, 3, 4, 7, 15, len(seed) - 1}):
+            if 0 <= offset < len(seed):
+                mutated = bytearray(seed)
+                mutated[offset] ^= 0xFF
+                fuzz_one_input(bytes(mutated))
+                cases += 1
+    return cases
