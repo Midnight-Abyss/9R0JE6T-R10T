@@ -110,9 +110,9 @@ These are **proposals**, not delivered capabilities. They should be prototyped b
 
 | Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
 |---:|---|---|---|---|
-| 1 | Parser property-based and coverage-guided fuzzing harness | Medium | Finds malformed-input crashes and parser state bugs early | Reproducible corpus, crash minimization, no target execution |
+| 1 | Parser property-based and coverage-guided fuzzing harness | Medium | Prototype delivered: deterministic 72-case mutation smoke plus optional Atheris target for ELF/PE/Mach-O/ZIP/PDF/OLE2/PyInstaller; coverage-guided campaigns have not yet run | Persistent seed corpus, crash minimization, CI smoke and repeated Atheris campaigns; no target execution |
 | 2 | Resource-budget calibration from corpus telemetry | Medium | Derives useful defaults from real workloads rather than guesses | Hard caps remain enforced; calibration cannot raise security ceilings automatically |
-| 3 | Content-addressed immutable target snapshot/cache | Medium–Hard | Avoids repeated reads and prevents analysis of mixed file versions | Hash/size binding, cache integrity, invalidation and bounded storage |
+| 3 | Content-addressed immutable target snapshot/cache | Medium–Hard | Base delivered: SHA-256/size-bound per-investigation snapshot reuse up to 256 MiB; large-target section-backed caching remains experimental | Hash/size binding, cache integrity, invalidation and bounded storage |
 | 4 | Isolated parser worker prototype | Hard | Tests hard timeouts and memory containment for native/synchronous work | Kill/restart tests, bounded IPC, no partial evidence, cross-platform fallback |
 
 ### E-P1 — Experiments that expand analytical depth
@@ -211,7 +211,7 @@ This is the initial queue after reconnaissance. Recompute it after every complet
 | 1 | Add bounded section-backed reads for targets above the snapshot-cache ceiling | All target-identity/preflight reads are now cancellable; byte-oriented analyzers still materialize large targets and the final integrity pass intentionally completes | Large-file memory ceilings, cancellation, hash binding and no mixed-version facts |
 | 2 | Extend immutable snapshot handling to large targets | Current cache retains verified targets up to 256 MiB; larger targets need bounded mmap/section-backed access rather than repeated whole-file reads | Large-file memory ceilings, cancellation, hash binding and no mixed-version facts |
 | 3 | Add peak-memory/resource telemetry and parser recursion budgets | Completes the most important bounded-execution gap | Budget exhaustion is deterministic, observable and fail-closed |
-| 4 | Add parser fuzz/property harness to ELF, PE and Mach-O | Finds correctness and crash issues before more parser semantics are added | Reproducible seed corpus and CI smoke fuzzing |
+| 4 | Expand parser fuzz harness with crash minimization, persistent corpus and CI smoke | The bounded deterministic/optional Atheris harness now exists; repeatable crash artifacts and hosted smoke are the next gate | Reproducible seed corpus, crash minimization and no target execution |
 | 5 | Add oracle metrics to existing ground-truth fixtures | Establishes objective quality baselines before analytical expansion | Precision/recall artifacts for function/CFG/relocation/VSA/taint |
 | 6 | Implement Mach-O rebase/bind evidence slice | Closes a cross-format semantic gap using existing Mach-O parser foundation | Compiler fixtures, malformed-input tests and explicit dyld uncertainty |
 | 7 | Implement PE relocation-to-instruction correlation | Extends current base-relocation metadata into usable evidence | Exact instruction-byte/operand correlation fixtures |

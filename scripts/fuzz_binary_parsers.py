@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Run deterministic parser smoke tests or optional Atheris coverage-guided fuzzing."""
+from __future__ import annotations
+
+import sys
+
+
+def main() -> int:
+    if "--smoke" in sys.argv:
+        from reverse_forge.parser_fuzz_harness import run_smoke
+        print(f"Parser fuzz smoke completed: {run_smoke()} deterministic inputs")
+        return 0
+
+    try:
+        import atheris
+    except ImportError:
+        print("Atheris is optional. Install with: pip install '.[fuzz]' or use --smoke.")
+        return 2
+
+    with atheris.instrument_imports():
+        from reverse_forge.parser_fuzz_harness import fuzz_one_input
+
+    atheris.Setup(sys.argv, fuzz_one_input)
+    atheris.Fuzz()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
