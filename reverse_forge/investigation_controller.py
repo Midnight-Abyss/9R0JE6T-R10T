@@ -31,8 +31,56 @@ def _utc_now() -> str:
 
 
 def _canonical_hash(value: Any) -> str:
-    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str).encode()
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
+
+
+def _validate_resume_bindings(
+    session: "InvestigationSession",
+    *,
+    stored_schema_version: int,
+    expected_intent_sha256: str,
+    capability_digest: str,
+    policy: dict,
+) -> None:
+    """Reject checkpoints whose execution semantics differ from this resume."""
+    if stored_schema_version != 2 or session.session_schema_version != 2:
+        raise ValueError(
+            "Legacy investigation session lacks current resume bindings; "
+            "start a new investigation instead of resuming an unbound checkpoint"
+        )
+    if not session.intent_sha256 or session.intent_sha256 != expected_intent_sha256:
+        raise ValueError("Resume intent does not match the persisted investigation intent")
+    if not session.capability_digest or session.capability_digest != capability_digest:
+        raise ValueError(
+            "Resume capability registry mismatch; checkpoint command semantics changed"
+        )
+    if not isinstance(session.policy, dict) or (
+        _canonical_hash(session.policy) != _canonical_hash(policy)
+    ):
+        raise ValueError("Resume execution policy does not match the persisted policy")
+
+
+def _validate_resume_scope(previous_scope: dict, current_scope: dict) -> None:
+    """Require the resumed investigation to retain its exact tenant and root scope."""
+    if not isinstance(previous_scope, dict) or not isinstance(current_scope, dict):
+        raise RuntimeError("Resume scope binding is malformed")
+    previous_tenant = previous_scope.get("tenant_id")
+    current_tenant = current_scope.get("tenant_id")
+    if not isinstance(previous_tenant, str) or not isinstance(current_tenant, str):
+        raise RuntimeError("Resume tenant binding is malformed")
+    if previous_tenant != current_tenant:
+        raise RuntimeError("Resume tenant binding does not match the persisted session")
+    previous_roots = previous_scope.get("allowed_roots")
+    current_roots = current_scope.get("allowed_roots")
+    if (
+        not isinstance(previous_roots, (list, tuple))
+        or not isinstance(current_roots, (list, tuple))
+        or not all(isinstance(root, str) and root for root in (*previous_roots, *current_roots))
+    ):
+        raise RuntimeError("Resume allowed-root scope is malformed")
+    if sorted(previous_roots) != sorted(current_roots):
+        raise RuntimeError("Resume allowed-root scope does not match the persisted session")
 
 
 def _sha256_file(path: Path) -> str:
@@ -369,21 +417,13 @@ class UnifiedInvestigationController:
             session = InvestigationSession(**stored["session"])
             if session.status not in {"PARTIAL", "RUNNING"}:
                 raise ValueError("Only partial or interrupted running sessions can be resumed")
-            if stored.get("schema_version") != self.session_store.SCHEMA_VERSION:
-                raise ValueError(
-                    "Legacy investigation session lacks current resume bindings; "
-                    "start a new investigation instead of resuming an unbound checkpoint"
-                )
-            if not session.intent_sha256 or session.intent_sha256 != intent_sha256:
-                raise ValueError("Resume intent does not match the persisted investigation intent")
-            if not session.capability_digest or session.capability_digest != capabilities.digest:
-                raise ValueError(
-                    "Resume capability registry mismatch; checkpoint command semantics changed"
-                )
-            if not isinstance(session.policy, dict) or (
-                _canonical_hash(session.policy) != _canonical_hash(self.policy.to_dict())
-            ):
-                raise ValueError("Resume execution policy does not match the persisted policy")
+            _validate_resume_bindings(
+                session,
+                stored_schema_version=stored.get("schema_version"),
+                expected_intent_sha256=intent_sha256,
+                capability_digest=capabilities.digest,
+                policy=self.policy.to_dict(),
+            )
             session.events.append({"timestamp": _utc_now(), "event": "resume_requested"})
         else:
             session = InvestigationSession()
@@ -402,12 +442,7 @@ class UnifiedInvestigationController:
         if resume_session_id and session.scope and session.scope.get("target_sha256") != scope.target_sha256:
             raise RuntimeError("Resume scope binding does not match the persisted target")
         if resume_session_id:
-            previous_scope = session.scope or {}
-            current_scope = scope.to_dict()
-            if previous_scope.get("tenant_id") != current_scope.get("tenant_id"):
-                raise RuntimeError("Resume tenant binding does not match the persisted session")
-            if sorted(previous_scope.get("allowed_roots") or []) != sorted(current_scope.get("allowed_roots") or []):
-                raise RuntimeError("Resume allowed-root scope does not match the persisted session")
+            _validate_resume_scope(session.scope or {}, scope.to_dict())
         session.scope = scope.to_dict()
         session.policy = self.policy.to_dict()
         session.intent_sha256 = intent_sha256
@@ -418,8 +453,6 @@ class UnifiedInvestigationController:
         session.transition("PLANNING", {"target_sha256": scope.target_sha256})
         self._persist_session(session, scope.target_sha256, {"type": "planning_started"})
 
-        if not resume_session_id:
-            session.capability_digest = capabilities.digest
         session.events.append({
             "timestamp": _utc_now(),
             "event": "capability_registry_built",

@@ -17,11 +17,15 @@ _ZERO = "0" * 64
 
 
 def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
 def _digest(value: Any) -> str:
     return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _reject_non_finite_constant(value: str):
+    raise ValueError(f"Non-finite JSON constant is not permitted: {value}")
 
 
 class InvestigationSessionStore:
@@ -93,11 +97,23 @@ class InvestigationSessionStore:
             conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(updated_at DESC)")
 
     def checkpoint(self, session: dict, *, target_sha256: str, event: dict | None = None) -> dict:
-        if not isinstance(session, dict) or not session.get("session_id"):
-            raise ValueError("A session object with session_id is required")
-        if len(target_sha256) != 64 or any(c not in "0123456789abcdef" for c in target_sha256.lower()):
+        if not isinstance(session, dict) or not isinstance(session.get("session_id"), str) or not session["session_id"]:
+            raise ValueError("A session object with a non-empty string session_id is required")
+        embedded_schema = session.get("session_schema_version")
+        if isinstance(embedded_schema, bool) or not isinstance(embedded_schema, int) or embedded_schema != self.SCHEMA_VERSION:
+            raise ValueError(
+                "New investigation session checkpoints must include the current embedded schema version"
+            )
+        if (
+            not isinstance(target_sha256, str)
+            or len(target_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in target_sha256.lower())
+        ):
             raise ValueError("target_sha256 must be a SHA-256 hex digest")
-        payload = _canonical(session).decode("utf-8")
+        try:
+            payload = _canonical(session).decode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Investigation session checkpoint must contain finite JSON data") from exc
         if len(payload.encode("utf-8")) > 32 * 1024 * 1024:
             raise ValueError("Session checkpoint exceeds the 32 MiB storage limit")
         payload_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -135,15 +151,19 @@ class InvestigationSessionStore:
         if row is None:
             return None
         raw = row["checkpoint_json"]
+        if not isinstance(raw, str):
+            raise ValueError("Investigation session checkpoint must be text JSON")
+        if len(raw.encode("utf-8")) > 32 * 1024 * 1024:
+            raise ValueError("Investigation session checkpoint exceeds the 32 MiB storage limit")
         if hashlib.sha256(raw.encode("utf-8")).hexdigest() != row["checkpoint_sha256"]:
             raise ValueError("Session checkpoint integrity verification failed")
         schema_version = row["schema_version"]
         if isinstance(schema_version, bool) or schema_version not in {1, self.SCHEMA_VERSION}:
             raise ValueError(f"Unsupported investigation session schema version: {schema_version}")
         try:
-            session = json.loads(raw)
-        except (TypeError, json.JSONDecodeError) as exc:
-            raise ValueError("Investigation session checkpoint JSON is malformed") from exc
+            session = json.loads(raw, parse_constant=_reject_non_finite_constant)
+        except (TypeError, ValueError, UnicodeError) as exc:
+            raise ValueError("Investigation session checkpoint JSON is malformed or non-finite") from exc
         if not isinstance(session, dict):
             raise ValueError("Investigation session checkpoint must be an object")
         if schema_version == self.SCHEMA_VERSION and "session_schema_version" not in session:
@@ -181,8 +201,11 @@ class InvestigationSessionStore:
         for row in rows:
             if row["previous_sha256"] != previous:
                 return {"valid": False, "verified_events": verified, "reason": "previous_hash_mismatch"}
-            event = json.loads(row["event_json"])
-            expected = _digest({"previous_sha256": previous, "event": event})
+            try:
+                event = json.loads(row["event_json"], parse_constant=_reject_non_finite_constant)
+                expected = _digest({"previous_sha256": previous, "event": event})
+            except (TypeError, ValueError, UnicodeError):
+                return {"valid": False, "verified_events": verified, "reason": "event_json_invalid"}
             if expected != row["event_sha256"]:
                 return {"valid": False, "verified_events": verified, "reason": "event_hash_mismatch"}
             previous = expected

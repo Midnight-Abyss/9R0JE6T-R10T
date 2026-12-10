@@ -29,11 +29,15 @@ HIL workflow's bounded in-memory micro-visor is a separate path and does not
 execute the target as an operating-system process.
 
 Session checkpoints are persisted locally in SQLite/WAL and hash-chained.
-Partial/interrupted sessions can resume at a completed-command boundary after
-the target path, SHA-256, and size are revalidated. A command interrupted while
-running may be repeated after restart; exactly-once command execution is not
-claimed. Synchronous in-process commands cannot currently be forcibly
-preempted mid-call.
+Schema-v2 writes bind their embedded version to the database row; the
+reader/writer enforce bounded finite JSON and checkpoint hashes. Legacy
+schema-v1 records remain readable as history but are not resumable. Resuming a
+v2 session requires matching normalized intent, capability registry, execution
+policy, target path/SHA-256/size, tenant, and allowed-root scope. A command
+interrupted while running may be repeated after restart; exactly-once command
+execution is not claimed. Synchronous in-process commands cannot currently be
+forcibly preempted mid-call, and crash-window command-intent reconciliation
+remains open.
 
 ## 1. Maturity Classification Definitions
 

@@ -67,6 +67,21 @@ Items are prioritized according to the non-negotiable engineering principles:
   learning trial ledger, allowing cross-binary strategy effectiveness data to
   accumulate without network access.
 
+### Checkpoint schema and resume-binding hardening
+- Schema-v2 session writes require an explicit embedded schema version matching
+  the SQLite row version. Schema-v1 history remains readable; unbound legacy
+  sessions are not eligible for resume.
+- Checkpoint serialization and restoration reject non-finite JSON, malformed
+  schema metadata, oversized payloads, and digest/type mismatches. Event-chain
+  verification fails closed on malformed or non-finite event JSON.
+- Resume requires the same normalized intent, command-capability digest,
+  static-only execution policy, target identity, tenant, and allowed-root scope.
+  The command registry and executable callables are rebuilt rather than
+  deserialized from persisted state.
+- Focused restart, schema compatibility, tampering, and binding tests cover the
+  persistence seam. This does not provide exactly-once execution or mid-command
+  cancellation; crash-window command-intent reconciliation remains open.
+
 ### Remaining roadmap work (not represented as completed)
 - Safe continuation is implemented at command boundaries: AnalysisState
   checkpoints are schema-validated, target-path/hash/size bound, and restored

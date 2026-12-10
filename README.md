@@ -68,10 +68,17 @@ history can be loaded by a new controller instance.
 Partial investigations can resume at the last completed command boundary. The
 resume path revalidates the canonical target path, SHA-256, and size, then
 rebuilds the current command registry and static-only policy; executable
-callables are never deserialized. If a process stops during a synchronous
-command, that read-only command may be repeated after resume. Morrow does not
-claim exactly-once execution or hard cancellation in the middle of an in-process
-command.
+callables are never deserialized. A schema-v2 checkpoint is bound to the
+normalized intent, capability-registry digest, execution-policy digest, tenant,
+and allowed-root scope. Resume is rejected when any binding differs. Legacy
+schema-v1 sessions remain readable for history but cannot be resumed because
+they do not carry the complete binding set. The writer and reader both enforce
+the embedded schema, bounded finite-JSON payload, and checkpoint integrity.
+
+If a process stops during a synchronous command, that read-only command may be
+repeated after resume. Morrow does not claim exactly-once execution or hard
+cancellation in the middle of an in-process command; durable command-intent
+and crash-window reconciliation remains separate follow-up work.
 
 The controller API is available directly:
 
