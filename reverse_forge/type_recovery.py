@@ -83,7 +83,7 @@ def _address_offset(match: re.Match) -> Optional[int]:
 def _indexed_address(match: re.Match) -> Optional[Dict[str, Any]]:
     tail = (match.group(3) or "").strip()
     indexed = re.fullmatch(
-        r"([+-])?\s*([a-z][a-z0-9]*)(?:\s*\*\s*(1|2|4|8|16))?"
+        r"([+-])?\s*([a-z][a-z0-9]*)(?:\s*\*\s*(1|2|4|8))?"
         r"(?:\s*([+-])\s*(0x[0-9a-f]+|[0-9]+))?",
         tail,
         re.IGNORECASE,
@@ -243,7 +243,7 @@ def _object_layouts(parameters: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             indexed_candidates = {}
             for access in accesses:
                 scale = access.get("index_scale")
-                if not isinstance(scale, int) or scale not in {1, 2, 4, 8, 16}:
+                if not isinstance(scale, int) or scale not in {1, 2, 4, 8}:
                     continue
                 width = access.get("width_bytes")
                 key = (access.get("index_register"), scale, width)

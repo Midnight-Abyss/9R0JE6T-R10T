@@ -157,7 +157,7 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Add evidence-backed CFG stack-delta analysis for x86/x64 and normalize RSP/ESP-relative memory accesses only when all available predecessor paths agree; dynamic allocation, alignment masks, malformed CFGs, and divergent joins fail closed.
 - [x] Annotate ELF64 x86-64 GLOB_DAT/JUMP_SLOT GOT slots and PLT indirect memory reads with symbol, relocation, section, and GNU_RELRO coverage metadata; keep runtime values loader-dependent.
 - [x] Parse PT_DYNAMIC DT_BIND_NOW, DT_FLAGS/DF_BIND_NOW, and DT_FLAGS_1/DF_1_NOW; classify eager versus lazy-binding-possible policy and report GNU_RELRO slot coverage without inferring runtime pointer values.
-- [ ] Add GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping, runtime symbol-interposition semantics, x86 16-bit address-size override, and heap-object identity/lifetimes.
+- [x] Add GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping with byte-validated x86-64 displacement fields and candidate-only slot correlation.\n- [ ] Add runtime symbol-interposition semantics, x86 16-bit address-size override, and heap-object identity/lifetimes.
 
 ### Cooperative cancellation and deadline checkpoints
 - [x] Expose a cancellation callback through the unified controller and investigation runtime.
@@ -298,3 +298,20 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] On budget exhaustion, discard partial indexes and report bounded_incomplete rather than exposing a partial parse as complete.
 - [x] Add tests for every parser budget and normalized-section budget exhaustion.
 - [ ] Add bounded memory allocation/peak-memory controls and parser recursion budgets.
+
+
+### PE32/PE32+ base-relocation metadata
+- [x] Parse IMAGE_BASE_RELOCATION blocks and preserve relocation type, target RVA, preferred-base VA, width, and file-backed target offset.
+- [x] Decode DIR64 and HIGHLOW original values for file-backed targets without applying fixups.
+- [x] Preserve unsupported relocation types and machine-dependent type-5 ambiguity rather than guessing.
+- [x] Enforce directory-byte, block-count, and entry-count budgets; malformed or over-budget directories publish no partial entry list.
+- [x] Correct PE32 ImageBase extraction from OptionalHeader offset 28.
+- [ ] Correlate PE relocation targets to decoded instruction fields and data references.
+- [ ] Add Mach-O rebase/bind parsing and cross-format pointer-table semantics.
+
+### Indexed-array stride candidates in type recovery
+- [x] Preserve scaled index register, scale, sign, and constant displacement from explicit x86 memory operands.
+- [x] Emit array-stride/element-size candidates only for architectural SIB scales 1, 2, 4, or 8.
+- [x] Keep indexed field offsets unresolved and avoid asserting source-language element types.
+- [x] Reject invalid scale 16 and retain a regression test.
+- [ ] Reconcile candidates with debug-info oracles, memory widths, and cross-function layout constraints.

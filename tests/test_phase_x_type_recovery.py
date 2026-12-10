@@ -73,6 +73,16 @@ class PhaseXTypeRecoveryTests(unittest.TestCase):
         self.assertEqual(layout["array_stride_candidates"][0]["element_size_candidate_bytes"], 4)
         self.assertEqual(layout["array_stride_candidates"][0]["confidence"], "scale_matches_access_width")
 
+    def test_invalid_x86_index_scale_does_not_produce_array_stride_candidate(self):
+        result = recover_type_evidence([fn("invalid_scale", [
+            {"va": "0x1000", "mnem": "mov", "ops": "eax, dword ptr [rdi + rax*16]"},
+        ])])
+        parameter = result["function_types"][0]["parameters"][0]
+        self.assertIsNone(parameter["pointer_accesses"][0]["offset"])
+        self.assertNotIn("index_scale", parameter["pointer_accesses"][0])
+        layout = result["function_types"][0]["object_layout_candidates"][0]
+        self.assertEqual(layout["array_stride_candidates"], [])
+
     def test_object_layout_aggregates_offsets_without_inventing_field_types(self):
         result = recover_type_evidence([fn("object", [
             {"va": "0x1000", "mnem": "mov", "ops": "eax, dword ptr [rdi + 0x4]"},

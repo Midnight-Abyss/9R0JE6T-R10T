@@ -23,11 +23,11 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
-| 1 | Broader GOTPCREL/GOTPCRELX instruction-relocation mapping and slot correlation | Medium | Partial | ELF x86-64 relocation fields are matched to RIP-relative instruction displacement bytes and same-symbol dynamic GOT slot candidates; runtime pointer values and other formats remain unresolved. |
+| 1 | Runtime symbol interposition and loader-state semantics across formats | Medium–Hard | Partial | ELF x86-64 GOTPCREL/GOTPCRELX instruction fields now correlate to same-symbol dynamic slot candidates; PE32/PE32+ base-relocation fixup sites are parsed. Runtime pointer values, symbol interposition, and Mach-O rebase/bind records remain unresolved. |
 | 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Partial | PT_DYNAMIC eager/lazy policy flags and per-slot GNU_RELRO coverage are implemented; runtime loader state and pointer values remain unknown. |
 | 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Partial | CFG taint now tracks simple constant frame/stack/IP pointer aliases, copies aliases, must-joins identical aliases only, and invalidates caller-saved aliases at calls; heap and path feasibility remain open. |
 | 4 | Tail-call, indirect-call/jump, unwind, and exception-edge recovery | Hard | Partial | Improves call graph and control-flow completeness. |
-| 5 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | Extends the current ELF64 immutable pointer-table slice across formats and encodings. |
+| 5 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | PE32/PE32+ base-relocation blocks and file-backed fixup sites are now parsed with bounded budgets; pointer-table reconstruction, Mach-O rebase/bind, 32-bit relative-offset tables, and target-set oracles remain. |
 | 6 | AArch64 decoder/lifter/ABI semantics with differential fixtures | Very Hard | Partial | Makes ARM64 support substantive rather than adapter-dependent. |
 
 **Already delivered P1 foundations:** CFG-aware VSA joins; bounded ELF64 x86-64 immutable pointer-table extraction; interprocedural global may-read/write summaries; converged CFG stack deltas for RSP/ESP; relocation-backed GLOB_DAT/JUMP_SLOT GOT slot and PLT-read annotations; PT_DYNAMIC eager/lazy policy classification with per-slot GNU_RELRO coverage; exact x64 67h EIP-relative effective-address support.
@@ -117,7 +117,7 @@ For each increment:
 ### Next execution candidates
 
 1. **P0 resource accounting:** extend the current wall-time, cooperative CPU-time, and output-size accounting with peak-memory, parser-recursion, and per-capability budgets.
-2. **P1 GOTPCREL relocation evidence:** map GOTPCREL/GOTPCRELX relocation fields to instruction spans and correlate them with exact effective slot addresses where available.
+2. **P1 cross-format relocation evidence:** add Mach-O rebase/bind records, PE relocation-to-instruction correlation, and relocation-backed pointer-table reconstruction while preserving loader-dependent uncertainty.
 3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
 4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
 

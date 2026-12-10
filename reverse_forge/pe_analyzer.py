@@ -9,6 +9,10 @@ class PEAnalyzer:
     TLS Callback, and DllCharacteristics mitigation analyzer (zero external dependencies).
     """
 
+    MAX_BASE_RELOCATION_BYTES = 64 * 1024 * 1024
+    MAX_BASE_RELOCATION_BLOCKS = 65536
+    MAX_BASE_RELOCATION_ENTRIES = 1_000_000
+
     DATA_DIRECTORY_NAMES = [
         "EXPORT",
         "IMPORT",
@@ -186,6 +190,183 @@ class PEAnalyzer:
             callbacks.append(hex(fn_va))
         return callbacks
 
+    def _parse_base_relocations(
+        self,
+        relocation_rva: int,
+        relocation_size: int,
+        image_base: int,
+        sections: List[Dict[str, Any]],
+        machine: int,
+    ) -> Dict[str, Any]:
+        """Parse bounded IMAGE_BASE_RELOCATION blocks without applying relocations."""
+        result: Dict[str, Any] = {
+            "status": "not_present",
+            "entries": [],
+            "summary": {
+                "block_count": 0, "entry_count": 0, "absolute_padding_count": 0,
+                "type_counts": {}, "mapped_target_count": 0, "unmapped_target_count": 0,
+            },
+            "limitations": [
+                "Relocation records describe loader fixup sites; no relocation is applied and no runtime address is inferred.",
+                "Unsupported relocation types retain their type and target RVA without semantic decoding.",
+            ],
+        }
+        if relocation_rva <= 0 or relocation_size <= 0:
+            return result
+        if relocation_size > self.MAX_BASE_RELOCATION_BYTES:
+            result["status"] = "bounded_incomplete"
+            result["reason"] = "base_relocation_directory_exceeds_byte_budget"
+            return result
+        start = self.rva_to_offset(relocation_rva, sections, self.length)
+        if start is None or start + relocation_size > self.length:
+            result["status"] = "malformed"
+            result["reason"] = "base_relocation_directory_not_file_backed"
+            return result
+
+        type_names = {0: "ABSOLUTE"}
+        widths: Dict[int, int] = {}
+        x86_machines = {0x014C, 0x8664}
+        arm_machines = {0x01C0, 0x01C4}
+        mips_machines = {0x0166, 0x0266, 0x0366}
+        if machine in x86_machines:
+            type_names.update({
+                1: "HIGH", 2: "LOW", 3: "HIGHLOW",
+                4: "HIGHADJ", 10: "DIR64",
+            })
+            widths.update({1: 2, 2: 2, 3: 4, 4: 2, 10: 8})
+        elif machine in arm_machines:
+            type_names.update({
+                3: "HIGHLOW", 5: "ARM_MOV32",
+                7: "THUMB_MOV32", 10: "DIR64",
+            })
+            widths.update({3: 4, 5: 8, 7: 8, 10: 8})
+        elif machine in mips_machines:
+            type_names.update({3: "HIGHLOW", 5: "MIPS_JMPADDR", 10: "DIR64"})
+            widths.update({3: 4, 5: 4, 10: 8})
+        elif machine == 0xAA64:
+            type_names.update({
+                3: "ARM64_BRANCH26", 4: "ARM64_PAGEBASE_REL21",
+                5: "ARM64_REL21", 6: "ARM64_PAGEOFFSET_12A",
+                7: "ARM64_PAGEOFFSET_12L", 10: "DIR64",
+            })
+            widths.update({3: 4, 4: 4, 5: 4, 6: 4, 7: 4, 10: 8})
+        cursor = start
+        end = start + relocation_size
+        entries: List[Dict[str, Any]] = []
+        type_counts: Dict[str, int] = {}
+        block_count = 0
+        absolute_count = 0
+        raw_entry_count = 0
+        mapped_count = 0
+        unmapped_count = 0
+
+        while cursor < end:
+            if end - cursor < 8:
+                result["status"] = "malformed"
+                result["reason"] = "truncated_base_relocation_block_header"
+                return result
+            if block_count >= self.MAX_BASE_RELOCATION_BLOCKS:
+                result["status"] = "bounded_incomplete"
+                result["reason"] = "base_relocation_block_count_exceeds_budget"
+                return result
+            page_rva, block_size = struct.unpack_from("<II", self.data, cursor)
+            if page_rva & 0xFFF:
+                result["status"] = "malformed"
+                result["reason"] = "base_relocation_page_rva_is_not_page_aligned"
+                return result
+            if block_size < 8 or block_size % 2 or block_size > end - cursor:
+                result["status"] = "malformed"
+                result["reason"] = "invalid_base_relocation_block_size"
+                return result
+            block_count += 1
+            entry_words = (block_size - 8) // 2
+            position = cursor + 8
+            word_index = 0
+            while word_index < entry_words:
+                raw_entry_count += 1
+                if raw_entry_count > self.MAX_BASE_RELOCATION_ENTRIES:
+                    result["status"] = "bounded_incomplete"
+                    result["reason"] = "base_relocation_entry_count_exceeds_budget"
+                    return result
+                encoded = struct.unpack_from("<H", self.data, position + word_index * 2)[0]
+                relocation_type = encoded >> 12
+                page_offset = encoded & 0x0FFF
+                if relocation_type == 0:
+                    absolute_count += 1
+                    word_index += 1
+                    continue
+                name = type_names.get(relocation_type, f"UNKNOWN_{relocation_type}")
+                type_counts[name] = type_counts.get(name, 0) + 1
+                target_rva = page_rva + page_offset
+                if target_rva > 0xFFFFFFFF or image_base > 0xFFFFFFFFFFFFFFFF - target_rva:
+                    result["status"] = "malformed"
+                    result["reason"] = "base_relocation_target_address_overflows"
+                    return result
+                width = widths.get(relocation_type)
+                file_offset = None
+                original_value = None
+                if width is not None:
+                    for section in sections:
+                        try:
+                            section_va = int(str(section.get("virtual_address", "0")), 16)
+                            virtual_size = int(section.get("virtual_size", 0))
+                            raw_size = int(section.get("raw_size", 0))
+                            raw_offset = int(str(section.get("raw_offset", "0")), 16)
+                        except (TypeError, ValueError):
+                            continue
+                        span = max(virtual_size, raw_size)
+                        if section_va <= target_rva < section_va + span:
+                            delta = target_rva - section_va
+                            candidate = raw_offset + delta
+                            if delta + width <= raw_size and candidate + width <= self.length:
+                                file_offset = candidate
+                            break
+                    if file_offset is not None and (
+                        (relocation_type == 3 and machine in x86_machines)
+                        or relocation_type == 10
+                    ):
+                        fmt = "<I" if relocation_type == 3 else "<Q"
+                        original_value = hex(struct.unpack_from(fmt, self.data, file_offset)[0])
+                highadj_addend = None
+                word_index += 1
+                if relocation_type == 4 and machine in x86_machines:
+                    if word_index >= entry_words:
+                        result["status"] = "malformed"
+                        result["reason"] = "highadj_relocation_missing_adjustment_word"
+                        return result
+                    highadj_addend = struct.unpack_from(
+                        "<h", self.data, position + word_index * 2
+                    )[0]
+                    word_index += 1
+                if file_offset is None:
+                    unmapped_count += 1
+                else:
+                    mapped_count += 1
+                entries.append({
+                    "type": relocation_type,
+                    "type_name": name,
+                    "target_rva": hex(target_rva),
+                    "preferred_base_target_va": hex(image_base + target_rva),
+                    "width_bytes": width,
+                    "file_offset": hex(file_offset) if file_offset is not None else None,
+                    "original_value": original_value,
+                    "highadj_addend": highadj_addend,
+                    "target_file_backed": file_offset is not None,
+                })
+            cursor += block_size
+
+        result["status"] = "parsed"
+        result["entries"] = entries
+        result["summary"] = {
+            "block_count": block_count,
+            "entry_count": len(entries),
+            "absolute_padding_count": absolute_count,
+            "type_counts": dict(sorted(type_counts.items())),
+            "mapped_target_count": mapped_count,
+            "unmapped_target_count": unmapped_count,
+        }
+        return result
+
     def analyze(self) -> Dict[str, Any]:
         result: Dict[str, Any] = {
             "is_pe": False,
@@ -195,6 +376,7 @@ class PEAnalyzer:
             "dll_characteristics": [],
             "mitigations": {},
             "data_directories": {},
+            "base_relocations": {"status": "not_present", "entries": [], "summary": {}},
             "imported_dlls": [],
             "imported_symbols": [],
             "exported_symbols": [],
@@ -230,6 +412,11 @@ class PEAnalyzer:
         machine, num_sections, timedate, symtab, num_syms, opt_hdr_size, characteristics = struct.unpack_from(
             "<HHIIIHH", self.data, coff_offset
         )
+        result["machine"] = machine
+        result["base_relocations"] = {
+            "status": "stripped" if characteristics & 0x0001 else "not_present",
+            "entries": [], "summary": {},
+        }
 
         arch_map = {
             0x014C: "x86 (32-bit)",
@@ -262,7 +449,8 @@ class PEAnalyzer:
             subsystem = 0
             if magic == 0x10B and opt_hdr_size >= 28 and opt_offset + 28 <= self.length:
                 is_pe64 = False
-                entry_rva, _, image_base = struct.unpack_from("<III", self.data, opt_offset + 16)
+                entry_rva = struct.unpack_from("<I", self.data, opt_offset + 16)[0]
+                image_base = struct.unpack_from("<I", self.data, opt_offset + 28)[0]
                 if opt_hdr_size >= 72 and opt_offset + 72 <= self.length:
                     subsystem, dll_chars = struct.unpack_from("<HH", self.data, opt_offset + 68)
                 if opt_hdr_size >= 96 and opt_offset + 96 <= self.length:
@@ -369,6 +557,17 @@ class PEAnalyzer:
             exp_rva = int(dd["EXPORT"]["rva"], 16)
             exp_sz = int(dd["EXPORT"]["size"])
             result["exported_symbols"] = self._parse_exports(exp_rva, exp_sz, result["sections"])
+
+        if "BASERELOC" in dd:
+            reloc_rva = int(dd["BASERELOC"]["rva"], 16)
+            reloc_size = int(dd["BASERELOC"]["size"])
+            result["base_relocations"] = self._parse_base_relocations(
+                reloc_rva, reloc_size, image_base, result["sections"], machine
+            )
+            if result["base_relocations"]["status"] in {"malformed", "bounded_incomplete"}:
+                result["warnings"].append(
+                    "Base relocation directory: " + str(result["base_relocations"].get("reason"))
+                )
 
         if "TLS" in dd:
             tls_rva = int(dd["TLS"]["rva"], 16)
