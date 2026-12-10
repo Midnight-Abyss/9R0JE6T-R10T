@@ -3,6 +3,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from reverse_forge.analysis_orchestrator import (
     AnalysisCancelled,
@@ -101,6 +102,89 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             target.write(b"mutated-target!")
         with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
             state.read_target_bytes(chunk_size=4096)
+
+    def test_orchestrator_reuses_a_verified_immutable_target_snapshot(self):
+        original = b"immutable-target-snapshot"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        orchestrator = AnalysisOrchestrator(target_path)
+        state = orchestrator.state
+        self.assertEqual(state.read_target_bytes(), original)
+        self.assertIsNotNone(state._target_data)
+        self.assertNotIn("_target_data", state.to_dict())
+        with self.assertRaisesRegex(ValueError, "target_exceeds_read_budget"):
+            state.read_target_bytes(max_bytes=1)
+
+        with open(target_path, "wb") as target:
+            target.write(b"mutated-target-snapshot")
+        self.assertEqual(state.read_target_bytes(), original)
+
+    def test_runtime_identity_allows_lazy_snapshot_load_and_verifies_content(self):
+        original = b"lazy-target-snapshot"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        digest = hashlib.sha256(original).hexdigest()
+        orchestrator = AnalysisOrchestrator(
+            target_path,
+            expected_sha256=digest,
+            expected_size=len(original),
+        )
+        state = orchestrator.state
+        self.assertIsNone(state._target_data)
+        self.assertEqual(state.read_target_bytes(chunk_size=4096), original)
+        self.assertIsNotNone(state._target_data)
+
+        with open(target_path, "wb") as target:
+            target.write(b"changed-target-snapshot")
+        self.assertEqual(state.read_target_bytes(), original)
+
+    def test_snapshot_cache_respects_memory_ceiling(self):
+        original = b"cache-ceiling-fixture"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        with patch(
+            "reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES",
+            len(original) - 1,
+        ):
+            orchestrator = AnalysisOrchestrator(
+                target_path,
+                expected_sha256=hashlib.sha256(original).hexdigest(),
+                expected_size=len(original),
+            )
+            state = orchestrator.state
+            self.assertEqual(state.read_target_bytes(), original)
+            self.assertIsNone(state._target_data)
+
+            with open(target_path, "wb") as target:
+                target.write(b"cache-ceiling-mutated")
+            with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
+                state.read_target_bytes()
+
+    def test_lazy_snapshot_rejects_modified_target_before_first_read(self):
+        original = b"before-first-read"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        orchestrator = AnalysisOrchestrator(
+            target_path,
+            expected_sha256=hashlib.sha256(original).hexdigest(),
+            expected_size=len(original),
+        )
+        with open(target_path, "wb") as target:
+            target.write(b"after-first-read!")
+        with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
+            orchestrator.state.read_target_bytes(chunk_size=4096)
 
     def test_cooperative_cancellation_is_checkpointed_and_safe_to_resume(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:

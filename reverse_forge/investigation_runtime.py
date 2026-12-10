@@ -243,6 +243,8 @@ class InvestigationRuntime:
             registry=registry,
             objective=objective,
             resume_state=resume_state,
+            expected_sha256=initial_hash,
+            expected_size=target_path.stat().st_size,
         )
 
         # This is a planning preview. Actual command selection remains
