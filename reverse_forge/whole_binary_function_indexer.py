@@ -70,7 +70,16 @@ class WholeBinaryFunctionIndexer:
     and provides instant per-function CFG, Disassembly, and Multi-IR Decompilation.
     """
 
-    def __init__(self, data: bytes, metadata: Optional[Dict[str, Any]] = None):
+    def __init__(
+        self,
+        data: bytes,
+        metadata: Optional[Dict[str, Any]] = None,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ):
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
+        self.cancel_check = cancel_check
+        self._checkpoint()
         self.data = data
         self.metadata = metadata or {}
         self.arch = self._detect_arch()
@@ -94,6 +103,10 @@ class WholeBinaryFunctionIndexer:
 
         self._parse_binary_mappings()
 
+    def _checkpoint(self) -> None:
+        if self.cancel_check is not None:
+            self.cancel_check()
+
     def _detect_arch(self) -> str:
         arch_str = str(self.metadata.get("architecture", "x64")).lower()
         if "arm64" in arch_str or "aarch64" in arch_str:
@@ -116,6 +129,7 @@ class WholeBinaryFunctionIndexer:
             return default
 
     def _parse_binary_mappings(self) -> None:
+        self._checkpoint()
         self.entry_va = self._parse_hex_or_int(self.metadata.get("entry_point"), 0x401000)
 
         # Identify ELF class, byte order and machine before parsing its tables.
@@ -162,6 +176,7 @@ class WholeBinaryFunctionIndexer:
             # Non-ELF formats may provide normalized section metadata.
             img_base = self._parse_hex_or_int(self.metadata.get("image_base"), 0)
             for sec in self.metadata.get("sections", []):
+                self._checkpoint()
                 foff = self._parse_hex_or_int(sec.get("raw_offset") or sec.get("offset"), 0)
                 vaddr = self._parse_hex_or_int(sec.get("virtual_address") or sec.get("address"), 0)
                 if img_base and vaddr < img_base:
@@ -187,6 +202,7 @@ class WholeBinaryFunctionIndexer:
 
     def _parse_elf64_tables(self) -> None:
         # Bounded ELF64 little-endian x86-64 program, section, symbol and relocation parser.
+        self._checkpoint()
         d = self.data
         meta = self.elf_metadata
         try:
@@ -217,6 +233,7 @@ class WholeBinaryFunctionIndexer:
                 if e_phentsize < 56 or e_phoff > len(d) or e_phnum > (len(d) - e_phoff) // e_phentsize:
                     raise ValueError("program-header table is truncated or has invalid entry size")
                 for i in range(e_phnum):
+                    self._checkpoint()
                     base = e_phoff + i * e_phentsize
                     p_type, p_flags, p_offset, p_vaddr, _, p_filesz, p_memsz, _ = struct.unpack_from("<IIQQQQQQ", d, base)
                     if p_type == 0x6474E552 and p_memsz:
@@ -251,6 +268,7 @@ class WholeBinaryFunctionIndexer:
                 parsed_tags: Dict[int, List[int]] = {}
                 for dynamic_offset, dynamic_size in dynamic_segments:
                     for dynamic_pos in range(dynamic_offset, dynamic_offset + dynamic_size, 16):
+                        self._checkpoint()
                         dynamic_entry_count += 1
                         if dynamic_entry_count > 8192:
                             self.dynamic_metadata_status = "bounded_incomplete"
@@ -291,6 +309,7 @@ class WholeBinaryFunctionIndexer:
 
             raw_sections = []
             for i in range(e_shnum):
+                self._checkpoint()
                 base = e_shoff + i * e_shentsize
                 if base + 64 > len(d):
                     raise ValueError(f"section header {i} is truncated")
@@ -311,6 +330,7 @@ class WholeBinaryFunctionIndexer:
             shstr = d[shstr_section["offset"]:shstr_section["offset"] + shstr_section["size"]]
             sections: Dict[str, Dict[str, Any]] = {}
             for sec in raw_sections:
+                self._checkpoint()
                 noff = sec["name_offset"]
                 if noff >= len(shstr) and noff != 0:
                     raise ValueError(f"section {sec['index']} has invalid name offset")
@@ -343,6 +363,7 @@ class WholeBinaryFunctionIndexer:
             symbol_value_tables: Dict[int, List[int]] = {}
             symbol_defined_tables: Dict[int, List[bool]] = {}
             for sec in raw_sections:
+                self._checkpoint()
                 if sec["type"] not in (2, 11):
                     continue
                 if sec["link"] >= len(raw_sections):
@@ -358,6 +379,7 @@ class WholeBinaryFunctionIndexer:
                 symbol_values: List[int] = []
                 symbol_defined: List[bool] = []
                 for off in range(0, sec["size"], entsize):
+                    self._checkpoint()
                     st_name, st_info, _, st_shndx, st_value, st_size = struct.unpack_from("<IBBHQQ", d, sec["offset"] + off)
                     if st_name >= len(strings) and st_name != 0:
                         raise ValueError(f"symbol table {sec['index']} has invalid name offset")
@@ -384,6 +406,7 @@ class WholeBinaryFunctionIndexer:
             relocation_count = 0
             relocation_sections = []
             for sec in raw_sections:
+                self._checkpoint()
                 if sec["type"] not in (4, 9):
                     continue
                 is_rela = sec["type"] == 4
@@ -397,6 +420,7 @@ class WholeBinaryFunctionIndexer:
                 if names is None or values is None or defined is None:
                     raise ValueError(f"relocation section {sec['index']} links to missing symbol table")
                 for off in range(0, sec["size"], entsize):
+                    self._checkpoint()
                     pos = sec["offset"] + off
                     if is_rela:
                         r_offset, r_info, r_addend = struct.unpack_from("<QQq", d, pos)
@@ -427,11 +451,14 @@ class WholeBinaryFunctionIndexer:
                 relocation_sections.append(sec["name"])
 
             for pname in (".plt", ".plt.got", ".plt.sec"):
+                self._checkpoint()
                 psec = sections.get(pname)
                 if not psec or psec["offset"] + psec["size"] > len(d):
                     continue
                 p_data = d[psec["offset"]:psec["offset"] + psec["size"]]
                 for i in range(max(0, len(p_data) - 5)):
+                    if (i & 0xFFF) == 0:
+                        self._checkpoint()
                     if p_data[i] == 0xFF and p_data[i + 1] == 0x25:
                         disp = struct.unpack_from("<i", p_data, i + 2)[0]
                         insn_va = psec["addr"] + i
@@ -443,6 +470,7 @@ class WholeBinaryFunctionIndexer:
 
             if not self.executable_ranges:
                 for sec in raw_sections:
+                    self._checkpoint()
                     if sec["flags"] & 0x4 and sec["size"]:
                         self.executable_ranges.append((sec["offset"], sec["size"], sec["addr"]))
             meta["section_headers_present"] = True

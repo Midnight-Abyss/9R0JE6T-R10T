@@ -202,6 +202,9 @@ class TestUnifiedController(unittest.TestCase):
                                     max_steps=20, max_seconds=10, allowed_roots=[temp])
             unified = report["unified_investigation"]
             self.assertEqual(unified["session"]["status"], "COMPLETED")
+            self.assertTrue(unified["session_health"]["event_chain_valid"])
+            self.assertFalse(unified["session_health"]["resume_available"])
+            self.assertEqual(unified["session_health"]["recovery_posture"], "no_recovery_required")
             self.assertEqual(unified["pipeline"]["summary"]["phase_g_hypotheses"], 0)
             self.assertIn("phase_f", unified["pipeline"])
             self.assertTrue(output.is_file())
@@ -240,6 +243,11 @@ class TestUnifiedController(unittest.TestCase):
                                     max_seconds=10, allowed_roots=[temp])
             session = report["unified_investigation"]["session"]
             self.assertEqual(session["status"], "PARTIAL")
+            session_health = report["unified_investigation"]["session_health"]
+            self.assertTrue(session_health["event_chain_valid"])
+            self.assertTrue(session_health["resume_available"])
+            self.assertEqual(session_health["recovery_posture"],
+                             "resume_available_from_validated_checkpoint")
             stored = controller.load_session(session["session_id"])
             self.assertEqual(stored["session"]["status"], "PARTIAL")
             self.assertTrue(stored["event_chain"]["valid"])

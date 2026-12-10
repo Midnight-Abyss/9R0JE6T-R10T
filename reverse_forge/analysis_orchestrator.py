@@ -860,8 +860,14 @@ class AnalysisCommandRegistry:
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
-        indexer = WholeBinaryFunctionIndexer(data, state.facts["metadata"])
-        functions = [asdict(fn) for fn in indexer.discover_all_functions()]
+        indexer = WholeBinaryFunctionIndexer(
+            data, state.facts["metadata"], cancel_check=state.check_cancelled
+        )
+        functions = [
+            asdict(fn) for fn in indexer.discover_all_functions(
+                cancel_check=state.check_cancelled
+            )
+        ]
         state.observations.append(f"Indexed {len(functions)} functions.")
         return {"functions": functions}
 
@@ -1839,7 +1845,9 @@ class AnalysisCommandRegistry:
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
-        indexer = WholeBinaryFunctionIndexer(data, state.facts["metadata"])
+        indexer = WholeBinaryFunctionIndexer(
+            data, state.facts["metadata"], cancel_check=state.check_cancelled
+        )
         got_slot_metadata = indexer.build_got_slot_metadata()
         analyses = []
         for target in state.facts.get("analysis_targets", [])[:12]:
@@ -2010,7 +2018,8 @@ class AnalysisCommandRegistry:
                         binary_data = stream.read(256 * 1024 * 1024 + 1)
                     if binary_data[:4] == bytes((127, 69, 76, 70)):
                         indexer = WholeBinaryFunctionIndexer(
-                            binary_data, state.facts.get("metadata", {}) or {}
+                            binary_data, state.facts.get("metadata", {}) or {},
+                            cancel_check=state.check_cancelled,
                         )
                         memory_table, memory_table_metadata = indexer.build_immutable_memory_table()
                     else:

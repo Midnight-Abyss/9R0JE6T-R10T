@@ -1,6 +1,6 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at bb9cbd52908e40e6c142a456dbc950aa31422759 (cancellation increment in progress)
+**Baseline:** main at 0127fc82f3a71ca9bf02cdb41d63474ee6b5d85b (parser-cancellation increment in progress)
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -12,8 +12,8 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
-| 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Makes automation observable and prevents ambiguous success claims. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; synchronous native adapters and binary-format constructor parsing remain. |
+| 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; file reads and synchronous native adapters remain. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Per-command wall time, serialized output bytes, produced-fact count and instruction count are recorded; output facts are capped at 16 MiB by default. CPU/memory isolation remains open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 

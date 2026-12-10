@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from reverse_forge.analysis_orchestrator import (
+    AnalysisCancelled,
     AnalysisCommandRegistry,
     AnalysisState,
 )
@@ -304,3 +305,48 @@ def test_gotpcrel_relocation_without_matching_instruction_is_not_invented(tmp_pa
     )
     bundle = indexer.analyze_function(target_va=target_va)
     assert not any(row.get("relocations") for row in bundle.disassembly_lines)
+
+
+def test_elf_constructor_propagates_cancellation_during_table_parsing(tmp_path):
+    binary = _compile_fixture(tmp_path, "lazy")
+    calls = 0
+
+    def cancel_during_parse():
+        nonlocal calls
+        calls += 1
+        if calls >= 7:
+            raise AnalysisCancelled("test cancellation during ELF parse")
+
+    with pytest.raises(AnalysisCancelled, match="test cancellation"):
+        WholeBinaryFunctionIndexer(
+            binary.read_bytes(), {}, cancel_check=cancel_during_parse
+        )
+    assert calls >= 7
+
+
+def test_normalized_section_mapping_checks_cancellation(tmp_path):
+    calls = 0
+
+    def cancel_during_sections():
+        nonlocal calls
+        calls += 1
+        if calls >= 5:
+            raise AnalysisCancelled("test cancellation during normalized section parse")
+
+    metadata = {
+        "sections": [
+            {
+                "name": f".text.{index}",
+                "raw_offset": 0,
+                "virtual_address": 0x401000 + index * 2,
+                "raw_size": 2,
+                "executable": True,
+            }
+            for index in range(20)
+        ]
+    }
+    with pytest.raises(AnalysisCancelled, match="normalized section parse"):
+        WholeBinaryFunctionIndexer(
+            b"\x90\xc3", metadata, cancel_check=cancel_during_sections
+        )
+    assert calls >= 5

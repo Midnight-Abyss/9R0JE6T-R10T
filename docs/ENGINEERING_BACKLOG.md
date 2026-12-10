@@ -216,5 +216,30 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Check cancellation between worklist entries and individual decoded instructions.
 - [x] Propagate cancellation through function discovery and per-function analysis from the unified runtime.
 - [x] Verify cancellation interrupts a long instruction stream without returning a partial decode as complete.
-- [ ] Add checkpoints inside ELF/PE/Mach-O constructor parsing and long section/relocation loops.
+- [x] Add checkpoints inside ELF program-header, dynamic-entry, section-header, symbol, relocation, and PLT parsing loops plus normalized section mapping.\n- [ ] Add cancellation-aware chunked target-file reads and process isolation for parsers/adapters.
 - [ ] Use isolated workers for hard cancellation of native decoders and synchronous adapters.
+
+
+### Session-level health and recovery posture
+- [x] Verify the persisted event chain after the terminal session checkpoint.
+- [x] Report unresolved and uncertain command-intent counts and identifiers.
+- [x] Distinguish session resume eligibility from command replay authorization.
+- [x] Add controller tests for completed and partial sessions with verified chains.
+- [ ] Add adversarial tests for tampered chains and unresolved uncertain intents in the final report path.
+
+
+### Binary-indexer constructor cancellation
+- [x] Accept a validated cooperative cancellation callback in the binary indexer constructor.
+- [x] Check cancellation during ELF program headers, PT_DYNAMIC entries, section headers/names, symbol tables, relocation entries, and PLT scanning.
+- [x] Check cancellation while processing normalized section metadata for non-ELF inputs.
+- [x] Propagate the investigation callback through function indexing, deep analysis, and immutable-memory-table extraction.
+- [x] Verify cancellation escapes parser error handling and does not return a partially initialized indexer.
+- [ ] Make target-file reads chunked and cancellable; add hard resource limits via isolated parser workers.
+
+
+### ELF parser-constructor cancellation checkpoints
+- [x] Accept a cancellation callback in WholeBinaryFunctionIndexer construction.
+- [x] Check cancellation while mapping normalized sections and parsing ELF program headers, dynamic entries, section headers, symbols, relocations, and PLT sections.
+- [x] Propagate the callback from indexing, deep function analysis, and immutable-memory-table analysis commands.
+- [x] Add cancellation tests for ELF table parsing and normalized section mapping.
+- [ ] Extend equivalent checkpoints to any future PE/Mach-O native table parsers and long third-party adapter operations.

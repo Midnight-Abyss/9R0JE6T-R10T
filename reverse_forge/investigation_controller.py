@@ -737,6 +737,51 @@ class UnifiedInvestigationController:
         report["report_path"] = str(output_path)
         self._persist_session(session, scope.target_sha256, {"type": "terminal",
             "status": terminal, "report_path": str(output_path)})
+        event_chain = self.session_store.verify_chain(session.session_id)
+        unresolved_intents = self.session_store.get_unresolved_command_intents(
+            session.session_id
+        )
+        uncertain_intents = [
+            item for item in unresolved_intents if item.get("uncertain")
+        ]
+        chain_valid = bool(event_chain.get("valid"))
+        resume_available = bool(
+            session.status == "PARTIAL" and chain_valid and not uncertain_intents
+        )
+        if not chain_valid:
+            session_recovery_posture = "manual_review_event_chain_integrity_failure"
+        elif uncertain_intents:
+            session_recovery_posture = "manual_reconciliation_required_for_uncertain_commands"
+        elif resume_available:
+            session_recovery_posture = "resume_available_from_validated_checkpoint"
+        elif session.status == "COMPLETED":
+            session_recovery_posture = "no_recovery_required"
+        else:
+            session_recovery_posture = "inspect_session_state_before_recovery"
+        report["unified_investigation"]["session_health"] = {
+            "schema_version": 1,
+            "session_id": session.session_id,
+            "session_status": session.status,
+            "event_chain_valid": chain_valid,
+            "event_count": event_chain.get("event_count"),
+            "unresolved_command_intent_count": len(unresolved_intents),
+            "uncertain_command_intent_count": len(uncertain_intents),
+            "unresolved_command_intents": [
+                {
+                    "command_id": item.get("command_id"),
+                    "attempt_id": item.get("attempt_id"),
+                    "uncertain": bool(item.get("uncertain")),
+                    "replay_policy": item.get("replay_policy"),
+                }
+                for item in unresolved_intents
+            ],
+            "resume_available": resume_available,
+            "recovery_posture": session_recovery_posture,
+            "limitations": [
+                "Resume availability means the persisted session is eligible for controller resume; command reconciliation can still refuse unsafe replay.",
+                "A valid hash chain establishes event integrity, not correctness of every analysis fact.",
+            ],
+        }
         self._atomic_write(output_path, report)
         return report
 
