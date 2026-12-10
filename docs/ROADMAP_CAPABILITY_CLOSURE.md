@@ -132,9 +132,9 @@ A failed gate triggers a repair loop for that slice. It does not restart the ent
 
 This is an adaptive queue, not a serial checklist:
 
-1. Finish the active durable command-recovery worktree: full Python/Rust/native/package gates, adversarial inspection of intent reconciliation and runner fingerprints, commit/push, hosted CI.
-2. Implement the benchmark CLI as a small independent P3 slice. It must report measured data, not invented capability scores.
-3. Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, and compiled branch/loop fixtures.
+1. [x] Finish durable command-intent recovery and resume hardening; full local Python/Rust/package gates passed and the increment was pushed as d9e2324. Hosted main and ground-truth workflows passed; iOS qualification was still running at last check.
+2. [x] Implement the unified static benchmark CLI. It reports first/repeated runs and explicitly labels OS page-cache state uncontrolled; the installed console entry point was smoke-tested against a real ELF without executing it.
+3. [ ] Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, and compiled branch/loop fixtures.
 4. Implement relocation-aware immutable executable-data extraction one format at a time, beginning with ELF.
 5. Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
 6. Add evidence-backed stack-delta/RSP normalization.

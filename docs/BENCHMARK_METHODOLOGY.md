@@ -74,3 +74,34 @@ When evaluating new features against external tools (e.g., IDA Pro, Ghidra):
 2. **Run both tools on identical hardware under identical CPU governor states.**
 3. **Store raw JSON output and AST diffs in `docs/benchmarks/` alongside git commit hash.**
 4. **Publish known limitations openly alongside benchmark results.**
+
+## 6. Unified Static Investigation Benchmark Harness
+
+The CLI command morrow benchmark --input <binary> measures the dependency-driven
+static investigation pipeline rather than an isolated parser or native
+micro-operation. It records the first invocation separately, performs a
+bounded number of warmup invocations, and reports repeated-run wall-clock and
+process CPU timings with mean, median, standard deviation, minimum, maximum,
+p95, and p99 summaries.
+
+Every report includes the target SHA-256 and size, whether the target remained
+unchanged during the benchmark, the objective and command budget, per-run
+completed/failed command counts, stop reason, Python/runtime environment, and
+raw repeated-run samples. The command never launches the target binary.
+
+**Cache interpretation:** the first invocation and repeated invocations are
+measured separately, but the harness does not flush or control the operating
+system page cache. It reports this as os_page_cache=uncontrolled; it must
+not be described as a true cold-cache versus warm-cache experiment. Each run
+constructs a fresh orchestrator in the same Python process. The measurements
+include orchestrator construction and static analysis. They are not accuracy
+scores and do not establish competitive parity.
+
+Example:
+
+    morrow benchmark --input ./sample.bin --trials 5 --warmup 1 --max-steps 100 --output benchmark.json
+
+For reproducibility, compare reports only when target hashes, objective,
+command budgets, and disclosed environments are compatible. Accuracy claims
+require the separate oracle-backed corpus and ground-truth labels described
+above.

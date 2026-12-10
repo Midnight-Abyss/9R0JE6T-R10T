@@ -167,6 +167,23 @@ def main():
     analyze_p.add_argument("--investigation-max-iterations", type=int, choices=range(1, 6), default=3, help="Maximum additional adaptive strategy executions (1-5; default: 3)")
     analyze_p.add_argument("--output", "-o", help="Path to write orchestration state JSON")
 
+    # benchmark the unified static investigation pipeline
+    bench_p = subparsers.add_parser(
+        "benchmark",
+        help="Measure first and repeated runs of the unified static analysis pipeline",
+    )
+    bench_p.add_argument("--input", "-i", required=True, help="Target binary to analyse statically")
+    bench_p.add_argument("--trials", type=int, default=5, help="Measured repeated runs (1-30)")
+    bench_p.add_argument("--warmup", type=int, default=1, help="Warmup runs before measured trials (0-10)")
+    bench_p.add_argument("--max-steps", type=int, default=100, help="Maximum analysis commands per run")
+    bench_p.add_argument(
+        "--objective",
+        choices=["general", "network", "persistence", "credential-access", "vulnerability-research"],
+        default="general",
+        help="Static analysis objective",
+    )
+    bench_p.add_argument("--output", "-o", help="Write machine-readable JSON benchmark report")
+
     # pipeline (12-stage state machine)
     pipe_p = subparsers.add_parser("pipeline", help="Execute 12-stage autonomous reverse engineering pipeline")
     pipe_p.add_argument("--input", "-i", required=True, help="Target binary artifact")
@@ -712,6 +729,18 @@ def main():
         ).run(max_steps=max(1, args.max_steps))
         result = state.to_dict()
         _write_or_print(result, args.output, "Automated Analysis State")
+
+    elif args.command == "benchmark":
+        _require_existing_file(args.input)
+        from reverse_forge.benchmark_harness import run_static_benchmark
+        report = run_static_benchmark(
+            args.input,
+            trials=args.trials,
+            warmup_runs=args.warmup,
+            max_steps=args.max_steps,
+            objective=args.objective,
+        )
+        _write_or_print(report, args.output, "Unified Static Analysis Benchmark")
 
     elif args.command == "pipeline":
         _require_existing_file(args.input)

@@ -47,7 +47,7 @@ Items are prioritized according to the non-negotiable engineering principles:
 ### Epic 5: Empirical Benchmarking & Competitive Evaluation (P4)
 - [x] **RF-BMK-01 (Empirical Baseline Specification):** Comprehensive evaluation framework across 6 dimensions with documented reference fixtures (`/bin/ls`, synthetic PE32+, Juliet test suite).
   - *Acceptance Criteria:* Published in `docs/BENCHMARK_METHODOLOGY.md` with measured microbenchmark table.
-- [ ] **RF-BMK-02 (Automated Benchmark Harness):** CLI tool `python -m reverse_forge.cli benchmark` to output machine-readable JSON performance reports comparing cold vs warm cache states.
+- [x] **RF-BMK-02 (Automated Benchmark Harness):** morrow benchmark emits machine-readable JSON for first invocation and repeated static investigation runs, with raw timings, summary statistics, command outcomes, target hash, and environment metadata. OS page-cache state is explicitly uncontrolled; this is not claimed as a true cold/warm cache experiment.
 
 ## Capability closure programme
 

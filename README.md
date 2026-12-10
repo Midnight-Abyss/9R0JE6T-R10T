@@ -29,7 +29,7 @@ The distribution and primary commands use the Morrow identity. The internal Pyth
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.\n- **Integrated static taint review:** bounded UIL-based CFG may-taint joins with linear fallback, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or branch-feasibility claim.
 - **Integrated value-set analysis:** bounded x64 strided-interval analysis, explicit unresolved-transfer reporting, and indirect target candidates checked against recovered code structure. Candidates remain heuristic; no speculative target is promoted into the verified CFG or call graph.
 - **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
-- **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification.
+- **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification. The morrow benchmark command measures first and repeated unified static-analysis runs and exports reproducible JSON with explicit cache limitations.
 
 ## Analysis guarantees and boundaries
 
