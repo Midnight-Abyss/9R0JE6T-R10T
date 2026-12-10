@@ -17,7 +17,7 @@ The distribution and primary commands use the Morrow identity. The unified contr
 
 ## Capabilities
 
-- **Binary inspection:** ELF, PE, and Mach-O format analysis, with parser and host-binary qualification coverage.
+- **Binary and container inspection:** ELF, PE, and Mach-O analysis plus bounded ZIP/APK, PyInstaller, PDF and OLE2 triage, with parser and host-binary qualification coverage.
 - **Function recovery:** symbol- and heuristic-backed function indexing, disassembly, call-site classification, and boundary confidence.
 - **Control-flow recovery:** CFG reachability, invalid successor reporting, direct calls, validated indirect calls, tail calls, and recursive strongly connected components.
 - **Intraprocedural data-flow:** x86/x64 register reaching definitions, CFG-aware register analysis, and frame-relative stack-slot tracking.

@@ -3,7 +3,7 @@ Morrow — Phase 76: Multi-Container Archive, APK/IPA, PyInstaller & Document Dr
 (`archive_container_triage_engine.py`)
 In real-world DFIR and automated first-response triage, binaries frequently arrive wrapped inside
 containers, mobile packages, or single-file bundlers. This engine provides safe, bounded, in-memory
-recursive inspection for:
+member inspection for:
   1. Android Packages (`.apk` / `.aab` / `.jar`) — extracts and triages `classes*.dex`, `AndroidManifest.xml`,
      and native JNI libraries (`lib/arm64-v8a/*.so`, `lib/x86_64/*.so`)
   2. ZIP / IPA Containers — zip-bomb protected in-memory member extraction with format/entropy/hash triage
@@ -18,8 +18,9 @@ import hashlib
 import io
 import re
 import struct
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 import zipfile
+import zlib
 
 from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -51,35 +52,108 @@ class ContainerTriageReport:
 
 class ArchiveContainerTriageEngine:
     """
-    Safely unpacks and triages nested executables, bytecode modules (`DEX`, `WASM`, `.pyc`),
+    Safely inspects bounded archive members and triages nested executables and bytecode modules (`DEX`, `WASM`, `.pyc`),
     and native libraries inside ZIP/APK/JAR archives, PyInstaller bundles, OLE2 files, and PDFs.
     """
 
     PYINSTALLER_MAGIC = b"MEI\x0c\x0b\x0a\x0b\x0e"
     OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+    MAX_CONTAINER_INPUT_BYTES = 256 * 1024 * 1024
+    MAX_ARCHIVE_ENTRIES = 4096
+    MAX_INSPECTED_MEMBERS = 64
     MAX_MEMBER_BYTES = 16 * 1024 * 1024
     MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
     MAX_COMPRESSION_RATIO = 100.0
+    DECOMPRESSION_CHUNK_BYTES = 64 * 1024
+    SCAN_CHUNK_BYTES = 1024 * 1024
 
-    def triage_container(self, data: bytes) -> ContainerTriageReport:
-        # 1. Check for PyInstaller CArchive cookie inside PE/ELF overlay
-        pyinst_pos = data.rfind(self.PYINSTALLER_MAGIC)
+    def __init__(self, cancel_check: Optional[Callable[[], None]] = None):
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
+        self.cancel_check = cancel_check
+
+    def _checkpoint(self, cancel_check: Optional[Callable[[], None]] = None) -> None:
+        check = cancel_check or self.cancel_check
+        if check is not None:
+            check()
+
+    def _count_occurrences(
+        self,
+        data: bytes,
+        needle: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> int:
+        if not needle:
+            return 0
+        count = 0
+        overlap = b""
+        for offset in range(0, len(data), self.SCAN_CHUNK_BYTES):
+            self._checkpoint(cancel_check)
+            chunk = overlap + data[offset:offset + self.SCAN_CHUNK_BYTES]
+            count += chunk.count(needle)
+            overlap = chunk[-(len(needle) - 1):] if len(needle) > 1 else b""
+        return count
+
+    @staticmethod
+    def _declared_zip_entry_count(data: bytes) -> Optional[int]:
+        """Read the ZIP EOCD entry count before ZipFile materializes its central directory."""
+        eocd = data.rfind(b"PK\x05\x06", max(0, len(data) - 65577))
+        if eocd < 0 or eocd + 22 > len(data):
+            return None
+        entries = struct.unpack_from("<H", data, eocd + 10)[0]
+        if entries != 0xFFFF:
+            return entries
+        locator = eocd - 20
+        if locator < 0 or data[locator:locator + 4] != b"PK\x06\x07":
+            return None
+        zip64_eocd = struct.unpack_from("<Q", data, locator + 8)[0]
+        if (
+            zip64_eocd + 56 > len(data)
+            or data[zip64_eocd:zip64_eocd + 4] != b"PK\x06\x06"
+        ):
+            return None
+        return struct.unpack_from("<Q", data, zip64_eocd + 32)[0]
+
+    def triage_container(
+        self,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> ContainerTriageReport:
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
+        check = cancel_check or self.cancel_check
+        self._checkpoint(check)
+
+        if len(data) > self.MAX_CONTAINER_INPUT_BYTES:
+            return ContainerTriageReport(
+                container_type="INPUT_BUDGET_EXCEEDED",
+                is_container=False,
+                total_members_inspected=0,
+                executable_payloads_count=0,
+                zip_bomb_blocked=False,
+                suspicious_indicators=[
+                    f"Container triage skipped: input size {len(data)} exceeds "
+                    f"{self.MAX_CONTAINER_INPUT_BYTES} byte budget"
+                ],
+            )
+
+        pyinst_pos = data.rfind(self.PYINSTALLER_MAGIC, max(0, len(data) - 4096))
         if pyinst_pos != -1:
+            self._checkpoint(check)
             return self._triage_pyinstaller(data, pyinst_pos)
 
-        # 2. Check for ZIP / APK / JAR / IPA / OOXML archive
         if len(data) >= 4 and data[:4] == b"PK\x03\x04":
-            return self._triage_zip_or_apk(data)
+            return self._triage_zip_or_apk(data, check)
 
-        # 3. Check for PDF document with risky actions / embedded streams
         if data[:5] == b"%PDF-":
-            return self._triage_pdf(data)
+            return self._triage_pdf(data, check)
 
-        # 4. Check for OLE2 Compound Document (.doc / .xls / .msi)
         if len(data) >= 8 and data[:8] == self.OLE2_MAGIC:
-            return self._triage_ole2(data)
+            return self._triage_ole2(data, check)
 
+        self._checkpoint(check)
         fmt = CorrelationEngine().identify_format(data)
+        self._checkpoint(check)
         return ContainerTriageReport(
             container_type=f"NATIVE_{fmt.upper().replace(' ', '_')}",
             is_container=False,
@@ -87,7 +161,11 @@ class ArchiveContainerTriageEngine:
             executable_payloads_count=1 if fmt != "Unknown" else 0,
         )
 
-    def _triage_zip_or_apk(self, data: bytes) -> ContainerTriageReport:
+    def _triage_zip_or_apk(
+        self,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> ContainerTriageReport:
         members_out: List[ContainerMemberTriage] = []
         indicators: List[str] = []
         is_apk = False
@@ -100,22 +178,103 @@ class ArchiveContainerTriageEngine:
         ce = CorrelationEngine()
 
         try:
+            declared_entries = self._declared_zip_entry_count(data)
+            if declared_entries is not None and declared_entries > self.MAX_ARCHIVE_ENTRIES:
+                return ContainerTriageReport(
+                    container_type="ZIP_ARCHIVE",
+                    is_container=True,
+                    total_members_inspected=0,
+                    executable_payloads_count=0,
+                    zip_bomb_blocked=True,
+                    suspicious_indicators=[
+                        f"Blocked ZIP central directory with {declared_entries} entries; "
+                        f"limit is {self.MAX_ARCHIVE_ENTRIES}"
+                    ],
+                )
+
+            self._checkpoint(cancel_check)
             with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
                 infos = zf.infolist()
-                for info in infos[:64]:
+                self._checkpoint(cancel_check)
+                if len(infos) > self.MAX_ARCHIVE_ENTRIES:
+                    return ContainerTriageReport(
+                        container_type="ZIP_ARCHIVE",
+                        is_container=True,
+                        total_members_inspected=0,
+                        executable_payloads_count=0,
+                        zip_bomb_blocked=True,
+                        suspicious_indicators=[
+                            f"Blocked ZIP central directory with {len(infos)} entries; "
+                            f"limit is {self.MAX_ARCHIVE_ENTRIES}"
+                        ],
+                    )
+                if len(infos) > self.MAX_INSPECTED_MEMBERS:
+                    indicators.append(
+                        f"Archive inspection capped at {self.MAX_INSPECTED_MEMBERS} members"
+                    )
+
+                for info in infos[:self.MAX_INSPECTED_MEMBERS]:
+                    self._checkpoint(cancel_check)
                     if info.is_dir():
                         continue
                     comp_sz = max(1, info.compress_size)
-                    uncomp_sz = info.file_size
+                    uncomp_sz = max(0, info.file_size)
                     ratio = uncomp_sz / comp_sz
+                    member_name = info.filename[:1024]
 
-                    if ratio > self.MAX_COMPRESSION_RATIO or uncomp_sz > self.MAX_MEMBER_BYTES or (total_uncompressed + uncomp_sz) > self.MAX_TOTAL_UNCOMPRESSED_BYTES:
+                    if (
+                        ratio > self.MAX_COMPRESSION_RATIO
+                        or uncomp_sz > self.MAX_MEMBER_BYTES
+                        or (total_uncompressed + uncomp_sz) > self.MAX_TOTAL_UNCOMPRESSED_BYTES
+                    ):
                         bomb_blocked = True
-                        indicators.append(f"Blocked potential zip-bomb member '{info.filename}' (ratio={ratio:.1f}x, size={uncomp_sz})")
+                        indicators.append(
+                            f"Blocked potential zip-bomb member '{member_name}' "
+                            f"(ratio={ratio:.1f}x, size={uncomp_sz})"
+                        )
                         continue
 
-                    raw_member = zf.read(info.filename)
-                    total_uncompressed += len(raw_member)
+                    member_buffer = io.BytesIO()
+                    actual_size = 0
+                    member_budget_exceeded = False
+                    with zf.open(info, "r") as member_stream:
+                        while True:
+                            self._checkpoint(cancel_check)
+                            chunk = member_stream.read(self.DECOMPRESSION_CHUNK_BYTES)
+                            if not chunk:
+                                break
+                            actual_size += len(chunk)
+                            if (
+                                actual_size > self.MAX_MEMBER_BYTES
+                                or total_uncompressed + actual_size > self.MAX_TOTAL_UNCOMPRESSED_BYTES
+                            ):
+                                member_budget_exceeded = True
+                                break
+                            member_buffer.write(chunk)
+
+                    if member_budget_exceeded:
+                        bomb_blocked = True
+                        indicators.append(
+                            f"Stopped decompression of '{member_name}' after a byte budget was exceeded"
+                        )
+                        continue
+                    if actual_size != uncomp_sz:
+                        bomb_blocked = True
+                        indicators.append(
+                            f"Skipped '{member_name}' because declared and actual sizes differ"
+                        )
+                        continue
+                    actual_ratio = actual_size / comp_sz
+                    if actual_ratio > self.MAX_COMPRESSION_RATIO:
+                        bomb_blocked = True
+                        indicators.append(
+                            f"Skipped '{member_name}' because actual compression ratio "
+                            f"{actual_ratio:.1f}x exceeds the limit"
+                        )
+                        continue
+
+                    raw_member = member_buffer.getvalue()
+                    total_uncompressed += actual_size
                     sha = hashlib.sha256(raw_member).hexdigest()
                     ent = PEAnalyzer.calculate_entropy(raw_member)
                     fmt = ce.identify_format(raw_member)
@@ -132,7 +291,7 @@ class ArchiveContainerTriageEngine:
                         notes.append(f"Dalvik Executable #{dex_count}")
                     if fname_lower.startswith("lib/") and fname_lower.endswith(".so"):
                         is_apk = True
-                        jni_libs.append(info.filename)
+                        jni_libs.append(member_name)
                         notes.append("Native JNI shared library")
 
                     is_exec = fmt in ("PE", "ELF", "Mach-O", "Android DEX", "WASM", "JVM Class") or fname_lower.endswith(
@@ -143,9 +302,9 @@ class ArchiveContainerTriageEngine:
 
                     members_out.append(
                         ContainerMemberTriage(
-                            member_path=info.filename,
+                            member_path=member_name,
                             compressed_size=info.compress_size,
-                            uncompressed_size=uncomp_sz,
+                            uncompressed_size=actual_size,
                             sha256=sha,
                             detected_format=fmt,
                             entropy=ent,
@@ -153,7 +312,7 @@ class ArchiveContainerTriageEngine:
                             triage_notes=notes,
                         )
                     )
-        except Exception as exc:
+        except (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError, OSError, ValueError, RuntimeError, struct.error, zlib.error) as exc:
             indicators.append(f"Malformed ZIP structure: {exc}")
 
         c_type = "ANDROID_APK" if is_apk else "ZIP_ARCHIVE"
@@ -170,6 +329,9 @@ class ArchiveContainerTriageEngine:
                 "has_android_manifest": has_manifest,
                 "dex_files_count": dex_count,
                 "native_jni_libraries": jni_libs,
+                "archive_entries_declared": self._declared_zip_entry_count(data),
+                "archive_entries_inspected": len(members_out),
+                "total_uncompressed_bytes": total_uncompressed,
             },
             suspicious_indicators=indicators,
             members=members_out,
@@ -204,10 +366,17 @@ class ArchiveContainerTriageEngine:
             ],
         )
 
-    def _triage_pdf(self, data: bytes) -> ContainerTriageReport:
+    def _triage_pdf(
+        self,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> ContainerTriageReport:
         indicators: List[str] = []
-        for tag in (b"/OpenAction", b"/AA", b"/JavaScript", b"/JS", b"/Launch", b"/EmbeddedFiles", b"/RichMedia"):
-            cnt = data.count(tag)
+        for tag in (
+            b"/OpenAction", b"/AA", b"/JavaScript", b"/JS",
+            b"/Launch", b"/EmbeddedFiles", b"/RichMedia",
+        ):
+            cnt = self._count_occurrences(data, tag, cancel_check)
             if cnt > 0:
                 indicators.append(f"PDF contains {cnt} '{tag.decode('ascii')}' directive(s)")
         return ContainerTriageReport(
@@ -218,11 +387,19 @@ class ArchiveContainerTriageEngine:
             suspicious_indicators=indicators,
         )
 
-    def _triage_ole2(self, data: bytes) -> ContainerTriageReport:
+    def _triage_ole2(
+        self,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> ContainerTriageReport:
         indicators: List[str] = []
-        if b"VBA" in data or b"Attribute VB_Name" in data:
+        has_vba = self._count_occurrences(data, b"VBA", cancel_check) > 0
+        has_vba_name = self._count_occurrences(data, b"Attribute VB_Name", cancel_check) > 0
+        if has_vba or has_vba_name:
             indicators.append("OLE2 Compound Document contains embedded VBA Macro stream")
-        if b"SummaryInformation" in data and b"MSI" in data:
+        has_summary = self._count_occurrences(data, b"SummaryInformation", cancel_check) > 0
+        has_msi = self._count_occurrences(data, b"MSI", cancel_check) > 0
+        if has_summary and has_msi:
             indicators.append("Windows Installer (MSI) OLE2 package detected")
         return ContainerTriageReport(
             container_type="OLE2_COMPOUND",
