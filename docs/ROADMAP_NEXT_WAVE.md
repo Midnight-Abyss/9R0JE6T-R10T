@@ -1,0 +1,251 @@
+# Morrow: Capability Closure and Experimental Research Roadmap
+
+**Product:** Morrow 0.0.1
+**Baseline:** `main` at `d4500a488f2bde39468653c48592cd8e1384fd7b`
+**Active engineering line:** `phase/roadmap-and-chunked-target-io` (stacked on the Mach-O cancellation PR)
+**Operating model:** priority-first, difficulty-ordered within each priority, dependency-aware and non-linear
+**Product invariants:** offline-first; static analysis by default; no execution of analysed targets as ordinary host processes; hypotheses never silently become facts.
+
+This roadmap separates **missing capabilities** from **experimental research directions**. Existing modules, command catalog entries and prototypes are not counted as complete capabilities unless they are integrated into the unified runtime, bounded, observable, tested against meaningful fixtures, and measured against ground truth.
+
+## 1. Goal and completion standard
+
+The target is a locally operated reverse-engineering system that can:
+
+1. Identify and inspect unfamiliar binaries across supported formats and architectures.
+2. Recover functions, control flow, data flow, relocations, types and higher-level program structure with explicit evidence.
+3. Plan and execute bounded investigations without requiring an analyst to manually select every command.
+4. Explain what is known, what is inferred, what is uncertain and why.
+5. Learn which analysis strategies work on which binary families, then improve future investigations using local, reproducible, rollback-safe feedback.
+6. Operate without cloud inference, telemetry, a remote database or mandatory commercial reverse-engineering products.
+
+A feature is **complete** only when it has:
+- a documented input/output contract and explicit unsupported cases;
+- integration into the actual Morrow runtime, not only a standalone module;
+- bounded CPU, memory, recursion, output and iteration behavior appropriate to the feature;
+- cancellation, failure and recovery semantics;
+- positive, negative, malformed-input and budget-exhaustion tests;
+- synthetic and compiled fixtures where machine-code semantics are involved;
+- ground-truth precision/recall or another objective quality measure where applicable;
+- reproducible local and hosted validation;
+- documentation that preserves the distinction between facts, evidence, heuristics and hypotheses.
+
+## 2. Missing capabilities, grouped by importance
+
+Difficulty is ordered easiest to hardest **within each priority group**. It is a scheduling aid, not a fixed sequence. A feature may move earlier when it is independent, exposes a correctness blocker, or has unusually high leverage.
+
+### P0 — Runtime integrity, bounded execution and recoverability
+
+These are prerequisites for trustworthy autonomous work.
+
+| Order | Missing capability | Difficulty | Current maturity | Completion evidence |
+|---:|---|---|---|---|
+| 1 | Cancellable chunked target reads in analysis commands | Medium | In progress: command-level reads now use cooperative chunked reads; constructor/scope preflight hashing remains to be integrated | Cancellation during a multi-chunk read returns no partial buffer or facts; target-size changes fail closed |
+| 2 | Consistent target snapshot and identity binding across the complete run | Medium | Partial: SHA-256 and size bind sessions; repeated reads and final integrity checks exist in separate layers | One stable file identity, mutation detection, no mixed-version facts, resumable snapshot semantics |
+| 3 | Per-capability resource budgets and peak-memory telemetry | Medium–Hard | Partial: CPU, wall time, output bytes, fact counts and selected parser work limits exist | Memory budget tests, explicit bounded-incomplete states, per-capability telemetry |
+| 4 | Parser recursion, nesting and decompression-expansion limits | Medium–Hard | Partial and format-specific | Deeply nested and adversarial fixtures terminate safely with bounded diagnostics |
+| 5 | Hard cancellation and crash containment for synchronous native adapters | Hard | Open | Isolated worker/process boundary, timeout/termination, bounded IPC, no partial fact publication |
+| 6 | Unified interruption, cancellation and recovery contract across CLI, API, GUI and controller | Hard | Partial | Identical terminal states and replay rules at every entry point; restart and cancellation matrix |
+
+**P0 implementation rule:** keep the unified controller static-only. Worker isolation is for parsers and analysis adapters; it is not permission to execute the target binary.
+
+### P1 — Analytical correctness and cross-format semantic depth
+
+This group has the largest effect on actual reverse-engineering quality.
+
+| Order | Missing capability | Difficulty | Current maturity | Completion evidence |
+|---:|---|---|---|---|
+| 1 | Mach-O dyld rebase/bind/chained-fixup parsing and symbol binding evidence | Medium–Hard | Open / partial format support | Synthetic and compiler-produced Mach-O fixtures; malformed chains; loader-dependent values remain unresolved |
+| 2 | PE base-relocation correlation to instruction operands and pointer tables | Hard | Partial: relocation blocks and fixup sites exist | PE32/PE32+ fixtures that correlate exact file-backed relocation sites to decoded operands |
+| 3 | Cross-format immutable pointer/jump-table recovery | Hard | Partial: narrow ELF64 x86-64 implementation | ELF, PE and Mach-O table fixtures; relative-offset tables; target-set oracle |
+| 4 | Tail-call, indirect call/jump and unwind/exception-edge recovery | Hard | Partial | Compiler fixtures for tail calls, exception metadata, indirect targets and unresolved edges |
+| 5 | Alias-aware, CFG/path-sensitive taint and memory transfer semantics | Hard–Very Hard | Partial: bounded CFG and simple alias evidence | Multi-block source-to-sink ground truth, loops, joins, call boundaries and negative controls |
+| 6 | AArch64 decoder/lifter/ABI semantic expansion | Very Hard | Partial / adapter-dependent | Differential instruction fixtures, ABI tests, compiled ELF/Mach-O samples and architecture-specific accuracy |
+| 7 | Heap lifetime, escaped-pointer identity and interprocedural alias summaries | Very Hard | Open | Sound conservative summaries with explicit unknown states and cross-function memory fixtures |
+
+**P1 rule:** preserve unresolved loader state, unknown aliasing and uncertain indirect targets. Never turn a structurally plausible target into an authoritative CFG edge without sufficient evidence.
+
+### P2 — Reverse-engineering reconstruction and analyst-grade semantics
+
+| Order | Missing capability | Difficulty | Current maturity | Completion evidence |
+|---:|---|---|---|---|
+| 1 | String, import, syscall and API semantic correlation | Medium | Partial | Cross-platform API/wrapper fixtures with provenance and explainable confidence |
+| 2 | Debug-info-assisted type and object-layout reconciliation | Medium–Hard | Partial: width, stride and field-offset candidates exist | DWARF/PDB/DWARF-in-dSYM oracles, conflicting-evidence tests and cross-function reconciliation |
+| 3 | Context-sensitive interprocedural summaries | Hard | Partial | Recursive call-graph, argument/return and memory-effect fixtures with bounded fixpoints |
+| 4 | Irreducible CFG and exception-aware structuring | Hard | Partial: dominators, loops and switch candidates exist | Nested, irreducible, exception and non-terminating CFG corpus |
+| 5 | Dependable structured pseudocode and semantic equivalence validation | Very Hard | Open | Translation validation where possible, differential IR/CFG checks and labelled decompiler corpus |
+
+### P3 — Empirical evaluation and autonomous improvement
+
+This is the critical group for proving that Morrow actually gets better.
+
+| Order | Missing capability | Difficulty | Current maturity | Completion evidence |
+|---:|---|---|---|---|
+| 1 | Stable, versioned ground-truth corpus expansion | Easy–Medium | Partial | Fixture hashes, provenance, architecture/format labels and CI artifact retention |
+| 2 | Oracle-backed precision/recall for function recovery, CFG, VSA, taint and types | Medium | Open / partial | Per-feature confusion matrices, false-positive/negative examples and regression thresholds |
+| 3 | Reproducible performance and resource baselines | Medium | Partial | Repeated trials, controlled environment metadata, memory/CPU/I/O metrics and honest cache-state labels |
+| 4 | Calibrated confidence and evidence-quality model | Medium–Hard | Partial | Calibration curves, reliability metrics and tests against confidence inflation |
+| 5 | Shadow-mode learning with held-out binary evaluation | Hard | Partial foundation | Candidate strategy changes are evaluated without affecting production rankings |
+| 6 | Learning promotion, rollback, drift and poisoning controls | Hard | Partial foundation | Signed/provenanced promotion records, holdout gates, rollback and adversarial feedback tests |
+| 7 | Cross-binary strategy selection and budget allocation | Hard–Very Hard | Open | Reproducible gains on held-out binary families, with no train/evaluation leakage |
+
+**P3 rule:** successful command execution is not evidence of analytical correctness. A strategy is promoted only when it improves a measured quality or cost metric on held-out targets without unacceptable regression.
+
+### P4 — Product integration, interoperability and usability
+
+| Order | Missing capability | Difficulty | Current maturity | Completion evidence |
+|---:|---|---|---|---|
+| 1 | Unified CLI status, inspect, resume, explain and diagnostics contract | Easy–Medium | Partial | Stable machine-readable output and command contract tests |
+| 2 | Deterministic evidence dossier with provenance, limitations and confidence | Medium | Partial | Repeatable export, evidence references and schema validation |
+| 3 | Reliable clean-machine offline installation and upgrade path | Medium–Hard | Partial | Linux, Windows and macOS package tests with network disabled |
+| 4 | Optional differential adapters for Ghidra, Rizin and IDA | Medium–Hard | Adapter-only / environment-dependent | Version-pinned integration, explicit unavailable status and no hard dependency |
+| 5 | Unified analyst workbench for CFG, disassembly, evidence graph and review | Hard | Open | End-to-end workflows, navigation, cancellation, report review and accessible status |
+| 6 | Extensible local plugin/capability SDK with permission boundaries | Hard | Open | Versioned adapter contract, sandboxed extension tests and fail-closed authorization |
+
+## 3. New and experimental features
+
+These are **proposals**, not delivered capabilities. They should be prototyped behind explicit feature flags and promoted only after evidence. Their order is also easiest-to-hardest within each importance group.
+
+### E-P0 — Experiments that improve safety and validation leverage
+
+| Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
+|---:|---|---|---|---|
+| 1 | Parser property-based and coverage-guided fuzzing harness | Medium | Finds malformed-input crashes and parser state bugs early | Reproducible corpus, crash minimization, no target execution |
+| 2 | Resource-budget calibration from corpus telemetry | Medium | Derives useful defaults from real workloads rather than guesses | Hard caps remain enforced; calibration cannot raise security ceilings automatically |
+| 3 | Content-addressed immutable target snapshot/cache | Medium–Hard | Avoids repeated reads and prevents analysis of mixed file versions | Hash/size binding, cache integrity, invalidation and bounded storage |
+| 4 | Isolated parser worker prototype | Hard | Tests hard timeouts and memory containment for native/synchronous work | Kill/restart tests, bounded IPC, no partial evidence, cross-platform fallback |
+
+### E-P1 — Experiments that expand analytical depth
+
+| Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
+|---:|---|---:|---|---|
+| 1 | Cross-engine instruction/CFG differential testing | Medium | Uses independent tools as test oracles without making them runtime dependencies | Version-pinned, disagreement retained as evidence rather than majority-vote truth |
+| 2 | Relocation-guided jump-table hypothesis generation across PE/Mach-O | Hard | Extends indirect-flow recovery beyond current ELF support | Exact operand provenance, held-out precision/recall and conservative unresolved state |
+| 3 | Lightweight symbolic execution over lifted IR | Hard | Explores branch constraints without launching target processes | Strict path/instruction budgets, unsupported instruction fail-closed behavior |
+| 4 | ARM64 abstract interpretation and ABI-aware interprocedural summaries | Very Hard | Makes non-x86 support substantive | Differential instruction oracle and compiled multi-ABI fixtures |
+| 5 | Semantic binary diff and change-impact graph | Very Hard | Explains behavior-relevant changes between versions | Stable function matching, provenance and false-match measurement |
+
+### E-P2 — Experiments that improve reconstruction and explanation
+
+| Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
+|---:|---|---:|---|---|
+| 1 | Binary-family fingerprinting and clustering | Medium | Groups similar binaries to select relevant analysis strategies | Held-out cluster stability and explainable features |
+| 2 | Incremental function-level analysis cache | Medium–Hard | Reuses unchanged work between binary versions | Content-addressed dependencies, invalidation tests and deterministic output |
+| 3 | Local-only model-assisted pseudocode explanation | Hard | Can improve analyst navigation and hypothesis generation without cloud services | Optional local model; no direct fact/CFG mutation; citations to instruction evidence |
+| 4 | Automated fixture synthesis from compiler variants | Hard | Expands architecture/compiler/optimization coverage | Generated fixtures independently labelled and reproducible |
+| 5 | Evidence-constrained semantic naming suggestions | Hard | Helps assign names to functions and structures | Suggestions remain hypotheses until independently corroborated |
+
+### E-P3 — Experiments for adaptive autonomous analysis
+
+| Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
+|---:|---|---:|---|---|
+| 1 | Active-learning queue for uncertain findings | Medium | Directs additional analysis toward the most informative unresolved questions | Measured reduction in uncertainty, bounded cost |
+| 2 | Per-binary-family strategy bandit in shadow mode | Hard | Learns which analysis sequence is most effective for a target class | Held-out improvement, exploration limits and rollback |
+| 3 | Self-generated regression tests from confirmed corpus findings | Hard | Turns validated discoveries into future protection | Human/oracle approval before promotion; generated tests cannot label themselves as truth |
+| 4 | Automated analysis-plan mutation and A/B evaluation | Very Hard | Allows Morrow to improve its own investigation schedule | Sandboxed planner variants, no policy mutation, holdout gates and reproducibility |
+| 5 | Local knowledge graph of recurring code patterns | Very Hard | Carries evidence-backed patterns across investigations | Provenance, versioning, poisoning resistance and no unverified pattern promotion |
+
+### E-P4 — Experimental product features
+
+| Order | Experimental feature | Difficulty | Why it matters | Promotion gate |
+|---:|---|---:|---|---|
+| 1 | Terminal evidence navigator | Medium | Delivers immediate review value before a full GUI | Keyboard navigation and stable report schema |
+| 2 | Local API/SDK for custom static analyzers | Medium–Hard | Enables extension without modifying the core | Capability permissions, versioned contract and isolation |
+| 3 | Offline analyst workbench prototype | Hard | Unifies CFG, disassembly, evidence and hypotheses | Usability tests, no cloud dependencies and provenance on every view |
+| 4 | Optional plugin marketplace/package signing | Very Hard | Enables ecosystem growth | Signature verification, supply-chain controls and permission review |
+
+## 4. Non-absolute implementation workflow
+
+The programme uses a rolling queue, not a waterfall. It should continuously select the next valuable feature rather than waiting for every item in one priority group.
+
+### Continuous execution loop
+
+1. **Recon:** inspect the live implementation, call graph, tests, feature flags and current branch. Do not assume roadmap descriptions are still accurate.
+2. **Select:** choose the highest-value feature whose dependencies are satisfied. Prefer a small, independently testable vertical slice. A lower-priority feature may jump the queue if it is independent and materially improves quality or unblocks several others.
+3. **Specify:** write the contract, invariants, unsupported cases, budget behavior and evidence requirements before changing implementation.
+4. **Implement:** integrate into the actual runtime. Avoid disconnected prototypes and duplicate abstractions.
+5. **Test locally:** unit tests, negative tests, malformed inputs, cancellation and budget-exhaustion tests.
+6. **Test with real static fixtures:** compile benign fixtures for relevant architectures/formats; inspect them without executing the produced target binaries.
+7. **Measure:** update precision/recall, false-positive examples, resource cost and runtime stability when the capability affects analysis quality.
+8. **Audit:** inspect the diff, security boundaries, evidence provenance, static-only policy, checkpoint compatibility and failure semantics.
+9. **Document:** update the capability map, roadmap, release notes and limitations.
+10. **Ship:** commit a coherent increment, push a focused branch/PR, wait for hosted gates, diagnose failures and rerun.
+11. **Replan immediately:** move to the next independent feature. Do not wait for unrelated roadmap items or a whole priority group to finish.
+
+### Scheduling rules
+
+- P0 safety and integrity work is protected, but does not block independent P1, P3 or P4 increments.
+- Prefer medium slices with measurable acceptance over prematurely starting very-hard architecture rewrites.
+- Split large features by format, architecture, evidence type and consumer interface.
+- Parallelize only when ownership and schemas are independent.
+- A failed test or oracle result changes the queue; it is not worked around by weakening the assertion.
+- Keep experimental implementations behind flags and separate from stable defaults.
+- Do not merge a stack of dependent PRs out of order. Keep PR dependencies explicit.
+- Do not claim a capability is complete merely because a module or adapter exists.
+
+## 5. Quality gates: "working good" definition
+
+Every shipped slice must pass the gates relevant to it:
+
+| Gate | Required check |
+|---|---|
+| Correctness | Positive, negative, malformed and boundary-condition tests |
+| Integration | Actual unified runtime path invokes the feature and reports its status |
+| Cancellation | Cooperative cancellation leaves no partial authoritative facts |
+| Resource safety | CPU, memory, recursion, output and iteration limits are explicit |
+| Evidence quality | Provenance retained; heuristic and unresolved results remain labelled |
+| Regression | Existing suite passes; targeted fixture corpus does not regress |
+| Empirical quality | Precision/recall or appropriate oracle metric improves or remains within threshold |
+| Portability | Relevant Linux/Windows/macOS and native/fallback paths verified |
+| Offline | Tests run with network access disabled wherever offline behavior is claimed |
+| Recovery | Restart, checkpoint, replay and corruption behavior tested where state is persisted |
+| Documentation | Capability maturity, limitations and reproducible commands updated |
+| Delivery | Clean diff, commit, hosted CI and PR status recorded |
+
+## 6. Initial rolling queue
+
+This is the initial queue after reconnaissance. Recompute it after every completed slice.
+
+| Queue | Work item | Why now | Exit condition |
+|---:|---|---|---|
+| 1 | Finish cancellable target I/O, including preflight hash/scope paths and consistent snapshot identity | Closes the active P0 cancellation seam and prevents repeated full-file reads from ignoring cancellation | Cancellation tests cover preflight and runtime; file mutation is detected |
+| 2 | Add target-byte caching keyed to verified content identity | Removes repeated reads in the orchestrator and reduces I/O cost | Same bytes reused only for matching identity; cache invalidation and memory limits pass |
+| 3 | Add peak-memory/resource telemetry and parser recursion budgets | Completes the most important bounded-execution gap | Budget exhaustion is deterministic, observable and fail-closed |
+| 4 | Add parser fuzz/property harness to ELF, PE and Mach-O | Finds correctness and crash issues before more parser semantics are added | Reproducible seed corpus and CI smoke fuzzing |
+| 5 | Add oracle metrics to existing ground-truth fixtures | Establishes objective quality baselines before analytical expansion | Precision/recall artifacts for function/CFG/relocation/VSA/taint |
+| 6 | Implement Mach-O rebase/bind evidence slice | Closes a cross-format semantic gap using existing Mach-O parser foundation | Compiler fixtures, malformed-input tests and explicit dyld uncertainty |
+| 7 | Implement PE relocation-to-instruction correlation | Extends current base-relocation metadata into usable evidence | Exact instruction-byte/operand correlation fixtures |
+| 8 | Improve taint memory aliases and CFG joins | Directly improves vulnerability-review quality | Labelled multi-block ground truth and false-positive regression |
+| 9 | Expand ARM64 semantics with differential fixtures | Closes a major architecture maturity gap | Instruction and ABI coverage report |
+| 10 | Build shadow-mode learning and promotion/rollback | Makes self-improvement measurable and safe | Held-out performance/quality gains with rollback |
+| 11 | Add cross-binary strategy selection | Converts learning data into validated autonomous planning | Reproducible improvement on unseen binary families |
+| 12 | Advance structured decompilation and analyst workbench | Converts analysis depth into practical analyst value | Evidence-linked pseudocode and end-to-end review workflows |
+
+### Queue jump criteria
+
+A new feature can move ahead of the queue if:
+- it closes a security or data-integrity defect;
+- it is a smaller independent slice with strong measurable value;
+- it is a prerequisite for several higher-value capabilities;
+- current tests expose a false-positive or correctness problem;
+- a new experimental result demonstrates a better path.
+
+## 7. Explicit non-goals and guardrails
+
+- No cloud LLM, hosted inference, remote telemetry or mandatory external database in the offline core.
+- No automatic execution of analysed binaries as part of ordinary static analysis or validation.
+- No unverified AI-generated function names, types, CFG edges or vulnerability claims promoted to facts.
+- No automatic learning promotion from a single binary or a successful command status.
+- No unbounded symbolic execution, recursion, decompression, parser loops or generated tests.
+- No requirement that Ghidra, IDA or Rizin be installed for Morrow to operate.
+- No broad rewrite merely to make architecture look cleaner when a narrow integration is safer and measurable.
+
+## 8. Status vocabulary
+
+- **Implemented:** code exists and is integrated, but may not yet meet the full completion gate.
+- **Partial:** a bounded subset is integrated; unsupported cases are explicit.
+- **Experimental:** feature-flagged prototype or research direction; not part of stable guarantees.
+- **Open:** no dependable integrated implementation.
+- **Verified:** completion gates passed on the declared fixtures and environments. This does not imply universal correctness.
+
+The roadmap is a living decision system. Reorder it from evidence after every vertical slice; do not treat its queue as a rigid sequence.

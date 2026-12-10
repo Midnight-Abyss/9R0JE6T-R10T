@@ -1,3 +1,4 @@
+import hashlib
 import platform
 import shutil
 import subprocess
@@ -119,7 +120,7 @@ def test_unified_deep_analysis_passes_got_metadata_into_function_memory_dataflow
     plt_va = next(va for va, symbol in indexer.plt_symbols.items() if symbol == "puts")
     state = AnalysisState(
         target_path=str(binary),
-        sha256="0" * 64,
+        sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
         size=binary.stat().st_size,
     )
     state.facts["metadata"] = {}
