@@ -78,7 +78,7 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Direct-constructor preflight cancellation | PR #39 / 1ea9e49 | Full Python suite: 1,120 passed, 3 skipped, 45 subtests; Rust: 7 passed | Main CI, ground-truth and iOS workflows passed |
 | Bounded cancellable archive member triage | PR #40 / edaac69 | Full Python suite: 1,130 passed, 3 skipped, 45 subtests; Rust: 7 passed | Hosted qualification pending |
 | Parser fuzz harness prototype | PR #41 / e0115e4 | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Main CI and ground-truth passed; iOS qualification was still running at last check |
-| Reproducible parser seed corpus | active PR #42 branch | Full Python suite: 1,133 passed, 3 skipped, 45 subtests; 108 deterministic smoke inputs; 13 seed files; 8 dedicated tests; clean wheel build | Hosted qualification pending; Atheris campaigns not yet run |
+| Reproducible parser seed corpus | active PR #43 branch | Full Python suite: 1,133 passed, 3 skipped, 45 subtests; 108 deterministic smoke inputs; 13 seed files; 8 dedicated tests; clean wheel build | Hosted qualification pending; Atheris campaigns not yet run |
 ## 3. Dependency graph
 
 P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.
