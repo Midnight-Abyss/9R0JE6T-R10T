@@ -76,8 +76,10 @@ class WholeBinaryFunctionIndexer:
         self.arch = self._detect_arch()
         self.elf_metadata: Dict[str, Any] = {"is_elf": False, "parse_status": "not_elf"}
         self.segments: List[Tuple[int, int, int]] = []  # (vaddr_lo, vaddr_hi, file_off)
+        self.relro_ranges: List[Tuple[int, int]] = []
         self.got_symbols: Dict[int, str] = {}
         self.relocations: Dict[int, Dict[str, Any]] = {}
+        self.elf_sections: List[Dict[str, Any]] = []
         self.plt_symbols: Dict[int, str] = {}
         self.symtab_symbols: Dict[int, str] = {}
         self.symbol_sizes: Dict[int, int] = {}
@@ -214,13 +216,24 @@ class WholeBinaryFunctionIndexer:
                 for i in range(e_phnum):
                     base = e_phoff + i * e_phentsize
                     p_type, p_flags, p_offset, p_vaddr, _, p_filesz, p_memsz, _ = struct.unpack_from("<IIQQQQQQ", d, base)
+                    if p_type == 0x6474E552 and p_memsz:
+                        if p_memsz > 0xFFFFFFFFFFFFFFFF - p_vaddr:
+                            raise ValueError("GNU_RELRO program-header range overflows ELF64 address space")
+                        self.relro_ranges.append((int(p_vaddr), int(p_vaddr + p_memsz)))
                     if p_type != 1 or p_filesz == 0:
                         continue
-                    if p_filesz > p_memsz or p_offset > len(d) or p_filesz > len(d) - p_offset:
+                    if (
+                        p_filesz > p_memsz
+                        or p_offset > len(d)
+                        or p_filesz > len(d) - p_offset
+                        or p_filesz > 0xFFFFFFFFFFFFFFFF - p_vaddr
+                    ):
                         raise ValueError(f"invalid PT_LOAD bounds at program header {i}")
                     self.segments.append((p_vaddr, p_vaddr + p_filesz, p_offset))
                     if p_flags & 1:
                         self.executable_ranges.append((p_offset, p_filesz, p_vaddr))
+            meta["load_segment_count"] = len(self.segments)
+            meta["executable_load_segment_count"] = len(self.executable_ranges)
 
             if e_shoff == 0 and e_shnum == 0:
                 meta["section_headers_present"] = False
@@ -279,7 +292,24 @@ class WholeBinaryFunctionIndexer:
                 if name == ".text" and sec["size"]:
                     self.text_range = (sec["offset"], sec["size"], sec["addr"])
 
+            self.elf_sections = [
+                {
+                    "name": sec.get("name", ""),
+                    "type": int(sec["type"]),
+                    "flags": int(sec["flags"]),
+                    "addr": int(sec["addr"]),
+                    "offset": int(sec["offset"]),
+                    "size": int(sec["size"]),
+                    "link": int(sec["link"]),
+                    "info": int(sec["info"]),
+                    "entsize": int(sec["entsize"]),
+                }
+                for sec in raw_sections
+            ]
+
             symbol_tables: Dict[int, List[str]] = {}
+            symbol_value_tables: Dict[int, List[int]] = {}
+            symbol_defined_tables: Dict[int, List[bool]] = {}
             for sec in raw_sections:
                 if sec["type"] not in (2, 11):
                     continue
@@ -293,6 +323,8 @@ class WholeBinaryFunctionIndexer:
                 if entsize < 24 or sec["size"] % entsize:
                     raise ValueError(f"symbol table {sec['index']} has invalid entry size")
                 names: List[str] = []
+                symbol_values: List[int] = []
+                symbol_defined: List[bool] = []
                 for off in range(0, sec["size"], entsize):
                     st_name, st_info, _, st_shndx, st_value, st_size = struct.unpack_from("<IBBHQQ", d, sec["offset"] + off)
                     if st_name >= len(strings) and st_name != 0:
@@ -302,6 +334,8 @@ class WholeBinaryFunctionIndexer:
                         raise ValueError(f"symbol table {sec['index']} contains unterminated name")
                     name = strings[st_name:end_symbol].decode("utf-8", "replace") if st_name else ""
                     names.append(name)
+                    symbol_values.append(int(st_value))
+                    symbol_defined.append(st_shndx != 0)
                     if name and st_value:
                         clean = name.split("@")[0]
                         self.symtab_symbols[st_value] = clean
@@ -312,6 +346,8 @@ class WholeBinaryFunctionIndexer:
                         if clean == "main":
                             self.main_va = st_value
                 symbol_tables[sec["index"]] = names
+                symbol_value_tables[sec["index"]] = symbol_values
+                symbol_defined_tables[sec["index"]] = symbol_defined
 
             relocation_count = 0
             relocation_sections = []
@@ -324,7 +360,9 @@ class WholeBinaryFunctionIndexer:
                 if entsize < expected or sec["size"] % entsize:
                     raise ValueError(f"relocation section {sec['index']} has invalid entry size")
                 names = symbol_tables.get(sec["link"])
-                if names is None:
+                values = symbol_value_tables.get(sec["link"])
+                defined = symbol_defined_tables.get(sec["link"])
+                if names is None or values is None or defined is None:
                     raise ValueError(f"relocation section {sec['index']} links to missing symbol table")
                 for off in range(0, sec["size"], entsize):
                     pos = sec["offset"] + off
@@ -339,9 +377,13 @@ class WholeBinaryFunctionIndexer:
                         raise ValueError(f"relocation section {sec['index']} has invalid symbol index")
                     symbol = names[sym_idx] if sym_idx else ""
                     clean_symbol = symbol.split("@")[0] if symbol else None
+                    symbol_value = values[sym_idx] if sym_idx else 0
+                    symbol_is_defined = bool(defined[sym_idx]) if sym_idx else False
                     self.relocations[r_offset] = {
                         "offset": int(r_offset), "type": int(reloc_type),
                         "symbol_index": int(sym_idx), "symbol": clean_symbol,
+                        "symbol_value": int(symbol_value) if symbol_is_defined else None,
+                        "symbol_defined": symbol_is_defined,
                         "addend": int(r_addend) if r_addend is not None else None,
                         "addend_kind": "explicit" if is_rela else "implicit_in_place",
                         "section": sec["name"], "architecture": "x86_64",
@@ -391,6 +433,189 @@ class WholeBinaryFunctionIndexer:
         if 0 <= va < len(self.data):
             return va
         return None
+
+    def build_immutable_memory_table(
+        self,
+        *,
+        max_bytes: int = 1024 * 1024,
+        max_entries: int = 65536,
+    ) -> Tuple[Dict[int, int], Dict[str, Any]]:
+        """Build a bounded image-only table of pointers to executable ELF addresses.
+
+        Reads only allocated non-executable read-only sections and RELRO sections.
+        Relocation expressions are accepted only when their target can be resolved
+        from static ELF symbol/addend metadata. No loader or process memory is read.
+        """
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or not 8 <= max_bytes <= 16 * 1024 * 1024:
+            raise ValueError("max_bytes must be between 8 and 16777216")
+        if isinstance(max_entries, bool) or not isinstance(max_entries, int) or not 1 <= max_entries <= 262144:
+            raise ValueError("max_entries must be between 1 and 262144")
+
+        base = {
+            "format": "ELF64_LE_X86_64",
+            "status": "unavailable",
+            "sections_considered": 0,
+            "load_segment_count": int(self.elf_metadata.get("load_segment_count", 0) or 0),
+            "executable_load_segment_count": int(
+                self.elf_metadata.get("executable_load_segment_count", 0) or 0
+            ),
+            "relro_program_header_count": len(self.relro_ranges),
+            "bytes_scanned": 0,
+            "slots_considered": 0,
+            "resolved_slot_count": 0,
+            "resolved_relocation_count": 0,
+            "unresolved_relocation_count": 0,
+            "relocation_resolution_kinds": {},
+            "limits": {"max_bytes": max_bytes, "max_entries": max_entries},
+            "coordinate_system": "link_time_image_virtual_addresses",
+        }
+        if not self.elf_metadata.get("is_elf") or not str(self.elf_metadata.get("parse_status", "")).startswith("supported_elf64_little_x86_64"):
+            base["reason"] = "unsupported_or_unavailable_elf_metadata"
+            return {}, base
+        if not self.elf_sections:
+            base["reason"] = "section_headers_unavailable"
+            return {}, base
+        if (
+            not self.segments
+            or not self.elf_metadata.get("load_segment_count")
+            or not self.elf_metadata.get("executable_load_segment_count")
+        ):
+            base["reason"] = "loadable_executable_segments_unavailable"
+            return {}, base
+
+        memory_table: Dict[int, int] = {}
+        records = []
+        scanned = 0
+        slots = 0
+        resolved_relocations = 0
+        unresolved_relocations = 0
+        resolution_kinds: Dict[str, int] = {}
+        budget_exhausted = False
+
+        def executable_target(value: int) -> bool:
+            return any(
+                start <= value < start + size
+                for _, size, start in self.executable_ranges
+            )
+
+        for section in self.elf_sections:
+            flags = int(section["flags"])
+            name = str(section["name"])
+            section_type = int(section["type"])
+            allocated = bool(flags & 0x2)
+            executable = bool(flags & 0x4)
+            writable = bool(flags & 0x1)
+            relro = name == ".data.rel.ro" or name.startswith(".data.rel.ro.")
+            if section_type != 1 or not allocated or executable or (writable and not relro):
+                continue
+            size = int(section["size"])
+            offset = int(section["offset"])
+            address = int(section["addr"])
+            if writable and relro and not any(
+                relro_start <= address and address + size <= relro_end
+                for relro_start, relro_end in self.relro_ranges
+            ):
+                continue
+            if (
+                size < 8
+                or address < 0
+                or address + size > 0xFFFFFFFFFFFFFFFF
+                or offset < 0
+                or offset > len(self.data)
+                or size > len(self.data) - offset
+            ):
+                continue
+            mapped_by_load_segment = any(
+                load_start <= address
+                and address + size <= load_end
+                and load_offset + (address - load_start) == offset
+                for load_start, load_end, load_offset in self.segments
+            )
+            if not mapped_by_load_segment:
+                continue
+            base["sections_considered"] += 1
+            available = min(size, max_bytes - scanned)
+            if available < size:
+                budget_exhausted = True
+            available -= available % 8
+            for local_offset in range(0, available, 8):
+                if slots >= max_entries:
+                    budget_exhausted = True
+                    break
+                slot_va = address + local_offset
+                if slot_va % 8:
+                    continue
+                file_offset = offset + local_offset
+                raw_value = int.from_bytes(self.data[file_offset:file_offset + 8], "little")
+                slots += 1
+                relocation = self.relocations.get(slot_va)
+                resolved_value: Optional[int] = None
+                resolution_kind = None
+                if relocation is not None:
+                    reloc_type = int(relocation.get("type", -1))
+                    symbol_defined = bool(relocation.get("symbol_defined"))
+                    symbol_value = relocation.get("symbol_value")
+                    addend = relocation.get("addend")
+                    if reloc_type == 8:
+                        relative_addend = int(addend) if addend is not None else raw_value
+                        resolved_value = relative_addend
+                        resolution_kind = (
+                            "R_X86_64_RELATIVE_explicit_image_addend"
+                            if addend is not None
+                            else "R_X86_64_RELATIVE_implicit_image_addend"
+                        )
+                    elif reloc_type == 1 and symbol_defined and symbol_value is not None:
+                        implicit_or_explicit_addend = int(addend) if addend is not None else raw_value
+                        resolved_value = int(symbol_value) + implicit_or_explicit_addend
+                        resolution_kind = "R_X86_64_64_defined_symbol"
+                    elif reloc_type in {6, 7} and symbol_defined and symbol_value is not None:
+                        resolved_value = int(symbol_value)
+                        resolution_kind = "R_X86_64_symbol_defined"
+                    else:
+                        unresolved_relocations += 1
+                        continue
+                    resolved_relocations += 1
+                elif not writable:
+                    resolved_value = raw_value
+                    resolution_kind = "immutable_raw_absolute_pointer"
+                else:
+                    continue
+
+                if resolved_value is None or not executable_target(resolved_value):
+                    continue
+                memory_table[slot_va] = resolved_value
+                resolution_kinds[resolution_kind] = resolution_kinds.get(resolution_kind, 0) + 1
+                records.append({
+                    "slot_va": hex(slot_va),
+                    "target_va": hex(resolved_value),
+                    "section": name,
+                    "resolution": resolution_kind,
+                    "relocation_type": relocation.get("type") if relocation else None,
+                    "relocation_symbol": relocation.get("symbol") if relocation else None,
+                })
+            scanned += available
+            if budget_exhausted or slots >= max_entries:
+                break
+
+        base.update({
+            "status": "bounded" if budget_exhausted else "parsed",
+            "bytes_scanned": scanned,
+            "slots_considered": slots,
+            "resolved_slot_count": len(memory_table),
+            "resolved_relocation_count": resolved_relocations,
+            "unresolved_relocation_count": unresolved_relocations,
+            "relocation_resolution_kinds": resolution_kinds,
+            "records": records[:256],
+            "records_truncated": len(records) > 256,
+            "budget_exhausted": budget_exhausted,
+        })
+        if budget_exhausted:
+            base["status"] = "bounded_incomplete"
+            base["reason"] = "memory_image_budget_exhausted_partial_table_discarded"
+            base["resolved_slot_count"] = 0
+            base["records"] = []
+            return {}, base
+        return memory_table, base
 
     def read_cstring_at_va(self, va: int, max_len: int = 96) -> Optional[str]:
         foff = self.va_to_file_offset(va)

@@ -554,3 +554,94 @@ def test_strided_interval_rejects_invalid_or_non_finite_domain_shapes():
         StridedInterval(-1, 0, 4)
     with pytest.raises(TypeError, match="integers"):
         StridedInterval(1, 0, True)
+
+
+def test_indirect_jump_table_does_not_emit_partial_targets_when_slot_missing():
+    report = DatalogVSAEngine().analyze_instruction_facts(
+        [(0x401000, "and", "rax, 1"), (0x401004, "jmp", "[0x402000 + rax*8]")],
+        memory_table={0x402000: 0x401100},
+    )
+    assert report.indirect_call_targets == {}
+    assert report.unresolved_indirect_targets[0x401004][0]["reason"] == (
+        "memory_value_unavailable"
+    )
+
+
+@pytest.mark.skipif(
+    platform.system() != "Linux" or not shutil.which("gcc"),
+    reason="requires Linux GCC to compile deterministic ELF relocation fixture",
+)
+def test_runtime_vsa_uses_elf_relro_relocations_for_indirect_jump_table():
+    import hashlib
+
+    from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
+
+    source = Path(__file__).parent / "fixtures" / "vsa_relocated_jump_table.S"
+    with tempfile.TemporaryDirectory(prefix="morrow-vsa-relro-") as tmp:
+        binary = Path(tmp) / "vsa-relocated-jump-table"
+        subprocess.run(
+            [
+                shutil.which("gcc"),
+                "-nostdlib",
+                "-pie",
+                "-Wl,-z,relro",
+                "-Wl,-e,_start",
+                str(source),
+                "-o",
+                str(binary),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        raw = binary.read_bytes()
+        indexer = WholeBinaryFunctionIndexer(raw, {})
+        symbols = {name: va for va, name in indexer.symtab_symbols.items()}
+        jump_table_va = symbols["jump_table"]
+        entry = indexer.entry_va
+        text_offset, text_size, text_va = indexer.text_range
+        instructions = [
+            {"va": hex(entry), "mnem": "mov", "ops": "rax, 0"},
+            {"va": hex(entry + 4), "mnem": "and", "ops": "rax, 1"},
+            {
+                "va": hex(entry + 8),
+                "mnem": "jmp",
+                "ops": f"[{hex(jump_table_va)} + rax*8]",
+            },
+        ]
+        state = AnalysisState(
+            target_path=str(binary),
+            sha256=hashlib.sha256(raw).hexdigest(),
+            size=len(raw),
+        )
+        state.facts["metadata"] = {
+            "sections": [{
+                "name": ".text",
+                "virtual_address": hex(text_va),
+                "virtual_size": text_size,
+                "executable": True,
+            }]
+        }
+        state.facts["function_analyses"] = [{
+            "name": "_start",
+            "va": hex(entry),
+            "arch": "x64",
+            "instructions": instructions,
+            "cfg": [{
+                "addr": hex(entry),
+                "successors": [],
+                "insns": instructions,
+            }],
+        }]
+
+        result = AnalysisCommandRegistry._analyze_value_sets(state)["value_set_analysis"]
+
+    assert result["immutable_memory_image"]["status"] == "parsed"
+    assert result["immutable_memory_image"]["resolved_relocation_count"] == 2
+    assert result["limits"]["memory_table_supplied"] is True
+    assert result["candidate_count"] == 2
+    assert {row["target_value"] for row in result["candidates"]} == {
+        symbols["target_a"], symbols["target_b"]
+    }
+    assert all(row["flow_kind"] == "indirect_jump_candidate" for row in result["candidates"])
+    assert all(row["authoritative_cfg_edge"] is False for row in result["candidates"])

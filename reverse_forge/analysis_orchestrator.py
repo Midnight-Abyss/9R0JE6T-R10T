@@ -1932,6 +1932,41 @@ class AnalysisCommandRegistry:
             item for item in state.facts.get("function_analyses", [])
             if isinstance(item, dict) and item.get("status") != "FAILED"
         ][:12]
+        memory_table: Dict[int, int] = {}
+        memory_table_metadata: Dict[str, Any] = {
+            "status": "unavailable",
+            "reason": "target_binary_not_read",
+        }
+        try:
+            from pathlib import Path
+            target_file = Path(state.target_path).expanduser()
+            if target_file.is_file():
+                if target_file.stat().st_size > 256 * 1024 * 1024:
+                    memory_table_metadata = {
+                        "status": "unavailable",
+                        "reason": "target_exceeds_memory_image_input_budget",
+                        "max_target_bytes": 256 * 1024 * 1024,
+                    }
+                else:
+                    with target_file.open("rb") as stream:
+                        binary_data = stream.read(256 * 1024 * 1024 + 1)
+                    if binary_data[:4] == bytes((127, 69, 76, 70)):
+                        indexer = WholeBinaryFunctionIndexer(
+                            binary_data, state.facts.get("metadata", {}) or {}
+                        )
+                        memory_table, memory_table_metadata = indexer.build_immutable_memory_table()
+                    else:
+                        memory_table_metadata = {
+                            "status": "not_applicable",
+                            "reason": "immutable_table_extraction_currently_elf64_x86_64_only",
+                        }
+        except Exception as exc:
+            memory_table = {}
+            memory_table_metadata = {
+                "status": "failed_closed",
+                "reason": f"immutable_memory_image_error:{type(exc).__name__}",
+            }
+
         executable_sections = []
         for section in (state.facts.get("metadata", {}) or {}).get("sections", []) or []:
             if not isinstance(section, dict) or not section.get("executable"):
@@ -1998,13 +2033,13 @@ class AnalysisCommandRegistry:
                         cfg_blocks,
                         entry_va=parse_va(analysis.get("va")),
                         initial_bounds=None,
-                        memory_table=None,
+                        memory_table=memory_table,
                     )
                 else:
                     report = engine.analyze_instruction_facts(
                         instructions,
                         initial_bounds=None,
-                        memory_table=None,
+                        memory_table=memory_table,
                     )
             except Exception as exc:
                 skipped.append({
@@ -2102,6 +2137,7 @@ class AnalysisCommandRegistry:
             "cfg_function_count": sum(
                 bool(item.get("cfg_analysis", {}).get("enabled")) for item in function_rows
             ),
+            "immutable_memory_image": memory_table_metadata,
             "instruction_count": total_instructions,
             "candidate_count": len(candidates),
             "candidates": candidates[:1000],
@@ -2118,13 +2154,18 @@ class AnalysisCommandRegistry:
                 "loop_widen_after_expanding_joins": 2,
                 "max_targets_per_transfer": 64,
                 "max_candidates": 1000,
-                "memory_table_supplied": False,
+                "memory_table_supplied": bool(memory_table),
+                "memory_table_entries": len(memory_table),
+                "max_memory_image_bytes": 1024 * 1024,
+                "max_memory_image_entries": 65536,
             },
             "limitations": [
                 "The adapter currently supports x64 only; unsupported architectures are skipped rather than interpreted with x64 semantics.",
                 "CFG mode performs bounded forward register-state joins with conservative loop widening; it does not evaluate branch predicates or prove path feasibility.",
                 "Functions without recovered CFG blocks use the bounded linear fallback; malformed or over-budget CFGs are skipped rather than guessed.",
-                "No binary memory image, relocation-resolved table contents, or trusted jump-table entries are supplied; indirect memory loads therefore remain unresolved.",
+                "Immutable pointer-table extraction currently supports bounded ELF64 little-endian x86-64 allocated read-only and RELRO sections only; PE/Mach-O and 32-bit relative-offset jump tables remain unsupported.",
+                "Only R_X86_64_RELATIVE, defined-symbol R_X86_64_64, and defined-symbol GLOB_DAT/JUMP_SLOT relocations are statically resolved; unknown, external, or runtime-dependent relocations remain unresolved.",
+                "If the immutable memory-image scan exceeds its byte or slot budget, the partial table is discarded rather than used to emit incomplete target sets.",
                 "Candidate targets require independent executable-range, function-boundary, and control-flow validation.",
                 "Candidates are stored as heuristic evidence only and never mutate authoritative CFG blocks, recovered call edges, function boundaries, or execution policy.",
                 "No target process is executed and no network access is performed.",

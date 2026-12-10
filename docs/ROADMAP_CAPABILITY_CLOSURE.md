@@ -57,7 +57,7 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 | Order | Feature | Difficulty | Why it matters | Acceptance evidence |
 |---|---|---:|---|---|
 | 1 | CFG-aware VSA abstract-state joins | Medium | Recovers register values across branches and loops. | Implemented with branch/loop, budget, and static real-ELF integration checks; candidates remain heuristic. |
-| 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | ELF/PE/Mach-O relocation fixtures; exact target-set precision/recall. |
+| 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | Partial: ELF64 x86-64 read-only/verified RELRO 8-byte pointer slots and supported relocations implemented; PE/Mach-O, 32-bit relative-offset tables, and full oracle precision/recall remain. |
 | 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global/stack/heap read/write effects across calls. | Call/return fixtures, alias conflicts, recursion and unknown-call invalidation. |
 | 4 | Evidence-backed stack-delta and RSP-relative normalization | Medium–Hard | Extends memory analysis beyond RIP-relative globals. | Prologue/epilogue, dynamic stack allocation, unwind and path-join fixtures. |
 | 5 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
@@ -135,7 +135,7 @@ This is an adaptive queue, not a serial checklist:
 1. [x] Finish durable command-intent recovery and resume hardening; full local Python/Rust/package gates passed and the increment was pushed as d9e2324. All three hosted workflows passed.
 2. [x] Implement the unified static benchmark CLI. It reports first/repeated runs and explicitly labels OS page-cache state uncontrolled; the installed console entry point was smoke-tested against a real ELF without executing it.
 3. [x] Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, compiled branch/loop fixtures, and a real-ELF unified-runtime check.
-4. [ ] Implement relocation-aware immutable executable-data extraction one format at a time, beginning with ELF.
+4. [x] Implement the first relocation-aware immutable table slice for ELF64 x86-64; PE/Mach-O and relative-offset tables remain open.
 5. Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
 6. Add evidence-backed stack-delta/RSP normalization.
 7. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.

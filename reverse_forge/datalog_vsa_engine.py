@@ -298,16 +298,21 @@ class DatalogVSAEngine:
                     continue
                 if m in ("jmp", "call", "br", "blr"):
                     resolved: List[int] = []
+                    missing_slots = []
                     for slot_addr in slot_addresses:
                         if slot_addr not in mem_cells:
-                            unresolved(addr, "memory_value_unavailable", table_slot=hex(slot_addr))
+                            missing_slots.append(slot_addr)
                             continue
-                        target_va = mem_cells[slot_addr]
-                        resolved.append(target_va)
-                        functions.add(target_va)
-                        call_edges.add((addr, hex(target_va)))
-                    if resolved:
-                        indirect_targets[addr] = sorted(set(resolved))
+                        resolved.append(mem_cells[slot_addr])
+                    if missing_slots:
+                        for slot_addr in missing_slots:
+                            unresolved(addr, "memory_value_unavailable", table_slot=hex(slot_addr))
+                    elif resolved:
+                        complete_targets = sorted(set(resolved))
+                        indirect_targets[addr] = complete_targets
+                        for target_va in complete_targets:
+                            functions.add(target_va)
+                            call_edges.add((addr, hex(target_va)))
                     if m == "call":
                         for reg in ("rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"):
                             vsa_state.pop(reg, None)
