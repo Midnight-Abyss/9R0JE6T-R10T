@@ -1821,6 +1821,7 @@ class AnalysisCommandRegistry:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
         indexer = WholeBinaryFunctionIndexer(data, state.facts["metadata"])
+        got_slot_metadata = indexer.build_got_slot_metadata()
         analyses = []
         for target in state.facts.get("analysis_targets", [])[:12]:
             try:
@@ -1835,12 +1836,15 @@ class AnalysisCommandRegistry:
                     "arch": bundle.arch,
                     "instructions": bundle.disassembly_lines,
                     "cfg": bundle.cfg_blocks,
+                    "got_slot_metadata": got_slot_metadata,
                 })
                 analyses.append({
                     "name": bundle.name, "va": bundle.va, "addr": bundle.addr,
                     "size": bundle.size, "arch": bundle.arch,
                     "binary_format": dict(indexer.elf_metadata),
                     "relocation_count": len(indexer.relocations),
+                    "got_slot_metadata_status": got_slot_metadata.get("status"),
+                    "got_slot_count": got_slot_metadata.get("summary", {}).get("slot_count", 0),
                     "instruction_count": len(bundle.disassembly_lines),
                     "call_instructions": [
                         {

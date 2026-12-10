@@ -771,6 +771,129 @@ class WholeBinaryFunctionIndexer:
             ))
         return top_entries
 
+    def build_got_slot_metadata(self, *, max_slots: int = 65536) -> Dict[str, Any]:
+        """Return relocation-backed GOT slot identities without guessing runtime values."""
+        if (
+            isinstance(max_slots, bool)
+            or not isinstance(max_slots, int)
+            or not 1 <= max_slots <= 262144
+        ):
+            raise ValueError("max_slots must be between 1 and 262144")
+        result: Dict[str, Any] = {
+            "schema_version": 1,
+            "status": "unavailable",
+            "slots": {},
+            "summary": {
+                "slot_count": 0,
+                "glob_dat_slots": 0,
+                "jump_slot_slots": 0,
+                "relro_covered_slots": 0,
+                "external_symbols": 0,
+                "defined_symbols": 0,
+            },
+            "limits": {"max_slots": max_slots},
+            "coordinate_system": "link_time_image_virtual_addresses",
+        }
+        if (
+            not self.elf_metadata.get("is_elf")
+            or not str(self.elf_metadata.get("parse_status", "")).startswith(
+                "supported_elf64_little_x86_64"
+            )
+        ):
+            result["reason"] = "unsupported_or_unavailable_elf_metadata"
+            return result
+        if not self.segments or not self.elf_metadata.get("load_segment_count"):
+            result["reason"] = "loadable_segments_unavailable"
+            return result
+
+        candidates = []
+        for slot_va, symbol in sorted(self.got_symbols.items()):
+            relocation = self.relocations.get(slot_va)
+            if (
+                not isinstance(relocation, dict)
+                or relocation.get("type") not in {6, 7}
+                or slot_va < 0
+                or slot_va + 8 > 0xFFFFFFFFFFFFFFFF
+            ):
+                continue
+            target_section = next(
+                (
+                    section for section in self.elf_sections
+                    if str(section.get("name", "")).startswith(".got")
+                    and int(section.get("addr", 0)) <= slot_va
+                    and slot_va + 8 <= int(section.get("addr", 0)) + int(section.get("size", 0))
+                ),
+                None,
+            )
+            if target_section is None:
+                continue
+            mapped = any(
+                load_start <= slot_va
+                and slot_va + 8 <= load_end
+                and load_offset + (slot_va - load_start)
+                    == int(target_section.get("offset", 0)) + (slot_va - int(target_section.get("addr", 0)))
+                for load_start, load_end, load_offset in self.segments
+            )
+            if not mapped:
+                continue
+            relro_covered = any(
+                relro_start <= slot_va and slot_va + 8 <= relro_end
+                for relro_start, relro_end in self.relro_ranges
+            )
+            relocation_type = int(relocation["type"])
+            symbol_defined = bool(relocation.get("symbol_defined"))
+            candidates.append({
+                "slot_va": hex(slot_va),
+                "slot_width": 8,
+                "symbol": str(symbol),
+                "slot_kind": "plt" if relocation_type == 7 else "data",
+                "relocation_type": relocation_type,
+                "relocation_name": (
+                    "R_X86_64_GLOB_DAT" if relocation_type == 6 else "R_X86_64_JUMP_SLOT"
+                ),
+                "relocation_section": relocation.get("section"),
+                "relocation_format": relocation.get("relocation_format"),
+                "relocation_addend_kind": relocation.get("addend_kind"),
+                "relocation_addend": relocation.get("addend"),
+                "symbol_defined": symbol_defined,
+                "symbol_value": (
+                    hex(int(relocation["symbol_value"]))
+                    if relocation.get("symbol_value") is not None else None
+                ),
+                "binding_model": (
+                    "defined_image_symbol_loader_interposition_possible"
+                    if symbol_defined else "external_dynamic_symbol"
+                ),
+                "runtime_resolution": "loader_dependent",
+                "runtime_value_resolved": False,
+                "gnu_relro_covered": relro_covered,
+                "slot_section": str(target_section.get("name") or ""),
+                "mutation_model": (
+                    "lazy_or_eager_binding_policy_unknown"
+                    if relocation_type == 7
+                    else "relocation_write_then_runtime_mutability_unknown"
+                ),
+                "identity_confidence": "high",
+            })
+
+        if len(candidates) > max_slots:
+            result["status"] = "bounded_incomplete"
+            result["reason"] = "got_slot_budget_exhausted_partial_metadata_discarded"
+            return result
+
+        slots = {item["slot_va"]: item for item in candidates}
+        result["slots"] = slots
+        result["status"] = "parsed"
+        result["summary"] = {
+            "slot_count": len(candidates),
+            "glob_dat_slots": sum(item["relocation_type"] == 6 for item in candidates),
+            "jump_slot_slots": sum(item["relocation_type"] == 7 for item in candidates),
+            "relro_covered_slots": sum(item["gnu_relro_covered"] for item in candidates),
+            "external_symbols": sum(not item["symbol_defined"] for item in candidates),
+            "defined_symbols": sum(item["symbol_defined"] for item in candidates),
+        }
+        return result
+
     def resolve_symbol_at_va(self, va: int, custom_renames: Optional[Dict[str, str]] = None) -> Optional[str]:
         if custom_renames:
             h = hex(va).lower()

@@ -104,6 +104,13 @@ def _memory_location(
     size_match = re.match(r"^\s*(byte|word|dword|qword|tbyte|xmmword|ymmword|zmmword)\s+ptr\s+", text)
     declared_width = _SIZE_BYTES[size_match.group(1)] if size_match else None
     body = text[size_match.end():].strip() if size_match else text
+    if not body.startswith("["):
+        symbol_memory = re.fullmatch(
+            r"[a-z_.$@][a-z0-9_.$@+-]*\s+(\[.*\])",
+            body,
+        )
+        if symbol_memory:
+            body = symbol_memory.group(1)
     match = re.fullmatch(r"(?:[a-z]{2,3}:)?\s*\[(.*)\]", body)
     if not match:
         return {"known": False, "kind": "not_memory", "width": declared_width}
@@ -227,6 +234,21 @@ def _memory_effects(
     if not operands or mnemonic in {"lea", "nop"}:
         return []
     effects: List[Dict[str, Any]] = []
+    if mnemonic in {"call", "callq", "jmp", "jmpq"} and operands:
+        location = _memory_location(
+            operands[0], pointer_facts, row, str(row.get("arch") or "x64"),
+            stack_delta, stack_delta_enabled
+        )
+        if location["kind"] != "not_memory":
+            pointer_width = 8 if str(row.get("arch") or "x64").lower() in {
+                "x64", "amd64", "x86_64", "x86-64"
+            } else 4
+            effects.append({
+                **location,
+                "access": "read",
+                "width": location.get("width") or pointer_width,
+            })
+        return effects
     move_ops = {"mov", "movabs", "movzx", "movsx", "movsxd"}
     read_modify_write = {"add", "sub", "and", "or", "xor", "inc", "dec", "neg", "not", "shl", "shr", "sar", "rol", "ror"}
     if mnemonic in move_ops and len(operands) >= 2:
@@ -682,6 +704,41 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                             must_state.pop(key, None)
             _update_pointer_facts(row, pointer_facts, stack_deltas_by_va)
 
+    got_metadata = function_analysis.get("got_slot_metadata")
+    got_metadata = got_metadata if isinstance(got_metadata, dict) else {}
+    got_slots = got_metadata.get("slots") if isinstance(got_metadata.get("slots"), dict) else {}
+    got_slot_by_va = {}
+    for slot_key, slot_row in got_slots.items():
+        if not isinstance(slot_row, dict):
+            continue
+        try:
+            slot_va = int(str(slot_key), 0)
+        except ValueError:
+            continue
+        got_slot_by_va[slot_va] = slot_row
+    for access in accesses:
+        if access.get("region") != "global" or not isinstance(access.get("offset"), int):
+            continue
+        slot = got_slot_by_va.get(int(access["offset"]))
+        if slot is None:
+            continue
+        access.update({
+            "memory_object": "got_slot",
+            "got_slot_va": slot.get("slot_va"),
+            "got_slot_kind": slot.get("slot_kind"),
+            "symbol": slot.get("symbol"),
+            "relocation_type": slot.get("relocation_type"),
+            "relocation_name": slot.get("relocation_name"),
+            "relocation_section": slot.get("relocation_section"),
+            "slot_section": slot.get("slot_section"),
+            "binding_model": slot.get("binding_model"),
+            "runtime_resolution": slot.get("runtime_resolution"),
+            "runtime_value_resolved": False,
+            "gnu_relro_covered": slot.get("gnu_relro_covered"),
+            "mutation_model": slot.get("mutation_model"),
+            "identity_confidence": slot.get("identity_confidence"),
+        })
+
     # Pairwise alias facts are emitted only for resolved locations.
     resolved_accesses = [item for item in accesses if item["resolution"] == "resolved"]
     aliases = []
@@ -729,6 +786,19 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         ),
         "stack_delta_status": stack_delta_analysis.get("status", "unavailable"),
         "stack_delta_known_rsp_instructions": stack_delta_analysis.get("summary", {}).get("known_rsp_instructions", 0),
+        "got_slot_accesses": sum(item.get("memory_object") == "got_slot" for item in accesses),
+        "got_plt_slot_accesses": sum(
+            item.get("memory_object") == "got_slot" and item.get("got_slot_kind") == "plt"
+            for item in accesses
+        ),
+        "got_external_symbol_accesses": sum(
+            item.get("memory_object") == "got_slot" and item.get("binding_model") == "external_dynamic_symbol"
+            for item in accesses
+        ),
+        "got_relro_covered_accesses": sum(
+            item.get("memory_object") == "got_slot" and item.get("gnu_relro_covered") is True
+            for item in accesses
+        ),
         "reachable_blocks": len(reachable), "converged": not changed and not must_changed and pointer_converged,
         "pointer_facts_converged": pointer_converged,
         "pointer_facts_iterations": pointer_iterations,
@@ -739,7 +809,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         "Stable locations cover RBP/EBP frame-relative, absolute, x64 RIP-relative references with exact instruction VA/encoded length, and RSP/ESP-relative references with converged CFG stack deltas; EIP-relative references remain unresolved.",
         "Must-alias LEA/copy/add/sub-derived stack/global pointer facts are propagated across CFG joins only when every predecessor agrees exactly; facts are invalidated at calls and are not treated as path-feasible.",
         "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
-        "RIP-relative identities use the loaded image VA and displacement; relocation expressions, runtime rebasing, GOT/PLT binding, and loader writes are not interpreted.",
+        "RIP-relative identities use the loaded image VA and displacement. Relocation-backed ELF64 GOT slot identities are annotated, but runtime rebasing, symbol interposition, lazy/eager binding policy, and final loader-resolved pointer values remain unknown.",
         "Heap objects, allocator lifetimes, escaped pointers across calls, interprocedural memory side effects, and custom calling conventions are not modeled.",
         "Layout candidates report observed offsets and access widths; they do not infer C field types or prove structure boundaries.",
         "Static reaching definitions do not establish feasible runtime paths, exploitability, or vulnerability.",
@@ -754,6 +824,14 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
             "status": stack_delta_analysis.get("status", "unavailable"),
             "summary": stack_delta_analysis.get("summary", {}),
             "limitations": stack_delta_analysis.get("limitations", []),
+        },
+        "got_slot_semantics": {
+            "status": got_metadata.get("status", "unavailable"),
+            "slot_count": len(got_slot_by_va),
+            "access_count": summary["got_slot_accesses"],
+            "limitations": [
+                "GOT slot identity is relocation-backed; runtime loader resolution, symbol interposition, lazy/eager binding, and final pointer values are not inferred."
+            ],
         },
         "summary": summary, "accesses": accesses,
         "definitions": [definition_rows[key] for key in sorted(definition_rows)],

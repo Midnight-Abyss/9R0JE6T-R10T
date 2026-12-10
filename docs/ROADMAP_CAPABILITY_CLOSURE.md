@@ -60,9 +60,10 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 | 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | Partial: ELF64 x86-64 read-only/verified RELRO 8-byte pointer slots and supported relocations implemented; PE/Mach-O, 32-bit relative-offset tables, and full oracle precision/recall remain. |
 | 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global may-read/write effects across recovered direct calls. | Implemented with compiled call/return fixture, recursive fixpoint, stack-local separation, unknown-call invalidation, and evidence-graph edges; heap and indirect-call propagation remain open. |
 | 4 | Evidence-backed CFG stack-delta / RSP normalization | Medium | Resolves stack-pointer-relative memory locations across prologues, joins, and loops. | Implemented with x86/x64 transfer rules, compiled ELF stack-frame fixture, identical/divergent joins, dynamic-allocation invalidation, and fail-closed CFG budgets. |
-| 5 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
-| 6 | Indirect call/jump and exception-edge recovery | Hard | Improves call graph and control-flow completeness. | Relocation-backed targets, unwind metadata, exception tables, tail calls. |
-| 7 | Architecture semantic expansion, AArch64 first | Very Hard | Makes non-x86 analysis substantive rather than adapter-dependent. | Decoder/lifter differential tests, ABI fixtures, real compiled binaries. |
+| 5 | ELF GOT/PLT slot identity and indirect-read semantics | Medium | Names dynamic symbol slots and preserves loader-dependent call indirection. | Partial: GLOB_DAT/JUMP_SLOT slot identities and compiled PLT stub reads annotated; lazy/full-RELRO fixtures pass; runtime values and GOTPCREL code-relocation mapping remain open. |
+| 6 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
+| 7 | Indirect call/jump and exception-edge recovery | Hard | Improves call graph and control-flow completeness. | Relocation-backed targets, unwind metadata, exception tables, tail calls. |
+| 8 | Architecture semantic expansion, AArch64 first | Very Hard | Makes non-x86 analysis substantive rather than adapter-dependent. | Decoder/lifter differential tests, ABI fixtures, real compiled binaries. |
 
 ### P2 — Reverse-engineering reconstruction and analyst-grade semantics
 
@@ -138,11 +139,12 @@ This is an adaptive queue, not a serial checklist:
 4. [x] Implement the first relocation-aware immutable table slice for ELF64 x86-64; PE/Mach-O and relative-offset tables remain open.
 5. [x] Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
 6. [x] Add evidence-backed CFG stack-delta/RSP normalization; divergent joins and dynamic stack changes remain unresolved.
-7. [ ] Add full GOT/PLT memory access semantics and EIP-relative address-size analysis.
-8. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
-9. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
-10. Improve decompiler structuring, type/object recovery, and semantic validation.
-11. Add learning calibration/promotion controls and the analyst workbench once the evidence model is stable.
+7. [x] Add the first ELF64 GLOB_DAT/JUMP_SLOT GOT-slot and PLT-indirect-read annotation slice; lazy/full-RELRO fixtures pass and runtime loader values remain unknown.
+8. [ ] Add GOTPCREL relocation mapping, runtime lazy/eager binding and symbol-interposition semantics, plus EIP-relative address-size analysis.
+9. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
+10. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
+11. Improve decompiler structuring, type/object recovery, and semantic validation.
+12. Add learning calibration/promotion controls and the analyst workbench once the evidence model is stable.
 
 Small independent P3/P4 improvements may be interleaved when they unblock measurement or usability without destabilising P0/P1 work.
 
