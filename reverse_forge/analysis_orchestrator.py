@@ -4966,7 +4966,10 @@ class AnalysisOrchestrator:
         resume_state: Optional[Dict[str, Any]] = None,
         expected_sha256: Optional[str] = None,
         expected_size: Optional[int] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
     ) -> None:
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         target_path = os.path.abspath(target_path)
         if not os.path.isfile(target_path):
             raise FileNotFoundError(f"Artifact not found: {target_path}")
@@ -4991,7 +4994,16 @@ class AnalysisOrchestrator:
             data = None
             target_sha256 = expected_sha256.lower()
         else:
-            data = _read_file_chunks(target_path)
+            def check_preflight_cancelled() -> None:
+                if cancel_check is not None and cancel_check():
+                    raise AnalysisCancelled(
+                        "cancelled_during_orchestrator_preflight_read"
+                    )
+
+            data = _read_file_chunks(
+                target_path,
+                cancel_check=check_preflight_cancelled if cancel_check is not None else None,
+            )
             size = len(data)
             target_sha256 = hashlib.sha256(data).hexdigest()
         valid_objectives = {"general", "network", "persistence", "credential-access", "vulnerability-research"}

@@ -103,6 +103,27 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
             state.read_target_bytes(chunk_size=4096)
 
+    def test_standalone_constructor_hashing_honors_cancellation(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"C" * (2 * 1024 * 1024))
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        checks = {"count": 0}
+
+        def cancel_during_constructor_read():
+            checks["count"] += 1
+            return checks["count"] >= 2
+
+        with self.assertRaisesRegex(
+            AnalysisCancelled, "cancelled_during_orchestrator_preflight_read"
+        ):
+            AnalysisOrchestrator(
+                target_path,
+                cancel_check=cancel_during_constructor_read,
+            )
+        self.assertEqual(checks["count"], 2)
+
     def test_orchestrator_reuses_a_verified_immutable_target_snapshot(self):
         original = b"immutable-target-snapshot"
         with tempfile.NamedTemporaryFile(delete=False) as target:
