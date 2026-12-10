@@ -25,7 +25,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 |---:|---|---|---|---|
 | 1 | Broader GOTPCREL/GOTPCRELX instruction-relocation mapping and slot correlation | Medium | Partial | ELF x86-64 relocation fields are matched to RIP-relative instruction displacement bytes and same-symbol dynamic GOT slot candidates; runtime pointer values and other formats remain unresolved. |
 | 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Partial | PT_DYNAMIC eager/lazy policy flags and per-slot GNU_RELRO coverage are implemented; runtime loader state and pointer values remain unknown. |
-| 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Open | Improves source-to-sink precision and reduces branch/path false positives. |
+| 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Partial | CFG taint now tracks simple constant frame/stack/IP pointer aliases, copies aliases, must-joins identical aliases only, and invalidates caller-saved aliases at calls; heap and path feasibility remain open. |
 | 4 | Tail-call, indirect-call/jump, unwind, and exception-edge recovery | Hard | Partial | Improves call graph and control-flow completeness. |
 | 5 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | Extends the current ELF64 immutable pointer-table slice across formats and encodings. |
 | 6 | AArch64 decoder/lifter/ABI semantics with differential fixtures | Very Hard | Partial | Makes ARM64 support substantive rather than adapter-dependent. |

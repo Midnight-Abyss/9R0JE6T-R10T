@@ -199,3 +199,13 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Include stable diagnostic codes, severity, command outcome counts, stop reason, and a cautious recovery posture.
 - [x] Explicitly avoid claiming checkpoint resumability from standalone runtime reports.
 - [ ] Correlate controller session-store integrity and unresolved command-intent state into a session-level health endpoint/report.
+
+
+### CFG taint pointer-alias propagation (initial slice)
+- [x] Track simple constant pointer identities rooted in frame, stack, or instruction-pointer registers through UIL LEA/ADD/SUB.
+- [x] Preserve pointer identity through register copies and use it to canonicalize memory loads/stores.
+- [x] Must-join pointer aliases at CFG merges; discard aliases that differ across incoming paths.
+- [x] Invalidate caller-saved pointer aliases at call boundaries for the selected ABI.
+- [x] Add branch-join, disagreement, register-copy, and caller-clobber tests.
+- [ ] Extend to heap allocation identities, indexed/field aliases, and interprocedural pointer summaries.
+- [ ] Add path predicate feasibility and ground-truth precision/recall evaluation.

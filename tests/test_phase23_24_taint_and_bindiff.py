@@ -158,6 +158,86 @@ class TestPhase23FineGrainedTaint(unittest.TestCase):
         self.assertTrue(result["converged"])
         self.assertEqual(result["violations"], [])
 
+    def test_cfg_taint_tracks_memory_through_equivalent_pointer_alias(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [{"addr": "0x1", "successors": [], "instructions": [
+            ins("call", ["recv"], "0x1"),
+            ins("lea", ["rdi", "[rbp-0x8]"], "0x2"),
+            ins("mov", ["rbx", "rdi"], "0x2a"),
+            ins("mov", ["[rbx]", "rax"], "0x3"),
+            ins("mov", ["rsi", "[rbp-0x8]"], "0x4"),
+            ins("mov", ["rdi", "rsi"], "0x5"),
+            ins("call", ["system"], "0x6"),
+        ]}]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertGreater(result["pointer_alias_fact_peak"], 0)
+        self.assertEqual(len(result["violations"]), 1)
+        self.assertEqual(result["violations"][0].cwe_id, "CWE-78")
+        self.assertTrue(any("rbp+-8" in row for row in result["violations"][0].trace_log))
+
+    def test_cfg_taint_preserves_identical_pointer_alias_at_join(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [
+            {"addr": "0x1", "successors": ["0x2", "0x3"], "instructions": [ins("call", ["recv"], "0x1")]},
+            {"addr": "0x2", "successors": ["0x4"], "instructions": [ins("lea", ["rdi", "[rbp-0x8]"], "0x2")]},
+            {"addr": "0x3", "successors": ["0x4"], "instructions": [ins("lea", ["rdi", "[rbp-0x8]"], "0x3")]},
+            {"addr": "0x4", "successors": [], "instructions": [
+                ins("mov", ["[rdi]", "rax"], "0x4"),
+                ins("mov", ["rsi", "[rbp-0x8]"], "0x5"),
+                ins("mov", ["rdi", "rsi"], "0x6"),
+                ins("call", ["system"], "0x7"),
+            ]},
+        ]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertEqual(len(result["violations"]), 1)
+        self.assertEqual(result["violations"][0].cwe_id, "CWE-78")
+
+    def test_cfg_taint_invalidates_caller_saved_pointer_aliases_at_calls(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [{"addr": "0x1", "successors": [], "instructions": [
+            ins("call", ["recv"], "0x1"),
+            ins("lea", ["rdi", "[rbp-0x8]"], "0x2"),
+            ins("call", ["unknown_helper"], "0x3"),
+            ins("mov", ["[rdi]", "rax"], "0x4"),
+            ins("mov", ["rsi", "[rbp-0x8]"], "0x5"),
+            ins("mov", ["rdi", "rsi"], "0x6"),
+            ins("call", ["system"], "0x7"),
+        ]}]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertEqual(result["violations"], [])
+
+    def test_cfg_taint_drops_disagreeing_pointer_alias_at_join(self):
+        from reverse_forge.unified_il_lifter import UnifiedILLifter
+        lifter = UnifiedILLifter(target_arch="x64")
+        def ins(mnemonic, operands, va):
+            return lifter.lift_instruction(mnemonic, operands, raw_text=f"{va}: {mnemonic}")
+        blocks = [
+            {"addr": "0x1", "successors": ["0x2", "0x3"], "instructions": [ins("call", ["recv"], "0x1")]},
+            {"addr": "0x2", "successors": ["0x4"], "instructions": [ins("lea", ["rdi", "[rbp-0x8]"], "0x2")]},
+            {"addr": "0x3", "successors": ["0x4"], "instructions": [ins("lea", ["rdi", "[rbp-0x10]"], "0x3")]},
+            {"addr": "0x4", "successors": [], "instructions": [
+                ins("mov", ["[rdi]", "rax"], "0x4"),
+                ins("mov", ["rsi", "[rbp-0x8]"], "0x5"),
+                ins("mov", ["rdi", "rsi"], "0x6"),
+                ins("call", ["system"], "0x7"),
+            ]},
+        ]
+        result = FineGrainedTaintTracker("amd64").analyze_uil_cfg(blocks)
+        self.assertTrue(result["converged"])
+        self.assertEqual(result["violations"], [])
+
     def test_cfg_block_visit_budget_is_reported(self):
         from reverse_forge.unified_il_lifter import UnifiedILLifter
         lifter = UnifiedILLifter(target_arch="x64")

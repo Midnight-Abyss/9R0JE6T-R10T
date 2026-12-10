@@ -99,6 +99,8 @@ class FineGrainedTaintTracker:
         self.calling_convention = calling_convention.lower()
         self.reg_taint: Dict[str, Tuple[TaintTag, str]] = {}
         self.mem_taint: Dict[str, Tuple[TaintTag, str]] = {}
+        # Must-alias pointer identities: register -> (stable base register, byte offset).
+        self.pointer_aliases: Dict[str, Tuple[str, int]] = {}
         self.trace_log: List[str] = []
 
     @staticmethod
@@ -314,6 +316,13 @@ class FineGrainedTaintTracker:
                     origins.update(part.strip() for part in str(origin).split("|") if part.strip())
                 output[key] = (tag, " | ".join(sorted(origins)))
             merged.append(output)
+        # Pointer identity is a must fact: retain only aliases identical on every path.
+        common_keys = set.intersection(*(set(state[2]) for state in states)) if states else set()
+        merged.append({
+            key: states[0][2][key]
+            for key in sorted(common_keys)
+            if all(state[2][key] == states[0][2][key] for state in states[1:])
+        })
         return tuple(merged)
 
     def analyze_uil_cfg(
@@ -363,7 +372,7 @@ class FineGrainedTaintTracker:
         if not roots:
             roots = [min(blocks)]
 
-        empty_state = ({}, {})
+        empty_state = ({}, {}, {})
         in_states = {}
         out_states = {}
         queue = deque(roots)
@@ -371,6 +380,7 @@ class FineGrainedTaintTracker:
         processed = set()
         violations = {}
         visits = 0
+        pointer_alias_fact_peak = 0
 
         while queue and visits < max_block_visits:
             block_id = queue.popleft()
@@ -387,9 +397,13 @@ class FineGrainedTaintTracker:
             tracker = FineGrainedTaintTracker(self.calling_convention)
             tracker.reg_taint = dict(incoming[0])
             tracker.mem_taint = dict(incoming[1])
+            tracker.pointer_aliases = dict(incoming[2])
             for instruction in blocks[block_id]["instructions"]:
                 violation = tracker.step_uil_instruction(
                     instruction, function_summaries=function_summaries
+                )
+                pointer_alias_fact_peak = max(
+                    pointer_alias_fact_peak, len(tracker.pointer_aliases)
                 )
                 if violation is not None:
                     key = (
@@ -398,7 +412,8 @@ class FineGrainedTaintTracker:
                         violation.taint_source,
                     )
                     violations[key] = violation
-            outgoing = (dict(tracker.reg_taint), dict(tracker.mem_taint))
+            outgoing = (dict(tracker.reg_taint), dict(tracker.mem_taint), dict(tracker.pointer_aliases))
+            pointer_alias_fact_peak = max(pointer_alias_fact_peak, len(tracker.pointer_aliases))
             changed = out_states.get(block_id) != outgoing
             out_states[block_id] = outgoing
             processed.add(block_id)
@@ -415,10 +430,12 @@ class FineGrainedTaintTracker:
             "block_visits": visits,
             "block_count": len(blocks),
             "instruction_count": instruction_total,
+            "pointer_alias_fact_peak": pointer_alias_fact_peak,
             "reason": None if converged else "block_visit_budget_exhausted",
             "limitations": [
                 "CFG joins use conservative may-taint union across predecessors.",
                 "Branch predicates, path feasibility, and infeasible-edge pruning are not modeled.",
+                "Pointer aliases are retained only for simple constant LEA/ADD/SUB chains rooted in frame/stack/IP registers; aliases are must-joined and caller-saved aliases are invalidated at calls.",
             ],
         }
 
@@ -429,6 +446,8 @@ class FineGrainedTaintTracker:
             active[f"Reg:{reg}"] = f"{tag.name} (from {src})"
         for mem, (tag, src) in self.mem_taint.items():
             active[f"Mem:{mem}"] = f"{tag.name} (from {src})"
+        for reg, (base, offset) in self.pointer_aliases.items():
+            active[f"Alias:{reg}"] = f"[{base}+{offset}]"
         return active
 
     ARG_REGS_ARM64 = ["x0", "x1", "x2", "x3", "x4", "x5"]
@@ -450,6 +469,63 @@ class FineGrainedTaintTracker:
             return "v0"
         return "rax"
 
+    @staticmethod
+    def _immediate_value(value: str) -> Optional[int]:
+        try:
+            return int(str(value).strip().lstrip("#"), 0)
+        except (TypeError, ValueError):
+            return None
+
+    def _invalidate_call_pointer_aliases(self) -> None:
+        if self.calling_convention == "win64":
+            clobbered = {"rax", "rcx", "rdx", "r8", "r9", "r10", "r11"}
+        elif self.calling_convention in {"arm64", "aarch64"}:
+            clobbered = {f"x{index}" for index in range(19)}
+        elif self.calling_convention in {"mips", "mips32", "mips64"}:
+            clobbered = {"v0", "v1", "a0", "a1", "a2", "a3", *(f"t{index}" for index in range(10))}
+        else:
+            clobbered = {"rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"}
+        for register in clobbered:
+            self.pointer_aliases.pop(self._canonical_reg(register), None)
+
+    def _memory_key(self, base_register: str, offset: int) -> str:
+        base = self._canonical_reg(base_register)
+        alias = self.pointer_aliases.get(base)
+        if alias is not None:
+            base, alias_offset = alias
+            offset += alias_offset
+        return self._normalize_mem_expr(f"[{base}+{offset}]")
+
+    def _update_pointer_alias(self, opcode: str, dest: str, src1: str = "", src2: str = "") -> None:
+        target = self._canonical_reg(dest)
+        op = opcode.upper()
+        if op == "ASSIGN":
+            source = self._canonical_reg(src1)
+            if source in self.pointer_aliases:
+                self.pointer_aliases[target] = self.pointer_aliases[source]
+            else:
+                self.pointer_aliases.pop(target, None)
+            return
+        if op in {"ADD", "SUB"}:
+            source = self._canonical_reg(src1)
+            delta = self._immediate_value(src2)
+            if delta is None:
+                self.pointer_aliases.pop(target, None)
+                return
+            if op == "SUB":
+                delta = -delta
+            alias = self.pointer_aliases.get(source)
+            if alias is not None:
+                base, current_offset = alias
+                self.pointer_aliases[target] = (base, current_offset + delta)
+            elif source in {"rbp", "ebp", "rsp", "esp", "rip", "x29", "sp"}:
+                self.pointer_aliases[target] = (source, delta)
+            else:
+                self.pointer_aliases.pop(target, None)
+            return
+        if target:
+            self.pointer_aliases.pop(target, None)
+
     def step_uil_instruction(
         self,
         uil_ins: Any,
@@ -466,6 +542,7 @@ class FineGrainedTaintTracker:
         raw = uil_ins.raw_assembly or f"{op} {dst}, {s1}, {s2}"
 
         if op == "ASSIGN" and dst:
+            self._update_pointer_alias(op, dst, s1, s2)
             canon_dst = self._canonical_reg(dst)
             t1, orig1 = self.get_taint(s1) if s1 else (TaintTag.CLEAN, "")
             if t1 != TaintTag.CLEAN:
@@ -476,7 +553,8 @@ class FineGrainedTaintTracker:
             return None
 
         if op == "LOAD" and dst and s1:
-            mem_key = self._normalize_mem_expr(f"[{self._canonical_reg(s1)}+{uil_ins.offset}]")
+            self._update_pointer_alias(op, dst)
+            mem_key = self._memory_key(s1, int(uil_ins.offset))
             t_mem, orig_mem = self.mem_taint.get(mem_key, (TaintTag.CLEAN, ""))
             if t_mem == TaintTag.CLEAN:
                 t_mem, orig_mem = self.get_taint(s1)
@@ -489,7 +567,7 @@ class FineGrainedTaintTracker:
             return None
 
         if op == "STORE" and dst and s1:
-            mem_key = self._normalize_mem_expr(f"[{self._canonical_reg(dst)}+{uil_ins.offset}]")
+            mem_key = self._memory_key(dst, int(uil_ins.offset))
             t_src, orig_src = self.get_taint(s1)
             if t_src != TaintTag.CLEAN:
                 self.mem_taint[mem_key] = (t_src, orig_src)
@@ -499,6 +577,7 @@ class FineGrainedTaintTracker:
             return None
 
         if op in ("ADD", "SUB", "MUL", "AND", "OR", "XOR", "SHL", "SHR") and dst:
+            self._update_pointer_alias(op, dst, s1, s2)
             canon_dst = self._canonical_reg(dst)
             if op == "XOR" and s1 and s2 and self._canonical_reg(s1) == self._canonical_reg(s2):
                 self.clear_taint(canon_dst)
@@ -526,6 +605,7 @@ class FineGrainedTaintTracker:
                         r_name = arg_regs[param_idx]
                         tag, origin = self.get_taint(r_name)
                         if tag != TaintTag.CLEAN:
+                            self._invalidate_call_pointer_aliases()
                             return TaintSinkViolation(
                                 sink_name=target_fn,
                                 violation_type=v_name,
@@ -546,6 +626,7 @@ class FineGrainedTaintTracker:
                         tag, origin = self.get_taint(r_name)
                         if tag != TaintTag.CLEAN and sink_list:
                             sink_fn, cwe, v_name = sink_list[0]
+                            self._invalidate_call_pointer_aliases()
                             return TaintSinkViolation(
                                 sink_name=f"{target_fn}->{sink_fn}",
                                 violation_type=f"INTERPROCEDURAL_{v_name}",
@@ -569,6 +650,8 @@ class FineGrainedTaintTracker:
                 self.reg_taint[self._canonical_reg(ret_reg)] = (TaintTag.TAINTED_INPUT, target_fn)
                 if len(arg_regs) >= 2 and target_fn in ("recv", "read"):
                     self.reg_taint[self._canonical_reg(arg_regs[1])] = (TaintTag.TAINTED_INPUT, target_fn)
+
+            self._invalidate_call_pointer_aliases()
 
         return None
 

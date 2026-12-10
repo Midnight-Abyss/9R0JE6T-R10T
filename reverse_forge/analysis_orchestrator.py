@@ -2563,7 +2563,7 @@ class AnalysisCommandRegistry:
         result = {
             "version": 1,
             "status": "analyzed" if streams else "not_supported",
-            "analysis_mode": "static_uil_cfg_may_analysis_with_linear_fallback",
+            "analysis_mode": "static_uil_cfg_may_analysis_with_must_pointer_alias_facts_and_linear_fallback",
             "cfg_function_count": sum(1 for item in cfg_telemetry if item["cfg_available"]),
             "cfg_telemetry": cfg_telemetry,
             "function_count": len(streams),
