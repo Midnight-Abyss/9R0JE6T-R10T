@@ -13,7 +13,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Makes automation observable and prevents ambiguous success claims. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Controller/runtime cancellation callback and deadline checks now interrupt at function, VSA, and taint loop checkpoints; native synchronous adapters remain non-interruptible. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; synchronous native adapters and binary-format constructor parsing remain. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Per-command wall time, serialized output bytes, produced-fact count and instruction count are recorded; output facts are capped at 16 MiB by default. CPU/memory isolation remains open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 

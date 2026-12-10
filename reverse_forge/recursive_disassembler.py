@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import struct
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 
 @dataclass
@@ -593,6 +593,7 @@ class RecursiveDescentDisassembler:
         non_returning_vas: Optional[Set[int]] = None,
         follow_calls: bool = True,
         stop_vas: Optional[Set[int]] = None,
+        cancel_check: Optional[Callable[[], None]] = None,
     ) -> Dict[int, DecodedInstruction]:
         """
         Recursive-descent traversal over one bounded code region.
@@ -609,12 +610,16 @@ class RecursiveDescentDisassembler:
         visited_starts: Set[int] = set()
 
         while worklist:
+            if cancel_check is not None:
+                cancel_check()
             curr_va = worklist.pop(0)
             if curr_va in visited_starts:
                 continue
             visited_starts.add(curr_va)
 
             while True:
+                if cancel_check is not None:
+                    cancel_check()
                 if curr_va in stops or curr_va in decoded_map:
                     break
                 off = curr_va - base_va

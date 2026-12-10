@@ -209,3 +209,12 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Add branch-join, disagreement, register-copy, and caller-clobber tests.
 - [ ] Extend to heap allocation identities, indexed/field aliases, and interprocedural pointer summaries.
 - [ ] Add path predicate feasibility and ground-truth precision/recall evaluation.
+
+
+### Function discovery and recursive-disassembly cancellation
+- [x] Accept a cooperative cancellation callback in recursive descent disassembly.
+- [x] Check cancellation between worklist entries and individual decoded instructions.
+- [x] Propagate cancellation through function discovery and per-function analysis from the unified runtime.
+- [x] Verify cancellation interrupts a long instruction stream without returning a partial decode as complete.
+- [ ] Add checkpoints inside ELF/PE/Mach-O constructor parsing and long section/relocation loops.
+- [ ] Use isolated workers for hard cancellation of native decoders and synchronous adapters.

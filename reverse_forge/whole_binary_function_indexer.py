@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 import struct
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from reverse_forge.recursive_disassembler import RecursiveDescentDisassembler
 
@@ -714,7 +714,9 @@ class WholeBinaryFunctionIndexer:
             raise ValueError(f"No file-backed function bytes are available at {hex(va)}")
         return size, "next_function_or_text_end", "low"
 
-    def discover_all_functions(self, max_functions: int = 160) -> List[DiscoveredFunctionEntry]:
+    def discover_all_functions(
+        self, max_functions: int = 160, cancel_check: Optional[Callable[[], None]] = None
+    ) -> List[DiscoveredFunctionEntry]:
         seeds: Set[int] = {
             va for va in self.function_symbol_vas
             if self._is_executable_va(va) and self.va_to_file_offset(va) is not None
@@ -730,6 +732,8 @@ class WholeBinaryFunctionIndexer:
         call_counts: Dict[int, int] = {}
 
         while pending:
+            if cancel_check is not None:
+                cancel_check()
             va = pending.pop(0)
             if va in processed:
                 continue
@@ -747,6 +751,7 @@ class WholeBinaryFunctionIndexer:
                 base_va=va,
                 follow_calls=False,
                 stop_vas=(seeds | processed) - {va},
+                cancel_check=cancel_check,
             )
             for ins in decoded.values():
                 if not ins.is_call or ins.branch_target is None:
@@ -1074,7 +1079,10 @@ class WholeBinaryFunctionIndexer:
         target_va: Optional[Any] = None,
         custom_renames: Optional[Dict[str, str]] = None,
         comments: Optional[Dict[str, str]] = None,
+        cancel_check: Optional[Callable[[], None]] = None,
     ) -> FunctionAnalysisBundle:
+        if cancel_check is not None:
+            cancel_check()
         if hasattr(target_va, "va"):
             target_va = target_va.va
         if target_va is None:
@@ -1103,7 +1111,9 @@ class WholeBinaryFunctionIndexer:
             boundary_source, boundary_confidence = "plt_stub_limit", "low"
             stop_points: Set[int] = set()
         else:
-            discovered = self.discover_all_functions(max_functions=100000)
+            discovered = self.discover_all_functions(
+                max_functions=100000, cancel_check=cancel_check
+            )
             known_starts = {entry.va for entry in discovered if entry.kind != "plt_import"}
             slice_len, boundary_source, boundary_confidence = self._function_extent(target_va, known_starts)
             stop_points = known_starts - {target_va}
@@ -1113,7 +1123,8 @@ class WholeBinaryFunctionIndexer:
 
         disasm = RecursiveDescentDisassembler(arch=self.arch)
         decoded_map = disasm.disassemble_recursive(
-            code_slice, base_va=target_va, follow_calls=False, stop_vas=stop_points
+            code_slice, base_va=target_va, follow_calls=False, stop_vas=stop_points,
+            cancel_check=cancel_check,
         )
         if not decoded_map:
             raise ValueError(f"No instructions could be decoded at {hex(target_va)}")

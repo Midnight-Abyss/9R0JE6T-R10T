@@ -1845,7 +1845,9 @@ class AnalysisCommandRegistry:
         for target in state.facts.get("analysis_targets", [])[:12]:
             state.check_cancelled()
             try:
-                bundle = indexer.analyze_function(target_va=target.get("va"))
+                bundle = indexer.analyze_function(
+                    target_va=target.get("va"), cancel_check=state.check_cancelled
+                )
                 memory_calls = AnalysisCommandRegistry._analyze_memory_api_call_sites(
                     bundle.disassembly_lines, bundle.arch,
                     str(state.facts.get("abi", "sysv"))
