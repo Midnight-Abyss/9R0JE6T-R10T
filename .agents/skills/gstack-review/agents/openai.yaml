@@ -1,0 +1,6 @@
+interface:
+  display_name: "gstack-review"
+  short_description: "Use when you review a diff before it lands: local changes, a branch or a PR. Finds bugs that pass CI and break..."
+  default_prompt: "Use $review to find verified blocking bugs with exact file:line proof, drop speculative findings, and report concisely."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "gstack-plan-eng-review"
+  short_description: "Use when planning a feature or reviewing a plan: locks in architecture, data flow, edge cases, tests. Covers..."
+  default_prompt: "Use gstack-plan-eng-review for this task."
+policy:
+  allow_implicit_invocation: true

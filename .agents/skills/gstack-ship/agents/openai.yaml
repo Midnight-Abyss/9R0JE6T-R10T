@@ -1,0 +1,6 @@
+interface:
+  display_name: "gstack-ship"
+  short_description: "Ship it: merge the base, run tests, review the diff, bump VERSION and CHANGELOG, push and create a PR. Use when..."
+  default_prompt: "Use $gstack-ship to take this branch to a pull request: merge the base, run the tests, review the diff, stamp the version and changelog, then push and open or update the PR."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "gstack-autoplan"
+  short_description: "Auto-review pipeline: runs CEO, design, eng and DX reviews in order, auto-deciding. Runs lean (one reviewer) and..."
+  default_prompt: "Use $autoplan to run the CEO, design, DX and eng reviews over this plan in one pass, decide the routine questions itself, and stop at a single approval gate."
+policy:
+  allow_implicit_invocation: true

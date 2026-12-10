@@ -1,0 +1,6 @@
+interface:
+  display_name: "gstack-office-hours"
+  short_description: "YC Office Hours — two modes. Startup mode: six forcing questions that expose demand reality, status quo, desperate..."
+  default_prompt: "Use $office-hours to think this idea through before any code: challenge the premise, find the narrowest wedge, and save a design doc the later skills read."
+policy:
+  allow_implicit_invocation: true
