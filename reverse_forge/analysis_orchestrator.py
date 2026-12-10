@@ -94,6 +94,7 @@ class CommandResult:
     produced: List[str]
     facts: Dict[str, Any] = field(default_factory=dict)
     error: Optional[str] = None
+    resource_metrics: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -559,7 +560,7 @@ class AnalysisState:
         seen_results = set()
         result_keys = {
             "command_id", "status", "started_at", "finished_at",
-            "duration_ms", "produced", "facts", "error",
+            "duration_ms", "produced", "facts", "error", "resource_metrics",
         }
         for item in results:
             if not isinstance(item, dict) or set(item) - result_keys:
@@ -585,6 +586,9 @@ class AnalysisState:
                 raise ValueError("Analysis checkpoint produced-fact list is malformed")
             if not isinstance(result_facts, dict):
                 raise ValueError("Analysis checkpoint command result facts are malformed")
+            resource_metrics = item.get("resource_metrics", {})
+            if not isinstance(resource_metrics, dict):
+                raise ValueError("Analysis checkpoint command resource metrics are malformed")
             for time_field in ("started_at", "finished_at", "duration_ms"):
                 numeric = item.get(time_field)
                 if isinstance(numeric, bool) or not isinstance(numeric, (int, float)) or not math.isfinite(float(numeric)):
@@ -4886,7 +4890,8 @@ class AnalysisOrchestrator:
             checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             max_command_failures: int = 3,
-            cancel_check: Optional[Callable[[], bool]] = None) -> AnalysisState:
+            cancel_check: Optional[Callable[[], bool]] = None,
+            max_command_output_bytes: int = 16 * 1024 * 1024) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -4902,6 +4907,10 @@ class AnalysisOrchestrator:
             raise ValueError("max_command_failures must be an integer between 1 and 10")
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
+        if (isinstance(max_command_output_bytes, bool)
+                or not isinstance(max_command_output_bytes, int)
+                or not 1 <= max_command_output_bytes <= 32 * 1024 * 1024):
+            raise ValueError("max_command_output_bytes must be between 1 byte and 32 MiB")
         started_monotonic = time.monotonic()
         deadline = started_monotonic + float(max_seconds) if max_seconds is not None else None
 
@@ -4978,8 +4987,37 @@ class AnalysisOrchestrator:
                     "started_at": started,
                 })
             error_class = None
+            resource_metrics: Dict[str, Any] = {
+                "wall_time_ms": None,
+                "output_bytes": 0,
+                "produced_fact_count": 0,
+                "instruction_count": 0,
+                "output_budget_bytes": max_command_output_bytes,
+            }
             try:
                 facts = command.runner(self.state)  # type: ignore[misc]
+                if not isinstance(facts, dict):
+                    raise TypeError("Analysis command must return a facts dictionary")
+                encoded_facts = json.dumps(
+                    facts, sort_keys=True, separators=(",", ":"),
+                    ensure_ascii=False, allow_nan=False,
+                ).encode("utf-8")
+                resource_metrics["output_bytes"] = len(encoded_facts)
+                resource_metrics["produced_fact_count"] = len(facts)
+                function_rows = facts.get("function_analyses", [])
+                if isinstance(function_rows, list):
+                    resource_metrics["instruction_count"] = sum(
+                        int(row.get("instruction_count", 0))
+                        for row in function_rows if isinstance(row, dict)
+                        and isinstance(row.get("instruction_count", 0), int)
+                        and not isinstance(row.get("instruction_count", 0), bool)
+                        and row.get("instruction_count", 0) >= 0
+                    )
+                if len(encoded_facts) > max_command_output_bytes:
+                    raise RuntimeError(
+                        "command_output_budget_exceeded:"
+                        f"{len(encoded_facts)}>{max_command_output_bytes}"
+                    )
                 self.state.add_facts(facts)
                 for fact in command.produces:
                     if fact not in self.state.facts:
@@ -5008,6 +5046,7 @@ class AnalysisOrchestrator:
                     "its dependent commands remain blocked while independent analysis may continue."
                 )
             finished = time.time()
+            resource_metrics["wall_time_ms"] = round((finished - started) * 1000.0, 3)
             self.state.results.append(CommandResult(
                 command_id=command.command_id,
                 status=status,
@@ -5017,6 +5056,7 @@ class AnalysisOrchestrator:
                 produced=sorted(facts.keys()),
                 facts=facts,
                 error=error,
+                resource_metrics=resource_metrics,
             ))
             if checkpoint_callback is not None:
                 checkpoint_callback(self.state.to_dict())

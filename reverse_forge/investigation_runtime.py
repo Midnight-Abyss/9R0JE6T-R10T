@@ -273,6 +273,7 @@ class InvestigationRuntime:
                 "produced": result.produced,
                 "facts": _json_safe(result.facts),
                 "error": result.error,
+                "resource_metrics": dict(result.resource_metrics),
             })
 
         completed = list(state.completed_commands)
@@ -387,7 +388,20 @@ class InvestigationRuntime:
                 "steps_used": len(state.results),
                 "max_seconds": float(max_seconds),
                 "max_command_failures": max_command_failures,
+                "max_command_output_bytes": 16 * 1024 * 1024,
                 "command_failures": len(failed),
+                "total_command_output_bytes": sum(
+                    int(item.get("resource_metrics", {}).get("output_bytes", 0))
+                    for item in command_results
+                ),
+                "peak_command_output_bytes": max(
+                    [int(item.get("resource_metrics", {}).get("output_bytes", 0))
+                     for item in command_results] or [0]
+                ),
+                "command_resource_metrics": [
+                    {"command_id": item["command_id"], **item.get("resource_metrics", {})}
+                    for item in command_results
+                ],
                 "elapsed_seconds": round(time.time() - started, 3),
                 "stop_reason": state.stop_reason,
                 "failure_handling": "failed commands are quarantined; independent commands continue; dependent commands remain blocked; no blind retries",

@@ -14,7 +14,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Makes automation observable and prevents ambiguous success claims. |
 | 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Controller/runtime cancellation callback and deadline checks now interrupt at function, VSA, and taint loop checkpoints; native synchronous adapters remain non-interruptible. |
-| 3 | Per-command resource accounting and isolation for parsers/adapters | Hard | Open | Protects the host from pathological input and runaway analysis. |
+| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Per-command wall time, serialized output bytes, produced-fact count and instruction count are recorded; output facts are capped at 16 MiB by default. CPU/memory isolation remains open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
 **Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Cooperative cancellation now records a cancelled result without publishing facts; the command remains eligible for a fresh replay. Exactly-once execution and hard interruption of native calls are not claimed.
@@ -116,7 +116,7 @@ For each increment:
 
 ### Next execution candidates
 
-1. **P0 resource accounting:** add per-command elapsed-time, instruction, memory-image, and output-size telemetry with bounded per-capability budgets.
+1. **P0 resource accounting:** extend the current per-command wall-time/output accounting with CPU, peak-memory, parser-recursion, and per-capability budgets.
 2. **P1 GOTPCREL relocation evidence:** map GOTPCREL/GOTPCRELX relocation fields to instruction spans and correlate them with exact effective slot addresses where available.
 3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
 4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.

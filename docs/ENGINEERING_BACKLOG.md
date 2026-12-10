@@ -166,3 +166,12 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Report cooperative cancellation and its limitations in runtime resource-budget metadata.
 - [ ] Extend cancellation checkpoints into memory-dataflow fixed-point loops and long parser operations.
 - [ ] Add per-command resource accounting and process isolation for synchronous/native adapters; hard cancellation is not currently guaranteed.
+
+
+### Per-command resource accounting (initial slice)
+- [x] Record per-command wall time, serialized output bytes, produced-fact count, and recovered instruction count.
+- [x] Persist command resource metrics in schema-compatible analysis checkpoints.
+- [x] Enforce a configurable per-command serialized fact-output budget (16 MiB default; maximum 32 MiB) before publishing facts into shared state.
+- [x] Surface per-command metrics and aggregate output-byte totals in investigation reports.
+- [ ] Add CPU-time, peak-memory, parser-recursion, and per-capability budgets.
+- [ ] Isolate synchronous/native parsers and adapters in bounded workers for hard resource enforcement.

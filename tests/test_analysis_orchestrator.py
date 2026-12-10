@@ -93,6 +93,71 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(resumed.facts["cancel_fixture"], "complete")
         self.assertEqual(len(calls), 2)
 
+    def test_command_output_budget_fails_closed_and_records_resource_metrics(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"command-output-budget-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        registry = AnalysisCommandRegistry()
+        registry._commands = {
+            "large_output": AnalysisCommand(
+                "large_output",
+                "Oversized command output",
+                produces={"large_fact"},
+                runner=lambda state: {"large_fact": "x" * 2048},
+            )
+        }
+        state = AnalysisOrchestrator(target_path, registry=registry).run(
+            max_command_output_bytes=128
+        )
+        self.assertEqual(state.failed_commands, ["large_output"])
+        self.assertNotIn("large_fact", state.facts)
+        result = state.results[-1]
+        self.assertEqual(result.status, "FAILED")
+        self.assertGreater(result.resource_metrics["output_bytes"], 128)
+        self.assertEqual(result.resource_metrics["output_budget_bytes"], 128)
+        self.assertIsNotNone(result.resource_metrics["wall_time_ms"])
+
+    def test_command_resource_metrics_survive_checkpoint_roundtrip(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"command-resource-metrics-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        registry = AnalysisCommandRegistry()
+        registry._commands = {
+            "small_output": AnalysisCommand(
+                "small_output",
+                "Small command output",
+                produces={"small_fact"},
+                runner=lambda state: {"small_fact": {"instruction_count": 17}},
+            )
+        }
+        state = AnalysisOrchestrator(target_path, registry=registry).run()
+        metrics = state.results[-1].resource_metrics
+        self.assertEqual(metrics["produced_fact_count"], 1)
+        self.assertGreater(metrics["output_bytes"], 0)
+        self.assertEqual(metrics["output_budget_bytes"], 16 * 1024 * 1024)
+        restored = AnalysisState.from_dict(
+            state.to_dict(),
+            target_path=target_path,
+            target_sha256=state.sha256,
+            target_size=state.size,
+            allowed_command_ids={"small_output"},
+        )
+        self.assertEqual(restored.results[-1].resource_metrics, metrics)
+
+    def test_command_output_budget_rejects_invalid_limits(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"invalid-command-budget")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        for invalid in (True, 0, -1, 33 * 1024 * 1024, 1.5):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "max_command_output_bytes"):
+                    AnalysisOrchestrator(target_path).run(
+                        max_command_output_bytes=invalid
+                    )
+
     def test_cancel_check_must_be_callable(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:
             target.write(b"cancel-check-validation")

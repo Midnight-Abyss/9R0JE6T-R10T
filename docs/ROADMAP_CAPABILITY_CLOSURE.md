@@ -47,10 +47,12 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 | 1 | Durable command-intent/outcome reconciliation | Easy–Medium | Prevents lost or ambiguous work after process failure. | Crash-window tests at intent, execution, checkpoint, and outcome boundaries; no unsafe replay. |
 | 2 | Session recovery invariants and corruption handling | Medium | Makes resume trustworthy across restarts and schema changes. | Tamper, truncation, stale target, policy drift, tenant/root drift, and concurrent-writer tests. |
 | 3 | Cooperative cancellation and deadlines | Medium | Partial: controller/runtime callback and selected function/VSA/taint loop checkpoints; cancelled commands publish no facts and remain replayable. | Cancellation propagation, checkpoint restoration, cancelled-command replay; remaining parser/memory-loop checkpoints. |
-| 4 | Per-command resource accounting and isolation | Hard | Prevents pathological binaries or adapters exhausting the host. | CPU, memory, file-size, recursion, and wall-clock budgets; fail-closed tests. |
+| 4 | Per-command resource accounting and isolation | Medium–Hard | Partial: command wall time, serialized output bytes, fact count and recovered instruction count are checkpointed; command output is capped at 16 MiB by default. | CPU, peak-memory, parser recursion, per-capability budgets, and process isolation remain. |
 | 5 | Unified runtime health and recovery diagnostics | Medium | Distinguishes blocked, failed, partial, uncertain, and resumable work. | Machine-readable status contract and recovery matrix tests. |
 
 **Cancellation implementation status:** the unified controller/runtime accepts a cancellation callback. The orchestrator checks it at command boundaries and selected function-analysis, VSA, and taint loops. A cancelled command records a durable CANCELLED result, publishes no facts, and remains eligible for a fresh replay. Synchronous native adapters and long parser/memory fixed-point loops still need dedicated cancellation boundaries.
+
+**Resource accounting implementation status:** each command result records wall time, serialized output size, produced-fact count, and recovered instruction count. The orchestrator rejects command fact payloads exceeding the configured output budget (16 MiB by default) before publishing them into shared analysis state. Metrics survive checkpoint restoration and are included in runtime reports. This is an output-size and observability guard, not a CPU/memory sandbox.
 
 **P0 policy:** Do not introduce target execution into the static-only runtime. Isolation may improve parsers, adapters, and optional analysis workers without relaxing that policy.
 
