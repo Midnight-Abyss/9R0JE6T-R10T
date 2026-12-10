@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from pathlib import Path
 from typing import Callable
 
 from reverse_forge.analysis_orchestrator import AnalysisCancelled
@@ -71,21 +72,49 @@ def fuzz_one_input(data: bytes, *, max_checkpoints: int = DEFAULT_MAX_CHECKPOINT
             raise
 
 
-def _smoke_seeds() -> list[bytes]:
+def _named_smoke_seeds() -> list[tuple[str, bytes]]:
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("sample.bin", b"morrow-static-fuzz-seed")
-    return [
-        b"",
-        b"not-a-binary",
-        b"\x7fELF" + bytes(60),
-        b"MZ" + bytes(126),
-        b"\xcf\xfa\xed\xfe" + bytes(60),
-        b"\xca\xfe\xba\xbe" + bytes(60),
-        zip_buffer.getvalue(),
-        b"%PDF-1.7\n" + (b"/OpenAction " * 128),
-        b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128),
+
+    seeds = [
+        ("00-empty.bin", b""),
+        ("01-text.bin", b"not-a-binary"),
+        ("02-elf-header.bin", b"\x7fELF" + bytes(60)),
+        ("03-pe-header.bin", b"MZ" + bytes(126)),
+        ("04-macho-header.bin", b"\xcf\xfa\xed\xfe" + bytes(60)),
+        ("05-macho-fat-header.bin", b"\xca\xfe\xba\xbe" + bytes(60)),
+        ("06-zip-small.zip", zip_buffer.getvalue()),
+        ("07-pdf-basic.pdf", b"%PDF-1.7\n" + (b"/OpenAction " * 128)),
+        ("08-ole2-basic.bin", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128)),
+        (
+            "09-pyinstaller-overlay.bin",
+            b"MZ" + bytes(128) + ArchiveContainerTriageEngine.PYINSTALLER_MAGIC,
+        ),
     ]
+
+    fixture_dir = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+    for fixture in sorted(fixture_dir.glob("known_control_flow*.elf")):
+        if fixture.is_file() and fixture.stat().st_size <= MAX_ELF_INPUT_BYTES:
+            seeds.append((fixture.name, fixture.read_bytes()))
+    return seeds
+
+
+def _smoke_seeds() -> list[bytes]:
+    return [data for _, data in _named_smoke_seeds()]
+
+
+def write_seed_corpus(directory: str | Path) -> int:
+    """Write stable synthetic and available compiled fixtures for Atheris."""
+    corpus_dir = Path(directory).expanduser().resolve()
+    corpus_dir.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for filename, data in _named_smoke_seeds():
+        destination = corpus_dir / filename
+        if not destination.exists() or destination.read_bytes() != data:
+            destination.write_bytes(data)
+        written += 1
+    return written
 
 
 def run_smoke() -> int:

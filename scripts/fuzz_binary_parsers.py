@@ -16,6 +16,17 @@ def main() -> int:
         print(f"Parser fuzz smoke completed: {run_smoke()} deterministic inputs")
         return 0
 
+    if "--seed-corpus" in sys.argv:
+        from reverse_forge.parser_fuzz_harness import write_seed_corpus
+        index = sys.argv.index("--seed-corpus")
+        if index + 1 >= len(sys.argv):
+            print("Usage: fuzz_binary_parsers.py --seed-corpus DIRECTORY")
+            return 2
+        destination = Path(sys.argv[index + 1]).expanduser().resolve()
+        count = write_seed_corpus(destination)
+        print(f"Wrote {count} parser seeds to {destination}")
+        return 0
+
     try:
         import atheris
     except ImportError:

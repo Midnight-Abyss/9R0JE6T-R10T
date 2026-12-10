@@ -220,9 +220,12 @@ git diff --check
 # Deterministic parser mutation smoke (no optional dependency)
 python scripts/fuzz_binary_parsers.py --smoke
 
+# Create a starter corpus from synthetic inputs and compiled ELF fixtures
+python scripts/fuzz_binary_parsers.py --seed-corpus /tmp/morrow-parser-corpus
+
 # Optional coverage-guided parser fuzzing
 pip install ".[fuzz]"
-python scripts/fuzz_binary_parsers.py /path/to/parser-corpus
+python scripts/fuzz_binary_parsers.py /tmp/morrow-parser-corpus
 ~~~
 
 The CI workflows additionally qualify clean Python distributions, native artifacts, real host-compiled ELF/PE/Mach-O fixtures, release provenance, and iOS device/simulator integration.
