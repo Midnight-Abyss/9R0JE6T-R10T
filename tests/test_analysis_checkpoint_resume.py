@@ -10,7 +10,7 @@ from reverse_forge.analysis_orchestrator import (
 class TestAnalysisCheckpointResume(unittest.TestCase):
     def test_builtin_commands_are_explicitly_safe_to_repeat_but_custom_defaults_are_not(self):
         registry = AnalysisCommandRegistry()
-        self.assertEqual(len(registry.list()), 20)
+        self.assertEqual(len(registry.list()), 21)
         self.assertTrue(all(
             command.replay_policy == "safe_repeat_read_only"
             for command in registry.list()

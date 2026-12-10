@@ -20,19 +20,19 @@ This document separates capability presence from operational maturity. A module,
 - Static-only policy, authorization boundaries, and HIL gates exist. The unified investigation controller remains static-only.
 
 ### Active worktree status
-The baseline commit has uncommitted crash-window recovery work across the orchestrator, controller, runtime, session store, tests, README, capability matrix, and engineering backlog. Its focused regression gate currently reports **44 passed and 4 subtests passed** across checkpoint, controller-binding, session-store, and fresh-controller-resume tests. This is a targeted result, not a full release gate.
+P0 durable command-intent recovery and checkpoint/resume hardening are committed and pushed as d9e2324. The recovery increment passed the full local Python/Rust/package gates and all three hosted workflows.
 
 The increment journals command intent before dispatch, persists result checkpoints before outcome events, fingerprints safe-repeat command descriptors, and reconciles pending intents on restart. It does not claim exactly-once execution. A command without a durable result may be repeated only if its current descriptor still matches an explicitly read-only safe-repeat policy; otherwise recovery blocks for reconciliation.
 
 ### Material gaps confirmed by repository documentation
 - Per-command hard cancellation is unavailable for synchronous in-process adapters.
-- VSA has no CFG state joins or relocation-aware immutable jump-table extraction.
+- VSA now has bounded CFG state joins and an ELF64 x86-64 immutable pointer-table slice; PE/Mach-O, 32-bit relative-offset tables, and branch feasibility remain open.
 - Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
-- Memory analysis lacks relocation/GOT/PLT handling, evidence-backed RSP normalization, heap lifetime identity, and interprocedural memory-effect summaries.
+- Memory analysis now propagates bounded global may-read/write effects across recovered direct calls; full relocation/GOT/PLT memory semantics, evidence-backed RSP normalization, heap lifetime identity, and escaped-pointer identity remain open.
 - Architecture-specific lifting and semantic validation are uneven; ARM64 is a major expansion target.
 - Advanced control-flow structuring and pseudocode semantic equivalence remain incomplete.
 - Learning effectiveness needs oracle-backed calibration, drift/poisoning tests, and reproducible benchmark evidence.
-- The automated cold/warm benchmark CLI is still an explicit backlog item.
+- The first/repeated unified benchmark CLI is implemented; OS page-cache isolation remains uncontrolled and is explicitly disclosed.
 - Several cataloged/external adapters remain implemented-but-unwired or dependent on separately installed tools.
 - A unified analyst workbench is not yet the primary integrated surface for evidence, confidence, provenance, and review.
 
@@ -58,7 +58,7 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 |---|---|---:|---|---|
 | 1 | CFG-aware VSA abstract-state joins | Medium | Recovers register values across branches and loops. | Implemented with branch/loop, budget, and static real-ELF integration checks; candidates remain heuristic. |
 | 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | Partial: ELF64 x86-64 read-only/verified RELRO 8-byte pointer slots and supported relocations implemented; PE/Mach-O, 32-bit relative-offset tables, and full oracle precision/recall remain. |
-| 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global/stack/heap read/write effects across calls. | Call/return fixtures, alias conflicts, recursion and unknown-call invalidation. |
+| 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global may-read/write effects across recovered direct calls. | Implemented with compiled call/return fixture, recursive fixpoint, stack-local separation, unknown-call invalidation, and evidence-graph edges; heap and indirect-call propagation remain open. |
 | 4 | Evidence-backed stack-delta and RSP-relative normalization | Medium–Hard | Extends memory analysis beyond RIP-relative globals. | Prologue/epilogue, dynamic stack allocation, unwind and path-join fixtures. |
 | 5 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
 | 6 | Indirect call/jump and exception-edge recovery | Hard | Improves call graph and control-flow completeness. | Relocation-backed targets, unwind metadata, exception tables, tail calls. |
@@ -136,8 +136,8 @@ This is an adaptive queue, not a serial checklist:
 2. [x] Implement the unified static benchmark CLI. It reports first/repeated runs and explicitly labels OS page-cache state uncontrolled; the installed console entry point was smoke-tested against a real ELF without executing it.
 3. [x] Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, compiled branch/loop fixtures, and a real-ELF unified-runtime check.
 4. [x] Implement the first relocation-aware immutable table slice for ELF64 x86-64; PE/Mach-O and relative-offset tables remain open.
-5. Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
-6. Add evidence-backed stack-delta/RSP normalization.
+5. [x] Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
+6. [ ] Add evidence-backed stack-delta/RSP normalization.
 7. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
 8. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
 9. Improve decompiler structuring, type/object recovery, and semantic validation.

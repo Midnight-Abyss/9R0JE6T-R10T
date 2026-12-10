@@ -33,10 +33,11 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             plan,
             ["extract_strings", "index_functions", "detect_capabilities",
              "extract_xrefs", "prioritize_functions", "deep_analyze_functions",
-             "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+             "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows",
+             "correlate_function_flows", "build_dossier", "summarize_memory_effects",
+             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
              "expand_investigation", "plan_investigation_strategy",
-             "execute_investigation_strategy", "iterate_investigation",
-             "correlate_function_flows", "build_context"],
+             "execute_investigation_strategy"],
         )
 
     def test_end_to_end_fixture(self):
@@ -49,9 +50,12 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         self.assertEqual(state.completed_commands, [
             "identify_binary", "extract_strings", "index_functions",
             "detect_capabilities", "extract_xrefs", "prioritize_functions",
-            "deep_analyze_functions", "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph",
-            "prioritize_investigations", "expand_investigation", "plan_investigation_strategy", "execute_investigation_strategy", "iterate_investigation",
-            "correlate_function_flows", "build_context", "build_dossier",
+            "deep_analyze_functions", "analyze_value_sets", "validate_value_set_targets",
+            "analyze_taint_flows", "correlate_function_flows", "build_dossier",
+            "summarize_memory_effects", "build_evidence_graph", "query_evidence_graph",
+            "prioritize_investigations", "expand_investigation",
+            "plan_investigation_strategy", "execute_investigation_strategy",
+            "iterate_investigation", "build_context",
         ])
         self.assertEqual(state.failed_commands, [])
         self.assertIn("analyze_value_sets", state.completed_commands)

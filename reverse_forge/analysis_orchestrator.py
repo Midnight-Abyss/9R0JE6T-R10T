@@ -235,6 +235,18 @@ class AnalysisState:
                     f"{item.get('triage')}"
                 )
 
+        memory_effects = self.facts.get("interprocedural_memory_effects", {})
+        if memory_effects:
+            summary = memory_effects.get("summary", {})
+            lines += ["INTERPROCEDURAL MEMORY EFFECTS"]
+            lines.append(
+                f"- functions: {memory_effects.get('function_count', 0)}; "
+                f"internal calls: {summary.get('internal_call_edges', 0)}; "
+                f"external calls: {summary.get('external_call_sites', 0)}; "
+                f"unresolved calls: {summary.get('unresolved_call_sites', 0)}; "
+                f"unknown-effect functions: {summary.get('functions_with_unknown_effects', 0)}"
+            )
+
         graph = self.facts.get("evidence_graph", {})
         if graph:
             lines += ["STATIC EVIDENCE GRAPH"]
@@ -699,6 +711,14 @@ class AnalysisCommandRegistry:
             replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
+            "summarize_memory_effects",
+            "Propagate evidence-derived global may-read/write effects across recovered direct calls; preserve unknown external and indirect effects.",
+            requires={"function_analyses"},
+            produces={"interprocedural_memory_effects"},
+            runner=self._summarize_memory_effects,
+            replay_policy="safe_repeat_read_only",
+        ))
+        self.register(AnalysisCommand(
             "analyze_taint_flows",
             "Run bounded UIL-based static taint analysis and emit review candidates.",
             requires={"function_analyses"},
@@ -709,7 +729,14 @@ class AnalysisCommandRegistry:
         self.register(AnalysisCommand(
             "build_evidence_graph",
             "Normalize accumulated static analysis observations into a deterministic evidence graph.",
-            requires={"function_analyses", "validated_value_set_analysis", "taint_analysis", "strings", "xrefs"},
+            requires={
+                "function_analyses",
+                "validated_value_set_analysis",
+                "taint_analysis",
+                "interprocedural_memory_effects",
+                "strings",
+                "xrefs",
+            },
             produces={"evidence_graph"},
             runner=self._build_evidence_graph,
             replay_policy="safe_repeat_read_only",
@@ -2874,6 +2901,24 @@ class AnalysisCommandRegistry:
 
 
     @staticmethod
+    def _summarize_memory_effects(state: AnalysisState) -> Dict[str, Any]:
+        from reverse_forge.interprocedural_memory_effects import (
+            summarize_interprocedural_memory_effects,
+        )
+
+        result = summarize_interprocedural_memory_effects(
+            state.facts.get("function_analyses", []) or [],
+            validated_value_set_analysis=(
+                state.facts.get("validated_value_set_analysis", {}) or {}
+            ),
+        )
+        state.observations.append(
+            "Built bounded interprocedural memory-effect summaries for "
+            f"{result.get('function_count', 0)} recovered functions."
+        )
+        return {"interprocedural_memory_effects": result}
+
+    @staticmethod
     def _build_evidence_graph(state: AnalysisState) -> Dict[str, Any]:
         """Normalize existing static observations into a deterministic evidence graph.
 
@@ -3121,6 +3166,97 @@ class AnalysisCommandRegistry:
                     "heuristic",
                     {"source": "referenced_strings", "va": string_va},
                 )
+
+        memory_effects = state.facts.get("interprocedural_memory_effects", {}) or {}
+        for summary in memory_effects.get("functions", []) or []:
+            if not isinstance(summary, dict):
+                continue
+            function_name = str(summary.get("name") or "").strip()
+            if not function_name:
+                continue
+            function_id = f"function:{function_name}"
+            add_node(function_id, "function", function_name, va=summary.get("va"))
+            for effect_key, edge_kind in (
+                ("may_global_reads", "may_read_global"),
+                ("may_global_writes", "may_write_global"),
+            ):
+                direct_key = (
+                    "direct_global_reads"
+                    if effect_key == "may_global_reads"
+                    else "direct_global_writes"
+                )
+                direct_ranges = {
+                    (row.get("start_va"), row.get("end_va_exclusive"))
+                    for row in summary.get(direct_key, []) or []
+                    if isinstance(row, dict)
+                }
+                for memory_range in summary.get(effect_key, []) or []:
+                    if not isinstance(memory_range, dict):
+                        continue
+                    start_va = memory_range.get("start_va")
+                    end_va = memory_range.get("end_va_exclusive")
+                    if start_va is None or end_va is None:
+                        continue
+                    memory_id = f"global_memory:{str(start_va).lower()}:{str(end_va).lower()}"
+                    add_node(
+                        memory_id,
+                        "global_memory_range",
+                        f"global[{start_va}..{end_va})",
+                        start_va=start_va,
+                        end_va_exclusive=end_va,
+                        size_bytes=memory_range.get("size_bytes"),
+                    )
+                    direct = (start_va, end_va) in direct_ranges
+                    add_edge(
+                        function_id,
+                        edge_kind,
+                        memory_id,
+                        "direct or transitively propagated static may-memory effect",
+                        "heuristic",
+                        {
+                            "source": "interprocedural_memory_effects",
+                            "direct_effect": direct,
+                            "evidence_sites": memory_range.get("evidence_sites", []),
+                            "evidence_site_count": memory_range.get("evidence_site_count", 0),
+                        },
+                    )
+            if summary.get("unknown_memory_access_count") or summary.get("unknown_callee_effects"):
+                unknown_id = f"unknown_memory_effect:{function_name}"
+                add_node(
+                    unknown_id,
+                    "unknown_memory_effect",
+                    f"unknown memory effects for {function_name}",
+                    unknown_memory_access_count=summary.get("unknown_memory_access_count", 0),
+                    unknown_callee_effects=summary.get("unknown_callee_effects", False),
+                )
+                add_edge(
+                    function_id,
+                    "may_affect_unknown_memory",
+                    unknown_id,
+                    "unresolved memory accesses or callees retain unknown side effects",
+                    "heuristic",
+                    {"source": "interprocedural_memory_effects"},
+                )
+
+        for call_edge in memory_effects.get("call_graph", []) or []:
+            if not isinstance(call_edge, dict):
+                continue
+            caller = str(call_edge.get("caller") or "").strip()
+            callee = str(call_edge.get("callee") or "").strip()
+            if not caller or not callee:
+                continue
+            caller_id = f"function:{caller}"
+            callee_id = f"function:{callee}"
+            add_node(caller_id, "function", caller)
+            add_node(callee_id, "function", callee)
+            add_edge(
+                caller_id,
+                "summarized_direct_call",
+                callee_id,
+                "direct call-site evidence used for may-effect propagation",
+                "heuristic",
+                {"source": "interprocedural_memory_effects", "authoritative": False},
+            )
 
         value_sets = (state.facts.get("validated_value_set_analysis") or state.facts.get("value_set_analysis", {}) or {})
         for index, candidate in enumerate(value_sets.get("candidates", []) or []):

@@ -19,10 +19,10 @@ class TestAdaptiveFunctionAnalysis(unittest.TestCase):
         self.assertEqual(
             planner.plan(state, max_steps=13),
             ["prioritize_functions", "deep_analyze_functions",
-             "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows", "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
-             "expand_investigation", "plan_investigation_strategy",
-             "execute_investigation_strategy", "iterate_investigation",
-             "correlate_function_flows"],
+             "analyze_value_sets", "validate_value_set_targets", "analyze_taint_flows",
+             "correlate_function_flows", "build_dossier", "summarize_memory_effects",
+             "build_evidence_graph", "query_evidence_graph", "prioritize_investigations",
+             "expand_investigation", "plan_investigation_strategy"],
         )
 
     def test_fixture_runs_adaptive_analysis(self):
