@@ -19,9 +19,11 @@ import tempfile
 import threading
 import urllib.request
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from reverse_forge.archive_container_triage_engine import ArchiveContainerTriageEngine
+from reverse_forge.analysis_orchestrator import AnalysisCancelled
 from reverse_forge.yara_sigma_ioc_generator import YaraSigmaIOCGenerator
 from reverse_forge.tier2_bridge_exporter import Tier2BridgeExporter
 from reverse_forge.cpu_emulator_engine import DeterministicCPUEmulator
@@ -43,6 +45,66 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(rep.bundler_metadata["dex_files_count"], 1)
         self.assertIn("lib/arm64-v8a/libcrypto_jni.so", rep.bundler_metadata["native_jni_libraries"])
         self.assertGreaterEqual(rep.executable_payloads_count, 2)
+
+    def test_zip_member_decompression_honors_cooperative_cancellation(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("payload.bin", os.urandom(512 * 1024))
+        calls = {"count": 0}
+
+        def cancel_during_member_read():
+            calls["count"] += 1
+            if calls["count"] >= 5:
+                raise AnalysisCancelled("archive_member_read_cancelled")
+
+        with self.assertRaisesRegex(AnalysisCancelled, "archive_member_read_cancelled"):
+            ArchiveContainerTriageEngine().triage_container(
+                buf.getvalue(),
+                cancel_check=cancel_during_member_read,
+            )
+        self.assertGreaterEqual(calls["count"], 5)
+
+    def test_archive_entry_count_budget_fails_closed(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("one.txt", b"one")
+            zf.writestr("two.txt", b"two")
+
+        with patch.object(ArchiveContainerTriageEngine, "MAX_ARCHIVE_ENTRIES", 1):
+            report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertTrue(report.zip_bomb_blocked)
+        self.assertEqual(report.total_members_inspected, 0)
+        self.assertTrue(any("central directory" in item for item in report.suspicious_indicators))
+
+    def test_zip_compression_ratio_budget_blocks_bomb_member(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("compressed.txt", b"A" * (1024 * 1024))
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertTrue(report.zip_bomb_blocked)
+        self.assertEqual(report.total_members_inspected, 0)
+        self.assertTrue(any("zip-bomb" in item for item in report.suspicious_indicators))
+
+    def test_total_uncompressed_budget_stops_later_members(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("first.bin", b"1234")
+            zf.writestr("second.bin", b"5678")
+        with patch.object(
+            ArchiveContainerTriageEngine, "MAX_TOTAL_UNCOMPRESSED_BYTES", 5
+        ):
+            report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertTrue(report.zip_bomb_blocked)
+        self.assertEqual(report.total_members_inspected, 1)
+        self.assertEqual(report.bundler_metadata["total_uncompressed_bytes"], 4)
+
+    def test_container_input_size_budget_is_reported(self):
+        data = b"%PDF-" + (b"x" * 64)
+        with patch.object(ArchiveContainerTriageEngine, "MAX_CONTAINER_INPUT_BYTES", 16):
+            report = ArchiveContainerTriageEngine().triage_container(data)
+        self.assertEqual(report.container_type, "INPUT_BUDGET_EXCEEDED")
+        self.assertFalse(report.zip_bomb_blocked)
+        self.assertEqual(report.total_members_inspected, 0)
 
     def test_pyinstaller_pdf_and_ole2_dropper_triage(self):
         eng = ArchiveContainerTriageEngine()

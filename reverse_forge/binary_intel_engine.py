@@ -241,6 +241,7 @@ class BinaryIntelEngine:
             cancel_check()
         self.binary_bytes = binary_bytes
         self.filepath = filepath
+        self.cancel_check = cancel_check
         self.corr = CorrelationEngine()
         self.format_name = self.corr.identify_format(binary_bytes)
         if self.format_name == "PE":
@@ -735,7 +736,7 @@ class BinaryIntelEngine:
             "calling_convention": uni_res.calling_convention,
             "recovered_prototype": uni_res.recovered_prototype,
             "stack_frame_size_bytes": uni_res.stack_frame_size_bytes,
-            "container_triage": asdict(ArchiveContainerTriageEngine().triage_container(self.binary_bytes)),
+            "container_triage": asdict(ArchiveContainerTriageEngine(cancel_check=self.cancel_check).triage_container(self.binary_bytes)),
             "bytecode_analysis": asdict(BytecodeManagedEngine().analyze_binary(self.binary_bytes)),
             "config_and_crypto": asdict(ConfigAndCryptoExtractorEngine().extract_all(self.binary_bytes)),
             "direct_syscalls": [
