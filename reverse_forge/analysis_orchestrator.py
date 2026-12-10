@@ -1857,7 +1857,7 @@ class AnalysisCommandRegistry:
                     "instructions": bundle.disassembly_lines,
                     "cfg": bundle.cfg_blocks,
                     "got_slot_metadata": got_slot_metadata,
-                })
+                }, cancel_check=state.check_cancelled)
                 analyses.append({
                     "name": bundle.name, "va": bundle.va, "addr": bundle.addr,
                     "size": bundle.size, "arch": bundle.arch,

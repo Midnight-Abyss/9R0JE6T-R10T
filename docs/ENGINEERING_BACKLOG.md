@@ -184,3 +184,10 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Correlate a GOT memory access with same-symbol dynamic GOT slot candidates only when its computed effective address matches the candidate slot.
 - [x] Keep candidate correlation separate from authoritative runtime pointer resolution; do not infer interposed symbol values.
 - [ ] Extend relocation-aware instruction-field mapping to non-ELF formats and additional x86 relocation families.
+
+
+### Memory-dataflow cancellation propagation
+- [x] Thread the investigation cancellation callback into memory-dataflow analysis.
+- [x] Check cancellation during CFG reachability, pointer-fact propagation, memory scans, and may/must reaching-definition fixed points.
+- [x] Verify cancellation aborts the analysis rather than returning partial memory facts.
+- [ ] Add cancellation checkpoints to long binary parsing and native decoder/adapter boundaries.

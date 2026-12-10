@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict, deque
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 _SIZE_BYTES = {
     "byte": 1, "word": 2, "dword": 4, "qword": 8,
@@ -449,7 +449,11 @@ def _merge_must(states: List[Dict[Tuple[str, int], Set[str]]], universe: Dict[Tu
     return result
 
 
-def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: Optional[int] = None) -> Dict[str, Any]:
+def analyze_memory_dataflow(
+    function_analysis: Dict[str, Any],
+    max_iterations: Optional[int] = None,
+    cancel_check: Optional[Callable[[], None]] = None,
+) -> Dict[str, Any]:
     """Compute bounded CFG-aware byte-level memory reaching definitions.
 
     Stable identities cover x86/x64 frame-pointer-relative and absolute
@@ -457,6 +461,14 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     supplies the next-instruction address. Unknown stores conservatively may-clobber all
     known locations; they never create must-reaching claims.
     """
+    if cancel_check is not None and not callable(cancel_check):
+        raise ValueError("cancel_check must be callable")
+
+    def checkpoint() -> None:
+        if cancel_check is not None:
+            cancel_check()
+
+    checkpoint()
     arch = str(function_analysis.get("arch") or "x64").lower()
     stack_delta_analysis = function_analysis.get("stack_delta_analysis")
     stack_deltas_by_va = function_analysis.get("stack_deltas_by_va")
@@ -537,6 +549,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     reachable: Set[str] = set()
     queue = deque([entry])
     while queue:
+        checkpoint()
         current = queue.popleft()
         if current in reachable:
             continue
@@ -562,10 +575,12 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     ) -> Dict[str, Tuple[str, int]]:
         facts = dict(incoming)
         for instruction in blocks[block_id]:
+            checkpoint()
             _update_pointer_facts(instruction, facts)
         return facts
 
     while pointer_queue and pointer_iterations < pointer_limit:
+        checkpoint()
         block_id = pointer_queue.popleft()
         pointer_queued.discard(block_id)
         pointer_iterations += 1
@@ -601,8 +616,10 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     # First pass: identify stable accesses and the byte universe.
     known_bytes: Set[Tuple[str, int]] = set()
     for block_id in sorted(reachable):
+        checkpoint()
         pointer_facts: Dict[str, Tuple[str, int]] = dict(pointer_in[block_id])
         for row in blocks[block_id]:
+            checkpoint()
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
             effects = _memory_effects(row, pointer_facts, stack_deltas_by_va)
@@ -616,8 +633,10 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     # single instruction share a definition ID.
     definition_rows: Dict[str, Dict[str, Any]] = {}
     for block_id in sorted(reachable):
+        checkpoint()
         pointer_facts = dict(pointer_in[block_id])
         for row in blocks[block_id]:
+            checkpoint()
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
             for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
@@ -633,8 +652,10 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
 
     universe: Dict[Tuple[str, int], Set[str]] = {key: set() for key in known_bytes}
     for block_id in sorted(reachable):
+        checkpoint()
         pointer_facts = dict(pointer_in[block_id])
         for row in blocks[block_id]:
+            checkpoint()
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
             for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
@@ -649,6 +670,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         state = {key: set(values) for key, values in incoming.items()}
         pointer_facts: Dict[str, Tuple[str, int]] = dict(pointer_in[block_id])
         for row in blocks[block_id]:
+            checkpoint()
             address = _va(row.get("va"))
             site = _hex(address) or str(row.get("va") or "unknown")
             for effect in _memory_effects(row, pointer_facts, stack_deltas_by_va):
@@ -681,9 +703,11 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     iterations = 0
     order = sorted(reachable, key=lambda value: _va(value) if _va(value) is not None else 0)
     while changed and iterations < limit:
+        checkpoint()
         changed = False
         iterations += 1
         for block_id in order:
+            checkpoint()
             preds = sorted(predecessors[block_id] & reachable)
             incoming = _merge_may(([{}] if block_id == entry else []) + [may_out[p] for p in preds])
             outgoing = transfer(block_id, incoming, "may")
@@ -694,6 +718,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     must_changed = True
     must_iterations = 0
     while must_changed and must_iterations < limit:
+        checkpoint()
         must_changed = False
         must_iterations += 1
         for block_id in order:
@@ -707,6 +732,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
     accesses: List[Dict[str, Any]] = []
     layout: Dict[int, Dict[str, Any]] = defaultdict(lambda: {"offset": 0, "widths": set(), "access_count": 0, "read_count": 0, "write_count": 0})
     for block_id in order:
+        checkpoint()
         may_state = {key: set(values) for key, values in may_in[block_id].items()}
         must_state = {key: set(values) for key, values in must_in[block_id].items()}
         pointer_facts = dict(pointer_in[block_id])

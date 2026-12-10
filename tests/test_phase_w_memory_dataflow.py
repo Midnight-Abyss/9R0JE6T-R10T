@@ -391,6 +391,27 @@ class TestPhaseWMemoryDataflow(unittest.TestCase):
         self.assertEqual(memory["summary"]["must_reaching_loads"], 1)
         self.assertEqual(memory["summary"]["unknown_accesses"], 0)
 
+    def test_cooperative_cancellation_interrupts_memory_dataflow_traversal(self):
+        class StopAnalysis(Exception):
+            pass
+
+        checks = {"count": 0}
+
+        def cancel_check():
+            checks["count"] += 1
+            if checks["count"] >= 8:
+                raise StopAnalysis("cancelled")
+
+        instructions = [
+            {"va": hex(0x1000 + index * 4), "mnem": "mov",
+             "ops": "qword ptr [rbp - 0x8], rax" if index % 2 == 0
+             else "rbx, qword ptr [rbp - 0x8]"}
+            for index in range(20)
+        ]
+        with self.assertRaisesRegex(StopAnalysis, "cancelled"):
+            analyze_memory_dataflow(fn(instructions), cancel_check=cancel_check)
+        self.assertEqual(checks["count"], 8)
+
     def test_unsupported_architecture_is_explicit(self):
         result = analyze_memory_dataflow(fn([], arch="arm64"))
         self.assertIn("supports x86/x64", result["limitations"][0])

@@ -23,7 +23,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
-| 1 | GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping for cases not covered by final slot address | Medium | Open | Extends symbol-aware memory reads beyond exact dynamic GOT slot addresses. |
+| 1 | Broader GOTPCREL/GOTPCRELX instruction-relocation mapping and slot correlation | Medium | Partial | ELF x86-64 relocation fields are matched to RIP-relative instruction displacement bytes and same-symbol dynamic GOT slot candidates; runtime pointer values and other formats remain unresolved. |
 | 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Partial | PT_DYNAMIC eager/lazy policy flags and per-slot GNU_RELRO coverage are implemented; runtime loader state and pointer values remain unknown. |
 | 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Open | Improves source-to-sink precision and reduces branch/path false positives. |
 | 4 | Tail-call, indirect-call/jump, unwind, and exception-edge recovery | Hard | Partial | Improves call graph and control-flow completeness. |
