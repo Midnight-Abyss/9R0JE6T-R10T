@@ -1868,6 +1868,10 @@ class AnalysisCommandRegistry:
                     "cfg": bundle.cfg_blocks,
                     "got_slot_metadata": got_slot_metadata,
                 }, cancel_check=state.check_cancelled)
+                from reverse_forge.cfg_structure import analyze_cfg_structure
+                cfg_structure = analyze_cfg_structure(
+                    bundle.cfg_blocks, entry=bundle.va, cancel_check=state.check_cancelled
+                )
                 analyses.append({
                     "name": bundle.name, "va": bundle.va, "addr": bundle.addr,
                     "size": bundle.size, "arch": bundle.arch,
@@ -1897,6 +1901,7 @@ class AnalysisCommandRegistry:
                     "cfg": [{"addr": b.get("addr"), "successors": list(b.get("successors", []) or []),
                              "insns": list(b.get("insns", []) or [])}
                             for b in bundle.cfg_blocks if isinstance(b, dict)],
+                    "cfg_structure": cfg_structure,
                     "instructions": [{"va": r.get("va"), "size": r.get("size"), "mnem": r.get("mnem"),
                                       "ops": r.get("ops"), "relocations": list(r.get("relocations", []) or []),
                                       "branch_target": r.get("branch_target"), "is_branch": r.get("is_branch"),
@@ -4903,7 +4908,8 @@ class AnalysisOrchestrator:
             command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             max_command_failures: int = 3,
             cancel_check: Optional[Callable[[], bool]] = None,
-            max_command_output_bytes: int = 16 * 1024 * 1024) -> AnalysisState:
+            max_command_output_bytes: int = 16 * 1024 * 1024,
+            max_command_cpu_seconds: float = 120.0) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -4923,11 +4929,23 @@ class AnalysisOrchestrator:
                 or not isinstance(max_command_output_bytes, int)
                 or not 1 <= max_command_output_bytes <= 32 * 1024 * 1024):
             raise ValueError("max_command_output_bytes must be between 1 byte and 32 MiB")
+        if (isinstance(max_command_cpu_seconds, bool)
+                or not isinstance(max_command_cpu_seconds, (int, float))
+                or not math.isfinite(float(max_command_cpu_seconds))
+                or not 0.1 <= float(max_command_cpu_seconds) <= 600.0):
+            raise ValueError("max_command_cpu_seconds must be between 0.1 and 600 seconds")
         started_monotonic = time.monotonic()
         deadline = started_monotonic + float(max_seconds) if max_seconds is not None else None
 
+        active_command_cpu_started: Optional[float] = None
+
         def should_cancel() -> bool:
             if deadline is not None and time.monotonic() >= deadline:
+                return True
+            if (
+                active_command_cpu_started is not None
+                and time.process_time() - active_command_cpu_started >= float(max_command_cpu_seconds)
+            ):
                 return True
             return bool(cancel_check()) if cancel_check is not None else False
 
@@ -4999,8 +5017,11 @@ class AnalysisOrchestrator:
                     "started_at": started,
                 })
             error_class = None
+            active_command_cpu_started = time.process_time()
             resource_metrics: Dict[str, Any] = {
                 "wall_time_ms": None,
+                "cpu_time_ms": None,
+                "cpu_budget_seconds": float(max_command_cpu_seconds),
                 "output_bytes": 0,
                 "produced_fact_count": 0,
                 "instruction_count": 0,
@@ -5043,10 +5064,13 @@ class AnalysisOrchestrator:
                 status = "CANCELLED"
                 error = str(exc)[:2000]
                 facts = {}
-                self.state.stop_reason = (
-                    "time_budget_exhausted" if deadline is not None and time.monotonic() >= deadline
-                    else "cancelled_by_caller"
-                )
+                if time.process_time() - active_command_cpu_started >= float(max_command_cpu_seconds):
+                    self.state.stop_reason = "command_cpu_budget_exhausted"
+                else:
+                    self.state.stop_reason = (
+                        "time_budget_exhausted" if deadline is not None and time.monotonic() >= deadline
+                        else "cancelled_by_caller"
+                    )
             except Exception as exc:
                 error_class = type(exc).__name__
                 status = "FAILED"
@@ -5059,6 +5083,10 @@ class AnalysisOrchestrator:
                 )
             finished = time.time()
             resource_metrics["wall_time_ms"] = round((finished - started) * 1000.0, 3)
+            resource_metrics["cpu_time_ms"] = round(
+                max(0.0, time.process_time() - active_command_cpu_started) * 1000.0, 3
+            )
+            active_command_cpu_started = None
             self.state.results.append(CommandResult(
                 command_id=command.command_id,
                 status=status,

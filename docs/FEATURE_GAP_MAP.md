@@ -14,7 +14,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
 | 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops; file reads and synchronous native adapters remain. |
-| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Per-command wall time, serialized output bytes, produced-fact count and instruction count are recorded; output facts are capped at 16 MiB by default. CPU/memory isolation remains open. |
+| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, alongside wall time/output/instruction metrics and a 16 MiB output cap. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
 **Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Cooperative cancellation now records a cancelled result without publishing facts; the command remains eligible for a fresh replay. Exactly-once execution and hard interruption of native calls are not claimed.
@@ -36,7 +36,7 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
-| 1 | Dominator/post-dominator, loop, and switch structuring | Medium | Partial | Converts raw CFGs into useful control structures. |
+| 1 | Dominator/post-dominator, loop, and switch structuring | Medium | Partial | Per-function reports now include dominator/postdominator sets and trees, natural-loop headers/latches/exits, and conservative switch candidates; irreducible SCC and exception-aware structuring remain open. |
 | 2 | String/import/API semantic correlation and wrapper summaries | Medium | Partial | Adds explainable program-intent context. |
 | 3 | Type and object-layout recovery from dataflow and debug-info oracles | Medium–Hard | Partial | Recovers fields, arrays, objects, and pointer types. |
 | 4 | Context-sensitive interprocedural data/control summaries | Hard | Partial | Builds whole-program understanding beyond direct global memory effects. |
@@ -116,7 +116,7 @@ For each increment:
 
 ### Next execution candidates
 
-1. **P0 resource accounting:** extend the current per-command wall-time/output accounting with CPU, peak-memory, parser-recursion, and per-capability budgets.
+1. **P0 resource accounting:** extend the current wall-time, cooperative CPU-time, and output-size accounting with peak-memory, parser-recursion, and per-capability budgets.
 2. **P1 GOTPCREL relocation evidence:** map GOTPCREL/GOTPCRELX relocation fields to instruction spans and correlate them with exact effective slot addresses where available.
 3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
 4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.

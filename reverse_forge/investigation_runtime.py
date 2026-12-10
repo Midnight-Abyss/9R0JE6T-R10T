@@ -166,6 +166,7 @@ class InvestigationRuntime:
         command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
         max_command_failures: int = 3,
         cancel_check: Optional[Callable[[], bool]] = None,
+        max_command_cpu_seconds: float = 120.0,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
             raise ValueError("Investigation intent cannot be empty")
@@ -231,6 +232,11 @@ class InvestigationRuntime:
                 or not isinstance(max_command_failures, int)
                 or not 1 <= max_command_failures <= 10):
             raise ValueError("max_command_failures must be an integer between 1 and 10")
+        if (isinstance(max_command_cpu_seconds, bool)
+                or not isinstance(max_command_cpu_seconds, (int, float))
+                or not math.isfinite(float(max_command_cpu_seconds))
+                or not 0.1 <= float(max_command_cpu_seconds) <= 600.0):
+            raise ValueError("max_command_cpu_seconds must be between 0.1 and 600 seconds")
 
         orchestrator = AnalysisOrchestrator(
             target_path=str(target_path),
@@ -257,6 +263,7 @@ class InvestigationRuntime:
             command_event_callback=command_event_callback,
             max_command_failures=max_command_failures,
             cancel_check=cancel_check,
+            max_command_cpu_seconds=float(max_command_cpu_seconds),
         )
         final_hash = _sha256_file(target_path)
 
@@ -287,7 +294,8 @@ class InvestigationRuntime:
                     "failed" if result.get("status") == "FAILED" else (
                         "cancelled" if result.get("status") == "CANCELLED" else "blocked_by_policy"))
                 reason = result.get("error")
-            elif state.stop_reason in {"time_budget_exhausted", "cancelled_by_caller"}:
+            elif state.stop_reason in {"time_budget_exhausted", "cancelled_by_caller",
+                                       "command_cpu_budget_exhausted"}:
                 status, reason = "not_run", state.stop_reason
             elif state.stop_reason == "max_steps_reached":
                 status, reason = "not_run", "max_steps_reached"
@@ -327,7 +335,8 @@ class InvestigationRuntime:
         elif failed:
             execution_status = "failed"
         elif state.stop_reason in {"time_budget_exhausted", "cancelled_by_caller",
-                                   "max_steps_reached", "command_failure_budget_exhausted"}:
+                                   "command_cpu_budget_exhausted", "max_steps_reached",
+                                   "command_failure_budget_exhausted"}:
             execution_status = "partial"
         elif len(completed) < len(planned_ids):
             execution_status = "partial"
@@ -357,6 +366,13 @@ class InvestigationRuntime:
             health_diagnostics.append({
                 "code": "INVESTIGATION_CANCELLED", "severity": "info",
                 "message": "Cancellation was cooperative; cancelled commands publish no facts and can be replayed from their start.",
+            })
+        elif state.stop_reason == "command_cpu_budget_exhausted":
+            health_state = "interrupted"
+            recovery_posture = "resume_from_validated_checkpoint_or_reduce_analysis_scope"
+            health_diagnostics.append({
+                "code": "COMMAND_CPU_BUDGET_EXHAUSTED", "severity": "warning",
+                "message": "A command exceeded its cooperative CPU-time budget and published no facts.",
             })
         elif state.stop_reason == "time_budget_exhausted":
             health_state = "interrupted"
@@ -461,6 +477,15 @@ class InvestigationRuntime:
                 "max_seconds": float(max_seconds),
                 "max_command_failures": max_command_failures,
                 "max_command_output_bytes": 16 * 1024 * 1024,
+                "max_command_cpu_seconds": float(max_command_cpu_seconds),
+                "total_command_cpu_ms": round(sum(
+                    float(item.get("resource_metrics", {}).get("cpu_time_ms", 0.0) or 0.0)
+                    for item in command_results
+                ), 3),
+                "peak_command_cpu_ms": round(max(
+                    [float(item.get("resource_metrics", {}).get("cpu_time_ms", 0.0) or 0.0)
+                     for item in command_results] or [0.0]
+                ), 3),
                 "command_failures": len(failed),
                 "total_command_output_bytes": sum(
                     int(item.get("resource_metrics", {}).get("output_bytes", 0))
@@ -478,11 +503,14 @@ class InvestigationRuntime:
                 "stop_reason": state.stop_reason,
                 "failure_handling": "failed commands are quarantined; independent commands continue; dependent commands remain blocked; no blind retries",
                 "policy_rejections": list(state.policy_rejections),
-                "enforcement": "Cooperative checks at command boundaries and selected function/VSA/taint loops; synchronous native adapters remain non-interruptible.",
+                "enforcement": "Cooperative wall-clock/deadline and per-command CPU-time checks at command and analysis checkpoints; synchronous native adapters remain non-interruptible.",
                 "cancellation": {
                     "supported": True,
                     "mode": "cooperative",
-                    "stop_reason": state.stop_reason if state.stop_reason == "cancelled_by_caller" else None,
+                    "stop_reason": state.stop_reason if state.stop_reason in {
+                        "cancelled_by_caller", "time_budget_exhausted",
+                        "command_cpu_budget_exhausted",
+                    } else None,
                     "cancelled_commands": [item["command_id"] for item in command_results if item["status"] == "CANCELLED"],
                     "resume_behavior": "Cancelled commands publish no facts and remain eligible for a fresh safe replay.",
                 },

@@ -173,7 +173,8 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Persist command resource metrics in schema-compatible analysis checkpoints.
 - [x] Enforce a configurable per-command serialized fact-output budget (16 MiB default; maximum 32 MiB) before publishing facts into shared state.
 - [x] Surface per-command metrics and aggregate output-byte totals in investigation reports.
-- [ ] Add CPU-time, peak-memory, parser-recursion, and per-capability budgets.
+- [x] Add a configurable per-command CPU-time budget with cooperative cancellation and persisted CPU metrics.
+- [ ] Add peak-memory, parser-recursion, and per-capability budgets.
 - [ ] Isolate synchronous/native parsers and adapters in bounded workers for hard resource enforcement.
 
 
@@ -243,3 +244,31 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Propagate the callback from indexing, deep function analysis, and immutable-memory-table analysis commands.
 - [x] Add cancellation tests for ELF table parsing and normalized section mapping.
 - [ ] Extend equivalent checkpoints to any future PE/Mach-O native table parsers and long third-party adapter operations.
+
+
+### CFG dominator, postdominator, loop, and switch structure
+- [x] Compute reachable-block dominator and immediate-dominator facts with bounded block count.
+- [x] Compute postdominators only for blocks that can reach represented CFG exits.
+- [x] Recover natural loops from dominance-backed backedges, including latches and exit edges.
+- [x] Emit conservative switch candidates from three-or-more-way dispatches with a common postdominator.
+- [x] Integrate per-function structure reports into deep static analysis and propagate cancellation checkpoints.
+- [x] Test diamonds, loops, switch joins, unreachable/non-terminating blocks, duplicate nodes, size limits, and cancellation.
+- [ ] Add irreducible SCC structuring, nested-loop hierarchy, and exception-aware postdominator semantics.
+
+
+### Per-command cooperative CPU budget
+- [x] Measure process CPU time around each analysis command and persist the metric in command results.
+- [x] Enforce a configurable per-command CPU budget at cooperative checkpoints (120 seconds default; 0.1–600 seconds accepted).
+- [x] Prevent cancelled/budget-exhausted commands from publishing facts and expose a stable interrupted diagnostic.
+- [x] Propagate the CPU budget through runtime, controller, and resume APIs.
+- [ ] Add portable peak-memory observations and per-command memory budgets.
+- [ ] Add parser recursion/work-unit limits and process isolation for non-cooperative operations.
+
+
+### Cooperative per-command CPU-time budget
+- [x] Add a configurable CPU-time ceiling (default 120 seconds, bounded configuration range 0.1–600 seconds).
+- [x] Check the budget through the existing cooperative cancellation checkpoints.
+- [x] Record per-command CPU milliseconds and configured budget in checkpointed resource metrics.
+- [x] Surface CPU totals/peak and a stable runtime-health diagnostic when the budget stops a command.
+- [x] Test CPU-budget cancellation, no partial fact publication, and invalid limits at orchestrator/runtime layers.
+- [ ] Enforce hard CPU limits for uncooperative native code and child processes using isolated workers.

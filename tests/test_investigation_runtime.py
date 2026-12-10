@@ -146,6 +146,64 @@ class TestInvestigationRuntime(unittest.TestCase):
             self.assertEqual(report["runtime_health"]["recovery_posture"],
                 "resume_from_validated_checkpoint_or_restart_cancelled_command")
 
+    def test_command_cpu_budget_is_reported_as_interrupted(self):
+        import tempfile
+        import time
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"runtime-cpu-budget-fixture")
+            registry = AnalysisCommandRegistry()
+
+            def consume_cpu(state):
+                started = time.process_time()
+                while time.process_time() - started < 0.5:
+                    state.check_cancelled()
+                return {"cpu_fact": True}
+
+            registry._commands = {
+                "cpu_bound": AnalysisCommand("cpu_bound", "cpu bound",
+                    produces={"cpu_fact"}, runner=consume_cpu),
+            }
+            report = InvestigationRuntime().run(
+                intent="general binary reconnaissance",
+                target=str(target),
+                output=str(Path(temp) / "report.json"),
+                registry=registry,
+                max_steps=5,
+                max_seconds=5,
+                max_command_cpu_seconds=0.1,
+            )
+            self.assertEqual(report["execution_status"], "partial")
+            self.assertEqual(report["runtime_health"]["state"], "interrupted")
+            self.assertEqual(report["runtime_health"]["stop_reason"],
+                             "command_cpu_budget_exhausted")
+            self.assertEqual(report["runtime_health"]["diagnostics"][0]["code"],
+                             "COMMAND_CPU_BUDGET_EXHAUSTED")
+            command = report["execution"]["commands"][0]
+            self.assertEqual(command["status"], "CANCELLED")
+            self.assertNotIn("cpu_fact", report["execution"]["facts"])
+            self.assertGreaterEqual(command["resource_metrics"]["cpu_time_ms"], 90.0)
+            self.assertEqual(command["resource_metrics"]["cpu_budget_seconds"], 0.1)
+            self.assertEqual(report["resource_budget"]["max_command_cpu_seconds"], 0.1)
+            self.assertEqual(report["resource_budget"]["total_command_cpu_ms"],
+                             command["resource_metrics"]["cpu_time_ms"])
+
+    def test_invalid_command_cpu_budget_rejected(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"fixture")
+            for value in (True, 0, -1, 601, float("inf"), 0.01):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(ValueError, "max_command_cpu_seconds"):
+                        InvestigationRuntime().run(
+                            intent="general binary reconnaissance",
+                            target=str(target),
+                            max_command_cpu_seconds=value,
+                        )
+
     def test_invalid_failure_budget_rejected(self):
         import tempfile
         from pathlib import Path

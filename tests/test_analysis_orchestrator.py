@@ -1,5 +1,6 @@
 import os
 import tempfile
+import time
 import unittest
 
 from reverse_forge.analysis_orchestrator import (
@@ -145,6 +146,52 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             allowed_command_ids={"small_output"},
         )
         self.assertEqual(restored.results[-1].resource_metrics, metrics)
+
+    def test_command_cpu_budget_cancels_at_cooperative_checkpoint(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"command-cpu-budget-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {
+            "cpu_bound": AnalysisCommand(
+                "cpu_bound",
+                "Cooperatively bounded CPU work",
+                produces={"cpu_fact"},
+                runner=lambda state: self._consume_cpu_until_cancelled(state),
+            )
+        }
+        state = AnalysisOrchestrator(target_path, registry=registry).run(
+            max_command_cpu_seconds=0.1
+        )
+        self.assertEqual(state.stop_reason, "command_cpu_budget_exhausted")
+        self.assertEqual(state.completed_commands, [])
+        self.assertEqual(state.failed_commands, [])
+        self.assertNotIn("cpu_fact", state.facts)
+        result = state.results[-1]
+        self.assertEqual(result.status, "CANCELLED")
+        self.assertGreaterEqual(result.resource_metrics["cpu_time_ms"], 90.0)
+        self.assertEqual(result.resource_metrics["cpu_budget_seconds"], 0.1)
+
+    @staticmethod
+    def _consume_cpu_until_cancelled(state):
+        started = time.process_time()
+        while time.process_time() - started < 0.5:
+            state.check_cancelled()
+        return {"cpu_fact": True}
+
+    def test_command_cpu_budget_rejects_invalid_limits(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"invalid-command-cpu-budget")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        for invalid in (True, 0, -1, 601, float("inf"), 0.01):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "max_command_cpu_seconds"):
+                    AnalysisOrchestrator(target_path).run(
+                        max_command_cpu_seconds=invalid
+                    )
 
     def test_command_output_budget_rejects_invalid_limits(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:

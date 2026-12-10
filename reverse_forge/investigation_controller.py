@@ -441,13 +441,15 @@ class UnifiedInvestigationController:
                max_seconds: float = 300.0,
                allowed_roots: Optional[Sequence[str]] = None,
                max_command_failures: int = 3,
-               cancel_check: Optional[Callable[[], bool]] = None) -> dict:
+               cancel_check: Optional[Callable[[], bool]] = None,
+               max_command_cpu_seconds: float = 120.0) -> dict:
         """Resume a partial/interrupted static analysis from its last command boundary."""
         return self.run(intent=intent, target=target, output=output,
                         max_steps=max_steps, max_seconds=max_seconds,
                         max_command_failures=max_command_failures,
                         allowed_roots=allowed_roots, resume_session_id=session_id,
-                        cancel_check=cancel_check)
+                        cancel_check=cancel_check,
+                        max_command_cpu_seconds=max_command_cpu_seconds)
 
     def _persist_session(self, session: InvestigationSession, target_sha256: str,
                          event: Optional[dict] = None) -> dict:
@@ -491,6 +493,7 @@ class UnifiedInvestigationController:
         resume_session_id: Optional[str] = None,
         max_command_failures: int = 3,
         cancel_check: Optional[Callable[[], bool]] = None,
+        max_command_cpu_seconds: float = 120.0,
     ) -> dict:
         if isinstance(max_seconds, bool) or not isinstance(max_seconds, (int, float)):
             raise ValueError("max_seconds must be a finite number")
@@ -500,6 +503,11 @@ class UnifiedInvestigationController:
                 or not isinstance(max_command_failures, int)
                 or not 1 <= max_command_failures <= 10):
             raise ValueError("max_command_failures must be an integer between 1 and 10")
+        if (isinstance(max_command_cpu_seconds, bool)
+                or not isinstance(max_command_cpu_seconds, (int, float))
+                or not math.isfinite(float(max_command_cpu_seconds))
+                or not 0.1 <= float(max_command_cpu_seconds) <= 600.0):
+            raise ValueError("max_command_cpu_seconds must be between 0.1 and 600 seconds")
         raw_registry = AnalysisCommandRegistry()
         try:
             filtered_registry, rejected = self.policy.filter_registry(raw_registry)
@@ -568,7 +576,8 @@ class UnifiedInvestigationController:
             "rejected_count": len(rejected),
         })
         session.transition("RUNNING", {"max_steps": max_steps, "max_seconds": float(max_seconds),
-            "max_command_failures": max_command_failures})
+            "max_command_failures": max_command_failures,
+            "max_command_cpu_seconds": float(max_command_cpu_seconds)})
         self._persist_session(session, scope.target_sha256, {"type": "runtime_started",
             "capability_digest": capabilities.digest})
 
@@ -583,6 +592,7 @@ class UnifiedInvestigationController:
                 "max_steps": max_steps,
                 "max_seconds": float(max_seconds),
                 "max_command_failures": max_command_failures,
+                "max_command_cpu_seconds": float(max_command_cpu_seconds),
                 "registry": filtered_registry,
                 "expected_sha256": scope.target_sha256,
                 "cancel_check": cancel_check,
