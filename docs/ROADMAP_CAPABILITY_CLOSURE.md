@@ -52,6 +52,8 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 
 **Cancellation implementation status:** the unified controller/runtime accepts a cancellation callback. The orchestrator checks it at command boundaries and selected function-analysis, VSA, and taint loops. A cancelled command records a durable CANCELLED result, publishes no facts, and remains eligible for a fresh replay. Memory-dataflow CFG traversal and may/must/pointer fixed-point loops now call the same cooperative checkpoint. Synchronous native adapters and long parser operations still cannot be interrupted until worker/process boundaries are added.
 
+**Runtime health diagnostics implementation status:** investigation reports expose a versioned runtime_health object with target-integrity state, command outcome counts, stable diagnostic codes/severity, stop reason, and a recovery posture. The report explicitly does not claim a resumable checkpoint exists unless the controller has persisted and validated a session.
+
 **Resource accounting implementation status:** each command result records wall time, serialized output size, produced-fact count, and recovered instruction count. The orchestrator rejects command fact payloads exceeding the configured output budget (16 MiB by default) before publishing them into shared analysis state. Metrics survive checkpoint restoration and are included in runtime reports. This is an output-size and observability guard, not a CPU/memory sandbox.
 
 **P0 policy:** Do not introduce target execution into the static-only runtime. Isolation may improve parsers, adapters, and optional analysis workers without relaxing that policy.

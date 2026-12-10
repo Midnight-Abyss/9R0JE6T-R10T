@@ -191,3 +191,11 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Check cancellation during CFG reachability, pointer-fact propagation, memory scans, and may/must reaching-definition fixed points.
 - [x] Verify cancellation aborts the analysis rather than returning partial memory facts.
 - [ ] Add cancellation checkpoints to long binary parsing and native decoder/adapter boundaries.
+
+
+### Unified runtime health and recovery diagnostics
+- [x] Emit a versioned runtime-health object in investigation reports.
+- [x] Distinguish healthy, degraded, blocked, interrupted, incomplete, and target-integrity-violation states.
+- [x] Include stable diagnostic codes, severity, command outcome counts, stop reason, and a cautious recovery posture.
+- [x] Explicitly avoid claiming checkpoint resumability from standalone runtime reports.
+- [ ] Correlate controller session-store integrity and unresolved command-intent state into a session-level health endpoint/report.

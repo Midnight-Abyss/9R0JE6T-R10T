@@ -334,6 +334,77 @@ class InvestigationRuntime:
         else:
             execution_status = "completed"
 
+        command_status_counts = {
+            "completed": sum(item.get("status") == "COMPLETED" for item in command_results),
+            "failed": sum(item.get("status") == "FAILED" for item in command_results),
+            "cancelled": sum(item.get("status") == "CANCELLED" for item in command_results),
+            "blocked": sum(item.get("status") in {"BLOCKED", "BLOCKED_BY_POLICY"} for item in command_results),
+        }
+        command_status_counts["not_run"] = max(
+            0, len(planned_ids) - len(command_results)
+        )
+        health_diagnostics = []
+        if not integrity_ok:
+            health_state = "integrity_violation"
+            recovery_posture = "manual_review_required"
+            health_diagnostics.append({
+                "code": "TARGET_INTEGRITY_CHANGED", "severity": "critical",
+                "message": "The target hash changed during the investigation; treat all results as untrusted.",
+            })
+        elif state.stop_reason == "cancelled_by_caller":
+            health_state = "interrupted"
+            recovery_posture = "resume_from_validated_checkpoint_or_restart_cancelled_command"
+            health_diagnostics.append({
+                "code": "INVESTIGATION_CANCELLED", "severity": "info",
+                "message": "Cancellation was cooperative; cancelled commands publish no facts and can be replayed from their start.",
+            })
+        elif state.stop_reason == "time_budget_exhausted":
+            health_state = "interrupted"
+            recovery_posture = "resume_from_validated_checkpoint"
+            health_diagnostics.append({
+                "code": "TIME_BUDGET_EXHAUSTED", "severity": "warning",
+                "message": "The time budget ended before all planned work completed.",
+            })
+        elif command_status_counts["failed"]:
+            health_state = "degraded"
+            recovery_posture = "inspect_failed_commands_no_blind_retry"
+            health_diagnostics.append({
+                "code": "COMMAND_FAILURES", "severity": "warning",
+                "message": "Failed commands were quarantined; independent commands may still complete.",
+            })
+        elif command_status_counts["blocked"]:
+            health_state = "blocked"
+            recovery_posture = "review_policy_or_missing_prerequisites"
+            health_diagnostics.append({
+                "code": "COMMANDS_BLOCKED", "severity": "warning",
+                "message": "One or more commands were blocked by policy or execution prerequisites.",
+            })
+        elif command_status_counts["not_run"] or state.stop_reason == "max_steps_reached":
+            health_state = "incomplete"
+            recovery_posture = "continue_with_remaining_planned_work"
+            health_diagnostics.append({
+                "code": "PLANNED_WORK_REMAINS", "severity": "info",
+                "message": "The investigation ended with planned work not yet executed.",
+            })
+        else:
+            health_state = "healthy"
+            recovery_posture = "none"
+
+        runtime_health = {
+            "schema_version": 1,
+            "state": health_state,
+            "target_integrity": "verified" if integrity_ok else "failed",
+            "planned_command_count": len(planned_ids),
+            "command_status_counts": command_status_counts,
+            "stop_reason": state.stop_reason,
+            "recovery_posture": recovery_posture,
+            "diagnostics": health_diagnostics,
+            "limitations": [
+                "Resume availability depends on a persisted, validated investigation session; a standalone runtime report does not itself prove a checkpoint exists.",
+                "Cooperative cancellation cannot interrupt synchronous native adapters or every parser operation.",
+            ],
+        }
+
         specification_data = (
             specification.to_dict()
             if callable(getattr(specification, "to_dict", None))
@@ -344,6 +415,7 @@ class InvestigationRuntime:
             "schema_version": "1.0",
             "runtime": "reverse_forge.investigation_runtime",
             "execution_status": execution_status,
+            "runtime_health": runtime_health,
             "execution_mode": "static_only",
             "created_at_epoch": started,
             "duration_seconds": round(time.time() - started, 3),

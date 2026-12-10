@@ -114,6 +114,37 @@ class TestInvestigationRuntime(unittest.TestCase):
             self.assertNotIn("dependent", report["planning"]["completed_commands"])
             self.assertEqual(report["resource_budget"]["command_failures"], 1)
             self.assertIn("no blind retries", report["resource_budget"]["failure_handling"])
+            self.assertEqual(report["runtime_health"]["state"], "degraded")
+            self.assertEqual(report["runtime_health"]["recovery_posture"], "inspect_failed_commands_no_blind_retry")
+            self.assertEqual(report["runtime_health"]["command_status_counts"]["not_run"], 1)
+
+    def test_runtime_health_marks_cooperative_cancellation_as_interrupted(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"cancelled health fixture")
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "inspect": AnalysisCommand("inspect", "inspect", produces={"x"},
+                    runner=lambda state: {"x": True}),
+            }
+            report = InvestigationRuntime().run(
+                intent="general binary reconnaissance",
+                target=str(target),
+                output=str(Path(temp) / "report.json"),
+                registry=registry,
+                max_steps=5,
+                max_seconds=5,
+                cancel_check=lambda: True,
+            )
+            self.assertEqual(report["execution_status"], "partial")
+            self.assertEqual(report["runtime_health"]["state"], "interrupted")
+            self.assertEqual(report["runtime_health"]["stop_reason"], "cancelled_by_caller")
+            self.assertEqual(report["runtime_health"]["command_status_counts"]["cancelled"], 0)
+            self.assertEqual(report["runtime_health"]["command_status_counts"]["not_run"], 1)
+            self.assertEqual(report["runtime_health"]["recovery_posture"],
+                "resume_from_validated_checkpoint_or_restart_cancelled_command")
 
     def test_invalid_failure_budget_rejected(self):
         import tempfile
