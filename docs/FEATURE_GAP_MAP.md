@@ -1,6 +1,6 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at d4500a488f2bde39468653c48592cd8e1384fd7b; active cancellation work is stacked in PR #35 and the follow-on target-I/O branch
+**Baseline:** main at d4500a488f2bde39468653c48592cd8e1384fd7b; active work is stacked in PR #35, PR #36 and the immutable-snapshot follow-on
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -15,7 +15,7 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, PE section/directory/import/export/TLS/base-relocation loops, Mach-O fat-slice/load-command/symbol-table/code-signature/entropy loops, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops. Orchestrator command-level target reads now use cancellable chunks; constructor/scope preflight hashing and synchronous native adapters remain. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, PE section/directory/import/export/TLS/base-relocation loops, Mach-O fat-slice/load-command/symbol-table/code-signature/entropy loops, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops. Orchestrator command-level target reads now use cancellable chunks and SHA-256 checks; runtime reads lazily load and reuse a verified immutable snapshot up to 256 MiB. Direct-constructor/scope preflight hashing and synchronous native adapters remain. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, and a 16 MiB output cap. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
@@ -66,18 +66,18 @@ The expanded rolling programme also maps new experimental features, promotion ga
 
 ## 2. Recent implementation evidence
 
-| Increment | Commit | Local evidence | Hosted CI |
+| Increment | Commit / PR | Local evidence | Hosted CI |
 |---|---|---|---|
 | Durable command-intent recovery and resume | d9e2324 | Full Python/Rust/package gates | All three workflows passed |
 | Interprocedural global memory effects | 4141aa1 | Compiled call/return fixture and evidence-graph integration | Not re-queried in this map |
 | CFG stack-delta / RSP normalization | c8924de | Full Python/Rust/package gates, clean wheel, and compiled ELF fixture | Main, ground-truth, and iOS workflows passed |
 | ELF64 GOT/PLT slot identity | 52b9481 | Lazy/full-RELRO compiled fixtures and real PLT indirect-read integration | Main, ground-truth, and iOS workflows passed |
 | x64 67h/EIP-relative effective address | 9e09a21 | Full local Python/Rust/package gates and clean-wheel compiled ELF fixture | Main, ground-truth, and iOS workflows in progress at map update |
+| Mach-O cooperative cancellation | PR #35 / 20db361 | Parser cancellation regression coverage | 19/19 hosted jobs passed |
+| Cancellable target reads and roadmap | PR #36 / c6ac222 | Full Python suite: 1,111 passed, 3 skipped, 45 subtests; Rust: 7 passed | Stacked PR; hosted qualification pending |
+| Verified immutable target snapshot reuse | active follow-on branch | Full Python suite: 1,115 passed, 3 skipped, 45 subtests; Rust: 7 passed | Hosted qualification pending |
 
 The latest EIP-relative commit is locally verified but is not marked hosted-green until all three runs complete.
-
-| Cooperative Mach-O parsing and cancellable orchestrator target reads | PR #35 20db361 plus follow-on work | Full Python suite: 1,110 passed, 3 skipped, 45 subtests; Rust: 7 passed | PR #35 hosted checks passed; follow-on branch hosted qualification pending |
-
 ## 3. Dependency graph
 
 P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.

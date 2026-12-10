@@ -40,8 +40,8 @@ These are prerequisites for trustworthy autonomous work.
 
 | Order | Missing capability | Difficulty | Current maturity | Completion evidence |
 |---:|---|---|---|---|
-| 1 | Cancellable chunked target reads in analysis commands | Medium | In progress: command-level reads now use cooperative chunked reads; constructor/scope preflight hashing remains to be integrated | Cancellation during a multi-chunk read returns no partial buffer or facts; target-size changes fail closed |
-| 2 | Consistent target snapshot and identity binding across the complete run | Medium | Partial: SHA-256 and size bind sessions; repeated reads and final integrity checks exist in separate layers | One stable file identity, mutation detection, no mixed-version facts, resumable snapshot semantics |
+| 1 | Cancellable chunked target reads in analysis commands | Medium | Implemented for lazy unified-runtime reads and orchestrator commands; direct-constructor, scope and runtime preflight hashing remain non-cancellable | Cancellation during a multi-chunk read returns no partial buffer or facts; target size and SHA-256 changes fail closed |
+| 2 | Consistent target snapshot and identity binding across the complete run | Medium | Partial: a verified immutable in-memory snapshot is reused up to 256 MiB; larger targets remain uncached; session binding and final integrity checks remain | One stable file identity, mutation detection, no mixed-version facts, resumable snapshot semantics |
 | 3 | Per-capability resource budgets and peak-memory telemetry | Medium–Hard | Partial: CPU, wall time, output bytes, fact counts and selected parser work limits exist | Memory budget tests, explicit bounded-incomplete states, per-capability telemetry |
 | 4 | Parser recursion, nesting and decompression-expansion limits | Medium–Hard | Partial and format-specific | Deeply nested and adversarial fixtures terminate safely with bounded diagnostics |
 | 5 | Hard cancellation and crash containment for synchronous native adapters | Hard | Open | Isolated worker/process boundary, timeout/termination, bounded IPC, no partial fact publication |
@@ -208,8 +208,8 @@ This is the initial queue after reconnaissance. Recompute it after every complet
 
 | Queue | Work item | Why now | Exit condition |
 |---:|---|---|---|
-| 1 | Finish cancellable target I/O, including preflight hash/scope paths and consistent snapshot identity | Closes the active P0 cancellation seam and prevents repeated full-file reads from ignoring cancellation | Cancellation tests cover preflight and runtime; file mutation is detected |
-| 2 | Add target-byte caching keyed to verified content identity | Removes repeated reads in the orchestrator and reduces I/O cost | Same bytes reused only for matching identity; cache invalidation and memory limits pass |
+| 1 | Finish cancellable scope and preflight hashing | Closes the remaining P0 cancellation seam; lazy orchestrator reads are already chunked and cancellable | Cancellation tests cover controller scope binding, runtime preflight and analysis reads |
+| 2 | Extend immutable snapshot handling to large targets | Current cache retains verified targets up to 256 MiB; larger targets need bounded mmap/section-backed access rather than repeated whole-file reads | Large-file memory ceilings, cancellation, hash binding and no mixed-version facts |
 | 3 | Add peak-memory/resource telemetry and parser recursion budgets | Completes the most important bounded-execution gap | Budget exhaustion is deterministic, observable and fail-closed |
 | 4 | Add parser fuzz/property harness to ELF, PE and Mach-O | Finds correctness and crash issues before more parser semantics are added | Reproducible seed corpus and CI smoke fuzzing |
 | 5 | Add oracle metrics to existing ground-truth fixtures | Establishes objective quality baselines before analytical expansion | Precision/recall artifacts for function/CFG/relocation/VSA/taint |
