@@ -1845,6 +1845,8 @@ class AnalysisCommandRegistry:
                     "relocation_count": len(indexer.relocations),
                     "got_slot_metadata_status": got_slot_metadata.get("status"),
                     "got_slot_count": got_slot_metadata.get("summary", {}).get("slot_count", 0),
+                    "got_binding_policy": got_slot_metadata.get("dynamic_linker", {}).get("binding_policy", "unknown"),
+                    "got_bind_now": got_slot_metadata.get("dynamic_linker", {}).get("bind_now"),
                     "instruction_count": len(bundle.disassembly_lines),
                     "call_instructions": [
                         {

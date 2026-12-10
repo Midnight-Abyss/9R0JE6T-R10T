@@ -24,13 +24,13 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping for cases not covered by final slot address | Medium | Open | Extends symbol-aware memory reads beyond exact dynamic GOT slot addresses. |
-| 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Open | Distinguishes static slot identity from loader mutation policy without inventing runtime values. |
+| 2 | Dynamic-loader policy parsing: BIND_NOW, DF_BIND_NOW, DF_1_NOW, lazy-binding possibility, GNU_RELRO interaction | Medium | Partial | PT_DYNAMIC eager/lazy policy flags and per-slot GNU_RELRO coverage are implemented; runtime loader state and pointer values remain unknown. |
 | 3 | Alias-aware CFG/path-sensitive taint propagation and memory transfer semantics | Hard | Open | Improves source-to-sink precision and reduces branch/path false positives. |
 | 4 | Tail-call, indirect-call/jump, unwind, and exception-edge recovery | Hard | Partial | Improves call graph and control-flow completeness. |
-| 5 | AArch64 decoder/lifter/ABI semantics with differential fixtures | Very Hard | Partial | Makes ARM64 support substantive rather than adapter-dependent. |
-| 6 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | Extends the current ELF64 immutable pointer-table slice across formats and encodings. |
+| 5 | PE/Mach-O relocation-backed pointer tables, 32-bit relative-offset tables, and oracle-backed VSA precision | Hard–Very Hard | Partial | Extends the current ELF64 immutable pointer-table slice across formats and encodings. |
+| 6 | AArch64 decoder/lifter/ABI semantics with differential fixtures | Very Hard | Partial | Makes ARM64 support substantive rather than adapter-dependent. |
 
-**Already delivered P1 foundations:** CFG-aware VSA joins; bounded ELF64 x86-64 immutable pointer-table extraction; interprocedural global may-read/write summaries; converged CFG stack deltas for RSP/ESP; relocation-backed GLOB_DAT/JUMP_SLOT GOT slot and PLT-read annotations; exact x64 67h EIP-relative effective-address support.
+**Already delivered P1 foundations:** CFG-aware VSA joins; bounded ELF64 x86-64 immutable pointer-table extraction; interprocedural global may-read/write summaries; converged CFG stack deltas for RSP/ESP; relocation-backed GLOB_DAT/JUMP_SLOT GOT slot and PLT-read annotations; PT_DYNAMIC eager/lazy policy classification with per-slot GNU_RELRO coverage; exact x64 67h EIP-relative effective-address support.
 
 ### P2 — Reverse-engineering reconstruction
 
@@ -117,10 +117,9 @@ For each increment:
 ### Next execution candidates
 
 1. **P0 cancellation/deadline checkpoints:** add cooperative cancellation at function, block, and command boundaries; report non-cancellable synchronous adapters explicitly.
-2. **P1 dynamic loader policy:** parse PT_DYNAMIC tags and classify JUMP_SLOT as eager-binding evidence, lazy-binding-possible, or unknown; retain GNU_RELRO coverage separately.
-3. **P1 GOTPCREL relocation evidence:** map relocation fields to instruction spans and correlate with exact effective slot addresses where available.
-4. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
-5. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
+2. **P1 GOTPCREL relocation evidence:** map GOTPCREL/GOTPCRELX relocation fields to instruction spans and correlate them with exact effective slot addresses where available.
+3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
+4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
 
 This ordering is a starting queue, not a fixed sequence. If a smaller independent slice can be verified and shipped sooner, take it.
 

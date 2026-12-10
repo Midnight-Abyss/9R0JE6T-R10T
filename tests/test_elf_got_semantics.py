@@ -70,6 +70,15 @@ def test_got_jump_slot_metadata_distinguishes_relro_binding_modes(
     assert puts["runtime_resolution"] == "loader_dependent"
     assert puts["runtime_value_resolved"] is False
     assert puts["gnu_relro_covered"] is expected_relro
+    dynamic = metadata["dynamic_linker"]
+    assert dynamic["status"] == "parsed"
+    assert dynamic["binding_policy"] == ("eager" if expected_relro else "lazy_possible")
+    assert dynamic["bind_now"] is expected_relro
+    assert puts["binding_policy"] == dynamic["binding_policy"]
+    assert puts["lazy_binding_possible"] is (not expected_relro)
+    assert puts["runtime_mutability"] == (
+        "relocated_then_gnu_relro_covered" if expected_relro else "lazy_binding_possible"
+    )
 
 
 def test_real_plt_stub_memory_read_is_annotated_with_got_symbol_and_relocation(tmp_path):
@@ -94,6 +103,10 @@ def test_real_plt_stub_memory_read_is_annotated_with_got_symbol_and_relocation(t
     assert access["relocation_name"] == "R_X86_64_JUMP_SLOT"
     assert access["runtime_value_resolved"] is False
     assert access["gnu_relro_covered"] is False
+    assert access["binding_policy"] == "lazy_possible"
+    assert access["lazy_binding_possible"] is True
+    assert access["runtime_mutability"] == "lazy_binding_possible"
+    assert memory["got_slot_semantics"]["dynamic_linker"]["binding_policy"] == "lazy_possible"
     assert memory["summary"]["got_plt_slot_accesses"] == 1
     assert access["reaching_status"] == "no_reaching_definition"
 
@@ -120,6 +133,8 @@ def test_unified_deep_analysis_passes_got_metadata_into_function_memory_dataflow
     assert function["name"] == "puts@plt"
     assert function["got_slot_metadata_status"] == "parsed"
     assert function["got_slot_count"] >= 1
+    assert function["got_binding_policy"] == "eager"
+    assert function["got_bind_now"] is True
     assert access["symbol"] == "puts"
     assert access["gnu_relro_covered"] is True
 
@@ -150,3 +165,55 @@ def test_got_slot_metadata_requires_real_loadable_segment_mapping(tmp_path):
     assert metadata["status"] == "unavailable"
     assert metadata["slots"] == {}
     assert metadata["reason"] == "loadable_segments_unavailable"
+
+
+
+def test_unknown_dynamic_policy_does_not_assume_lazy_or_eager_binding(tmp_path):
+    binary = _compile_fixture(tmp_path, "lazy")
+    indexer = _index(binary)
+    indexer.dynamic_tags = {}
+    indexer.dynamic_metadata_status = "unavailable_no_pt_dynamic"
+    metadata = indexer.build_got_slot_metadata()
+    puts = _puts_slot(metadata)
+    assert metadata["dynamic_linker"]["binding_policy"] == "unknown"
+    assert puts["binding_policy"] == "unknown"
+    assert puts["bind_now"] is None
+    assert puts["lazy_binding_possible"] is False
+    assert puts["runtime_mutability"] == "runtime_mutability_unknown"
+
+
+@pytest.mark.parametrize(
+    ("tags", "evidence"),
+    [
+        ({24: [0], 23: [0x2000], 2: [24]}, "DT_BIND_NOW"),
+        ({30: [0x8], 23: [0x2000], 2: [24]}, "DT_FLAGS.DF_BIND_NOW"),
+        ({0x6FFFFFFB: [0x1], 23: [0x2000], 2: [24]}, "DT_FLAGS_1.DF_1_NOW"),
+    ],
+)
+def test_each_supported_bind_now_flag_is_recognized(tmp_path, tags, evidence):
+    indexer = _index(_compile_fixture(tmp_path, "lazy"))
+    indexer.dynamic_tags = tags
+    indexer.dynamic_metadata_status = "parsed"
+    result = indexer.build_dynamic_linker_metadata()
+    assert result["binding_policy"] == "eager"
+    assert result["bind_now"] is True
+    assert evidence in result["bind_now_evidence"]
+
+
+def test_dynamic_plt_relocation_without_bind_now_is_lazy_possible(tmp_path):
+    indexer = _index(_compile_fixture(tmp_path, "lazy"))
+    indexer.dynamic_tags = {23: [0x2000], 2: [24], 20: [7]}
+    indexer.dynamic_metadata_status = "parsed"
+    result = indexer.build_dynamic_linker_metadata()
+    assert result["binding_policy"] == "lazy_possible"
+    assert result["lazy_binding_possible"] is True
+    assert result["plt_relocation_format"] == 7
+
+
+def test_dynamic_binary_without_plt_relocations_is_not_applicable(tmp_path):
+    indexer = _index(_compile_fixture(tmp_path, "lazy"))
+    indexer.dynamic_tags = {1: [1], 3: [0x3000]}
+    indexer.dynamic_metadata_status = "parsed"
+    result = indexer.build_dynamic_linker_metadata()
+    assert result["binding_policy"] == "not_applicable"
+    assert result["lazy_binding_possible"] is False

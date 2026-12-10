@@ -16,7 +16,7 @@ A slot is admitted only when:
 - The relocation is R_X86_64_GLOB_DAT or R_X86_64_JUMP_SLOT.
 - The relocation symbol identity is present.
 
-The slot record includes symbol name, relocation type/format/section, target section, symbol-defined status, GNU_RELRO segment coverage, and binding/mutation caveats.
+The slot record includes symbol name, relocation type/format/section, target section, symbol-defined status, GNU_RELRO segment coverage, and binding/mutation caveats. PT_DYNAMIC parsing recognizes DT_BIND_NOW, DF_BIND_NOW in DT_FLAGS, and DF_1_NOW in DT_FLAGS_1.
 
 ## Memory-dataflow integration
 
@@ -24,13 +24,17 @@ Indirect CALL/JMP memory operands are modelled as pointer-width reads. This incl
 
 This allows existing byte-level reaching-definition and interprocedural global-effect logic to see the slot without confusing the slot address with the final function pointer.
 
-## Loader uncertainty
+## Loader policy and uncertainty
+
+The parser classifies dynamic policy as eager when any supported BIND_NOW flag is present, lazy_possible when PLT relocations exist without BIND_NOW evidence, not_applicable when no PLT relocation table is present, and unknown when PT_DYNAMIC metadata is unavailable or incomplete. Per-slot GNU_RELRO coverage is reported separately. For JUMP_SLOT entries, Morrow reports whether lazy binding is possible or whether eager relocation plus GNU_RELRO coverage is evidenced.
+
+These are link-time policy indicators, not observations of the live loader.
 
 - Undefined dynamic symbols remain external dynamic symbols.
 - Even defined symbols are marked as potentially interposable.
 - The final slot value is never asserted or resolved to a runtime address.
 - GNU_RELRO coverage is reported as segment evidence only; it is not treated as proof of eager binding or immutable runtime contents.
-- Lazy/eager binding policy, symbol version resolution, audit/interposition, and loader writes remain unknown.
+- Runtime loader overrides, symbol version resolution, audit/interposition, actual page protections, and final loader writes remain unobserved.
 - GOTPCREL/GOTPCRELX relocations in instruction displacement fields are not yet mapped back to their target slots by this implementation.
 
 ## Bounds

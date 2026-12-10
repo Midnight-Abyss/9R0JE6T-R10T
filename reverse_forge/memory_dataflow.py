@@ -805,6 +805,10 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
             "runtime_resolution": slot.get("runtime_resolution"),
             "runtime_value_resolved": False,
             "gnu_relro_covered": slot.get("gnu_relro_covered"),
+            "binding_policy": slot.get("binding_policy"),
+            "bind_now": slot.get("bind_now"),
+            "lazy_binding_possible": slot.get("lazy_binding_possible"),
+            "runtime_mutability": slot.get("runtime_mutability"),
             "mutation_model": slot.get("mutation_model"),
             "identity_confidence": slot.get("identity_confidence"),
         })
@@ -878,6 +882,14 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
             item.get("memory_object") == "got_slot" and item.get("gnu_relro_covered") is True
             for item in accesses
         ),
+        "got_eager_binding_accesses": sum(
+            item.get("memory_object") == "got_slot" and item.get("binding_policy") == "eager"
+            for item in accesses
+        ),
+        "got_lazy_binding_possible_accesses": sum(
+            item.get("memory_object") == "got_slot" and item.get("lazy_binding_possible") is True
+            for item in accesses
+        ),
         "reachable_blocks": len(reachable), "converged": not changed and not must_changed and pointer_converged,
         "pointer_facts_converged": pointer_converged,
         "pointer_facts_iterations": pointer_iterations,
@@ -888,7 +900,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         "Stable locations cover RBP/EBP frame-relative, absolute, x64 RIP-relative references with exact instruction VA/encoded length, and RSP/ESP-relative references with converged CFG stack deltas; EIP-relative references remain unresolved.",
         "Must-alias LEA/copy/add/sub-derived stack/global pointer facts are propagated across CFG joins only when every predecessor agrees exactly; facts are invalidated at calls and are not treated as path-feasible.",
         "Unknown or width-ambiguous stores conservatively may-clobber known locations and clear must-reaching facts.",
-        "RIP-relative identities use the loaded image VA and displacement. Relocation-backed ELF64 GOT slot identities are annotated, but runtime rebasing, symbol interposition, lazy/eager binding policy, and final loader-resolved pointer values remain unknown.",
+        "RIP-relative identities use the loaded image VA and displacement. Relocation-backed ELF64 GOT slot identities are annotated and PT_DYNAMIC flags classify eager binding versus lazy-binding possibility; runtime rebasing, symbol interposition, and final loader-resolved pointer values remain unknown.",
         "Heap objects, allocator lifetimes, escaped pointers across calls, interprocedural memory side effects, and custom calling conventions are not modeled.",
         "Layout candidates report observed offsets and access widths; they do not infer C field types or prove structure boundaries.",
         "Static reaching definitions do not establish feasible runtime paths, exploitability, or vulnerability.",
@@ -908,6 +920,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
             "status": got_metadata.get("status", "unavailable"),
             "slot_count": len(got_slot_by_va),
             "access_count": summary["got_slot_accesses"],
+            "dynamic_linker": got_metadata.get("dynamic_linker", {"status": "unavailable", "binding_policy": "unknown"}),
             "limitations": [
                 "GOT slot identity is relocation-backed; runtime loader resolution, symbol interposition, lazy/eager binding, and final pointer values are not inferred."
             ],

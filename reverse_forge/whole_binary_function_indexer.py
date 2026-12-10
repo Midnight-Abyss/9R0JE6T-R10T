@@ -77,6 +77,8 @@ class WholeBinaryFunctionIndexer:
         self.elf_metadata: Dict[str, Any] = {"is_elf": False, "parse_status": "not_elf"}
         self.segments: List[Tuple[int, int, int]] = []  # (vaddr_lo, vaddr_hi, file_off)
         self.relro_ranges: List[Tuple[int, int]] = []
+        self.dynamic_tags: Dict[int, List[int]] = {}
+        self.dynamic_metadata_status: str = "unavailable_no_pt_dynamic"
         self.got_symbols: Dict[int, str] = {}
         self.relocations: Dict[int, Dict[str, Any]] = {}
         self.elf_sections: List[Dict[str, Any]] = []
@@ -210,6 +212,7 @@ class WholeBinaryFunctionIndexer:
             meta["is_pie"] = e_type == 3
             meta["entry_point"] = int(e_entry)
 
+            dynamic_segments: List[Tuple[int, int]] = []
             if e_phnum:
                 if e_phentsize < 56 or e_phoff > len(d) or e_phnum > (len(d) - e_phoff) // e_phentsize:
                     raise ValueError("program-header table is truncated or has invalid entry size")
@@ -220,6 +223,14 @@ class WholeBinaryFunctionIndexer:
                         if p_memsz > 0xFFFFFFFFFFFFFFFF - p_vaddr:
                             raise ValueError("GNU_RELRO program-header range overflows ELF64 address space")
                         self.relro_ranges.append((int(p_vaddr), int(p_vaddr + p_memsz)))
+                    if p_type == 2 and p_filesz:
+                        if (
+                            p_offset > len(d)
+                            or p_filesz > len(d) - p_offset
+                            or p_filesz % 16 != 0
+                        ):
+                            raise ValueError(f"invalid PT_DYNAMIC bounds at program header {i}")
+                        dynamic_segments.append((int(p_offset), int(p_filesz)))
                     if p_type != 1 or p_filesz == 0:
                         continue
                     if (
@@ -234,6 +245,27 @@ class WholeBinaryFunctionIndexer:
                         self.executable_ranges.append((p_offset, p_filesz, p_vaddr))
             meta["load_segment_count"] = len(self.segments)
             meta["executable_load_segment_count"] = len(self.executable_ranges)
+
+            if dynamic_segments:
+                dynamic_entry_count = 0
+                parsed_tags: Dict[int, List[int]] = {}
+                for dynamic_offset, dynamic_size in dynamic_segments:
+                    for dynamic_pos in range(dynamic_offset, dynamic_offset + dynamic_size, 16):
+                        dynamic_entry_count += 1
+                        if dynamic_entry_count > 8192:
+                            self.dynamic_metadata_status = "bounded_incomplete"
+                            parsed_tags = {}
+                            break
+                        tag, value = struct.unpack_from("<qQ", d, dynamic_pos)
+                        if tag == 0:
+                            break
+                        parsed_tags.setdefault(int(tag), []).append(int(value))
+                    if self.dynamic_metadata_status == "bounded_incomplete":
+                        break
+                if self.dynamic_metadata_status != "bounded_incomplete":
+                    self.dynamic_tags = parsed_tags
+                    self.dynamic_metadata_status = "parsed"
+            meta["dynamic_linker_metadata"] = self.build_dynamic_linker_metadata()
 
             if e_shoff == 0 and e_shnum == 0:
                 meta["section_headers_present"] = False
@@ -771,6 +803,45 @@ class WholeBinaryFunctionIndexer:
             ))
         return top_entries
 
+    def build_dynamic_linker_metadata(self) -> Dict[str, Any]:
+        """Classify ELF dynamic binding flags without inferring runtime slot contents."""
+        tags = self.dynamic_tags if isinstance(self.dynamic_tags, dict) else {}
+        bind_now_evidence = []
+        if 24 in tags:  # DT_BIND_NOW
+            bind_now_evidence.append("DT_BIND_NOW")
+        if any(int(value) & 0x8 for value in tags.get(30, [])):  # DF_BIND_NOW
+            bind_now_evidence.append("DT_FLAGS.DF_BIND_NOW")
+        if any(int(value) & 0x1 for value in tags.get(0x6FFFFFFB, [])):  # DF_1_NOW
+            bind_now_evidence.append("DT_FLAGS_1.DF_1_NOW")
+        bind_now = bool(bind_now_evidence) if self.dynamic_metadata_status == "parsed" else None
+        has_jmprel = bool(tags.get(23)) and bool(tags.get(2))  # DT_JMPREL + DT_PLTRELSZ
+        if bind_now is True:
+            binding_policy = "eager"
+        elif bind_now is False and has_jmprel:
+            binding_policy = "lazy_possible"
+        elif bind_now is False:
+            binding_policy = "not_applicable"
+        else:
+            binding_policy = "unknown"
+        return {
+            "schema_version": 1,
+            "status": self.dynamic_metadata_status,
+            "binding_policy": binding_policy,
+            "bind_now": bind_now,
+            "bind_now_evidence": bind_now_evidence,
+            "lazy_binding_possible": bool(bind_now is False and has_jmprel),
+            "has_plt_relocations": has_jmprel,
+            "plt_relocation_size": (tags.get(2) or [None])[0],
+            "plt_relocation_format": (tags.get(20) or [None])[0],
+            "plt_got_va": hex((tags.get(3) or [0])[0]) if tags.get(3) else None,
+            "gnu_relro_present": bool(self.relro_ranges),
+            "gnu_relro_range_count": len(self.relro_ranges),
+            "limitations": [
+                "Binding flags describe ELF link-time policy evidence; they do not reveal the final runtime symbol value.",
+                "Audit modules, symbol interposition, runtime loader overrides, and actual post-relocation page protections are not observed.",
+            ],
+        }
+
     def build_got_slot_metadata(self, *, max_slots: int = 65536) -> Dict[str, Any]:
         """Return relocation-backed GOT slot identities without guessing runtime values."""
         if (
@@ -779,9 +850,11 @@ class WholeBinaryFunctionIndexer:
             or not 1 <= max_slots <= 262144
         ):
             raise ValueError("max_slots must be between 1 and 262144")
+        dynamic_linker = self.build_dynamic_linker_metadata()
         result: Dict[str, Any] = {
             "schema_version": 1,
             "status": "unavailable",
+            "dynamic_linker": dynamic_linker,
             "slots": {},
             "summary": {
                 "slot_count": 0,
@@ -842,6 +915,22 @@ class WholeBinaryFunctionIndexer:
             )
             relocation_type = int(relocation["type"])
             symbol_defined = bool(relocation.get("symbol_defined"))
+            bind_now = dynamic_linker.get("bind_now")
+            lazy_binding_possible = bool(
+                relocation_type == 7 and dynamic_linker.get("lazy_binding_possible")
+            )
+            if relocation_type == 7 and bind_now is True and relro_covered:
+                runtime_mutability = "relocated_then_gnu_relro_covered"
+            elif relocation_type == 7 and bind_now is True:
+                runtime_mutability = "eager_binding_relro_not_covering_slot"
+            elif relocation_type == 7 and lazy_binding_possible and not relro_covered:
+                runtime_mutability = "lazy_binding_possible"
+            elif relocation_type == 6 and relro_covered:
+                runtime_mutability = "relocated_then_gnu_relro_covered"
+            elif relocation_type == 6:
+                runtime_mutability = "relocation_write_runtime_mutability_unknown"
+            else:
+                runtime_mutability = "runtime_mutability_unknown"
             candidates.append({
                 "slot_va": hex(slot_va),
                 "slot_width": 8,
@@ -868,11 +957,11 @@ class WholeBinaryFunctionIndexer:
                 "runtime_value_resolved": False,
                 "gnu_relro_covered": relro_covered,
                 "slot_section": str(target_section.get("name") or ""),
-                "mutation_model": (
-                    "lazy_or_eager_binding_policy_unknown"
-                    if relocation_type == 7
-                    else "relocation_write_then_runtime_mutability_unknown"
-                ),
+                "binding_policy": dynamic_linker.get("binding_policy", "unknown"),
+                "bind_now": bind_now,
+                "lazy_binding_possible": lazy_binding_possible,
+                "runtime_mutability": runtime_mutability,
+                "mutation_model": runtime_mutability,
                 "identity_confidence": "high",
             })
 
@@ -891,6 +980,9 @@ class WholeBinaryFunctionIndexer:
             "relro_covered_slots": sum(item["gnu_relro_covered"] for item in candidates),
             "external_symbols": sum(not item["symbol_defined"] for item in candidates),
             "defined_symbols": sum(item["symbol_defined"] for item in candidates),
+            "eager_binding_slots": sum(item["bind_now"] is True for item in candidates),
+            "lazy_binding_possible_slots": sum(item["lazy_binding_possible"] for item in candidates),
+            "unknown_binding_policy_slots": sum(item["binding_policy"] == "unknown" for item in candidates),
         }
         return result
 
