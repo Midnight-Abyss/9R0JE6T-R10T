@@ -323,3 +323,12 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Pass the unified investigation checkpoint through BinaryIntelEngine into PEAnalyzer and all orchestrator PE reconnaissance commands.
 - [x] Verify cancellation propagates out of base-relocation parsing rather than returning partial metadata.
 - [ ] Add cancellable chunked file reads and Mach-O parser checkpoints; native adapters still require worker isolation.
+
+
+### Mach-O parser cancellation propagation
+- [x] Accept and validate a cooperative cancellation callback in MachOAnalyzer.
+- [x] Check cancellation while validating universal/fat headers and parsing individual architecture slices.
+- [x] Propagate the callback into nested thin-slice analysis and check load-command, symbol-table, and code-signature loops.
+- [x] Process the bounded entropy sample in 64 KiB chunks with cancellation checkpoints.
+- [x] Add regression tests for thin parsing, fat-header inspection, entropy cancellation, and invalid callbacks.
+- [ ] Add cancellable chunked target-file reads; synchronous native adapters still require worker isolation.

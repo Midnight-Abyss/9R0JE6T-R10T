@@ -1,6 +1,6 @@
 import math
 import struct
-from typing import Dict, Any, List, Optional
+from typing import Callable, Dict, Any, List, Optional
 
 DANGEROUS_MACHO_APIS = {
     "Banned / Unsafe C Functions": [
@@ -35,9 +35,20 @@ class MachOAnalyzer:
         18 | 0x01000000,    # CPU_TYPE_POWERPC64
     }
 
-    def __init__(self, data: bytes):
+    def __init__(
+        self,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ):
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         self.data = data
         self.length = len(data)
+        self.cancel_check = cancel_check
+
+    def _checkpoint(self) -> None:
+        if self.cancel_check is not None:
+            self.cancel_check()
 
     @staticmethod
     def _read_cstring(blob: bytes, offset: int, max_len: int = 256) -> str:
@@ -49,8 +60,14 @@ class MachOAnalyzer:
         return blob[offset:end].decode("utf-8", errors="replace")
 
     @classmethod
-    def is_fat_macho(cls, data: bytes) -> bool:
+    def is_fat_macho(
+        cls,
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> bool:
         """Distinguish Universal/Fat Mach-O binaries from JVM .class files sharing 0xCAFEBABE."""
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         if len(data) < 28:
             return False
         magic = struct.unpack_from(">I", data, 0)[0]
@@ -64,6 +81,8 @@ class MachOAnalyzer:
         if len(data) < header_end:
             return False
         for index in range(nfat_arch):
+            if cancel_check is not None:
+                cancel_check()
             cputype, _, slice_offset, slice_size, _ = struct.unpack_from(
                 endian + "IIIII", data, 8 + index * 20
             )
@@ -91,6 +110,7 @@ class MachOAnalyzer:
             return sig_info
 
         for idx in range(min(sb_count, 32)):
+            self._checkpoint()
             idx_off = dataoff + 12 + idx * 8
             if idx_off + 8 > self.length:
                 break
@@ -105,6 +125,7 @@ class MachOAnalyzer:
         return sig_info
 
     def analyze(self) -> Dict[str, Any]:
+        self._checkpoint()
         result: Dict[str, Any] = {
             "is_macho": False,
             "is_fat": False,
@@ -122,7 +143,7 @@ class MachOAnalyzer:
             "suspicious_capabilities": {},
             "code_signature": {"present": False, "entitlements_xml": None},
             "mitigations": {},
-            "entropy": self.calculate_entropy(self.data),
+            "entropy": self.calculate_entropy(self.data, cancel_check=self.cancel_check),
             "warnings": []
         }
 
@@ -136,7 +157,7 @@ class MachOAnalyzer:
             if self.length < 8:
                 result["warnings"].append("Truncated Universal/Fat header (< 8 bytes)")
                 return result
-            if not self.is_fat_macho(self.data):
+            if not self.is_fat_macho(self.data, cancel_check=self.cancel_check):
                 result["warnings"].append(
                     "0xCAFEBABE header is a JVM .class file or malformed Fat header, not a Universal Mach-O binary"
                 )
@@ -157,11 +178,14 @@ class MachOAnalyzer:
             }
             header_end = 8 + nfat_arch * 20
             for index in range(nfat_arch):
+                self._checkpoint()
                 cputype, cpusubtype, slice_offset, slice_size, alignment = struct.unpack_from(
                     endian + "IIIII", self.data, 8 + index * 20
                 )
                 slice_data = self.data[slice_offset:slice_offset + slice_size]
-                parsed = MachOAnalyzer(slice_data).analyze()
+                parsed = MachOAnalyzer(
+                    slice_data, cancel_check=self.cancel_check
+                ).analyze()
                 slice_arch = cpu_map.get(cputype, f"Unknown CPU (0x{cputype:08X})")
                 if not parsed.get("is_macho") or parsed.get("is_fat"):
                     result["warnings"].append(
@@ -194,6 +218,7 @@ class MachOAnalyzer:
                 # Expose slice structures at the container level while preserving
                 # the slice identity and converting raw offsets to container offsets.
                 for section in slice_record["sections"]:
+                    self._checkpoint()
                     item = dict(section)
                     item["slice_index"] = index
                     item["slice_architecture"] = slice_record["architecture"]
@@ -207,6 +232,7 @@ class MachOAnalyzer:
                     result["sections"].append(item)
 
                 for segment in slice_record["segments"]:
+                    self._checkpoint()
                     item = dict(segment)
                     item["slice_index"] = index
                     item["slice_architecture"] = slice_record["architecture"]
@@ -294,6 +320,7 @@ class MachOAnalyzer:
 
         offset = hdr_size
         for _ in range(min(ncmds, 4096)):
+            self._checkpoint()
             if offset + 8 > self.length:
                 result["warnings"].append("Truncated Mach-O load command header")
                 break
@@ -376,6 +403,7 @@ class MachOAnalyzer:
                     nlist_sz = 16 if is_64 else 12
                     nlist_fmt = endian + ("IBBHQ" if is_64 else "IBBHI")
                     for s_idx in range(min(nsyms, 8192)):
+                        self._checkpoint()
                         cur_s = symoff + s_idx * nlist_sz
                         if cur_s + nlist_sz > self.length:
                             break
@@ -402,6 +430,7 @@ class MachOAnalyzer:
 
         capabilities: Dict[str, List[str]] = {}
         for sym in imports_dedup:
+            self._checkpoint()
             clean_sym = sym.lstrip("_")
             for cat, patterns in DANGEROUS_MACHO_APIS.items():
                 if sym in patterns or clean_sym in patterns:
@@ -491,14 +520,25 @@ class MachOAnalyzer:
         }
 
     @staticmethod
-    def calculate_entropy(data: bytes) -> float:
+    def calculate_entropy(
+        data: bytes,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> float:
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         if not data:
+            if cancel_check is not None:
+                cancel_check()
             return 0.0
         sample = data[:16 * 1024 * 1024]
         entropy = 0.0
         counts = [0] * 256
-        for b in sample:
-            counts[b] += 1
+        chunk_size = 64 * 1024
+        for start in range(0, len(sample), chunk_size):
+            if cancel_check is not None:
+                cancel_check()
+            for b in sample[start:start + chunk_size]:
+                counts[b] += 1
         total = len(sample)
         for c in counts:
             if c > 0:

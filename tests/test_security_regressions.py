@@ -197,6 +197,52 @@ class SecurityRegressionTests(unittest.TestCase):
         self.assertTrue(elf_res["is_elf"])
         self.assertTrue(any("Malformed e_phentsize" in w for w in elf_res["warnings"]))
 
+    def test_macho_analyzer_cooperative_cancellation(self):
+        calls = {"count": 0}
+
+        def cancel_during_load_commands():
+            calls["count"] += 1
+            if calls["count"] == 3:
+                raise RuntimeError("analysis cancelled")
+
+        thin = (
+            struct.pack(">IIIIIII", 0xFEEDFACE, 7, 3, 2, 1, 8, 0)
+            + struct.pack(">II", 0x1, 0)
+        )
+        with self.assertRaisesRegex(RuntimeError, "analysis cancelled"):
+            MachOAnalyzer(thin, cancel_check=cancel_during_load_commands).analyze()
+
+        fat = (
+            struct.pack(">II", MachOAnalyzer.FAT_MAGIC, 1)
+            + struct.pack(">IIIII", 7, 3, 28, len(thin), 0)
+            + thin
+        )
+        with self.assertRaisesRegex(RuntimeError, "fat parse cancelled"):
+            MachOAnalyzer.is_fat_macho(
+                fat, cancel_check=lambda: (_ for _ in ()).throw(
+                    RuntimeError("fat parse cancelled")
+                )
+            )
+
+        with self.assertRaisesRegex(ValueError, "cancel_check must be callable"):
+            MachOAnalyzer(thin, cancel_check=True)
+        with self.assertRaisesRegex(ValueError, "cancel_check must be callable"):
+            MachOAnalyzer.is_fat_macho(fat, cancel_check=True)
+
+    def test_macho_entropy_supports_bounded_cancellation(self):
+        calls = {"count": 0}
+
+        def cancel_after_first_chunk():
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise RuntimeError("entropy cancelled")
+
+        with self.assertRaisesRegex(RuntimeError, "entropy cancelled"):
+            MachOAnalyzer.calculate_entropy(
+                b"A" * (128 * 1024), cancel_check=cancel_after_first_chunk
+            )
+        self.assertEqual(calls["count"], 2)
+
     def test_rf_fnd_007_capstone_entry_offset_resolution(self):
         pe_bytes = _build_minimal_pe32(with_security_dir=False)
         pe_info = PEAnalyzer(pe_bytes).analyze()
