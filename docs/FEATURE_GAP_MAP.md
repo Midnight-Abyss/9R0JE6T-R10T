@@ -1,6 +1,6 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at 6e38e0cd1cf4fc9ef501eac73bc19fc3b43fe771; archive-triage hardening and parser-fuzz validation are the active follow-ons
+**Baseline:** main at cc1c6dbccfa03a028c003f71683503b3b6ef544a; parser seed-corpus expansion is the active follow-on
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -77,7 +77,8 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Roadmap, cancellable target reads, immutable snapshots and preflight cancellation | PR #38 / bdb325b | Full Python suite: 1,119 passed, 3 skipped, 45 subtests; Rust: 7 passed | Main CI, ground-truth and iOS workflows passed |
 | Direct-constructor preflight cancellation | PR #39 / 1ea9e49 | Full Python suite: 1,120 passed, 3 skipped, 45 subtests; Rust: 7 passed | Main CI, ground-truth and iOS workflows passed |
 | Bounded cancellable archive member triage | PR #40 / edaac69 | Full Python suite: 1,130 passed, 3 skipped, 45 subtests; Rust: 7 passed | Hosted qualification pending |
-| Parser fuzz harness prototype | active PR #41 branch | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Hosted qualification pending; coverage-guided Atheris campaigns not yet run |
+| Parser fuzz harness prototype | PR #41 / e0115e4 | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Main CI and ground-truth passed; iOS qualification was still running at last check |
+| Reproducible parser seed corpus | active PR #42 branch | Full Python suite: 1,133 passed, 3 skipped, 45 subtests; 108 deterministic smoke inputs; 13 seed files; 8 dedicated tests; clean wheel build | Hosted qualification pending; Atheris campaigns not yet run |
 ## 3. Dependency graph
 
 P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.

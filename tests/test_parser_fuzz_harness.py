@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from reverse_forge.analysis_orchestrator import AnalysisCancelled
 from reverse_forge.parser_fuzz_harness import (
     MAX_FUZZ_INPUT_BYTES,
     run_smoke,
+    write_seed_corpus,
     fuzz_one_input,
 )
 
@@ -24,6 +26,29 @@ class ParserFuzzHarnessTests(unittest.TestCase):
 
     def test_work_budget_cancellation_is_contained(self):
         self.assertIsNone(fuzz_one_input(b"MZ" + bytes(126), max_checkpoints=0))
+
+    def test_seed_corpus_contains_synthetic_and_compiled_elf_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            count = write_seed_corpus(temp)
+            files = sorted(Path(temp).iterdir())
+            self.assertGreaterEqual(count, 10)
+            self.assertTrue(any(path.suffix == ".elf" for path in files))
+            self.assertTrue(any(path.suffix == ".zip" for path in files))
+
+    def test_script_seed_corpus_cli_runs_from_repository_root(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        script = repo_root / "scripts" / "fuzz_binary_parsers.py"
+        with tempfile.TemporaryDirectory() as temp:
+            result = subprocess.run(
+                [sys.executable, str(script), "--seed-corpus", temp],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("parser seeds", result.stdout)
+            self.assertGreaterEqual(len(list(Path(temp).iterdir())), 10)
 
     def test_script_smoke_cli_runs_from_repository_root(self):
         repo_root = Path(__file__).resolve().parents[1]
