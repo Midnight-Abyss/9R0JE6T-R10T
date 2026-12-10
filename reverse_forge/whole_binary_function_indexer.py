@@ -1119,6 +1119,21 @@ class WholeBinaryFunctionIndexer:
             raise ValueError(f"No instructions could be decoded at {hex(target_va)}")
 
         sorted_insns = [decoded_map[a] for a in sorted(decoded_map.keys())]
+        got_slots_by_symbol: Dict[str, List[Dict[str, Any]]] = {}
+        for slot_va, slot_symbol in self.got_symbols.items():
+            slot_relocation = self.relocations.get(slot_va, {})
+            slot_type = slot_relocation.get("type")
+            if slot_type not in {6, 7}:
+                continue
+            got_slots_by_symbol.setdefault(slot_symbol, []).append({
+                "slot_va": hex(slot_va),
+                "relocation_type": slot_type,
+                "relocation_name": (
+                    "R_X86_64_GLOB_DAT" if slot_type == 6 else "R_X86_64_JUMP_SLOT"
+                ),
+            })
+        for rows in got_slots_by_symbol.values():
+            rows.sort(key=lambda row: row["slot_va"])
 
         disassembly_lines: List[Dict[str, Any]] = []
         called_functions: List[str] = []
@@ -1145,6 +1160,67 @@ class WholeBinaryFunctionIndexer:
                 c_statements.append((ins.address, f"loc_{ins.address:x}:"))
             next_ip = ins.address + ins.size
             ops_display = ins.op_str
+            relocation_references = []
+            if self.arch == "x64" and "[rip" in ins.op_str.lower():
+                rip_disp_match = re.search(
+                    r"\[rip\s*([+-])\s*(0x[0-9a-f]+)\s*\]",
+                    ins.op_str,
+                    re.IGNORECASE,
+                )
+                decoded_rip_displacement = None
+                if rip_disp_match:
+                    magnitude = int(rip_disp_match.group(2), 16)
+                    decoded_rip_displacement = (
+                        magnitude if rip_disp_match.group(1) == "+" else -magnitude
+                    )
+                try:
+                    instruction_bytes = bytes.fromhex(ins.raw_hex)
+                except (TypeError, ValueError):
+                    instruction_bytes = b""
+                for field_offset in range(ins.address, max(ins.address, ins.address + ins.size - 3)):
+                    relocation = self.relocations.get(field_offset)
+                    if not isinstance(relocation, dict) or relocation.get("type") not in {9, 41, 42}:
+                        continue
+                    field_index = field_offset - ins.address
+                    if field_index < 0 or field_index + 4 > len(instruction_bytes):
+                        continue
+                    encoded_displacement = struct.unpack_from("<i", instruction_bytes, field_index)[0]
+                    if (
+                        decoded_rip_displacement is None
+                        or encoded_displacement != decoded_rip_displacement
+                    ):
+                        continue
+                    symbol = relocation.get("symbol")
+                    symbol_slots = list(got_slots_by_symbol.get(str(symbol), [])) if symbol else []
+                    relocation_type = int(relocation["type"])
+                    relocation_names = {
+                        9: "R_X86_64_GOTPCREL",
+                        41: "R_X86_64_GOTPCRELX",
+                        42: "R_X86_64_REX_GOTPCRELX",
+                    }
+                    relocation_references.append({
+                        "instruction_va": hex(ins.address),
+                        "instruction_size": int(ins.size),
+                        "relocation_offset": hex(field_offset),
+                        "relocation_field_offset": int(field_offset - ins.address),
+                        "relocation_field_width": 4,
+                        "relocation_field_displacement": encoded_displacement,
+                        "relocation_field_validated": True,
+                        "relocation_type": relocation_type,
+                        "relocation_name": relocation_names[relocation_type],
+                        "symbol": symbol,
+                        "symbol_index": relocation.get("symbol_index"),
+                        "addend": relocation.get("addend"),
+                        "addend_kind": relocation.get("addend_kind"),
+                        "slot_candidates": symbol_slots,
+                        "slot_identity_status": (
+                            "unique_symbol_slot_candidate" if len(symbol_slots) == 1
+                            else "ambiguous_symbol_slot_candidates" if len(symbol_slots) > 1
+                            else "no_matching_dynamic_got_slot"
+                        ),
+                        "authoritative_slot_address": False,
+                        "evidence_status": "relocation_correlated_to_rip_relative_instruction_span",
+                    })
             inline_comment = (comments or {}).get(hex(ins.address), "")
 
             # 1. Check direct relative CALL (`call 0x44d0`)
@@ -1185,7 +1261,9 @@ class WholeBinaryFunctionIndexer:
 
             disassembly_lines.append({
                 "va": hex(ins.address),
+                "size": int(ins.size),
                 "bytes": ins.raw_hex,
+                "relocations": relocation_references,
                 "mnem": ins.mnemonic,
                 "ops": ops_display,
                 "comment": inline_comment,

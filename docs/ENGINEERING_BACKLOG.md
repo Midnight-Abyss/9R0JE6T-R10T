@@ -175,3 +175,12 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Surface per-command metrics and aggregate output-byte totals in investigation reports.
 - [ ] Add CPU-time, peak-memory, parser-recursion, and per-capability budgets.
 - [ ] Isolate synchronous/native parsers and adapters in bounded workers for hard resource enforcement.
+
+
+### ELF x86-64 GOTPCREL relocation-to-instruction correlation
+- [x] Correlate R_X86_64_GOTPCREL, R_X86_64_GOTPCRELX, and R_X86_64_REX_GOTPCRELX relocation records with decoded RIP-relative instruction spans.
+- [x] Validate the four-byte relocation field against the decoded signed RIP displacement before attaching evidence to an instruction.
+- [x] Preserve relocation type, symbol identity, addend, field offset/width, and displacement evidence in unified function-analysis records.
+- [x] Correlate a GOT memory access with same-symbol dynamic GOT slot candidates only when its computed effective address matches the candidate slot.
+- [x] Keep candidate correlation separate from authoritative runtime pointer resolution; do not infer interposed symbol values.
+- [ ] Extend relocation-aware instruction-field mapping to non-ELF formats and additional x86 relocation families.

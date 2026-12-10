@@ -732,6 +732,7 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
                     "stack_delta": effect.get("stack_delta"),
                     "reaching_definitions": [], "must_reaching_definition": None,
                     "reaching_status": "not_applicable",
+                    "relocation_references": list(row.get("relocations", []) or []),
                 }
                 if known:
                     byte_keys = [(str(effect["region"]), int(effect["offset"]) + offset) for offset in range(width)]
@@ -792,8 +793,22 @@ def analyze_memory_dataflow(function_analysis: Dict[str, Any], max_iterations: O
         slot = got_slot_by_va.get(int(access["offset"]))
         if slot is None:
             continue
+        matching_references = [
+            reference for reference in access.get("relocation_references", [])
+            if isinstance(reference, dict)
+            and any(
+                str(candidate.get("slot_va", "")).lower() == str(slot.get("slot_va", "")).lower()
+                for candidate in reference.get("slot_candidates", [])
+                if isinstance(candidate, dict)
+            )
+        ]
         access.update({
             "memory_object": "got_slot",
+            "instruction_relocation": matching_references[0] if matching_references else None,
+            "instruction_relocation_slot_correlation": (
+                "effective_address_matches_symbol_slot_candidate"
+                if matching_references else "no_correlated_instruction_relocation"
+            ),
             "got_slot_va": slot.get("slot_va"),
             "got_slot_kind": slot.get("slot_kind"),
             "symbol": slot.get("symbol"),

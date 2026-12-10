@@ -1887,7 +1887,8 @@ class AnalysisCommandRegistry:
                     "cfg": [{"addr": b.get("addr"), "successors": list(b.get("successors", []) or []),
                              "insns": list(b.get("insns", []) or [])}
                             for b in bundle.cfg_blocks if isinstance(b, dict)],
-                    "instructions": [{"va": r.get("va"), "mnem": r.get("mnem"), "ops": r.get("ops"),
+                    "instructions": [{"va": r.get("va"), "size": r.get("size"), "mnem": r.get("mnem"),
+                                      "ops": r.get("ops"), "relocations": list(r.get("relocations", []) or []),
                                       "branch_target": r.get("branch_target"), "is_branch": r.get("is_branch"),
                                       "is_call": r.get("is_call"), "is_return": r.get("is_return")}
                                      for r in bundle.disassembly_lines if isinstance(r, dict)],

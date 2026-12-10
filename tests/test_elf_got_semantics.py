@@ -217,3 +217,90 @@ def test_dynamic_binary_without_plt_relocations_is_not_applicable(tmp_path):
     result = indexer.build_dynamic_linker_metadata()
     assert result["binding_policy"] == "not_applicable"
     assert result["lazy_binding_possible"] is False
+
+
+
+def test_gotpcrel_relocation_maps_to_instruction_and_correlates_got_slot_candidate(tmp_path):
+    source = tmp_path / "gotpcrel.c"
+    binary = tmp_path / "gotpcrel.so"
+    source.write_text(
+        "extern int external_global;\n"
+        "__attribute__((noinline)) int read_external_global(void) { "
+        "return external_global; }\n"
+    )
+    subprocess.run(
+        [
+            shutil.which("gcc"), "-shared", "-fPIC", "-O1",
+            "-Wl,--emit-relocs", "-o", str(binary), str(source),
+        ],
+        check=True, capture_output=True, text=True,
+    )
+    indexer = _index(binary)
+    target_va = next(
+        va for va, name in indexer.symtab_symbols.items()
+        if name == "read_external_global"
+    )
+    bundle = indexer.analyze_function(target_va=target_va)
+    instruction = next(
+        row for row in bundle.disassembly_lines
+        if any(item.get("relocation_name") == "R_X86_64_REX_GOTPCRELX"
+               for item in row.get("relocations", []))
+    )
+    reference = instruction["relocations"][0]
+    assert reference["instruction_va"] == instruction["va"]
+    assert reference["instruction_size"] == instruction["size"]
+    assert reference["relocation_field_width"] == 4
+    assert reference["relocation_field_offset"] == 3
+    assert reference["relocation_field_validated"] is True
+    assert isinstance(reference["relocation_field_displacement"], int)
+    assert reference["symbol"] == "external_global"
+    assert reference["slot_identity_status"] == "unique_symbol_slot_candidate"
+    assert reference["slot_candidates"][0]["relocation_name"] == "R_X86_64_GLOB_DAT"
+    assert reference["authoritative_slot_address"] is False
+
+    memory = analyze_memory_dataflow({
+        "name": bundle.name,
+        "arch": bundle.arch,
+        "instructions": bundle.disassembly_lines,
+        "cfg": bundle.cfg_blocks,
+        "got_slot_metadata": indexer.build_got_slot_metadata(),
+    })
+    access = next(
+        row for row in memory["accesses"]
+        if row.get("memory_object") == "got_slot"
+        and row.get("symbol") == "external_global"
+    )
+    assert access["instruction_relocation"]["relocation_name"] == "R_X86_64_REX_GOTPCRELX"
+    assert access["instruction_relocation_slot_correlation"] == (
+        "effective_address_matches_symbol_slot_candidate"
+    )
+    assert access["runtime_value_resolved"] is False
+
+
+def test_gotpcrel_relocation_without_matching_instruction_is_not_invented(tmp_path):
+    source = tmp_path / "gotpcrel-no-match.c"
+    binary = tmp_path / "gotpcrel-no-match.so"
+    source.write_text(
+        "extern int external_global;\n"
+        "__attribute__((noinline)) int read_external_global(void) { "
+        "return external_global; }\n"
+    )
+    subprocess.run(
+        [
+            shutil.which("gcc"), "-shared", "-fPIC", "-O1",
+            "-Wl,--emit-relocs", "-o", str(binary), str(source),
+        ],
+        check=True, capture_output=True, text=True,
+    )
+    indexer = _index(binary)
+    relocation_offset = next(
+        offset for offset, item in indexer.relocations.items()
+        if item.get("type") in {9, 41, 42} and item.get("symbol") == "external_global"
+    )
+    indexer.relocations[relocation_offset]["type"] = 4
+    target_va = next(
+        va for va, name in indexer.symtab_symbols.items()
+        if name == "read_external_global"
+    )
+    bundle = indexer.analyze_function(target_va=target_va)
+    assert not any(row.get("relocations") for row in bundle.disassembly_lines)
