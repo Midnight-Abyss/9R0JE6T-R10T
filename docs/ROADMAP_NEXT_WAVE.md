@@ -40,7 +40,7 @@ These are prerequisites for trustworthy autonomous work.
 
 | Order | Missing capability | Difficulty | Current maturity | Completion evidence |
 |---:|---|---|---|---|
-| 1 | Cancellable chunked target reads in analysis commands | Medium | Implemented for lazy unified-runtime reads and orchestrator commands; direct-constructor, scope and runtime preflight hashing remain non-cancellable | Cancellation during a multi-chunk read returns no partial buffer or facts; target size and SHA-256 changes fail closed |
+| 1 | Cancellable chunked target reads and preflight hashing | Medium | Implemented for controller scope hashing, runtime initial preflight hashing and lazy orchestrator reads; direct standalone-constructor hashing and final integrity verification remain non-cancellable | Cancellation during a multi-chunk read/hash returns no partial digest, buffer or facts; target size and SHA-256 changes fail closed |
 | 2 | Consistent target snapshot and identity binding across the complete run | Medium | Partial: a verified immutable in-memory snapshot is reused up to 256 MiB; larger targets remain uncached; session binding and final integrity checks remain | One stable file identity, mutation detection, no mixed-version facts, resumable snapshot semantics |
 | 3 | Per-capability resource budgets and peak-memory telemetry | Medium–Hard | Partial: CPU, wall time, output bytes, fact counts and selected parser work limits exist | Memory budget tests, explicit bounded-incomplete states, per-capability telemetry |
 | 4 | Parser recursion, nesting and decompression-expansion limits | Medium–Hard | Partial and format-specific | Deeply nested and adversarial fixtures terminate safely with bounded diagnostics |
@@ -208,7 +208,7 @@ This is the initial queue after reconnaissance. Recompute it after every complet
 
 | Queue | Work item | Why now | Exit condition |
 |---:|---|---|---|
-| 1 | Finish cancellable scope and preflight hashing | Closes the remaining P0 cancellation seam; lazy orchestrator reads are already chunked and cancellable | Cancellation tests cover controller scope binding, runtime preflight and analysis reads |
+| 1 | Add cancellation to direct/standalone orchestrator construction | Unified controller scope/runtime preflight hashing and lazy analysis reads are cancellable; direct construction remains the final preflight gap | Cancellation tests cover direct construction without weakening final integrity verification |
 | 2 | Extend immutable snapshot handling to large targets | Current cache retains verified targets up to 256 MiB; larger targets need bounded mmap/section-backed access rather than repeated whole-file reads | Large-file memory ceilings, cancellation, hash binding and no mixed-version facts |
 | 3 | Add peak-memory/resource telemetry and parser recursion budgets | Completes the most important bounded-execution gap | Budget exhaustion is deterministic, observable and fail-closed |
 | 4 | Add parser fuzz/property harness to ELF, PE and Mach-O | Finds correctness and crash issues before more parser semantics are added | Reproducible seed corpus and CI smoke fuzzing |

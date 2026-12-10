@@ -4,7 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reverse_forge.analysis_orchestrator import AnalysisCommand, AnalysisCommandRegistry, AnalysisOrchestrator
+from reverse_forge.analysis_orchestrator import (
+    AnalysisCancelled,
+    AnalysisCommand,
+    AnalysisCommandRegistry,
+    AnalysisOrchestrator,
+)
 from reverse_forge.investigation_controller import (
     ExecutionPolicy,
     InvestigationScope,
@@ -51,6 +56,24 @@ class TestInvestigationScope(unittest.TestCase):
             scope = InvestigationScope.bind(str(target), "tenant-a", [temp])
             self.assertEqual(scope.target_sha256, __import__("hashlib").sha256(b"fixture").hexdigest())
             self.assertEqual(scope.tenant_id, "tenant-a")
+
+    def test_scope_hash_cancellation_propagates_without_partial_scope(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "large.bin"
+            target.write_bytes(b"S" * (2 * 1024 * 1024))
+            calls = {"count": 0}
+
+            def cancel_during_hash():
+                calls["count"] += 1
+                return calls["count"] >= 2
+
+            with self.assertRaisesRegex(AnalysisCancelled, "cancelled_during_scope_hash"):
+                InvestigationScope.bind(
+                    str(target),
+                    allowed_roots=[temp],
+                    cancel_check=cancel_during_hash,
+                )
+            self.assertEqual(calls["count"], 2)
 
     def test_outside_root_rejected(self):
         with tempfile.TemporaryDirectory() as allowed, tempfile.TemporaryDirectory() as outside:
@@ -179,18 +202,80 @@ class TestUnifiedController(unittest.TestCase):
             target.write_bytes(b"cancel-aware-controller-fixture")
             runtime = CancelAwareRuntime()
             controller = UnifiedInvestigationController(runtime=runtime)
+            cancel_calls = {"count": 0}
+
+            def cancel_after_scope_hash():
+                cancel_calls["count"] += 1
+                return cancel_calls["count"] >= 3
+
             report = controller.run(
                 "inspect this binary statically",
                 str(target),
                 max_steps=20,
                 max_seconds=10,
                 allowed_roots=[temp],
-                cancel_check=lambda: True,
+                cancel_check=cancel_after_scope_hash,
             )
             self.assertTrue(callable(runtime.received_cancel_check))
             self.assertEqual(
                 report["unified_investigation"]["session"]["status"], "PARTIAL"
             )
+
+    def test_controller_reports_scope_hash_cancellation_without_dispatch(self):
+        class MustNotRunRuntime(self.FakeRuntime):
+            def run(self, **kwargs):
+                raise AssertionError("runtime must not start when scope hashing is cancelled")
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"scope-cancel-fixture")
+            report = UnifiedInvestigationController(runtime=MustNotRunRuntime()).run(
+                "inspect this binary statically",
+                str(target),
+                allowed_roots=[temp],
+                cancel_check=lambda: True,
+            )
+            self.assertEqual(report["status"], "CANCELLED")
+            self.assertEqual(report["unified_investigation"]["session"]["status"], "CANCELLED")
+            self.assertIsNone(report["unified_investigation"]["scope"])
+            self.assertEqual(
+                report["runtime_health"]["stop_reason"],
+                "cancelled_during_scope_hash",
+            )
+            self.assertFalse(report["unified_investigation"]["durability"]["checkpointed"])
+
+    def test_controller_persists_runtime_preflight_hash_cancellation(self):
+        from reverse_forge.investigation_session_store import InvestigationSessionStore
+
+        class CancelAtRuntimeHash:
+            def __init__(self):
+                self.calls = 0
+
+            def __call__(self):
+                self.calls += 1
+                return self.calls >= 3
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"runtime-preflight-cancel-fixture")
+            store = InvestigationSessionStore(str(Path(temp) / "sessions.sqlite3"))
+            report = UnifiedInvestigationController(
+                runtime=__import__("reverse_forge.investigation_runtime", fromlist=["InvestigationRuntime"]).InvestigationRuntime(),
+                session_store=store,
+            ).run(
+                "inspect this binary statically",
+                str(target),
+                allowed_roots=[temp],
+                cancel_check=CancelAtRuntimeHash(),
+            )
+            self.assertEqual(report["status"], "CANCELLED")
+            self.assertEqual(
+                report["unified_investigation"]["session"]["status"], "CANCELLED"
+            )
+            self.assertTrue(report["unified_investigation"]["scope"]["target_sha256"])
+            stored = store.get(report["unified_investigation"]["session"]["session_id"])
+            self.assertEqual(stored["session"]["status"], "CANCELLED")
+            self.assertTrue(report["unified_investigation"]["session_health"]["event_chain_valid"])
 
     def test_pipeline_completes_and_persists_unified_report(self):
         with tempfile.TemporaryDirectory() as temp:

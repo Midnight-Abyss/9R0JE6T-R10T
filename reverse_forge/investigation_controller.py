@@ -16,9 +16,13 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Sequence, Tuple
 
-from reverse_forge.analysis_orchestrator import AnalysisCommand, AnalysisCommandRegistry
+from reverse_forge.analysis_orchestrator import (
+    AnalysisCancelled,
+    AnalysisCommand,
+    AnalysisCommandRegistry,
+)
 from reverse_forge.capability_registry import capability_registry as catalog_registry
 from reverse_forge.evidence_reasoning import enrich_report as phase_e_enrich
 from reverse_forge.investigation_hypotheses import generate_hypotheses as phase_g_generate
@@ -83,10 +87,25 @@ def _validate_resume_scope(previous_scope: dict, current_scope: dict) -> None:
         raise RuntimeError("Resume allowed-root scope does not match the persisted session")
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_file(
+    path: Path,
+    *,
+    cancel_check: Optional[Callable[[], bool]] = None,
+    chunk_size: int = 1024 * 1024,
+) -> str:
+    if cancel_check is not None and not callable(cancel_check):
+        raise ValueError("cancel_check must be callable")
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or not 4096 <= chunk_size <= 16 * 1024 * 1024:
+        raise ValueError("chunk_size must be between 4 KiB and 16 MiB")
+
     digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        while True:
+            if cancel_check is not None and cancel_check():
+                raise AnalysisCancelled("cancelled_during_scope_hash")
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
             digest.update(chunk)
     return digest.hexdigest()
 
@@ -104,6 +123,7 @@ class InvestigationScope:
         target: str,
         tenant_id: str = "default",
         allowed_roots: Optional[Sequence[str]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
     ) -> "InvestigationScope":
         if not isinstance(target, str) or not target.strip():
             raise ValueError("Target path must be a non-empty string")
@@ -132,7 +152,7 @@ class InvestigationScope:
                 raise PermissionError("Target is outside the configured investigation scope")
         return cls(
             target_path=str(resolved),
-            target_sha256=_sha256_file(resolved),
+            target_sha256=_sha256_file(resolved, cancel_check=cancel_check),
             tenant_id=tenant_id,
             allowed_roots=tuple(sorted(set(roots))),
         )
@@ -260,14 +280,15 @@ class UnifiedCapabilityRegistry:
 
 
 _ALLOWED_TRANSITIONS = {
-    "CREATED": {"VALIDATING", "FAILED"},
-    "VALIDATING": {"PLANNING", "FAILED"},
-    "PLANNING": {"RUNNING", "FAILED"},
-    "RUNNING": {"COMPLETED", "PARTIAL", "FAILED", "INTEGRITY_VIOLATION", "VALIDATING"},
+    "CREATED": {"VALIDATING", "FAILED", "CANCELLED"},
+    "VALIDATING": {"PLANNING", "FAILED", "CANCELLED"},
+    "PLANNING": {"RUNNING", "FAILED", "CANCELLED"},
+    "RUNNING": {"COMPLETED", "PARTIAL", "FAILED", "CANCELLED", "INTEGRITY_VIOLATION", "VALIDATING"},
     "COMPLETED": set(),
     "PARTIAL": {"VALIDATING"},
     "FAILED": set(),
     "INTEGRITY_VIOLATION": set(),
+    "CANCELLED": set(),
 }
 
 
@@ -423,6 +444,127 @@ class UnifiedInvestigationController:
         self.session_store = session_store
         self._sessions: Dict[str, InvestigationSession] = {}
 
+    def _preflight_cancelled_report(
+        self,
+        *,
+        session: InvestigationSession,
+        reason: str,
+        intent: str,
+        target: str,
+        scope: Optional[InvestigationScope],
+        max_steps: int,
+        max_seconds: float,
+        capabilities: Optional[UnifiedCapabilityRegistry],
+        rejected: Optional[list] = None,
+        checkpointed: bool = False,
+        event_chain_valid: bool = False,
+    ) -> dict:
+        scope_data = scope.to_dict() if scope is not None else None
+        target_path = scope.target_path if scope is not None else str(target)
+        target_hash = scope.target_sha256 if scope is not None else None
+        recovery = (
+            "not_resumable_preflight_cancelled"
+            if checkpointed
+            else "not_resumable_scope_identity_not_bound"
+        )
+        resource_budget = {
+            "max_steps": max_steps,
+            "max_seconds": float(max_seconds),
+            "steps_used": 0,
+            "stop_reason": reason,
+        }
+        diagnostic = {
+            "code": reason.upper(),
+            "severity": "info",
+            "message": "Investigation cancelled before analysis commands were dispatched.",
+        }
+        report = {
+            "schema_version": "1.0",
+            "status": "CANCELLED",
+            "execution_status": "partial",
+            "execution_mode": "static_only",
+            "target": {
+                "path": target_path,
+                "sha256_before": target_hash,
+                "sha256_after": None,
+                "integrity_verified": False,
+                "identity_bound": scope is not None,
+            },
+            "security": {
+                "target_integrity_verified": False,
+                "dynamic_actions_blocked": True,
+            },
+            "intent": {
+                "text": intent,
+                "dynamic_requested": "emulate" in intent.lower(),
+                "dynamic_executed": False,
+            },
+            "execution": {"commands": [], "facts": {}},
+            "planning": {
+                "planned_commands": [],
+                "completed_commands": [],
+                "failed_commands": [],
+            },
+            "resource_budget": resource_budget,
+            "runtime_health": {
+                "schema_version": 1,
+                "state": "interrupted",
+                "stop_reason": reason,
+                "command_status_counts": {
+                    "completed": 0,
+                    "failed": 0,
+                    "cancelled": 0,
+                    "not_run": 0,
+                },
+                "diagnostics": [diagnostic],
+                "recovery_posture": recovery,
+            },
+            "unified_investigation": {
+                "session": session.to_dict(),
+                "durability": {
+                    "backend": "local_sqlite_wal",
+                    "checkpointed": checkpointed,
+                    "resume_semantics": "no analysis command was dispatched before preflight cancellation",
+                },
+                "scope": scope_data,
+                "policy": self.policy.to_dict(),
+                "capabilities": capabilities.to_dict() if capabilities is not None else None,
+                "rejected_commands": rejected or [],
+                "resource_budget": resource_budget,
+                "pipeline": {
+                    "phase_g": None,
+                    "phase_e": None,
+                    "phase_f": None,
+                    "summary": {
+                        "phase_g_hypotheses": 0,
+                        "phase_e_evidence": 0,
+                        "phase_e_hypotheses": 0,
+                        "phase_f_findings": 0,
+                        "phase_f_validation_issues": 0,
+                    },
+                    "errors": [],
+                },
+                "session_health": {
+                    "schema_version": 1,
+                    "session_id": session.session_id,
+                    "session_status": session.status,
+                    "event_chain_valid": event_chain_valid,
+                    "event_count": len(session.events),
+                    "resume_available": False,
+                    "recovery_posture": recovery,
+                    "limitations": [
+                        "No analysis facts were produced before cancellation.",
+                        "A cancellation before scope hashing completes is not durably checkpointed because no verified target identity exists.",
+                    ],
+                },
+                "limitations": [
+                    "No analysis commands were dispatched before preflight cancellation.",
+                    "Dynamic execution, network access and target mutation remain disabled.",
+                ],
+            },
+        }
+        return report
+
     def load_session(self, session_id: str) -> Optional[dict]:
         """Load and integrity-check a durable session checkpoint."""
         stored = self.session_store.get(session_id)
@@ -544,7 +686,25 @@ class UnifiedInvestigationController:
             raise ValueError("max_steps must be an integer between 1 and 100")
         session.transition("VALIDATING", {"resumed_from_checkpoint": bool(resume_session_id)})
         try:
-            scope = InvestigationScope.bind(target, tenant_id, allowed_roots)
+            scope = InvestigationScope.bind(
+                target, tenant_id, allowed_roots, cancel_check=cancel_check
+            )
+        except AnalysisCancelled:
+            session.transition("CANCELLED", {
+                "reason": "cancelled_during_scope_hash",
+                "target_identity_bound": False,
+            })
+            return self._preflight_cancelled_report(
+                session=session,
+                reason="cancelled_during_scope_hash",
+                intent=intent,
+                target=target,
+                scope=None,
+                max_steps=max_steps,
+                max_seconds=float(max_seconds),
+                capabilities=capabilities,
+                rejected=rejected,
+            )
         except Exception as exc:
             session.errors.append({"stage": "scope_validation", "error": str(exc)[:1000]})
             session.transition("FAILED", {"reason": "scope_validation_failed"})
@@ -613,6 +773,30 @@ class UnifiedInvestigationController:
                 runtime_kwargs["command_event_callback"] = record_command_event
                 runtime_kwargs["resume_state"] = session.runtime_checkpoint if resume_session_id else None
             report = self.runtime.run(**runtime_kwargs)
+        except AnalysisCancelled:
+            session.transition("CANCELLED", {
+                "reason": "cancelled_during_runtime_preflight_hash",
+                "target_identity_bound": True,
+            })
+            self._persist_session(session, scope.target_sha256, {
+                "type": "terminal",
+                "status": "CANCELLED",
+                "reason": "cancelled_during_runtime_preflight_hash",
+            })
+            chain = self.session_store.verify_chain(session.session_id)
+            return self._preflight_cancelled_report(
+                session=session,
+                reason="cancelled_during_runtime_preflight_hash",
+                intent=intent,
+                target=scope.target_path,
+                scope=scope,
+                max_steps=max_steps,
+                max_seconds=float(max_seconds),
+                capabilities=capabilities,
+                rejected=rejected,
+                checkpointed=True,
+                event_chain_valid=bool(chain.get("valid")),
+            )
         except Exception as exc:
             session.errors.append({"stage": "runtime", "error": str(exc)[:1000]})
             session.transition("FAILED", {"reason": "runtime_failed"})

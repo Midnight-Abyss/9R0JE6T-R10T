@@ -129,6 +129,12 @@ class TestInvestigationRuntime(unittest.TestCase):
                 "inspect": AnalysisCommand("inspect", "inspect", produces={"x"},
                     runner=lambda state: {"x": True}),
             }
+            cancel_calls = {"count": 0}
+
+            def cancel_after_preflight_hash():
+                cancel_calls["count"] += 1
+                return cancel_calls["count"] >= 3
+
             report = InvestigationRuntime().run(
                 intent="general binary reconnaissance",
                 target=str(target),
@@ -136,7 +142,7 @@ class TestInvestigationRuntime(unittest.TestCase):
                 registry=registry,
                 max_steps=5,
                 max_seconds=5,
-                cancel_check=lambda: True,
+                cancel_check=cancel_after_preflight_hash,
             )
             self.assertEqual(report["execution_status"], "partial")
             self.assertEqual(report["runtime_health"]["state"], "interrupted")
@@ -145,6 +151,23 @@ class TestInvestigationRuntime(unittest.TestCase):
             self.assertEqual(report["runtime_health"]["command_status_counts"]["not_run"], 1)
             self.assertEqual(report["runtime_health"]["recovery_posture"],
                 "resume_from_validated_checkpoint_or_restart_cancelled_command")
+
+    def test_runtime_preflight_hash_cancellation_propagates(self):
+        import tempfile
+        from pathlib import Path
+        from reverse_forge.analysis_orchestrator import AnalysisCancelled
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"preflight-cancel-fixture")
+            with self.assertRaisesRegex(
+                AnalysisCancelled, "cancelled_during_runtime_preflight_hash"
+            ):
+                InvestigationRuntime().run(
+                    intent="general binary reconnaissance",
+                    target=str(target),
+                    cancel_check=lambda: True,
+                )
 
     def test_command_cpu_budget_is_reported_as_interrupted(self):
         import tempfile
