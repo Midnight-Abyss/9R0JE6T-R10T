@@ -315,3 +315,11 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Keep indexed field offsets unresolved and avoid asserting source-language element types.
 - [x] Reject invalid scale 16 and retain a regression test.
 - [ ] Reconcile candidates with debug-info oracles, memory widths, and cross-function layout constraints.
+
+
+### PE parser cancellation propagation
+- [x] Accept a cooperative cancellation callback in PEAnalyzer and validate its type.
+- [x] Check cancellation while mapping RVAs, traversing PE sections/directories, and parsing import thunks, exports, TLS callbacks, and base-relocation blocks/entries.
+- [x] Pass the unified investigation checkpoint through BinaryIntelEngine into PEAnalyzer and all orchestrator PE reconnaissance commands.
+- [x] Verify cancellation propagates out of base-relocation parsing rather than returning partial metadata.
+- [ ] Add cancellable chunked file reads and Mach-O parser checkpoints; native adapters still require worker isolation.

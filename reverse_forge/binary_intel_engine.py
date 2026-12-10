@@ -22,7 +22,7 @@ import os
 import re
 import struct
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -229,13 +229,22 @@ class BinaryIntelEngine:
         },
     ]
 
-    def __init__(self, binary_bytes: bytes, filepath: str = "<memory>"):
+    def __init__(
+        self,
+        binary_bytes: bytes,
+        filepath: str = "<memory>",
+        cancel_check: Optional[Callable[[], None]] = None,
+    ):
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
+        if cancel_check is not None:
+            cancel_check()
         self.binary_bytes = binary_bytes
         self.filepath = filepath
         self.corr = CorrelationEngine()
         self.format_name = self.corr.identify_format(binary_bytes)
         if self.format_name == "PE":
-            self.metadata = PEAnalyzer(binary_bytes).analyze()
+            self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check).analyze()
         elif self.format_name == "ELF":
             self.metadata = ELFAnalyzer(binary_bytes).analyze()
         elif self.format_name == "Mach-O":
@@ -248,7 +257,11 @@ class BinaryIntelEngine:
                 "imported_symbols": [],
                 "exported_symbols": [],
             }
+        if cancel_check is not None:
+            cancel_check()
         self.extracted_strings = self.extract_strings_from_bytes(binary_bytes, min_len=4)
+        if cancel_check is not None:
+            cancel_check()
 
     @staticmethod
     def extract_strings_from_bytes(data: bytes, min_len: int = 4) -> Dict[str, List[str]]:

@@ -1,4 +1,6 @@
 import struct
+
+import pytest
 from unittest.mock import patch
 
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -166,3 +168,22 @@ def test_binary_intel_engine_exposes_pe_base_relocation_evidence():
     engine = BinaryIntelEngine(data, filepath="fixture.exe")
     assert engine.metadata["base_relocations"]["status"] == "parsed"
     assert engine.metadata["base_relocations"]["entries"][0]["type_name"] == "DIR64"
+
+
+
+def test_pe_analyzer_propagates_cooperative_cancellation_into_relocation_tables():
+    data, _, _ = _pe_fixture(is_64=True)
+    calls = 0
+
+    class Cancelled(Exception):
+        pass
+
+    def cancel_check():
+        nonlocal calls
+        calls += 1
+        if calls >= 25:
+            raise Cancelled("PE relocation parsing cancelled")
+
+    with pytest.raises(Cancelled, match="PE relocation parsing cancelled"):
+        PEAnalyzer(data, cancel_check=cancel_check).analyze()
+    assert calls == 25

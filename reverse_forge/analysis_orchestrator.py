@@ -839,7 +839,9 @@ class AnalysisCommandRegistry:
             data = fh.read()
         corr = CorrelationEngine()
         fmt = corr.identify_format(data)
-        engine = BinaryIntelEngine(data, filepath=state.target_path)
+        engine = BinaryIntelEngine(
+            data, filepath=state.target_path, cancel_check=state.check_cancelled
+        )
         metadata = dict(engine.metadata)
         metadata["detected_format"] = fmt
         state.format = fmt
@@ -875,7 +877,9 @@ class AnalysisCommandRegistry:
     def _detect_capabilities(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
-        caps = [asdict(x) for x in BinaryIntelEngine(data, filepath=state.target_path).detect_capabilities()]
+        caps = [asdict(x) for x in BinaryIntelEngine(
+            data, filepath=state.target_path, cancel_check=state.check_cancelled
+        ).detect_capabilities()]
         for cap in caps:
             state.observations.append(
                 f"Capability: {cap.get('name', cap.get('capability_id'))} "
@@ -889,7 +893,9 @@ class AnalysisCommandRegistry:
             data = fh.read()
         xrefs = [
             asdict(x)
-            for x in BinaryIntelEngine(data, filepath=state.target_path).extract_all_xrefs(max_xrefs=256)
+            for x in BinaryIntelEngine(
+                data, filepath=state.target_path, cancel_check=state.check_cancelled
+            ).extract_all_xrefs(max_xrefs=256)
         ]
         state.observations.append(f"Resolved {len(xrefs)} static cross-references.")
         return {"xrefs": xrefs}
@@ -4781,7 +4787,9 @@ class AnalysisCommandRegistry:
     def _build_dossier(state: AnalysisState) -> Dict[str, Any]:
         with open(state.target_path, "rb") as fh:
             data = fh.read()
-        dossier = BinaryIntelEngine(data, filepath=state.target_path).get_full_dossier()
+        dossier = BinaryIntelEngine(
+            data, filepath=state.target_path, cancel_check=state.check_cancelled
+        ).get_full_dossier()
         return {"dossier": dossier}
 
 

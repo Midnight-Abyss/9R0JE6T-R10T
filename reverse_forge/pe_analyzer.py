@@ -1,6 +1,6 @@
 import math
 import struct
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Callable, Dict, Any, List, Optional, Tuple
 
 
 class PEAnalyzer:
@@ -32,16 +32,30 @@ class PEAnalyzer:
         "RESERVED",
     ]
 
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes, cancel_check: Optional[Callable[[], None]] = None):
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         self.data = data
         self.length = len(data)
+        self.cancel_check = cancel_check
+
+    def _checkpoint(self) -> None:
+        if self.cancel_check is not None:
+            self.cancel_check()
 
     @staticmethod
-    def rva_to_offset(rva: int, sections: List[Dict[str, Any]], file_len: int) -> Optional[int]:
+    def rva_to_offset(
+        rva: int,
+        sections: List[Dict[str, Any]],
+        file_len: int,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> Optional[int]:
         """Translate a Relative Virtual Address (RVA) to a physical file offset using section headers."""
         if rva <= 0:
             return None
         for sec in sections:
+            if cancel_check is not None:
+                cancel_check()
             try:
                 vaddr = int(str(sec.get("virtual_address", "0")), 16)
                 vsize = int(sec.get("virtual_size", 0))
@@ -81,12 +95,13 @@ class PEAnalyzer:
         """Parse IMAGE_IMPORT_DESCRIPTOR entries and Hint/Name thunks in pure Python."""
         dlls: List[str] = []
         symbols: List[str] = []
-        imp_off = self.rva_to_offset(import_rva, sections, self.length)
+        imp_off = self.rva_to_offset(import_rva, sections, self.length, self.cancel_check)
         if imp_off is None or import_rva == 0 or import_size < 20:
             return dlls, symbols
 
         max_descriptors = min(64, import_size // 20 + 1)
         for i in range(max_descriptors):
+            self._checkpoint()
             desc_off = imp_off + (i * 20)
             if desc_off + 20 > self.length:
                 break
@@ -94,18 +109,19 @@ class PEAnalyzer:
             if orig_first_thunk == 0 and name_rva == 0 and first_thunk == 0:
                 break
 
-            dll_name = self._read_cstring(self.rva_to_offset(name_rva, sections, self.length))
+            dll_name = self._read_cstring(self.rva_to_offset(name_rva, sections, self.length, self.cancel_check))
             if dll_name and dll_name not in dlls:
                 dlls.append(dll_name)
 
             thunk_rva = orig_first_thunk if orig_first_thunk != 0 else first_thunk
-            thunk_off = self.rva_to_offset(thunk_rva, sections, self.length)
+            thunk_off = self.rva_to_offset(thunk_rva, sections, self.length, self.cancel_check)
             if thunk_off is None:
                 continue
 
             ptr_size = 8 if is_pe64 else 4
             ordinal_flag = (1 << 63) if is_pe64 else (1 << 31)
             for t_idx in range(256):
+                self._checkpoint()
                 cur_thunk = thunk_off + (t_idx * ptr_size)
                 if cur_thunk + ptr_size > self.length:
                     break
@@ -118,7 +134,7 @@ class PEAnalyzer:
                     if sym not in symbols:
                         symbols.append(sym)
                 else:
-                    hint_name_off = self.rva_to_offset(val & 0x7FFFFFFF, sections, self.length)
+                    hint_name_off = self.rva_to_offset(val & 0x7FFFFFFF, sections, self.length, self.cancel_check)
                     if hint_name_off is not None and hint_name_off + 2 < self.length:
                         fn_name = self._read_cstring(hint_name_off + 2)
                         if fn_name and fn_name not in symbols:
@@ -129,23 +145,24 @@ class PEAnalyzer:
     def _parse_exports(self, export_rva: int, export_size: int, sections: List[Dict[str, Any]]) -> List[str]:
         """Parse IMAGE_EXPORT_DIRECTORY exported function names in pure Python."""
         exports: List[str] = []
-        exp_off = self.rva_to_offset(export_rva, sections, self.length)
+        exp_off = self.rva_to_offset(export_rva, sections, self.length, self.cancel_check)
         if exp_off is None or export_rva == 0 or export_size < 40 or exp_off + 40 > self.length:
             return exports
 
         _, _, _, _, _, _, num_funcs, num_names, funcs_rva, names_rva, _ = struct.unpack_from(
             "<IIHHIIIIIII", self.data, exp_off
         )
-        names_off = self.rva_to_offset(names_rva, sections, self.length)
+        names_off = self.rva_to_offset(names_rva, sections, self.length, self.cancel_check)
         if names_off is None or num_names == 0:
             return exports
 
         for i in range(min(num_names, 512)):
+            self._checkpoint()
             ptr_off = names_off + (i * 4)
             if ptr_off + 4 > self.length:
                 break
             fn_name_rva = struct.unpack_from("<I", self.data, ptr_off)[0]
-            fn_name = self._read_cstring(self.rva_to_offset(fn_name_rva, sections, self.length))
+            fn_name = self._read_cstring(self.rva_to_offset(fn_name_rva, sections, self.length, self.cancel_check))
             if fn_name:
                 exports.append(fn_name)
         return exports
@@ -160,7 +177,7 @@ class PEAnalyzer:
     ) -> List[str]:
         """Extract PE TLS Callback Virtual Addresses (pre-entry execution vectors)."""
         callbacks: List[str] = []
-        tls_off = self.rva_to_offset(tls_rva, sections, self.length)
+        tls_off = self.rva_to_offset(tls_rva, sections, self.length, self.cancel_check)
         if tls_off is None or tls_rva == 0:
             return callbacks
 
@@ -176,11 +193,12 @@ class PEAnalyzer:
         if cb_array_va <= image_base:
             return callbacks
         cb_rva = cb_array_va - image_base
-        cb_off = self.rva_to_offset(cb_rva, sections, self.length)
+        cb_off = self.rva_to_offset(cb_rva, sections, self.length, self.cancel_check)
         if cb_off is None:
             return callbacks
 
         for i in range(16):
+            self._checkpoint()
             p = cb_off + (i * ptr_sz)
             if p + ptr_sz > self.length:
                 break
@@ -217,7 +235,7 @@ class PEAnalyzer:
             result["status"] = "bounded_incomplete"
             result["reason"] = "base_relocation_directory_exceeds_byte_budget"
             return result
-        start = self.rva_to_offset(relocation_rva, sections, self.length)
+        start = self.rva_to_offset(relocation_rva, sections, self.length, self.cancel_check)
         if start is None or start + relocation_size > self.length:
             result["status"] = "malformed"
             result["reason"] = "base_relocation_directory_not_file_backed"
@@ -261,6 +279,7 @@ class PEAnalyzer:
         unmapped_count = 0
 
         while cursor < end:
+            self._checkpoint()
             if end - cursor < 8:
                 result["status"] = "malformed"
                 result["reason"] = "truncated_base_relocation_block_header"
@@ -283,6 +302,7 @@ class PEAnalyzer:
             position = cursor + 8
             word_index = 0
             while word_index < entry_words:
+                self._checkpoint()
                 raw_entry_count += 1
                 if raw_entry_count > self.MAX_BASE_RELOCATION_ENTRIES:
                     result["status"] = "bounded_incomplete"
@@ -307,6 +327,7 @@ class PEAnalyzer:
                 original_value = None
                 if width is not None:
                     for section in sections:
+                        self._checkpoint()
                         try:
                             section_va = int(str(section.get("virtual_address", "0")), 16)
                             virtual_size = int(section.get("virtual_size", 0))
@@ -502,6 +523,7 @@ class PEAnalyzer:
             if dd_offset > 0 and num_rva_and_sizes > 0:
                 max_dirs = min(int(num_rva_and_sizes), 16)
                 for d_idx in range(max_dirs):
+                    self._checkpoint()
                     cur_dd = dd_offset + (d_idx * 8)
                     if cur_dd + 8 > opt_offset + opt_hdr_size or cur_dd + 8 > self.length:
                         break
@@ -514,6 +536,7 @@ class PEAnalyzer:
 
         sec_offset = opt_offset + opt_hdr_size
         for i in range(min(num_sections, 96)):
+            self._checkpoint()
             cur = sec_offset + (i * 40)
             if cur + 40 > self.length:
                 break
@@ -547,6 +570,7 @@ class PEAnalyzer:
         # Parse pure-Python Imports, Exports, TLS Callbacks, and Authenticode presence
         dd = result["data_directories"]
         if "IMPORT" in dd:
+            self._checkpoint()
             imp_rva = int(dd["IMPORT"]["rva"], 16)
             imp_sz = int(dd["IMPORT"]["size"])
             dlls, syms = self._parse_imports(imp_rva, imp_sz, result["sections"], is_pe64)
@@ -554,11 +578,13 @@ class PEAnalyzer:
             result["imported_symbols"] = syms
 
         if "EXPORT" in dd:
+            self._checkpoint()
             exp_rva = int(dd["EXPORT"]["rva"], 16)
             exp_sz = int(dd["EXPORT"]["size"])
             result["exported_symbols"] = self._parse_exports(exp_rva, exp_sz, result["sections"])
 
         if "BASERELOC" in dd:
+            self._checkpoint()
             reloc_rva = int(dd["BASERELOC"]["rva"], 16)
             reloc_size = int(dd["BASERELOC"]["size"])
             result["base_relocations"] = self._parse_base_relocations(
@@ -570,6 +596,7 @@ class PEAnalyzer:
                 )
 
         if "TLS" in dd:
+            self._checkpoint()
             tls_rva = int(dd["TLS"]["rva"], 16)
             tls_sz = int(dd["TLS"]["size"])
             result["tls_callbacks"] = self._parse_tls_callbacks(
