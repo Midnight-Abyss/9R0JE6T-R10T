@@ -179,6 +179,88 @@ class InvestigationSessionStore:
                 "checkpoint_sha256": row["checkpoint_sha256"],
                 "schema_version": schema_version}
 
+    def get_unresolved_command_intents(self, session_id: str) -> list[dict]:
+        """Return durable command intents that have no recorded outcome or recovery decision."""
+        with self._connect() as conn:
+            # Read the session head and its event rows under one WAL snapshot.
+            conn.execute("BEGIN")
+            session = conn.execute(
+                "SELECT event_count,event_head_sha256 FROM sessions WHERE session_id=?",
+                (str(session_id),),
+            ).fetchone()
+            rows = conn.execute(
+                "SELECT sequence,event_json,previous_sha256,event_sha256 "
+                "FROM session_events WHERE session_id=? ORDER BY sequence",
+                (str(session_id),),
+            ).fetchall()
+            verification = self._verify_chain_snapshot(session, rows)
+            if not verification.get("valid"):
+                raise ValueError(
+                    "Cannot reconcile commands from an invalid session event chain: "
+                    f"{verification.get('reason', 'unknown')}"
+                )
+
+        pending: dict[str, dict] = {}
+        resolved_types = {
+            "command_outcome",
+            "command_reconciled_from_checkpoint",
+            "command_interrupted_replay_authorized",
+        }
+        for row in rows:
+            try:
+                envelope = json.loads(
+                    row["event_json"], parse_constant=_reject_non_finite_constant
+                )
+            except (TypeError, ValueError, UnicodeError) as exc:
+                raise ValueError("Cannot read malformed session command event") from exc
+            event = envelope.get("event") if isinstance(envelope, dict) else None
+            if not isinstance(event, dict):
+                continue
+            event_type = event.get("type")
+            if event_type == "command_intent":
+                attempt_id = event.get("attempt_id")
+                command_id = event.get("command_id")
+                replay_policy = event.get("replay_policy")
+                descriptor = event.get("descriptor_sha256")
+                if (
+                    not isinstance(attempt_id, str) or not attempt_id
+                    or not isinstance(command_id, str) or not command_id
+                    or replay_policy not in {"safe_repeat_read_only", "reconcile_required"}
+                    or not isinstance(descriptor, str) or len(descriptor) != 64
+                    or any(char not in "0123456789abcdef" for char in descriptor.lower())
+                ):
+                    raise ValueError("Session contains a malformed command intent")
+                if attempt_id in pending:
+                    raise ValueError("Session contains a duplicate pending command attempt")
+                pending[attempt_id] = dict(event)
+            elif event_type in resolved_types:
+                attempt_id = event.get("attempt_id")
+                if not isinstance(attempt_id, str) or not attempt_id:
+                    raise ValueError("Session contains a malformed command recovery event")
+                existing = pending.get(attempt_id)
+                if existing is None or existing.get("command_id") != event.get("command_id"):
+                    raise ValueError("Command recovery event does not match a pending intent")
+                if (
+                    event_type == "command_interrupted_replay_authorized"
+                    and event.get("replay_policy") != "safe_repeat_read_only"
+                ):
+                    raise ValueError("Replay authorization event has an invalid policy")
+                if event_type == "command_outcome" and event.get("status") not in {
+                    "COMPLETED", "FAILED"
+                }:
+                    raise ValueError("Command outcome event has an invalid status")
+                pending.pop(attempt_id, None)
+            elif event_type == "command_interrupted_uncertain":
+                attempt_id = event.get("attempt_id")
+                existing = pending.get(attempt_id)
+                if (
+                    existing is None
+                    or existing.get("command_id") != event.get("command_id")
+                ):
+                    raise ValueError("Uncertain command event does not match a pending intent")
+                pending[attempt_id]["uncertain"] = True
+        return list(pending.values())
+
     def list(self, *, limit: int = 100) -> list[dict]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be an integer between 1 and 1000")
@@ -187,31 +269,66 @@ class InvestigationSessionStore:
                 FROM sessions ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
         return [dict(row) for row in rows]
 
-    def verify_chain(self, session_id: str) -> dict:
-        with self._connect() as conn:
-            session = conn.execute("""SELECT event_count,event_head_sha256
-                FROM sessions WHERE session_id=?""", (str(session_id),)).fetchone()
-            rows = conn.execute("""SELECT sequence,event_json,previous_sha256,event_sha256
-                FROM session_events WHERE session_id=? ORDER BY sequence""", (str(session_id),)).fetchall()
+    @staticmethod
+    def _verify_chain_snapshot(session, rows) -> dict:
         if session is None:
-            return {"valid": len(rows) == 0, "verified_events": 0,
-                    "reason": "session_not_found" if not rows else "orphaned_events"}
+            return {
+                "valid": len(rows) == 0,
+                "verified_events": 0,
+                "reason": "session_not_found" if not rows else "orphaned_events",
+            }
         previous = _ZERO
         verified = 0
         for row in rows:
             if row["previous_sha256"] != previous:
-                return {"valid": False, "verified_events": verified, "reason": "previous_hash_mismatch"}
+                return {
+                    "valid": False,
+                    "verified_events": verified,
+                    "reason": "previous_hash_mismatch",
+                }
             try:
-                event = json.loads(row["event_json"], parse_constant=_reject_non_finite_constant)
+                event = json.loads(
+                    row["event_json"], parse_constant=_reject_non_finite_constant
+                )
                 expected = _digest({"previous_sha256": previous, "event": event})
             except (TypeError, ValueError, UnicodeError):
-                return {"valid": False, "verified_events": verified, "reason": "event_json_invalid"}
+                return {
+                    "valid": False,
+                    "verified_events": verified,
+                    "reason": "event_json_invalid",
+                }
             if expected != row["event_sha256"]:
-                return {"valid": False, "verified_events": verified, "reason": "event_hash_mismatch"}
+                return {
+                    "valid": False,
+                    "verified_events": verified,
+                    "reason": "event_hash_mismatch",
+                }
             previous = expected
             verified += 1
         if verified != int(session["event_count"]):
-            return {"valid": False, "verified_events": verified, "reason": "event_count_mismatch"}
+            return {
+                "valid": False,
+                "verified_events": verified,
+                "reason": "event_count_mismatch",
+            }
         if previous != session["event_head_sha256"]:
-            return {"valid": False, "verified_events": verified, "reason": "event_head_mismatch"}
+            return {
+                "valid": False,
+                "verified_events": verified,
+                "reason": "event_head_mismatch",
+            }
         return {"valid": True, "verified_events": verified, "head_sha256": previous}
+
+    def verify_chain(self, session_id: str) -> dict:
+        with self._connect() as conn:
+            conn.execute("BEGIN")
+            session = conn.execute(
+                "SELECT event_count,event_head_sha256 FROM sessions WHERE session_id=?",
+                (str(session_id),),
+            ).fetchone()
+            rows = conn.execute(
+                "SELECT sequence,event_json,previous_sha256,event_sha256 "
+                "FROM session_events WHERE session_id=? ORDER BY sequence",
+                (str(session_id),),
+            ).fetchall()
+            return self._verify_chain_snapshot(session, rows)

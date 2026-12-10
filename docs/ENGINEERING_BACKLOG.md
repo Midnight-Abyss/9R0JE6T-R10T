@@ -49,6 +49,10 @@ Items are prioritized according to the non-negotiable engineering principles:
   - *Acceptance Criteria:* Published in `docs/BENCHMARK_METHODOLOGY.md` with measured microbenchmark table.
 - [ ] **RF-BMK-02 (Automated Benchmark Harness):** CLI tool `python -m reverse_forge.cli benchmark` to output machine-readable JSON performance reports comparing cold vs warm cache states.
 
+## Capability closure programme
+
+The priority-ranked gap map, easiest-to-hardest ordering within each priority group, adaptive workflow, delivery gates, and rolling implementation queue are maintained in [ROADMAP_CAPABILITY_CLOSURE.md](ROADMAP_CAPABILITY_CLOSURE.md). The queue is dependency-aware rather than waterfall: close the active recovery slice, then interleave independent measurement, semantic-analysis, learning, and usability increments when their boundaries are clean.
+
 ## Morrow autonomous-runtime closure and roadmap execution (2026-12)
 
 ### Implemented in the runtime-closure increment
@@ -79,8 +83,16 @@ Items are prioritized according to the non-negotiable engineering principles:
   The command registry and executable callables are rebuilt rather than
   deserialized from persisted state.
 - Focused restart, schema compatibility, tampering, and binding tests cover the
-  persistence seam. This does not provide exactly-once execution or mid-command
-  cancellation; crash-window command-intent reconciliation remains open.
+  persistence seam. Every dispatch now records a durable command-intent event
+  before invoking the runner; its result checkpoint is committed before the
+  outcome event closes that intent.
+- On restart, the reconciler closes intents already represented in the result
+  checkpoint, permits repetition only when the current descriptor and explicit
+  safe_repeat_read_only policy match, and persists an uncertain state for
+  unclassified/changed commands instead of blindly retrying them. The replay
+  classification is included in the capability digest.
+- Exactly-once execution and forced mid-command cancellation are not claimed.
+  Unclassified command outcomes require manual reconciliation.
 
 ### Remaining roadmap work (not represented as completed)
 - Safe continuation is implemented at command boundaries: AnalysisState

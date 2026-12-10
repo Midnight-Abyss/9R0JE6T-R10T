@@ -12,15 +12,44 @@ import copy
 import hashlib
 import json
 import math
+import marshal
 import os
 import re
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
+from types import CodeType
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from reverse_forge.binary_intel_engine import BinaryIntelEngine
 from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
+
+
+def _normalized_runner_code(code: CodeType) -> CodeType:
+    constants = tuple(
+        _normalized_runner_code(value) if isinstance(value, CodeType) else value
+        for value in code.co_consts
+    )
+    return code.replace(
+        co_filename="",
+        co_firstlineno=1,
+        co_consts=constants,
+    )
+
+
+def _runner_sha256(runner: Optional[Callable[..., Any]]) -> Optional[str]:
+    if runner is None:
+        return None
+    function = getattr(runner, "__func__", runner)
+    code = getattr(function, "__code__", None)
+    if not isinstance(code, CodeType):
+        return None
+    if getattr(function, "__closure__", None):
+        return None
+    if getattr(function, "__defaults__", None) or getattr(function, "__kwdefaults__", None):
+        return None
+    return hashlib.sha256(marshal.dumps(_normalized_runner_code(code))).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -31,12 +60,23 @@ class AnalysisCommand:
     produces: Set[str] = field(default_factory=set)
     risk: str = "static"
     runner: Optional[Callable[["AnalysisState"], Dict[str, Any]]] = None
+    replay_policy: str = "reconcile_required"
+
+    def __post_init__(self) -> None:
+        if self.replay_policy not in {"safe_repeat_read_only", "reconcile_required"}:
+            raise ValueError(f"Unsupported command replay policy: {self.replay_policy}")
+        if self.replay_policy == "safe_repeat_read_only":
+            if str(self.risk).strip().lower() not in {"static", "read-only", "readonly"}:
+                raise ValueError("Only explicitly read-only commands can be marked safe to repeat")
+            if _runner_sha256(self.runner) is None:
+                raise ValueError("Safe-repeat commands require a fingerprintable Python runner")
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
         d.pop("runner", None)
         d["requires"] = sorted(self.requires)
         d["produces"] = sorted(self.produces)
+        d["runner_sha256"] = _runner_sha256(self.runner)
         return d
 
 
@@ -592,6 +632,7 @@ class AnalysisCommandRegistry:
             "Identify format, architecture, entry point, sections, imports and exports.",
             produces={"metadata"},
             runner=self._identify_binary,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "extract_strings",
@@ -599,6 +640,7 @@ class AnalysisCommandRegistry:
             requires={"metadata"},
             produces={"strings"},
             runner=self._extract_strings,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "index_functions",
@@ -606,6 +648,7 @@ class AnalysisCommandRegistry:
             requires={"metadata"},
             produces={"functions"},
             runner=self._index_functions,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "detect_capabilities",
@@ -613,6 +656,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "strings"},
             produces={"capabilities"},
             runner=self._detect_capabilities,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "extract_xrefs",
@@ -620,6 +664,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "functions"},
             produces={"xrefs"},
             runner=self._extract_xrefs,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "prioritize_functions",
@@ -627,6 +672,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "functions", "capabilities", "xrefs"},
             produces={"analysis_targets"},
             runner=self._prioritize_functions,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "deep_analyze_functions",
@@ -634,6 +680,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "functions", "analysis_targets"},
             produces={"function_analyses"},
             runner=self._deep_analyze_functions,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "analyze_value_sets",
@@ -641,6 +688,7 @@ class AnalysisCommandRegistry:
             requires={"function_analyses"},
             produces={"value_set_analysis"},
             runner=self._analyze_value_sets,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "validate_value_set_targets",
@@ -648,6 +696,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "functions", "function_analyses", "value_set_analysis"},
             produces={"validated_value_set_analysis"},
             runner=self._validate_value_set_targets,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "analyze_taint_flows",
@@ -655,6 +704,7 @@ class AnalysisCommandRegistry:
             requires={"function_analyses"},
             produces={"taint_analysis"},
             runner=self._analyze_taint_flows,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "build_evidence_graph",
@@ -662,6 +712,7 @@ class AnalysisCommandRegistry:
             requires={"function_analyses", "validated_value_set_analysis", "taint_analysis", "strings", "xrefs"},
             produces={"evidence_graph"},
             runner=self._build_evidence_graph,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "query_evidence_graph",
@@ -669,6 +720,7 @@ class AnalysisCommandRegistry:
             requires={"evidence_graph"},
             produces={"evidence_queries"},
             runner=self._query_evidence_graph,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "prioritize_investigations",
@@ -676,6 +728,7 @@ class AnalysisCommandRegistry:
             requires={"evidence_queries"},
             produces={"investigation_targets"},
             runner=self._prioritize_investigations,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "expand_investigation",
@@ -683,6 +736,7 @@ class AnalysisCommandRegistry:
             requires={"investigation_targets", "evidence_graph"},
             produces={"investigation_focus"},
             runner=self._expand_investigation,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "plan_investigation_strategy",
@@ -690,6 +744,7 @@ class AnalysisCommandRegistry:
             requires={"investigation_focus", "evidence_graph"},
             produces={"investigation_strategy"},
             runner=self._plan_investigation_strategy,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "execute_investigation_strategy",
@@ -697,6 +752,7 @@ class AnalysisCommandRegistry:
             requires={"investigation_strategy", "investigation_focus", "metadata", "functions", "analysis_targets"},
             produces={"strategy_execution"},
             runner=self._execute_investigation_strategy,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "iterate_investigation",
@@ -704,6 +760,7 @@ class AnalysisCommandRegistry:
             requires={"strategy_execution", "investigation_focus", "investigation_targets", "evidence_graph", "evidence_queries"},
             produces={"investigation_iteration"},
             runner=self._iterate_investigation,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "correlate_function_flows",
@@ -711,6 +768,7 @@ class AnalysisCommandRegistry:
             requires={"function_analyses", "analysis_targets"},
             produces={"function_relationships", "function_api_evidence", "source_sink_paths", "control_flow_recovery", "interprocedural_dataflow", "interprocedural_summaries"},
             runner=self._correlate_function_flows,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "build_context",
@@ -718,6 +776,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "strings", "functions", "capabilities", "xrefs", "evidence_graph", "function_relationships"},
             produces={"context"},
             runner=self._build_context,
+            replay_policy="safe_repeat_read_only",
         ))
         self.register(AnalysisCommand(
             "build_dossier",
@@ -725,6 +784,7 @@ class AnalysisCommandRegistry:
             requires={"metadata", "strings", "functions", "capabilities", "xrefs"},
             produces={"dossier"},
             runner=self._build_dossier,
+            replay_policy="safe_repeat_read_only",
         ))
 
     @staticmethod
@@ -4592,6 +4652,7 @@ class AnalysisOrchestrator:
                 raise ValueError("Analysis checkpoint objective mismatch")
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
             checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+            command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             max_command_failures: int = 3) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
@@ -4642,8 +4703,35 @@ class AnalysisOrchestrator:
                     facts={},
                     error=error,
                 ))
+                if checkpoint_callback is not None:
+                    checkpoint_callback(self.state.to_dict())
+                if command_event_callback is not None:
+                    command_event_callback({
+                        "type": "command_blocked",
+                        "command_id": command.command_id,
+                        "reason": "risk_not_allowed",
+                        "risk": risk or "unknown",
+                        "finished_at": finished,
+                    })
                 self.state.stop_reason = "policy_rejected_command"
                 break
+            attempt_id = uuid.uuid4().hex
+            descriptor = command.to_dict()
+            descriptor["replay_policy"] = command.replay_policy
+            descriptor_sha256 = hashlib.sha256(json.dumps(
+                descriptor, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8")).hexdigest()
+            if command_event_callback is not None:
+                command_event_callback({
+                    "type": "command_intent",
+                    "attempt_id": attempt_id,
+                    "command_id": command.command_id,
+                    "replay_policy": command.replay_policy,
+                    "descriptor_sha256": descriptor_sha256,
+                    "started_at": started,
+                })
+            error_class = None
             try:
                 facts = command.runner(self.state)  # type: ignore[misc]
                 self.state.add_facts(facts)
@@ -4656,8 +4744,9 @@ class AnalysisOrchestrator:
                 status = "COMPLETED"
                 error = None
             except Exception as exc:
+                error_class = type(exc).__name__
                 status = "FAILED"
-                error = f"{type(exc).__name__}: {str(exc)}"[:2000]
+                error = f"{error_class}: {str(exc)}"[:2000]
                 self.state.failed_commands.append(command.command_id)
                 facts = {}
                 self.state.observations.append(
@@ -4677,6 +4766,18 @@ class AnalysisOrchestrator:
             ))
             if checkpoint_callback is not None:
                 checkpoint_callback(self.state.to_dict())
+            if command_event_callback is not None:
+                command_event_callback({
+                    "type": "command_outcome",
+                    "attempt_id": attempt_id,
+                    "command_id": command.command_id,
+                    "replay_policy": command.replay_policy,
+                    "status": status,
+                    "started_at": started,
+                    "finished_at": finished,
+                    "produced": sorted(facts.keys()),
+                    "error_class": error_class,
+                })
             steps += 1
             # Failed commands are quarantined and will not be selected again.
             # Continue with independent commands; missing facts block dependents.

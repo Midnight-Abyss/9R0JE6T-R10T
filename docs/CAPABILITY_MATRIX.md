@@ -32,12 +32,15 @@ Session checkpoints are persisted locally in SQLite/WAL and hash-chained.
 Schema-v2 writes bind their embedded version to the database row; the
 reader/writer enforce bounded finite JSON and checkpoint hashes. Legacy
 schema-v1 records remain readable as history but are not resumable. Resuming a
-v2 session requires matching normalized intent, capability registry, execution
-policy, target path/SHA-256/size, tenant, and allowed-root scope. A command
-interrupted while running may be repeated after restart; exactly-once command
-execution is not claimed. Synchronous in-process commands cannot currently be
-forcibly preempted mid-call, and crash-window command-intent reconciliation
-remains open.
+v2 session requires matching normalized intent, capability registry (including
+per-command replay classification), execution policy, target path/SHA-256/size,
+tenant, and allowed-root scope. Each command intent is journaled before
+dispatch, and a result checkpoint is saved before its outcome event. On
+recovery, completed results close missing outcome events; only a matching,
+explicitly safe-repeat read-only command may be repeated. Unclassified or
+changed command behavior is marked uncertain and blocks automatic replay.
+Exactly-once execution is not claimed, and synchronous in-process commands
+cannot currently be forcibly preempted mid-call.
 
 ## 1. Maturity Classification Definitions
 

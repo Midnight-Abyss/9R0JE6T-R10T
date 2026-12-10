@@ -115,6 +115,92 @@ class TestInvestigationSessionStore(unittest.TestCase):
             self.assertFalse(result["valid"])
             self.assertEqual(result["reason"], "event_json_invalid")
 
+    def test_pending_command_intent_is_resolved_by_outcome_event(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = InvestigationSessionStore(Path(temp) / "sessions.sqlite3")
+            session = {
+                "session_id": "inv_intent",
+                "session_schema_version": 2,
+                "status": "RUNNING",
+            }
+            intent = {
+                "type": "command_intent",
+                "attempt_id": "attempt-one",
+                "command_id": "identify_binary",
+                "replay_policy": "safe_repeat_read_only",
+                "descriptor_sha256": "a" * 64,
+            }
+            store.checkpoint(session, target_sha256="2" * 64, event=intent)
+            pending = store.get_unresolved_command_intents("inv_intent")
+            self.assertEqual(len(pending), 1)
+            self.assertEqual(pending[0]["attempt_id"], "attempt-one")
+            store.checkpoint(
+                session,
+                target_sha256="2" * 64,
+                event={
+                    "type": "command_outcome",
+                    "attempt_id": "attempt-one",
+                    "command_id": "identify_binary",
+                    "status": "COMPLETED",
+                },
+            )
+            self.assertEqual(store.get_unresolved_command_intents("inv_intent"), [])
+
+    def test_uncertain_command_intent_remains_pending(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = InvestigationSessionStore(Path(temp) / "sessions.sqlite3")
+            session = {
+                "session_id": "inv_uncertain",
+                "session_schema_version": 2,
+                "status": "RUNNING",
+            }
+            store.checkpoint(
+                session,
+                target_sha256="3" * 64,
+                event={
+                    "type": "command_intent",
+                    "attempt_id": "attempt-uncertain",
+                    "command_id": "custom_side_effect",
+                    "replay_policy": "reconcile_required",
+                    "descriptor_sha256": "b" * 64,
+                },
+            )
+            store.checkpoint(
+                session,
+                target_sha256="3" * 64,
+                event={
+                    "type": "command_interrupted_uncertain",
+                    "attempt_id": "attempt-uncertain",
+                    "command_id": "custom_side_effect",
+                    "reason": "not_repeatable",
+                },
+            )
+            pending = store.get_unresolved_command_intents("inv_uncertain")
+            self.assertEqual(len(pending), 1)
+            self.assertTrue(pending[0]["uncertain"])
+
+    def test_pending_intent_query_rejects_invalid_event_chain(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "sessions.sqlite3"
+            store = InvestigationSessionStore(db)
+            store.checkpoint(
+                {"session_id": "inv_bad_chain", "session_schema_version": 2, "status": "RUNNING"},
+                target_sha256="4" * 64,
+                event={
+                    "type": "command_intent",
+                    "attempt_id": "attempt-bad",
+                    "command_id": "identify_binary",
+                    "replay_policy": "safe_repeat_read_only",
+                    "descriptor_sha256": "c" * 64,
+                },
+            )
+            with sqlite3.connect(db) as conn:
+                conn.execute(
+                    "UPDATE session_events SET event_json='{}' WHERE session_id='inv_bad_chain'"
+                )
+            with self.assertRaisesRegex(ValueError, "invalid session event chain"):
+                store.get_unresolved_command_intents("inv_bad_chain")
+
     def test_truncated_event_history_is_detected(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "sessions.sqlite3"

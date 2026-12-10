@@ -1,0 +1,160 @@
+# Morrow Capability Closure Map and Adaptive Implementation Programme
+
+**Status:** Active roadmap
+**Baseline:** e9d37529ee2e0744f736e170e3409719f686aba8 plus the in-progress durable command-recovery worktree
+**Operating model:** dependency-aware, evidence-gated, non-linear delivery
+**Product constraint:** offline-first; static analysis by default; never execute an analysed target as an ordinary host process.
+
+This document separates capability presence from operational maturity. A module, prototype, or catalog entry is not a delivered capability until it is integrated into the unified runtime, bounded, observable, tested against ground truth, and documented with an honest maturity label.
+
+## 1. Reconnaissance and current baseline
+
+### Established foundations
+- PE and ELF parsing are mature; Mach-O support exists with documented dyld/shared-cache limitations.
+- Native Rust/C and Python fallback paths exist, with CI coverage for native builds, clean package installation, and compiled PE/ELF/Mach-O fixtures.
+- x86/x64 decoding, function indexing, CFG recovery, SSA/P-Code lifting, and C-like pseudocode generation exist at different maturity levels.
+- Interprocedural evidence tracing, intra-procedural dataflow, stack analysis, memory may/must reaching definitions, and exact x64 RIP-relative global addressing exist.
+- Static taint and Datalog VSA are integrated into the unified investigation planner. Both are bounded and heuristic; VSA candidates do not rewrite authoritative CFG edges.
+- Evidence graph construction/querying, investigation ranking, bounded strategy execution, provenance, and cross-binary learning ledgers exist.
+- Local SQLite/WAL session persistence, hash-chained events, schema-versioned checkpoints, target/scope binding, and command-boundary resume exist.
+- Static-only policy, authorization boundaries, and HIL gates exist. The unified investigation controller remains static-only.
+
+### Active worktree status
+The baseline commit has uncommitted crash-window recovery work across the orchestrator, controller, runtime, session store, tests, README, capability matrix, and engineering backlog. Its focused regression gate currently reports **44 passed and 4 subtests passed** across checkpoint, controller-binding, session-store, and fresh-controller-resume tests. This is a targeted result, not a full release gate.
+
+The increment journals command intent before dispatch, persists result checkpoints before outcome events, fingerprints safe-repeat command descriptors, and reconciles pending intents on restart. It does not claim exactly-once execution. A command without a durable result may be repeated only if its current descriptor still matches an explicitly read-only safe-repeat policy; otherwise recovery blocks for reconciliation.
+
+### Material gaps confirmed by repository documentation
+- Per-command hard cancellation is unavailable for synchronous in-process adapters.
+- VSA has no CFG state joins or relocation-aware immutable jump-table extraction.
+- Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
+- Memory analysis lacks relocation/GOT/PLT handling, evidence-backed RSP normalization, heap lifetime identity, and interprocedural memory-effect summaries.
+- Architecture-specific lifting and semantic validation are uneven; ARM64 is a major expansion target.
+- Advanced control-flow structuring and pseudocode semantic equivalence remain incomplete.
+- Learning effectiveness needs oracle-backed calibration, drift/poisoning tests, and reproducible benchmark evidence.
+- The automated cold/warm benchmark CLI is still an explicit backlog item.
+- Several cataloged/external adapters remain implemented-but-unwired or dependent on separately installed tools.
+- A unified analyst workbench is not yet the primary integrated surface for evidence, confidence, provenance, and review.
+
+## 2. Priority groups
+
+Priority is based on correctness, safety, product impact, and dependency leverage. Within each group, items are ordered easiest to hardest while preserving dependencies.
+
+### P0 — Runtime integrity, recoverability, and bounded execution
+
+| Order | Feature | Difficulty | Why it matters | Acceptance evidence |
+|---|---|---:|---|---|
+| 1 | Durable command-intent/outcome reconciliation | Easy–Medium | Prevents lost or ambiguous work after process failure. | Crash-window tests at intent, execution, checkpoint, and outcome boundaries; no unsafe replay. |
+| 2 | Session recovery invariants and corruption handling | Medium | Makes resume trustworthy across restarts and schema changes. | Tamper, truncation, stale target, policy drift, tenant/root drift, and concurrent-writer tests. |
+| 3 | Cooperative cancellation and deadlines | Medium–Hard | Stops long-running analyses without waiting for the next command boundary. | Cancellation propagation, bounded shutdown, consistent checkpoint state. |
+| 4 | Per-command resource accounting and isolation | Hard | Prevents pathological binaries or adapters exhausting the host. | CPU, memory, file-size, recursion, and wall-clock budgets; fail-closed tests. |
+| 5 | Unified runtime health and recovery diagnostics | Medium | Distinguishes blocked, failed, partial, uncertain, and resumable work. | Machine-readable status contract and recovery matrix tests. |
+
+**P0 policy:** Do not introduce target execution into the static-only runtime. Isolation may improve parsers, adapters, and optional analysis workers without relaxing that policy.
+
+### P1 — Core semantic correctness and analysis depth
+
+| Order | Feature | Difficulty | Why it matters | Acceptance evidence |
+|---|---|---:|---|---|
+| 1 | CFG-aware VSA abstract-state joins | Medium | Recovers register/stack values across branches and loops. | Branch/loop oracle fixtures; convergence and fail-closed budget tests. |
+| 2 | Relocation-aware immutable executable-data and jump-table extraction | Medium–Hard | Resolves indirect branches without guessing addresses. | ELF/PE/Mach-O relocation fixtures; exact target-set precision/recall. |
+| 3 | Interprocedural memory-effect summaries | Medium–Hard | Carries global/stack/heap read/write effects across calls. | Call/return fixtures, alias conflicts, recursion and unknown-call invalidation. |
+| 4 | Evidence-backed stack-delta and RSP-relative normalization | Medium–Hard | Extends memory analysis beyond RIP-relative globals. | Prologue/epilogue, dynamic stack allocation, unwind and path-join fixtures. |
+| 5 | CFG/path-sensitive taint with alias-aware memory state | Hard | Reduces false positives and recovers real multi-block source-to-sink flows. | Juliet and custom ground-truth corpus with precision/recall. |
+| 6 | Indirect call/jump and exception-edge recovery | Hard | Improves call graph and control-flow completeness. | Relocation-backed targets, unwind metadata, exception tables, tail calls. |
+| 7 | Architecture semantic expansion, AArch64 first | Very Hard | Makes non-x86 analysis substantive rather than adapter-dependent. | Decoder/lifter differential tests, ABI fixtures, real compiled binaries. |
+
+### P2 — Reverse-engineering reconstruction and analyst-grade semantics
+
+| Order | Feature | Difficulty | Why it matters | Acceptance evidence |
+|---|---|---:|---|---|
+| 1 | Dominator/post-dominator and loop/switch structuring | Medium | Turns raw CFG into useful high-level control structure. | Reducible/irreducible CFG, nested loops, switch and exception fixtures. |
+| 2 | Type and object-layout recovery | Medium–Hard | Gives meaning to registers, fields, arrays, and pointer arithmetic. | Debug-info oracle, layout consistency, evidence provenance. |
+| 3 | String/import/API semantic correlation | Medium | Connects low-level instructions to program intent. | Cross-platform import and wrapper fixtures; explainable confidence. |
+| 4 | Interprocedural data/control summaries | Hard | Builds whole-program understanding beyond isolated functions. | Context-sensitive call graph and recursive SCC fixtures. |
+| 5 | Decompiler semantic equivalence and structured output | Very Hard | Moves pseudocode from readable approximation toward dependable reconstruction. | Translation validation where possible, CFG/dataflow equivalence, differential comparison. |
+
+### P3 — Learning, evaluation, and autonomous improvement
+
+| Order | Feature | Difficulty | Why it matters | Acceptance evidence |
+|---|---|---:|---|---|
+| 1 | Reproducible benchmark CLI and baseline corpus | Easy–Medium | Establishes objective performance and correctness tracking. | Cold/warm JSON output, stable fixture hashes, CI artifact. |
+| 2 | Oracle-backed precision/recall evaluation | Medium | Measures whether new analysis is actually better. | Ground-truth labels for CFG, VSA, taint, function recovery, and types. |
+| 3 | Calibrated confidence and evidence-quality model | Medium–Hard | Prevents heuristic candidates appearing confirmed. | Reliability curves, calibration error, confidence regression tests. |
+| 4 | Learning promotion, rollback, and drift controls | Hard | Allows offline improvement without poisoning the strategy store. | Shadow evaluation, holdout corpus, rollback, provenance and reproducibility. |
+| 5 | Cross-binary strategy selection and budget allocation | Hard | Learns which analyses help for which binary families. | Held-out binaries, controlled baselines, no train/evaluation leakage. |
+
+### P4 — Product integration, usability, and optional ecosystem
+
+| Order | Feature | Difficulty | Why it matters | Acceptance evidence |
+|---|---|---:|---|---|
+| 1 | Unified CLI status, inspect, resume, and benchmark commands | Easy–Medium | Makes the runtime operable without internal Python APIs. | CLI contract tests and documented examples. |
+| 2 | Evidence dossier/report export with provenance | Medium | Makes analysis reproducible and reviewable. | Deterministic JSON/SARIF-like export, evidence links, confidence and limitations. |
+| 3 | Analyst workbench for graph, CFG, disassembly, and evidence navigation | Hard | Provides a usable review surface over existing engines. | End-to-end workflows on real fixtures; no fabricated findings. |
+| 4 | Optional Ghidra/IDA/Rizin adapters | Medium–Hard | Adds independent differential evidence and interoperability. | Version-pinned adapter tests; absence reported honestly. |
+| 5 | Cross-platform packaging and developer experience | Medium–Hard | Makes offline installation reliable on Windows, Linux, and macOS. | Clean-machine install matrix, native fallback, reproducible artifacts. |
+
+## 3. Difficulty bands
+
+- **Easy:** bounded local change, narrow API, existing test seam; usually one increment.
+- **Medium:** multiple modules or new state contracts; focused integration tests required.
+- **Hard:** cross-function, cross-architecture, concurrency, or ground-truth work; split into independently shippable vertical slices.
+- **Very hard:** broad semantic reconstruction or architecture implementation; deliver a useful subset early and expand with oracle-backed increments.
+
+Difficulty is an estimate, not a reason to defer a high-priority feature.
+
+## 4. Non-absolute execution workflow
+
+This is not a rigid P0-then-P4 waterfall.
+
+1. Keep one integrity lane active. Finish and verify the current checkpoint/recovery increment before layering more persistence changes onto it.
+2. Select the next smallest high-value vertical slice. Prefer a feature that can be implemented, tested, integrated, and documented without waiting on unrelated work.
+3. Respect hard dependencies, not phase labels. CFG-aware VSA can proceed independently of the workbench; relocation handling should precede authoritative jump-table claims.
+4. Work in parallel only across clean boundaries. Avoid simultaneous changes to the same state schema, planner contract, or shared IR.
+5. Integrate immediately. Do not accumulate isolated modules. Every slice must be registered in the runtime or explicitly labeled standalone/unwired.
+6. Use evidence-based maturity. Unit tests alone do not justify verified status; require compiled fixtures and independent oracle/differential evidence appropriate to the claim.
+7. Use a continuous quality loop: mstack-verify for test evidence, mstack-prove-test for regression proof, mstack-review for change review, mstack-secure for scoped security checks, and gstack QA/review for independent challenge. These are guidance tools, not replacements for actual CI.
+8. Preserve the static-only contract. Never launch target binaries to make a test pass. Compile fixtures, inspect them, and analyse them statically.
+9. Commit coherent increments. Preserve unrelated worktree files; stage explicit paths; push only after local gates pass; verify hosted CI before claiming completion.
+10. Reorder dynamically. If a bug, dependency, or high-impact opportunity appears, update this map and move to it. Do not continue a phase merely because it is next in a numbered list.
+
+## 5. Delivery loop and release gates
+
+Every vertical slice follows:
+
+**Recon → contract → implementation → focused regression → integration → full relevant gate → adversarial review → documentation → commit/push → hosted CI → next slice.**
+
+A slice is complete only when its contract is explicit; budgets and failure behavior are bounded; uncertainty is represented honestly; focused and integration tests pass; compiled fixtures are used when machine-code semantics change; docs and maturity are updated; unrelated work is preserved; and commit/CI status is recorded.
+
+A failed gate triggers a repair loop for that slice. It does not restart the entire roadmap.
+
+## 6. Immediate execution queue
+
+This is an adaptive queue, not a serial checklist:
+
+1. Finish the active durable command-recovery worktree: full Python/Rust/native/package gates, adversarial inspection of intent reconciliation and runner fingerprints, commit/push, hosted CI.
+2. Implement the benchmark CLI as a small independent P3 slice. It must report measured data, not invented capability scores.
+3. Implement CFG-aware VSA joins with explicit merge rules, loop convergence budgets, and compiled branch/loop fixtures.
+4. Implement relocation-aware immutable executable-data extraction one format at a time, beginning with ELF.
+5. Add interprocedural memory-effect summaries and integrate them into call-flow evidence.
+6. Add evidence-backed stack-delta/RSP normalization.
+7. Upgrade taint to CFG/path-sensitive joins and memory alias semantics, then measure against a ground-truth corpus.
+8. Expand AArch64 semantic coverage and indirect-transfer/exception recovery in independent slices.
+9. Improve decompiler structuring, type/object recovery, and semantic validation.
+10. Add learning calibration/promotion controls and the analyst workbench once the evidence model is stable.
+
+Small independent P3/P4 improvements may be interleaved when they unblock measurement or usability without destabilising P0/P1 work.
+
+## 7. Explicit non-goals and claims we will not make
+
+- No exactly-once execution claim for synchronous commands.
+- No automatic retry of unknown or side-effecting operations.
+- No claim heuristic VSA/taint candidates are confirmed vulnerabilities or authoritative CFG edges.
+- No target process execution in the static-only investigation runtime.
+- No complete architecture-support claim based only on decoder presence.
+- No autonomous production self-modification without validation, provenance, rollback, and held-out evaluation.
+- No claim optional external tools are installed merely because an adapter exists.
+
+## 8. Definition of programme success
+
+Morrow is materially closer to its goal when it can, fully offline: recover safely from crashes and resource exhaustion; analyse supported real binaries with explicit limits; recover defensible functions, control flow, values, memory effects, and source-to-sink evidence; explain conclusions with provenance and confidence; benchmark against oracle corpora; learn useful bounded strategies without poisoning or leakage; export and navigate analyst-grade dossiers; and remain deterministic, reproducible, and static-only by default.

@@ -163,6 +163,7 @@ class InvestigationRuntime:
         expected_sha256: Optional[str] = None,
         resume_state: Optional[Dict[str, Any]] = None,
         checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+        command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
         max_command_failures: int = 3,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
@@ -248,9 +249,13 @@ class InvestigationRuntime:
             for command in planned_commands
         ]
 
-        state = orchestrator.run(max_steps=max_steps, max_seconds=float(max_seconds),
-                                 checkpoint_callback=checkpoint_callback,
-                                 max_command_failures=max_command_failures)
+        state = orchestrator.run(
+            max_steps=max_steps,
+            max_seconds=float(max_seconds),
+            checkpoint_callback=checkpoint_callback,
+            command_event_callback=command_event_callback,
+            max_command_failures=max_command_failures,
+        )
         final_hash = _sha256_file(target_path)
 
         integrity_ok = initial_hash == final_hash

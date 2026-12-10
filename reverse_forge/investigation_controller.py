@@ -221,6 +221,8 @@ class UnifiedCapabilityRegistry:
                 "requires": sorted(command.requires),
                 "produces": sorted(command.produces),
                 "risk": str(command.risk),
+                "replay_policy": str(command.replay_policy),
+                "runner_sha256": command.to_dict().get("runner_sha256"),
                 "execution_adapter": "internal_analysis_command",
                 "status": "available",
                 "executable": True,
@@ -301,6 +303,105 @@ class InvestigationSession:
         value = asdict(self)
         value.pop("runtime_checkpoint", None)
         return value
+
+
+def _reconcile_pending_command_intents(
+    session: "InvestigationSession",
+    session_store,
+    target_sha256: str,
+    registry: AnalysisCommandRegistry,
+) -> None:
+    """Reconcile crash-window intents before the dependency planner can dispatch."""
+    pending = session_store.get_unresolved_command_intents(session.session_id)
+    if not pending:
+        return
+    state = session.runtime_checkpoint if isinstance(session.runtime_checkpoint, dict) else {}
+    completed = set(state.get("completed_commands", []))
+    failed = set(state.get("failed_commands", []))
+    results = {
+        row.get("command_id"): row.get("status")
+        for row in state.get("results", [])
+        if isinstance(row, dict) and isinstance(row.get("command_id"), str)
+    }
+
+    def persist_recovery_event(event: dict) -> None:
+        # VALIDATING is an in-memory transition. A crash during reconciliation
+        # must leave the durable record resumable as RUNNING.
+        session.updated_at = _utc_now()
+        snapshot = asdict(session)
+        snapshot["status"] = "RUNNING"
+        try:
+            session_store.checkpoint(
+                snapshot, target_sha256=target_sha256, event=event
+            )
+        except Exception:
+            session.status = "RUNNING"
+            raise
+
+    for intent in pending:
+        attempt_id = intent["attempt_id"]
+        command_id = intent["command_id"]
+        if command_id in completed or command_id in failed:
+            expected_status = "COMPLETED" if command_id in completed else "FAILED"
+            if results.get(command_id) != expected_status:
+                session.status = "RUNNING"
+                raise RuntimeError(
+                    f"Interrupted command {command_id} appears in the state ledger "
+                    "without a matching result; refusing automatic reconciliation"
+                )
+            persist_recovery_event({
+                "type": "command_reconciled_from_checkpoint",
+                "attempt_id": attempt_id,
+                "command_id": command_id,
+                "status": expected_status,
+            })
+            continue
+
+        if intent.get("uncertain"):
+            session.status = "RUNNING"
+            raise RuntimeError(
+                f"Command {command_id} has an unresolved uncertain outcome; "
+                "automatic replay is disabled"
+            )
+
+        command = getattr(registry, "_commands", {}).get(command_id)
+        current_policy = getattr(command, "replay_policy", None)
+        descriptor = command.to_dict() if command is not None else None
+        if isinstance(descriptor, dict):
+            descriptor["replay_policy"] = current_policy
+            descriptor_sha256 = hashlib.sha256(json.dumps(
+                descriptor, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8")).hexdigest()
+        else:
+            descriptor_sha256 = None
+
+        can_repeat = (
+            current_policy == "safe_repeat_read_only"
+            and intent.get("replay_policy") == "safe_repeat_read_only"
+            and descriptor_sha256 == intent.get("descriptor_sha256")
+        )
+        if can_repeat:
+            persist_recovery_event({
+                "type": "command_interrupted_replay_authorized",
+                "attempt_id": attempt_id,
+                "command_id": command_id,
+                "replay_policy": "safe_repeat_read_only",
+            })
+            continue
+
+        persist_recovery_event({
+            "type": "command_interrupted_uncertain",
+            "attempt_id": attempt_id,
+            "command_id": command_id,
+            "replay_policy": intent.get("replay_policy"),
+            "reason": "command_is_not_proven_safe_to_repeat",
+        })
+        session.status = "RUNNING"
+        raise RuntimeError(
+            f"Command {command_id} was interrupted without a durable result and is not "
+            "classified as safe to repeat; session remains blocked pending manual reconciliation"
+        )
 
 
 class UnifiedInvestigationController:
@@ -443,6 +544,9 @@ class UnifiedInvestigationController:
             raise RuntimeError("Resume scope binding does not match the persisted target")
         if resume_session_id:
             _validate_resume_scope(session.scope or {}, scope.to_dict())
+            _reconcile_pending_command_intents(
+                session, self.session_store, scope.target_sha256, filtered_registry
+            )
         session.scope = scope.to_dict()
         session.policy = self.policy.to_dict()
         session.intent_sha256 = intent_sha256
@@ -486,7 +590,13 @@ class UnifiedInvestigationController:
                     self._persist_session(session, scope.target_sha256,
                         {"type": "analysis_checkpoint",
                          "completed_commands": len(state_payload.get("completed_commands", []))})
+
+                def record_command_event(event):
+                    session.updated_at = _utc_now()
+                    self._persist_session(session, scope.target_sha256, event)
+
                 runtime_kwargs["checkpoint_callback"] = checkpoint_runtime
+                runtime_kwargs["command_event_callback"] = record_command_event
                 runtime_kwargs["resume_state"] = session.runtime_checkpoint if resume_session_id else None
             report = self.runtime.run(**runtime_kwargs)
         except Exception as exc:

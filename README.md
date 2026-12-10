@@ -1,5 +1,10 @@
 # Morrow
 
+## Engineering roadmap
+
+The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/ROADMAP_CAPABILITY_CLOSURE.md](docs/ROADMAP_CAPABILITY_CLOSURE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied.
+
+
 [![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
 [![Ground-Truth Corpus](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml)
 [![iOS Native Qualification](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml)
@@ -75,10 +80,19 @@ schema-v1 sessions remain readable for history but cannot be resumed because
 they do not carry the complete binding set. The writer and reader both enforce
 the embedded schema, bounded finite-JSON payload, and checkpoint integrity.
 
-If a process stops during a synchronous command, that read-only command may be
-repeated after resume. Morrow does not claim exactly-once execution or hard
-cancellation in the middle of an in-process command; durable command-intent
-and crash-window reconciliation remains separate follow-up work.
+Before dispatch, Morrow persists a command-intent event containing an attempt
+identifier, replay classification, and descriptor digest. After the runner
+returns, it persists the result checkpoint and then the matching outcome event.
+On restart, an in-flight command is reconciled against that journal and the
+latest result checkpoint. Only a command whose current descriptor and explicit
+safe_repeat_read_only policy match the recorded intent may be repeated.
+Unknown/custom command behavior remains reconcile_required and blocks
+automatic replay; a completed state checkpoint with a missing outcome event is
+closed from the durable result without rerunning the command.
+
+Morrow does not claim exactly-once execution or hard cancellation in the middle
+of an in-process command. The replay classification is part of the capability
+digest, and an invalid event chain or changed command descriptor fails closed.
 
 The controller API is available directly:
 

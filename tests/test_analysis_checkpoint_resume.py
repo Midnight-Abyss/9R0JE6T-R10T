@@ -8,6 +8,64 @@ from reverse_forge.analysis_orchestrator import (
 
 
 class TestAnalysisCheckpointResume(unittest.TestCase):
+    def test_builtin_commands_are_explicitly_safe_to_repeat_but_custom_defaults_are_not(self):
+        registry = AnalysisCommandRegistry()
+        self.assertEqual(len(registry.list()), 20)
+        self.assertTrue(all(
+            command.replay_policy == "safe_repeat_read_only"
+            for command in registry.list()
+        ))
+        custom = AnalysisCommand(
+            "custom", "custom action", produces={"custom"},
+            runner=lambda state: {"custom": True},
+        )
+        self.assertEqual(custom.replay_policy, "reconcile_required")
+
+    def test_command_lifecycle_intent_precedes_runner_and_outcome_follows_checkpoint(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"lifecycle target")
+            sequence = []
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "single": AnalysisCommand(
+                    "single", "one safe command", produces={"single"},
+                    runner=lambda state: (sequence.append("runner") or {"single": True}),
+                )
+            }
+            state = AnalysisOrchestrator(str(target), registry=registry).run(
+                max_steps=1,
+                checkpoint_callback=lambda payload: sequence.append("checkpoint"),
+                command_event_callback=lambda event: sequence.append(event["type"]),
+            )
+            self.assertEqual(sequence, [
+                "command_intent", "runner", "checkpoint", "command_outcome"
+            ])
+            self.assertEqual(state.completed_commands, ["single"])
+
+    def test_failed_intent_persistence_prevents_command_dispatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"no dispatch without durable intent")
+            calls = []
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "single": AnalysisCommand(
+                    "single", "one command", produces={"single"},
+                    runner=lambda state: (calls.append("runner") or {"single": True}),
+                )
+            }
+
+            def fail_to_persist(event):
+                if event["type"] == "command_intent":
+                    raise OSError("durable journal unavailable")
+
+            with self.assertRaisesRegex(OSError, "journal unavailable"):
+                AnalysisOrchestrator(str(target), registry=registry).run(
+                    max_steps=1, command_event_callback=fail_to_persist
+                )
+            self.assertEqual(calls, [])
+
     def test_state_round_trip_preserves_facts_and_results(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "sample.bin"

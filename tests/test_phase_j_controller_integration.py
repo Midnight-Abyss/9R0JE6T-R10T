@@ -83,6 +83,10 @@ int main(void) { return vulnerable(); }
             stored = controller_after_restart.load_session(session_id)
             self.assertTrue(stored["event_chain"]["valid"])
             self.assertIsNotNone(stored["session"]["runtime_checkpoint"])
+            event_rows = controller.session_store.get_unresolved_command_intents(session_id)
+            self.assertEqual(event_rows, [])
+            chain_rows = controller.session_store.verify_chain(session_id)
+            self.assertTrue(chain_rows["valid"])
             resumed = controller_after_restart.resume(
                 session_id, intent="Perform static binary reconnaissance and function analysis",
                 target=str(binary), output=str(second_report), max_steps=100,
