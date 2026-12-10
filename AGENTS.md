@@ -25,6 +25,7 @@
 ## Agent workflow
 - Use one primary workflow/router per task. Do not stack overlapping routers or duplicate their plans.
 - Use astack-coding-rules for implementation discipline, pstack principles when useful, and gstack review/QA skills for independent checks.
+- Use mstack-verify and mstack-prove-test for objective check evidence, mstack-review for change review, and mstack-secure for scoped security checks. Treat them as leaf procedures, not a second orchestrator; the mstack Codex install has no command-interception hook.
 - Keep Morrow-specific rules above generic skill instructions.
 - Continue reversible implementation and verification work end-to-end. Stop only at genuine owner gates, unsafe/destructive operations, or missing external authority.
 - Never force-push, delete user data, deploy, or merge without explicit authorization.
