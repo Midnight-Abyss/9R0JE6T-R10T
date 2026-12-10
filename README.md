@@ -11,7 +11,7 @@ The priority-ranked capability gap map, easiest-to-hardest ordering within each 
 
 **Morrow 0.0.1** is an evidence-driven, cross-platform reverse-engineering and binary-security research toolkit. It combines binary-format inspection, function and control-flow recovery, instruction-level data-flow, provenance-aware investigation, and native analysis components.
 
-The distribution and primary commands use the Morrow identity. The internal Python package namespace reverse_forge is retained for import compatibility.
+The distribution and primary commands use the Morrow identity. The unified controller supports cooperative cancellation at command, function-analysis, VSA, and taint checkpoints; cancelled commands publish no partial facts and remain replayable. Synchronous native adapters are not forcibly interruptible. The internal Python package namespace reverse_forge is retained for import compatibility.
 
 > Morrow is a static-analysis and research tool. A recovered edge, heuristic, or candidate finding is not proof of runtime behavior or exploitability. Dynamic execution and artifact modification remain governed by explicit authorization and safety controls.
 

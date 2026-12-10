@@ -163,6 +163,35 @@ class TestUnifiedController(unittest.TestCase):
                                     "steps_used": 1, "stop_reason": "no_runnable_commands"},
             }
 
+    def test_controller_forwards_cancellation_and_preserves_partial_status(self):
+        class CancelAwareRuntime(self.FakeRuntime):
+            def run(self, **kwargs):
+                self.received_cancel_check = kwargs.get("cancel_check")
+                assert callable(self.received_cancel_check)
+                assert self.received_cancel_check() is True
+                report = super().run(**kwargs)
+                report["execution_status"] = "partial"
+                report["resource_budget"]["stop_reason"] = "cancelled_by_caller"
+                return report
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"cancel-aware-controller-fixture")
+            runtime = CancelAwareRuntime()
+            controller = UnifiedInvestigationController(runtime=runtime)
+            report = controller.run(
+                "inspect this binary statically",
+                str(target),
+                max_steps=20,
+                max_seconds=10,
+                allowed_roots=[temp],
+                cancel_check=lambda: True,
+            )
+            self.assertTrue(callable(runtime.received_cancel_check))
+            self.assertEqual(
+                report["unified_investigation"]["session"]["status"], "PARTIAL"
+            )
+
     def test_pipeline_completes_and_persists_unified_report(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "sample.bin"

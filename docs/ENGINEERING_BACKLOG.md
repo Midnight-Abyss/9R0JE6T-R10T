@@ -158,3 +158,11 @@ The priority-ranked gap map, easiest-to-hardest ordering within each priority gr
 - [x] Annotate ELF64 x86-64 GLOB_DAT/JUMP_SLOT GOT slots and PLT indirect memory reads with symbol, relocation, section, and GNU_RELRO coverage metadata; keep runtime values loader-dependent.
 - [x] Parse PT_DYNAMIC DT_BIND_NOW, DT_FLAGS/DF_BIND_NOW, and DT_FLAGS_1/DF_1_NOW; classify eager versus lazy-binding-possible policy and report GNU_RELRO slot coverage without inferring runtime pointer values.
 - [ ] Add GOTPCREL/GOTPCRELX instruction-relocation-to-slot mapping, runtime symbol-interposition semantics, x86 16-bit address-size override, and heap-object identity/lifetimes.
+
+### Cooperative cancellation and deadline checkpoints
+- [x] Expose a cancellation callback through the unified controller and investigation runtime.
+- [x] Check cancellation/deadline state between commands and inside function-analysis, VSA, and taint stream loops.
+- [x] Persist a cancelled command result without publishing partial facts or marking the command completed/failed; a later run can safely replay the command from its start.
+- [x] Report cooperative cancellation and its limitations in runtime resource-budget metadata.
+- [ ] Extend cancellation checkpoints into memory-dataflow fixed-point loops and long parser operations.
+- [ ] Add per-command resource accounting and process isolation for synchronous/native adapters; hard cancellation is not currently guaranteed.

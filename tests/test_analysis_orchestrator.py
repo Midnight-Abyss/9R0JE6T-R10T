@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from reverse_forge.analysis_orchestrator import (
+    AnalysisCommand,
     AnalysisCommandRegistry,
     AnalysisOrchestrator,
     AnalysisPlanner,
@@ -39,6 +40,66 @@ class TestAnalysisOrchestrator(unittest.TestCase):
              "expand_investigation", "plan_investigation_strategy",
              "execute_investigation_strategy"],
         )
+
+
+    def test_cooperative_cancellation_is_checkpointed_and_safe_to_resume(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"static-analysis-cancellation-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        calls = []
+
+        def runner(state):
+            calls.append("started")
+            state.check_cancelled()
+            return {"cancel_fixture": "complete"}
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {}
+        registry.register(AnalysisCommand(
+            command_id="cancel_fixture",
+            description="Cancellation regression fixture",
+            produces={"cancel_fixture"},
+            runner=runner,
+        ))
+        orchestrator = AnalysisOrchestrator(target_path, registry=registry)
+        checks = {"count": 0}
+
+        def cancel_during_command():
+            checks["count"] += 1
+            return checks["count"] >= 2
+
+        state = orchestrator.run(cancel_check=cancel_during_command)
+        self.assertEqual(calls, ["started"])
+        self.assertEqual(state.stop_reason, "cancelled_by_caller")
+        self.assertEqual(state.completed_commands, [])
+        self.assertEqual(state.failed_commands, [])
+        self.assertEqual(state.results[-1].status, "CANCELLED")
+        self.assertNotIn("cancel_fixture", state.facts)
+
+        checkpoint = state.to_dict()
+        restored = AnalysisState.from_dict(
+            checkpoint,
+            target_path=target_path,
+            target_sha256=state.sha256,
+            target_size=state.size,
+            allowed_command_ids={"cancel_fixture"},
+        )
+        resumed = AnalysisOrchestrator(
+            target_path, registry=registry, resume_state=restored.to_dict()
+        ).run(cancel_check=lambda: False)
+        self.assertEqual(resumed.completed_commands, ["cancel_fixture"])
+        self.assertEqual(resumed.facts["cancel_fixture"], "complete")
+        self.assertEqual(len(calls), 2)
+
+    def test_cancel_check_must_be_callable(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"cancel-check-validation")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        with self.assertRaisesRegex(ValueError, "cancel_check must be callable"):
+            AnalysisOrchestrator(target_path).run(cancel_check=True)
 
     def test_end_to_end_fixture(self):
         fixture = os.path.join(

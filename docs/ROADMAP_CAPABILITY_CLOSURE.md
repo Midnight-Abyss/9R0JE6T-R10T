@@ -1,7 +1,7 @@
 # Morrow Capability Closure Map and Adaptive Implementation Programme
 
 **Status:** Active roadmap
-**Baseline:** 9e09a21d4d8a2f6b6a8b98c856565a6b4d983926 (main); P0 durable command recovery is committed as d9e2324
+**Baseline:** bb9cbd52908e40e6c142a456dbc950aa31422759 (main); cooperative cancellation is the active worktree increment
 **Operating model:** dependency-aware, evidence-gated, non-linear delivery
 **Product constraint:** offline-first; static analysis by default; never execute an analysed target as an ordinary host process.
 
@@ -25,7 +25,7 @@ P0 durable command-intent recovery and checkpoint/resume hardening are committed
 The increment journals command intent before dispatch, persists result checkpoints before outcome events, fingerprints safe-repeat command descriptors, and reconciles pending intents on restart. It does not claim exactly-once execution. A command without a durable result may be repeated only if its current descriptor still matches an explicitly read-only safe-repeat policy; otherwise recovery blocks for reconciliation.
 
 ### Material gaps confirmed by repository documentation
-- Per-command hard cancellation is unavailable for synchronous in-process adapters.
+- Cooperative cancellation is available at command, function-analysis, VSA, and taint checkpoints; hard cancellation is unavailable for synchronous in-process/native adapters.
 - VSA now has bounded CFG state joins and an ELF64 x86-64 immutable pointer-table slice; PE/Mach-O, 32-bit relative-offset tables, and branch feasibility remain open.
 - Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
 - Memory analysis propagates bounded global may-read/write effects across recovered direct calls; RSP/ESP-relative accesses require converged CFG stack deltas; ELF64 GLOB_DAT/JUMP_SLOT GOT slots and PLT indirect reads carry symbol/relocation provenance; x64 67h EIP-relative addressing is resolved with exact instruction bytes. Runtime loader values, symbol interposition, GOTPCREL code-relocation mapping, heap lifetime identity, and escaped-pointer identity remain open.
@@ -46,9 +46,11 @@ Priority is based on correctness, safety, product impact, and dependency leverag
 |---|---|---:|---|---|
 | 1 | Durable command-intent/outcome reconciliation | Easy–Medium | Prevents lost or ambiguous work after process failure. | Crash-window tests at intent, execution, checkpoint, and outcome boundaries; no unsafe replay. |
 | 2 | Session recovery invariants and corruption handling | Medium | Makes resume trustworthy across restarts and schema changes. | Tamper, truncation, stale target, policy drift, tenant/root drift, and concurrent-writer tests. |
-| 3 | Cooperative cancellation and deadlines | Medium–Hard | Stops long-running analyses without waiting for the next command boundary. | Cancellation propagation, bounded shutdown, consistent checkpoint state. |
+| 3 | Cooperative cancellation and deadlines | Medium | Partial: controller/runtime callback and selected function/VSA/taint loop checkpoints; cancelled commands publish no facts and remain replayable. | Cancellation propagation, checkpoint restoration, cancelled-command replay; remaining parser/memory-loop checkpoints. |
 | 4 | Per-command resource accounting and isolation | Hard | Prevents pathological binaries or adapters exhausting the host. | CPU, memory, file-size, recursion, and wall-clock budgets; fail-closed tests. |
 | 5 | Unified runtime health and recovery diagnostics | Medium | Distinguishes blocked, failed, partial, uncertain, and resumable work. | Machine-readable status contract and recovery matrix tests. |
+
+**Cancellation implementation status:** the unified controller/runtime accepts a cancellation callback. The orchestrator checks it at command boundaries and selected function-analysis, VSA, and taint loops. A cancelled command records a durable CANCELLED result, publishes no facts, and remains eligible for a fresh replay. Synchronous native adapters and long parser/memory fixed-point loops still need dedicated cancellation boundaries.
 
 **P0 policy:** Do not introduce target execution into the static-only runtime. Isolation may improve parsers, adapters, and optional analysis workers without relaxing that policy.
 

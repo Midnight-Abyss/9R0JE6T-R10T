@@ -440,12 +440,14 @@ class UnifiedInvestigationController:
                output: Optional[str] = None, max_steps: int = 100,
                max_seconds: float = 300.0,
                allowed_roots: Optional[Sequence[str]] = None,
-               max_command_failures: int = 3) -> dict:
+               max_command_failures: int = 3,
+               cancel_check: Optional[Callable[[], bool]] = None) -> dict:
         """Resume a partial/interrupted static analysis from its last command boundary."""
         return self.run(intent=intent, target=target, output=output,
                         max_steps=max_steps, max_seconds=max_seconds,
                         max_command_failures=max_command_failures,
-                        allowed_roots=allowed_roots, resume_session_id=session_id)
+                        allowed_roots=allowed_roots, resume_session_id=session_id,
+                        cancel_check=cancel_check)
 
     def _persist_session(self, session: InvestigationSession, target_sha256: str,
                          event: Optional[dict] = None) -> dict:
@@ -488,6 +490,7 @@ class UnifiedInvestigationController:
         allowed_roots: Optional[Sequence[str]] = None,
         resume_session_id: Optional[str] = None,
         max_command_failures: int = 3,
+        cancel_check: Optional[Callable[[], bool]] = None,
     ) -> dict:
         if isinstance(max_seconds, bool) or not isinstance(max_seconds, (int, float)):
             raise ValueError("max_seconds must be a finite number")
@@ -582,6 +585,7 @@ class UnifiedInvestigationController:
                 "max_command_failures": max_command_failures,
                 "registry": filtered_registry,
                 "expected_sha256": scope.target_sha256,
+                "cancel_check": cancel_check,
             }
             if isinstance(self.runtime, InvestigationRuntime):
                 def checkpoint_runtime(state_payload):

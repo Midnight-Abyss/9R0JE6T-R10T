@@ -1,6 +1,6 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at 9e09a21d4d8a2f6b6a8b98c856565a6b4d983926
+**Baseline:** main at bb9cbd52908e40e6c142a456dbc950aa31422759 (cancellation increment in progress)
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -13,11 +13,11 @@ This is the concise feature map. Detailed acceptance criteria, evidence requirem
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Makes automation observable and prevents ambiguous success claims. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium–Hard | Open | Allows bounded shutdown instead of waiting for synchronous work to finish. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Controller/runtime cancellation callback and deadline checks now interrupt at function, VSA, and taint loop checkpoints; native synchronous adapters remain non-interruptible. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Hard | Open | Protects the host from pathological input and runaway analysis. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
-**Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Exactly-once execution is not claimed.
+**Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Cooperative cancellation now records a cancelled result without publishing facts; the command remains eligible for a fresh replay. Exactly-once execution and hard interruption of native calls are not claimed.
 
 ### P1 — Core semantic correctness and analysis depth
 
@@ -116,7 +116,7 @@ For each increment:
 
 ### Next execution candidates
 
-1. **P0 cancellation/deadline checkpoints:** add cooperative cancellation at function, block, and command boundaries; report non-cancellable synchronous adapters explicitly.
+1. **P0 resource accounting:** add per-command elapsed-time, instruction, memory-image, and output-size telemetry with bounded per-capability budgets.
 2. **P1 GOTPCREL relocation evidence:** map GOTPCREL/GOTPCRELX relocation fields to instruction spans and correlate them with exact effective slot addresses where available.
 3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
 4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.

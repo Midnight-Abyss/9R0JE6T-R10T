@@ -26,6 +26,10 @@ from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
 
 
+class AnalysisCancelled(Exception):
+    """Raised at safe analysis checkpoints when an operator cancels or a deadline expires."""
+
+
 def _normalized_runner_code(code: CodeType) -> CodeType:
     constants = tuple(
         _normalized_runner_code(value) if isinstance(value, CodeType) else value
@@ -113,6 +117,12 @@ class AnalysisState:
     execution_started_at: Optional[float] = None
     execution_finished_at: Optional[float] = None
     policy_rejections: List[Dict[str, str]] = field(default_factory=list)
+    _cancellation_check: Optional[Callable[[], bool]] = field(default=None, repr=False, compare=False)
+
+    def check_cancelled(self) -> None:
+        check = self._cancellation_check
+        if check is not None and check():
+            raise AnalysisCancelled("cancelled_at_cooperative_checkpoint")
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -558,13 +568,18 @@ class AnalysisState:
             status = item.get("status")
             produced = item.get("produced", [])
             result_facts = item.get("facts", {})
-            if not isinstance(command_id, str) or command_id not in (set(completed) | set(failed)):
+            if not isinstance(command_id, str) or (status != "CANCELLED" and command_id not in (set(completed) | set(failed))):
                 raise ValueError("Analysis checkpoint result references an unrecorded command")
+            if status == "CANCELLED" and allowed_command_ids is not None and command_id not in allowed_command_ids:
+                raise ValueError("Cancelled checkpoint command is absent from the current registry")
             if command_id in seen_results:
                 raise ValueError("Analysis checkpoint contains duplicate command results")
-            if status not in {"COMPLETED", "FAILED", "BLOCKED"}:
+            if status not in {"COMPLETED", "FAILED", "BLOCKED", "CANCELLED"}:
                 raise ValueError("Analysis checkpoint command result status is invalid")
-            if (status == "COMPLETED") != (command_id in completed):
+            if status == "CANCELLED":
+                if command_id in completed or command_id in failed:
+                    raise ValueError("Cancelled checkpoint command must remain eligible for safe replay")
+            elif (status == "COMPLETED") != (command_id in completed):
                 raise ValueError("Analysis checkpoint command result conflicts with command state")
             if not isinstance(produced, list) or len(produced) > 100 or not all(isinstance(x, str) for x in produced):
                 raise ValueError("Analysis checkpoint produced-fact list is malformed")
@@ -1824,6 +1839,7 @@ class AnalysisCommandRegistry:
         got_slot_metadata = indexer.build_got_slot_metadata()
         analyses = []
         for target in state.facts.get("analysis_targets", [])[:12]:
+            state.check_cancelled()
             try:
                 bundle = indexer.analyze_function(target_va=target.get("va"))
                 memory_calls = AnalysisCommandRegistry._analyze_memory_api_call_sites(
@@ -1909,6 +1925,8 @@ class AnalysisCommandRegistry:
                     "rizin_esil_text": bundle.rizin_esil_text,
                     "angr_vex_text": bundle.angr_vex_text,
                 })
+            except AnalysisCancelled:
+                raise
             except Exception as exc:
                 analyses.append({
                     "name": target.get("name"), "va": target.get("va"),
@@ -2019,6 +2037,7 @@ class AnalysisCommandRegistry:
         max_total = 50000
 
         for analysis in analyses:
+            state.check_cancelled()
             name = str(analysis.get("name") or "unknown_function")
             raw_arch = str(analysis.get("arch") or "").strip().lower()
             if raw_arch not in {"x64", "x86_64", "amd64", "x86-64"}:
@@ -2041,6 +2060,7 @@ class AnalysisCommandRegistry:
             instructions = []
             instruction_by_va = {}
             for row in raw_instructions:
+                state.check_cancelled()
                 if not isinstance(row, dict):
                     continue
                 va = parse_va(row.get("va"))
@@ -2361,6 +2381,7 @@ class AnalysisCommandRegistry:
         max_total = 50000
 
         for analysis in analyses:
+            state.check_cancelled()
             name = str(analysis.get("name") or "unknown_function")
             arch_raw = str(analysis.get("arch") or "unknown").lower()
             if arch_raw in {"x86_64", "amd64", "x64"}:
@@ -2398,6 +2419,7 @@ class AnalysisCommandRegistry:
             stream = []
             stream_by_va = {}
             for instruction in raw_instructions:
+                state.check_cancelled()
                 if not isinstance(instruction, dict):
                     continue
                 mnemonic = str(instruction.get("mnem") or "").strip()
@@ -2451,6 +2473,7 @@ class AnalysisCommandRegistry:
         for _ in range(2):
             updated = {}
             for item in streams:
+                state.check_cancelled()
                 try:
                     summary = FineGrainedTaintTracker.compute_function_summary(
                         item["name"].lower(),
@@ -2467,6 +2490,7 @@ class AnalysisCommandRegistry:
         candidates = []
         cfg_execution = {}
         for item in streams:
+            state.check_cancelled()
             try:
                 tracker = FineGrainedTaintTracker(calling_convention=item["calling_convention"])
                 if item["cfg_blocks"]:
@@ -2490,6 +2514,8 @@ class AnalysisCommandRegistry:
                     violations = tracker.analyze_uil_stream(
                         item["instructions"], function_summaries=summaries
                     )
+            except AnalysisCancelled:
+                raise
             except Exception as exc:
                 skipped.append({"function": item["name"],
                                 "reason": f"taint_execution_failed:{type(exc).__name__}"})
@@ -4859,7 +4885,8 @@ class AnalysisOrchestrator:
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
             checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
-            max_command_failures: int = 3) -> AnalysisState:
+            max_command_failures: int = 3,
+            cancel_check: Optional[Callable[[], bool]] = None) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -4873,7 +4900,17 @@ class AnalysisOrchestrator:
                 or not isinstance(max_command_failures, int)
                 or not 1 <= max_command_failures <= 10):
             raise ValueError("max_command_failures must be an integer between 1 and 10")
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check must be callable")
         started_monotonic = time.monotonic()
+        deadline = started_monotonic + float(max_seconds) if max_seconds is not None else None
+
+        def should_cancel() -> bool:
+            if deadline is not None and time.monotonic() >= deadline:
+                return True
+            return bool(cancel_check()) if cancel_check is not None else False
+
+        self.state._cancellation_check = should_cancel
         self.state.execution_started_at = time.time()
         self.state.stop_reason = None
         steps = 0
@@ -4881,8 +4918,11 @@ class AnalysisOrchestrator:
             if len(self.state.failed_commands) >= max_command_failures:
                 self.state.stop_reason = "command_failure_budget_exhausted"
                 break
-            if max_seconds is not None and time.monotonic() - started_monotonic >= float(max_seconds):
+            if deadline is not None and time.monotonic() >= deadline:
                 self.state.stop_reason = "time_budget_exhausted"
+                break
+            if cancel_check is not None and cancel_check():
+                self.state.stop_reason = "cancelled_by_caller"
                 break
             command = self.planner.next_command(self.state)
             if command is None:
@@ -4949,6 +4989,14 @@ class AnalysisOrchestrator:
                 self.state.completed_commands.append(command.command_id)
                 status = "COMPLETED"
                 error = None
+            except AnalysisCancelled as exc:
+                status = "CANCELLED"
+                error = str(exc)[:2000]
+                facts = {}
+                self.state.stop_reason = (
+                    "time_budget_exhausted" if deadline is not None and time.monotonic() >= deadline
+                    else "cancelled_by_caller"
+                )
             except Exception as exc:
                 error_class = type(exc).__name__
                 status = "FAILED"
@@ -4985,6 +5033,9 @@ class AnalysisOrchestrator:
                     "error_class": error_class,
                 })
             steps += 1
+            if status == "CANCELLED":
+                # The command did not publish facts; a fresh run may safely replay it.
+                break
             # Failed commands are quarantined and will not be selected again.
             # Continue with independent commands; missing facts block dependents.
             if status == "FAILED" and len(self.state.failed_commands) >= max_command_failures:
