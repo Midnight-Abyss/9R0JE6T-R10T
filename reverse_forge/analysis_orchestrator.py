@@ -365,6 +365,63 @@ class AnalysisState:
         self._target_mmap = mapped
         return mapped
 
+    def read_target_range(
+        self, offset: int, length: int, *, max_bytes: Optional[int] = None
+    ) -> bytes:
+        """Read a validated bounded range; copy only the requested bytes."""
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("target_range_offset_must_be_integer")
+        if not isinstance(length, int) or isinstance(length, bool):
+            raise TypeError("target_range_length_must_be_integer")
+        if offset < 0 or length < 0 or offset > self.size or length > self.size - offset:
+            raise ValueError("target_range_out_of_bounds")
+        if max_bytes is not None:
+            if not isinstance(max_bytes, int) or isinstance(max_bytes, bool):
+                raise TypeError("target_range_budget_must_be_integer")
+            if max_bytes < 0:
+                raise ValueError("target_range_budget_must_be_non_negative")
+            if length > max_bytes:
+                raise ValueError("target_range_exceeds_read_budget")
+        self.check_cancelled()
+        if length == 0:
+            return b""
+        data = self.read_target_buffer()
+        self.check_cancelled()
+        return data[offset:offset + length]
+
+    def iter_target_chunks(
+        self, *, chunk_size: int = 1024 * 1024, offset: int = 0,
+        length: Optional[int] = None, max_bytes: Optional[int] = None,
+    ):
+        """Yield bounded immutable chunks from a validated target range."""
+        if not isinstance(chunk_size, int) or isinstance(chunk_size, bool) or chunk_size <= 0:
+            raise ValueError("target_chunk_size_must_be_positive")
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("target_range_offset_must_be_integer")
+        if length is None:
+            if offset < 0 or offset > self.size:
+                raise ValueError("target_range_out_of_bounds")
+            length = self.size - offset
+        if not isinstance(length, int) or isinstance(length, bool):
+            raise TypeError("target_range_length_must_be_integer")
+        if offset < 0 or length < 0 or offset > self.size or length > self.size - offset:
+            raise ValueError("target_range_out_of_bounds")
+        if max_bytes is not None:
+            if not isinstance(max_bytes, int) or isinstance(max_bytes, bool):
+                raise TypeError("target_range_budget_must_be_integer")
+            if max_bytes < 0 or length > max_bytes:
+                raise ValueError("target_range_exceeds_read_budget")
+        if length == 0:
+            return
+        data = self.read_target_buffer()
+        end = offset + length
+        cursor = offset
+        while cursor < end:
+            self.check_cancelled()
+            next_cursor = min(cursor + chunk_size, end)
+            yield data[cursor:next_cursor]
+            cursor = next_cursor
+
     def close_target_snapshot(self) -> None:
         """Release the read-only mapping and its private backing file, if present."""
         mapped = self._target_mmap
@@ -1103,7 +1160,10 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_strings(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
+        # The extractor currently examines only the first 2 MiB. Request that
+        # bounded range instead of handing it the whole target mapping.
+        string_window = min(state.size, 2 * 1024 * 1024)
+        data = state.read_target_range(0, string_window, max_bytes=2 * 1024 * 1024)
         strings = BinaryIntelEngine.extract_strings_from_bytes(data, min_len=4)
         count = sum(len(v) for v in strings.values())
         state.observations.append(f"Extracted {count} categorized strings.")

@@ -208,9 +208,9 @@ This is the initial queue after reconnaissance. Recompute it after every complet
 
 | Queue | Work item | Why now | Exit condition |
 |---:|---|---|---|
-| 1 | Add windowed/section-level mappings and parser range APIs | The new full-file mmap path avoids a whole-file Python bytes cache but still copies the target to temporary storage; several consumers still materialize slices | Offset/range-backed parser APIs, bounded working sets, cancellation, hash binding, and measured RSS on sparse and real large binaries |
+| 1 | Extend windowed/section-level mappings and parser range APIs | Bounded range/chunk APIs now exist and string extraction uses its 2 MiB range; the verified snapshot is still full-file and parser internals still need range-aware access | True offset-backed parser APIs, bounded working sets without a full-file mapping, cancellation, hash binding, and measured RSS on sparse and real large binaries |
 | 2 | Add per-capability peak-memory and parser-recursion budgets | Existing wall/CPU/output/fact accounting does not enforce peak RSS or all recursive parser paths | Observable deterministic budget exhaustion, worker containment where needed and no partial facts |
-| 3 | Adapt remaining parser consumers to range-backed buffers | Binary identification, strings, function indexing, capabilities, xrefs, deep analysis and dossier paths accept the mmap buffer; remaining parsers still need explicit range contracts | Per-format compatibility tests, bounded working sets, no hidden whole-file copies, and immutable target identity |
+| 3 | Adapt remaining parser consumers to range-backed buffers | String extraction now consumes a bounded range; binary identification, function indexing, capabilities, xrefs, deep analysis and dossier paths still use the legacy whole-buffer interface | Per-format compatibility tests, bounded working sets, no hidden whole-file copies, and immutable target identity |
 | 4 | Expand parser fuzz qualification across formats and architectures | One 121-second Linux x86-64 campaign and a 180-input committed replay corpus are recorded; no crashes found in that campaign | Repeat campaigns with format-specific corpora, retain crash regressions, and qualify Linux/Windows/macOS plus ARM64 where available |
 | 5 | Add oracle metrics to existing ground-truth fixtures | Establishes objective quality baselines before analytical expansion | Precision/recall artifacts for function/CFG/relocation/VSA/taint |
 | 6 | Implement Mach-O rebase/bind evidence slice | Closes a cross-format semantic gap using existing Mach-O parser foundation | Compiler fixtures, malformed-input tests and explicit dyld uncertainty |
@@ -249,3 +249,10 @@ A new feature can move ahead of the queue if:
 - **Verified:** completion gates passed on the declared fixtures and environments. This does not imply universal correctness.
 
 The roadmap is a living decision system. Reorder it from evidence after every vertical slice; do not treat its queue as a rigid sequence.
+
+
+## 9. Implementation checkpoint — 2026-12-12
+
+**Partial — bounded target access API.** AnalysisState.read_target_range() validates integer offsets/lengths, rejects overflow and out-of-bounds requests, enforces a caller-supplied byte budget, and copies only the requested slice from the verified snapshot. iter_target_chunks() yields bounded chunks and checks cooperative cancellation between yields. The string-extraction command now requests only the first 2 MiB that its extractor already analyzes.
+
+This is an API and consumer-migration step, not completion of true windowed mapping: the current large-target integrity path still creates a full-file temporary snapshot and a full-file read-only mmap. Remaining parser consumers and native adapters have not yet been converted to range-backed contracts. The full local suite passed with **1,146 passed, 3 skipped, and 45 subtests passed** when run as the repository owner; the same suite run as root encountered unrelated SQLite/web authorization failures caused by execution identity/permissions.

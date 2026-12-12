@@ -51,6 +51,51 @@ class LargeTargetMmapTests(unittest.TestCase):
             self.assertIsNone(state._target_mmap)
             self.assertIsNone(state._target_snapshot_file)
 
+    def test_range_reader_returns_only_requested_bytes_and_enforces_bounds(self):
+        payload = bytes(range(256)) * 128
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "range-target.bin"
+            state = self._state(path, payload)
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16):
+                self.assertEqual(state.read_target_range(257, 31, max_bytes=31), payload[257:288])
+                self.assertEqual(
+                    b"".join(state.iter_target_chunks(offset=250, length=700, chunk_size=97)),
+                    payload[250:950],
+                )
+                self.assertEqual(list(state.iter_target_chunks(offset=len(payload), length=0)), [])
+                with self.assertRaisesRegex(ValueError, "target_range_exceeds_read_budget"):
+                    state.read_target_range(0, 32, max_bytes=31)
+                with self.assertRaisesRegex(TypeError, "target_range_budget_must_be_integer"):
+                    state.read_target_range(0, 1, max_bytes=True)
+                with self.assertRaisesRegex(ValueError, "target_range_out_of_bounds"):
+                    state.read_target_range(len(payload) - 1, 2)
+                with self.assertRaisesRegex(ValueError, "target_range_out_of_bounds"):
+                    list(state.iter_target_chunks(offset=-1, length=1))
+            self.assertIsNone(state._target_data)
+            self.assertIsNotNone(state._target_mmap)
+            state.close_target_snapshot()
+
+    def test_chunk_iterator_checks_cancellation_between_chunks(self):
+        payload = b"Z" * 8192
+        checks = 0
+
+        def cancel_after_first_chunk():
+            nonlocal checks
+            checks += 1
+            return checks >= 3
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "cancel-chunks.bin"
+            state = self._state(path, payload)
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16):
+                state.read_target_buffer()
+                state._cancellation_check = cancel_after_first_chunk
+                chunks = state.iter_target_chunks(chunk_size=1024)
+                self.assertEqual(len(next(chunks)), 1024)
+                with self.assertRaises(AnalysisCancelled):
+                    next(chunks)
+            state.close_target_snapshot()
+
     def test_large_target_snapshot_enforces_read_budget_before_copy(self):
         payload = b"A" * 8192
         with tempfile.TemporaryDirectory() as temp:

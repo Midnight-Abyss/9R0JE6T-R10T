@@ -187,3 +187,14 @@ This ordering is a starting queue, not a fixed sequence. If a smaller independen
 ## 6. Completion criteria
 
 A feature is not done because a module exists. It must be integrated, bounded, observable, fail closed under uncertainty, tested with relevant compiled/static fixtures, documented with honest maturity, and verified by local and hosted gates. Target binaries are never executed as part of ordinary static-analysis validation.
+
+
+### 2026-12-12 implementation checkpoint
+
+The large-target work has advanced from full-file mmap support to a partial range-access API:
+- AnalysisState.read_target_range() provides bounds-checked, budgeted range reads from the verified snapshot.
+- AnalysisState.iter_target_chunks() provides bounded chunk iteration with cooperative cancellation.
+- String extraction now requests only its existing 2 MiB analysis window.
+- True section/window mapping is still open: the verified snapshot and mmap remain full-file, and the other parser consumers still need explicit range contracts.
+
+Validation: **1,146 passed, 3 skipped, 45 subtests passed** under the reforge account; git diff --check passed. Root execution of the same suite caused three unrelated SQLite/web authorization failures, while rerunning those exact tests as reforge passed.
