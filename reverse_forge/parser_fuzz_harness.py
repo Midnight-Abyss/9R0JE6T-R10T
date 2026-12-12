@@ -6,6 +6,8 @@ runs with the Python standard library and never executes analysed inputs.
 from __future__ import annotations
 
 import io
+import struct
+import zlib
 import zipfile
 from pathlib import Path
 from typing import Callable
@@ -72,14 +74,65 @@ def fuzz_one_input(data: bytes, *, max_checkpoints: int = DEFAULT_MAX_CHECKPOINT
             raise
 
 
+def _empty_filename_zip_bytes(payload: bytes = b"empty-name-regression-seed") -> bytes:
+    """Build a valid ZIP central-directory entry with a deliberately empty name."""
+    crc = zlib.crc32(payload) & 0xFFFFFFFF
+    local_header = struct.pack(
+        "<IHHHHHIIIHH",
+        0x04034B50,
+        20,
+        0,
+        0,
+        0,
+        0,
+        crc,
+        len(payload),
+        len(payload),
+        0,
+        0,
+    )
+    local_record = local_header + payload
+    central_header = struct.pack(
+        "<IHHHHHHIIIHHHHHII",
+        0x02014B50,
+        20,
+        20,
+        0,
+        0,
+        0,
+        0,
+        crc,
+        len(payload),
+        len(payload),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+    central_offset = len(local_record)
+    end_record = struct.pack(
+        "<IHHHHIIH",
+        0x06054B50,
+        0,
+        0,
+        1,
+        1,
+        len(central_header),
+        central_offset,
+        0,
+    )
+    return local_record + central_header + end_record
+
+
 def _named_smoke_seeds() -> list[tuple[str, bytes]]:
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("sample.bin", b"morrow-static-fuzz-seed")
 
-    empty_name_zip_buffer = io.BytesIO()
-    with zipfile.ZipFile(empty_name_zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("", b"empty-name-regression-seed")
+    empty_name_zip = _empty_filename_zip_bytes()
 
     seeds = [
         ("00-empty.bin", b""),
@@ -89,7 +142,7 @@ def _named_smoke_seeds() -> list[tuple[str, bytes]]:
         ("04-macho-header.bin", b"\xcf\xfa\xed\xfe" + bytes(60)),
         ("05-macho-fat-header.bin", b"\xca\xfe\xba\xbe" + bytes(60)),
         ("06-zip-small.zip", zip_buffer.getvalue()),
-        ("07-zip-empty-name.zip", empty_name_zip_buffer.getvalue()),
+        ("07-zip-empty-name.zip", empty_name_zip),
         ("07-pdf-basic.pdf", b"%PDF-1.7\n" + b"/OpenAction"),
         ("08-ole2-basic.bin", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128)),
         (

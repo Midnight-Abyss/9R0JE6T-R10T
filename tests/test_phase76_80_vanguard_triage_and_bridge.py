@@ -47,11 +47,13 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertGreaterEqual(rep.executable_payloads_count, 2)
 
     def test_zip_empty_member_name_is_skipped_without_crashing(self):
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("", b"empty-name-regression-payload")
+        from reverse_forge.parser_fuzz_harness import _empty_filename_zip_bytes
 
-        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        raw_zip = _empty_filename_zip_bytes(b"empty-name-regression-payload")
+        with zipfile.ZipFile(io.BytesIO(raw_zip), "r") as zf:
+            self.assertEqual(zf.infolist()[0].filename, "")
+
+        report = ArchiveContainerTriageEngine().triage_container(raw_zip)
         self.assertEqual(report.total_members_inspected, 0)
         self.assertTrue(
             any("empty filename" in item.lower() for item in report.suspicious_indicators)
