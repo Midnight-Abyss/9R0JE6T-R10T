@@ -95,7 +95,59 @@ P4 CLI diagnostics, dossier export, and adapters feed the analyst workbench.
 
 These arrows are hard dependencies only where the output is consumed by the next capability. Priority labels are not a waterfall.
 
-## 4. Adaptive implementation plan
+## 4. Priority-ranked missing capability backlog
+
+Each priority group is internally ordered from easiest to hardest. Difficulty is relative to the current architecture, not a delivery estimate. The queue is deliberately non-absolute: an independent lower-priority slice may ship early when it is small, measurable, and does not weaken a higher-priority invariant.
+
+### P0 - Runtime integrity, cancellation and resource containment
+
+| Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
+|---:|---|---|---|
+| 1 - Medium | Per-capability memory, recursion, iteration and parser-depth budgets | Wall/CPU/output/fact accounting exists, but peak RSS and every recursive path are not hard-bounded | Deterministic exhaustion, telemetry and no partial authoritative facts |
+| 2 - Medium-Hard | Section-backed target access above the 256 MiB snapshot-cache ceiling | Large targets can still be materialized again by byte-oriented consumers | Stable read-only snapshot semantics, bounded resident memory, cancellation and hash binding |
+| 3 - Hard | Hard cancellation and containment for synchronous native adapters | Cooperative callbacks cannot interrupt a blocked native call | Isolated worker kill/restart tests, bounded IPC and no partial evidence |
+| 4 - Hard | Cross-platform resource qualification for malformed parser inputs | One Linux x86-64 Atheris campaign and the committed replay corpus are an initial baseline, not exhaustive qualification | Repeated format-specific campaigns, retained crash regressions and host/architecture matrix |
+
+### P1 - Binary-format, architecture and data-flow semantics
+
+| Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
+|---:|---|---|---|
+| 1 - Medium | Mach-O dyld rebase/bind semantics | Load commands and symbols are parsed, but runtime pointer rebasing/binding is not fully modeled | Compiled Mach-O fixtures, opcode edge cases and explicit loader uncertainty |
+| 2 - Medium-Hard | PE relocation-to-instruction correlation and pointer-table reconstruction | Base-relocation blocks/fixup sites exist without complete operand correlation or table recovery | Exact instruction-byte/operand fixtures and malformed relocation tests |
+| 3 - Hard | Indirect call/jump, unwind and exception-edge recovery | Direct and selected indirect targets are classified; unresolved dispatch and exceptional control flow remain incomplete | Ground-truth indirect targets, unwind metadata fixtures and conservative unresolved states |
+| 4 - Hard | Path-sensitive memory taint and heap/alias semantics | Register and memory taint exist, but path feasibility, heap objects and interprocedural aliases are partial | Labelled multi-block source/sink fixtures, loop/join cases and false-positive regression |
+| 5 - Very Hard | ARM64 decoder/lifter/ABI and interprocedural semantic parity | x86/x64 remain substantially more mature | Instruction/ABI differential oracle, compiled multi-ABI fixtures and precision report |
+
+### P2 - Reconstruction and analyst-grade explanation
+
+| Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
+|---:|---|---|---|
+| 1 - Medium | Import/API/string semantic correlation and wrapper summaries | Symbol evidence exists; semantic summaries for wrappers and API families are incomplete | Compiled wrapper fixtures and provenance-linked summaries |
+| 2 - Medium-Hard | Dominator/postdominator, loop and switch structuring | CFG recovery exists, but irreducible SCCs and exception-aware structuring remain partial | CFG ground truth across optimized and obfuscated fixtures |
+| 3 - Hard | Debug-info-assisted type and object-layout recovery | Offset/layout candidates exist; cross-function layout merging and richer type oracles are missing | DWARF/PDB-backed fixtures and interprocedural layout consistency |
+| 4 - Hard | Context-sensitive interprocedural data/control summaries | Current summaries are bounded and mostly context-insensitive | Multi-call-site fixtures, recursion bounds and sound fallback behavior |
+| 5 - Very Hard | Dependable structured pseudocode and semantic equivalence | C-like output is an early reconstruction, not a behaviorally equivalent decompiler | Differential semantic tests, explicit unsupported constructs and oracle-backed quality metrics |
+
+### P3 - Empirical accuracy and autonomous improvement
+
+| Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
+|---:|---|---|---|
+| 1 - Medium | Expand labelled ground-truth corpus across formats, compilers and architectures | Current fixtures cover useful cases but not the breadth needed for stable claims | Reproducible labelled corpus with source-family identity |
+| 2 - Medium-Hard | Precision/recall and confidence calibration for function, CFG, VSA, taint and type facts | Benchmarks exist; several capabilities still lack broad oracle-backed metrics | Per-capability confusion matrices, calibration curves and held-out sets |
+| 3 - Hard | Learning promotion, rollback, drift and poisoning controls | Offline learning and family-aware evidence are present; automatic promotion must remain separately gated | Oracle-attested promotion, rollback, drift alarms and poisoning tests |
+| 4 - Very Hard | Cross-binary strategy selection and budget allocation | Learning signals do not yet prove better plans on unseen binary families | Held-out quality/cost improvement with shadow evaluation and rollback |
+
+### P4 - Product completion and analyst workflow
+
+| Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
+|---:|---|---|---|
+| 1 - Medium | Unified CLI status, inspect, resume and diagnostics | Core commands exist but operational discoverability is partial | End-to-end CLI tests and recoverable session examples |
+| 2 - Medium | Deterministic evidence dossier and report export | Evidence graph exists; polished portable export remains incomplete | Stable schema, provenance links and reproducible report snapshots |
+| 3 - Medium-Hard | Optional Ghidra/IDA/Rizin adapters | Adapter-only integration is not a core dependency or a substitute for local analysis | Versioned contracts and graceful absence of external tools |
+| 4 - Hard | Cross-platform installation and developer experience | Runtime and native qualification are still uneven across hosts | Clean install/build/test matrix on Linux, Windows and macOS |
+| 5 - Hard | Offline analyst workbench | Evidence graph, CFG, disassembly and review need a unified interface | Usability tests, local-only operation and provenance on every view |
+
+## 5. Adaptive implementation plan
 
 ### Fast vertical-slice loop
 
@@ -130,6 +182,6 @@ For each increment:
 
 This ordering is a starting queue, not a fixed sequence. If a smaller independent slice can be verified and shipped sooner, take it.
 
-## 5. Completion criteria
+## 6. Completion criteria
 
 A feature is not done because a module exists. It must be integrated, bounded, observable, fail closed under uncertainty, tested with relevant compiled/static fixtures, documented with honest maturity, and verified by local and hosted gates. Target binaries are never executed as part of ordinary static-analysis validation.
