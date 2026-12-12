@@ -1,7 +1,7 @@
 # Morrow Capability Closure Map and Adaptive Implementation Programme
 
 **Status:** Active roadmap
-**Baseline:** bb9cbd52908e40e6c142a456dbc950aa31422759 (main); cooperative cancellation is the active worktree increment
+**Baseline:** 00549622cf4e990e9e0a71f6bb4954211ee1332a (main); large-target file-backed snapshot is the active increment
 **Operating model:** dependency-aware, evidence-gated, non-linear delivery
 **Product constraint:** offline-first; static analysis by default; never execute an analysed target as an ordinary host process.
 
@@ -20,12 +20,12 @@ This document separates capability presence from operational maturity. A module,
 - Static-only policy, authorization boundaries, and HIL gates exist. The unified investigation controller remains static-only.
 
 ### Active worktree status
-P0 durable command-intent recovery and checkpoint/resume hardening are committed and pushed as d9e2324. The recovery increment passed the full local Python/Rust/package gates and all three hosted workflows.
+P0 durable command-intent recovery and checkpoint/resume hardening, parser fuzz qualification, and the priority backlog reconciliation are merged to main (including PR #45). The current large-target increment streams preflight hashes above the 256 MiB cache threshold and uses a cancellable, SHA-256-verified, read-only mmap backed by a private temporary-file snapshot. The full-file snapshot still incurs temporary-storage copying; true windowed/section-level parser APIs remain open.
 
-The increment journals command intent before dispatch, persists result checkpoints before outcome events, fingerprints safe-repeat command descriptors, and reconciles pending intents on restart. It does not claim exactly-once execution. A command without a durable result may be repeated only if its current descriptor still matches an explicitly read-only safe-repeat policy; otherwise recovery blocks for reconciliation.
+The previously delivered recovery increment journals command intent before dispatch, persists result checkpoints before outcome events, fingerprints safe-repeat command descriptors, and reconciles pending intents on restart. It does not claim exactly-once execution. A command without a durable result may be repeated only if its current descriptor still matches an explicitly read-only safe-repeat policy; otherwise recovery blocks for reconciliation.
 
 ### Material gaps confirmed by repository documentation
-- Cooperative cancellation is available at command, function-analysis, VSA, and taint checkpoints; hard cancellation is unavailable for synchronous in-process/native adapters.
+- Cooperative cancellation is available at command, function-analysis, VSA, taint, ELF/PE/Mach-O parser, memory-dataflow, and large-target preflight/snapshot checkpoints; hard cancellation remains unavailable for synchronous in-process/native adapters and final integrity verification.
 - VSA now has bounded CFG state joins and an ELF64 x86-64 immutable pointer-table slice; PE/Mach-O, 32-bit relative-offset tables, and branch feasibility remain open.
 - Taint propagation is not yet path-sensitive and has limited alias-aware memory semantics.
 - Memory analysis propagates bounded global may-read/write effects across recovered direct calls; RSP/ESP-relative accesses require converged CFG stack deltas; ELF64 GLOB_DAT/JUMP_SLOT GOT slots and PLT indirect reads carry symbol/relocation provenance; x64 67h EIP-relative addressing is resolved with exact instruction bytes. Runtime loader values, symbol interposition, PE relocation-to-instruction correlation, Mach-O rebase/bind semantics, heap lifetime identity, and escaped-pointer identity remain open.

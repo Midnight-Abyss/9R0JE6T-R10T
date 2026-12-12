@@ -13,14 +13,16 @@ import hashlib
 import json
 import math
 import marshal
+import mmap
 import os
 import re
+import tempfile
 import time
 import uuid
 from io import BytesIO
 from dataclasses import asdict, dataclass, field
 from types import CodeType
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 from reverse_forge.binary_intel_engine import BinaryIntelEngine
 from reverse_forge.correlation_engine import CorrelationEngine
@@ -115,6 +117,101 @@ def _runner_sha256(runner: Optional[Callable[..., Any]]) -> Optional[str]:
     return hashlib.sha256(marshal.dumps(_normalized_runner_code(code))).hexdigest()
 
 
+def _hash_file_chunks(
+    path: str,
+    *,
+    cancel_check: Optional[Callable[[], None]] = None,
+    chunk_size: int = 1024 * 1024,
+) -> Tuple[int, str]:
+    """Hash a target incrementally without materializing the complete file."""
+    digest = hashlib.sha256()
+    total = 0
+    if cancel_check is not None:
+        cancel_check()
+    with open(path, "rb") as source:
+        initial_stat = os.fstat(source.fileno())
+        while True:
+            if cancel_check is not None:
+                cancel_check()
+            chunk = source.read(chunk_size)
+            if not chunk:
+                break
+            total += len(chunk)
+            digest.update(chunk)
+        final_stat = os.fstat(source.fileno())
+    if total != initial_stat.st_size or initial_stat.st_size != final_stat.st_size:
+        raise RuntimeError("target_size_changed_during_preflight_hash")
+    if cancel_check is not None:
+        cancel_check()
+    return total, digest.hexdigest()
+
+
+def _copy_file_to_mmap_snapshot(
+    path: str,
+    *,
+    expected_size: int,
+    expected_sha256: Optional[str],
+    cancel_check: Optional[Callable[[], None]] = None,
+    max_bytes: Optional[int] = None,
+    chunk_size: int = 1024 * 1024,
+) -> Tuple[Any, mmap.mmap]:
+    """Copy a verified target to a private temporary file and map it read-only."""
+    if isinstance(expected_size, bool) or not isinstance(expected_size, int) or expected_size < 0:
+        raise ValueError("expected_size_must_be_non_negative")
+    if max_bytes is not None and (
+        isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0
+    ):
+        raise ValueError("max_bytes_must_be_non_negative")
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or not 4096 <= chunk_size <= 16 * 1024 * 1024:
+        raise ValueError("chunk_size_out_of_range")
+    if cancel_check is not None:
+        cancel_check()
+
+    snapshot_file = tempfile.TemporaryFile(mode="w+b")
+    try:
+        digest = hashlib.sha256()
+        total = 0
+        with open(path, "rb") as source:
+            initial_stat = os.fstat(source.fileno())
+            if initial_stat.st_size != expected_size:
+                raise RuntimeError("target_size_changed_during_analysis")
+            if max_bytes is not None and initial_stat.st_size > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+
+            while True:
+                if cancel_check is not None:
+                    cancel_check()
+                chunk = source.read(chunk_size)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if max_bytes is not None and total > max_bytes:
+                    raise ValueError("target_exceeds_read_budget")
+                written = snapshot_file.write(chunk)
+                if written != len(chunk):
+                    raise OSError("incomplete_target_snapshot_write")
+                digest.update(chunk)
+
+            final_stat = os.fstat(source.fileno())
+
+        if cancel_check is not None:
+            cancel_check()
+        if total != expected_size or initial_stat.st_size != final_stat.st_size:
+            raise RuntimeError("target_size_changed_during_analysis")
+        if expected_sha256 is not None and digest.hexdigest().lower() != expected_sha256.lower():
+            raise RuntimeError("target_hash_changed_during_analysis")
+        if total == 0:
+            raise ValueError("cannot_memory_map_empty_target")
+
+        snapshot_file.flush()
+        snapshot_file.seek(0)
+        mapped = mmap.mmap(snapshot_file.fileno(), length=0, access=mmap.ACCESS_READ)
+        return snapshot_file, mapped
+    except Exception:
+        snapshot_file.close()
+        raise
+
+
 @dataclass(frozen=True)
 class AnalysisCommand:
     command_id: str
@@ -179,6 +276,8 @@ class AnalysisState:
     policy_rejections: List[Dict[str, str]] = field(default_factory=list)
     _cancellation_check: Optional[Callable[[], bool]] = field(default=None, repr=False, compare=False)
     _target_data: Optional[bytes] = field(default=None, repr=False, compare=False)
+    _target_snapshot_file: Optional[Any] = field(default=None, repr=False, compare=False)
+    _target_mmap: Optional[mmap.mmap] = field(default=None, repr=False, compare=False)
 
     def check_cancelled(self) -> None:
         check = self._cancellation_check
@@ -193,6 +292,13 @@ class AnalysisState:
     ) -> bytes:
         """Read the bound target with cooperative cancellation and size checks."""
         self.check_cancelled()
+        if self._target_mmap is not None:
+            if len(self._target_mmap) != self.size:
+                raise RuntimeError("target_size_changed_during_analysis")
+            if max_bytes is not None and self.size > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            return self._target_mmap[:]
+
         data = self._target_data
         if data is not None:
             if len(data) != self.size:
@@ -220,6 +326,57 @@ class AnalysisState:
         if len(data) <= MAX_TARGET_CACHE_BYTES:
             self._target_data = data
         return data
+
+    def read_target_buffer(
+        self,
+        *,
+        max_bytes: Optional[int] = None,
+        chunk_size: int = 1024 * 1024,
+    ) -> Union[bytes, mmap.mmap]:
+        """Return cached bytes for small targets or a verified read-only mmap for large ones."""
+        self.check_cancelled()
+        if self._target_data is not None:
+            return self.read_target_bytes(max_bytes=max_bytes, chunk_size=chunk_size)
+        if self._target_mmap is not None:
+            if len(self._target_mmap) != self.size:
+                raise RuntimeError("target_size_changed_during_analysis")
+            if max_bytes is not None and self.size > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            return self._target_mmap
+        if self.size <= MAX_TARGET_CACHE_BYTES:
+            return self.read_target_bytes(max_bytes=max_bytes, chunk_size=chunk_size)
+
+        expected_sha256 = self.sha256
+        if (
+            not isinstance(expected_sha256, str)
+            or len(expected_sha256) != 64
+            or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
+        ):
+            expected_sha256 = None
+        snapshot_file, mapped = _copy_file_to_mmap_snapshot(
+            self.target_path,
+            expected_size=self.size,
+            expected_sha256=expected_sha256,
+            cancel_check=self.check_cancelled,
+            max_bytes=max_bytes,
+            chunk_size=chunk_size,
+        )
+        self._target_snapshot_file = snapshot_file
+        self._target_mmap = mapped
+        return mapped
+
+    def close_target_snapshot(self) -> None:
+        """Release the read-only mapping and its private backing file, if present."""
+        mapped = self._target_mmap
+        snapshot_file = self._target_snapshot_file
+        self._target_mmap = None
+        self._target_snapshot_file = None
+        try:
+            if mapped is not None:
+                mapped.close()
+        finally:
+            if snapshot_file is not None:
+                snapshot_file.close()
 
     def has(self, *facts: str) -> bool:
         return all(name in self.facts for name in facts)
@@ -931,7 +1088,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _identify_binary(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         corr = CorrelationEngine()
         fmt = corr.identify_format(data)
         engine = BinaryIntelEngine(
@@ -946,7 +1103,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_strings(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         strings = BinaryIntelEngine.extract_strings_from_bytes(data, min_len=4)
         count = sum(len(v) for v in strings.values())
         state.observations.append(f"Extracted {count} categorized strings.")
@@ -954,7 +1111,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
             data, state.facts["metadata"], cancel_check=state.check_cancelled
         )
@@ -968,7 +1125,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _detect_capabilities(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         caps = [asdict(x) for x in BinaryIntelEngine(
             data, filepath=state.target_path, cancel_check=state.check_cancelled
         ).detect_capabilities()]
@@ -981,7 +1138,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_xrefs(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         xrefs = [
             asdict(x)
             for x in BinaryIntelEngine(
@@ -1940,7 +2097,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
             data, state.facts["metadata"], cancel_check=state.check_cancelled
         )
@@ -4878,7 +5035,7 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _build_dossier(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_bytes()
+        data = state.read_target_buffer()
         dossier = BinaryIntelEngine(
             data, filepath=state.target_path, cancel_check=state.check_cancelled
         ).get_full_dossier()
@@ -5000,12 +5157,21 @@ class AnalysisOrchestrator:
                         "cancelled_during_orchestrator_preflight_read"
                     )
 
-            data = _read_file_chunks(
-                target_path,
-                cancel_check=check_preflight_cancelled if cancel_check is not None else None,
-            )
-            size = len(data)
-            target_sha256 = hashlib.sha256(data).hexdigest()
+            preflight_cancel = check_preflight_cancelled if cancel_check is not None else None
+            if os.path.getsize(target_path) <= MAX_TARGET_CACHE_BYTES:
+                data = _read_file_chunks(
+                    target_path,
+                    cancel_check=preflight_cancel,
+                    max_bytes=MAX_TARGET_CACHE_BYTES,
+                )
+                size = len(data)
+                target_sha256 = hashlib.sha256(data).hexdigest()
+            else:
+                data = None
+                size, target_sha256 = _hash_file_chunks(
+                    target_path,
+                    cancel_check=preflight_cancel,
+                )
         valid_objectives = {"general", "network", "persistence", "credential-access", "vulnerability-research"}
         if objective not in valid_objectives:
             raise ValueError(f"Unsupported analysis objective: {objective}")
@@ -5269,3 +5435,7 @@ class AnalysisOrchestrator:
         if not self.state.has("context"):
             self.state.facts["context"] = self.state.context_packet()
         return self.state
+
+    def close(self) -> None:
+        """Release any private file-backed target snapshot owned by this run."""
+        self.state.close_target_snapshot()

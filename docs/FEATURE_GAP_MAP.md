@@ -1,7 +1,7 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at c3eebe2f39a7c2f93104c46229574b2bc11464a9 (2026-12-12)
-**Active work:** priority-ranked backlog reconciliation; parser fuzz qualification merged in PR #44
+**Baseline:** main at 00549622cf4e990e9e0a71f6bb4954211ee1332a (2026-12-12)
+**Active work:** large-target file-backed snapshot implementation; parser fuzz qualification and priority backlog merged in PR #45
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -16,7 +16,7 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation propagates through ELF/PE/Mach-O parsing, ZIP member decompression, chunked PDF/OLE2 scans, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow loops. Target reads and preflight hashes are cancellable. Targets up to 256 MiB can be retained as a verified in-memory snapshot; larger targets are not cached and are currently materialized again by consumers. Final integrity verification and synchronous native adapters remain non-cancellable. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation propagates through ELF/PE/Mach-O parsing, ZIP member decompression, chunked PDF/OLE2 scans, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow loops. Target reads and preflight hashes are cancellable. Targets up to 256 MiB use a verified in-memory snapshot; larger targets now use a cancellable, SHA-256-verified read-only mmap backed by a private temporary-file snapshot. This avoids retaining a second full-size Python bytes object, but still copies the complete file to temporary storage; windowed/section-level mappings remain open. Final integrity verification and synchronous native adapters remain non-cancellable. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, a 16 MiB output cap, and archive input/entry/member/decompression budgets. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
@@ -81,6 +81,8 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Bounded offline parser fuzz harness | PR #42 / bdc60fe | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Merged main CI and ground-truth workflows passed; Atheris campaign not run |
 | Reproducible parser seed corpus | PR #43 / 2fac2c2 | 108 deterministic smoke inputs; 13 starter seeds; 8 dedicated tests; clean wheel build | Merged main CI, ground-truth and iOS workflows passed |
 | Coverage-guided parser qualification and minimized corpus | PR #44 / c3eebe2 | Atheris 3.1.0: 25,345 runs / 121 seconds, 681 coverage edges, 1,195 features, 241 new units, 68 MiB peak RSS, no crash; minimized to 166 seeds from the initial 13-seed corpus; a 14th named regression seed was added after cross-version replay | Local campaign, 180-input corpus replay, full Python/Rust/package gates; Python 3.10 replay exposed an empty-ZIP-name crash, fixed with a regression seed in PR #45 |
+**Large-target snapshot increment (active branch):** the orchestrator now streams preflight SHA-256 for targets above the 256 MiB in-memory cache ceiling, creates a cancellable private temporary-file snapshot, verifies the expected size and hash, and exposes it through a read-only mmap. Main binary-identification, strings, function-index, capability, xref, deep-function, and dossier consumers use the buffer interface. Explicit close releases the mapping and backing file. Six focused tests pass; a 257 MiB sparse-file qualification mapped the complete target while reporting approximately 39 MiB peak process RSS. This is file-backed whole-target mapping, not yet true section/window mapping.
+
 ## 3. Dependency graph
 
 P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.
@@ -104,7 +106,7 @@ Each priority group is internally ordered from easiest to hardest. Difficulty is
 | Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
 |---:|---|---|---|
 | 1 - Medium | Per-capability memory, recursion, iteration and parser-depth budgets | Wall/CPU/output/fact accounting exists, but peak RSS and every recursive path are not hard-bounded | Deterministic exhaustion, telemetry and no partial authoritative facts |
-| 2 - Medium-Hard | Section-backed target access above the 256 MiB snapshot-cache ceiling | Large targets can still be materialized again by byte-oriented consumers | Stable read-only snapshot semantics, bounded resident memory, cancellation and hash binding |
+| 2 - Medium-Hard | Windowed/section-level mappings and parser range APIs | Full-file mmap avoids a whole-file Python bytes cache but still copies the complete target to temporary storage and some consumers still materialize slices | Offset/range-backed parser APIs, bounded working sets, cancellation, hash binding, and measured RSS on sparse and real large binaries |
 | 3 - Hard | Hard cancellation and containment for synchronous native adapters | Cooperative callbacks cannot interrupt a blocked native call | Isolated worker kill/restart tests, bounded IPC and no partial evidence |
 | 4 - Hard | Cross-platform resource qualification for malformed parser inputs | One Linux x86-64 Atheris campaign and the committed replay corpus are an initial baseline, not exhaustive qualification | Repeated format-specific campaigns, retained crash regressions and host/architecture matrix |
 
