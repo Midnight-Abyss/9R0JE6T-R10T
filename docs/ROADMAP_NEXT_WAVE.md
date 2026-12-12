@@ -267,3 +267,21 @@ Validation: **1,147 passed, 3 skipped, and 45 subtests passed**; git diff --chec
 - A resource exhaustion raises ResourceBudgetExceeded, yields the explicit BUDGET_EXHAUSTED command status, discards the command's partial facts, records budget limits/consumption in command resource metrics, and blocks dependent commands while independent work may continue.
 - Runtime reporting distinguishes budget exhaustion from parser failure and policy rejection.
 - Default cooperative limits per command: 2,000,000 work checkpoints, 512 MiB target reads, 256 MiB materialized bytes, and recursion depth 128. Callers can override the four limits per command ID through the orchestrator/runtime resource_budget_limits argument. These are logical cooperative limits, not hard RSS enforcement; synchronous native code still requires isolated workers for hard containment.
+
+
+## OS-enforced capability worker isolation (2026-12-12)
+
+The POSIX analysis path now runs built-in static capabilities in isolated fork
+workers. The parent process is the only publisher of facts: worker results must
+be valid JSON, fit the configured output ceiling, and complete before the
+wall-clock deadline. Workers receive OS limits for CPU time, address space,
+core dumps, and file growth. Worker timeouts, resource exhaustion, crashes,
+and cancellation are distinguished; incomplete facts are discarded.
+
+Custom/injected commands remain in-process by default to preserve caller-owned
+callback and state semantics. Non-POSIX platforms also retain the cooperative
+execution path pending a spawn-based worker protocol. The current POSIX
+implementation uses fork; Python warns that forking a multithreaded process
+can deadlock, so a future spawn/forkserver transport is required before
+claiming safe isolation for every GUI embedding. RLIMIT_AS is a per-process
+virtual-address-space ceiling, not a cgroup/container memory guarantee.

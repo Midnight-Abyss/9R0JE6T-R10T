@@ -21,13 +21,25 @@ import tempfile
 import time
 import uuid
 from io import BytesIO
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from types import CodeType
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 from reverse_forge.binary_intel_engine import BinaryIntelEngine
 from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
+from reverse_forge.capability_worker import (
+    WorkerCancelled, WorkerExecutionError, WorkerLimits, WorkerResourceExceeded, WorkerTimedOut,
+    run_isolated_callable,
+)
+
+
+def _execute_capability_in_worker(runner, state):
+    facts = runner(state)
+    if not isinstance(facts, dict):
+        raise TypeError("Analysis command must return a facts dictionary")
+    budget = state._resource_budget.snapshot() if state._resource_budget is not None else None
+    return {"facts": facts, "resource_budget": budget}
 
 
 class AnalysisCancelled(Exception):
@@ -289,6 +301,7 @@ class AnalysisCommand:
     risk: str = "static"
     runner: Optional[Callable[["AnalysisState"], Dict[str, Any]]] = None
     replay_policy: str = "reconcile_required"
+    isolated: bool = False
 
     def __post_init__(self) -> None:
         if self.replay_policy not in {"safe_repeat_read_only", "reconcile_required"}:
@@ -1096,13 +1109,17 @@ class AnalysisCommandRegistry:
 
     def __init__(self) -> None:
         self._commands: Dict[str, AnalysisCommand] = {}
+        self._registering_defaults = True
         self._register_defaults()
+        self._registering_defaults = False
 
     def register(self, command: AnalysisCommand) -> None:
         if command.command_id in self._commands:
             raise ValueError(f"Duplicate analysis command: {command.command_id}")
         if command.runner is None:
             raise ValueError(f"Command {command.command_id} has no runner")
+        if self._registering_defaults and os.name == "posix" and not command.isolated:
+            command = replace(command, isolated=True)
         self._commands[command.command_id] = command
 
     def get(self, command_id: str) -> AnalysisCommand:
@@ -5570,9 +5587,29 @@ class AnalysisOrchestrator:
                 "resource_budget": command_budget.snapshot(),
             }
             try:
-                facts = command.runner(self.state)  # type: ignore[misc]
-                if not isinstance(facts, dict):
-                    raise TypeError("Analysis command must return a facts dictionary")
+                if command.isolated:
+                    worker_payload, worker_metrics = run_isolated_callable(
+                        _execute_capability_in_worker,
+                        command.runner,
+                        self.state,
+                        limits=WorkerLimits(
+                            cpu_seconds=max(1, int(math.ceil(float(max_command_cpu_seconds)))),
+                            wall_seconds=float(max_command_cpu_seconds) + 30.0,
+                            output_bytes=max_command_output_bytes,
+                        ),
+                        cancel_check=should_cancel,
+                    )
+                    if not isinstance(worker_payload, dict) or not isinstance(worker_payload.get("facts"), dict):
+                        raise WorkerExecutionError("worker_fact_envelope_invalid")
+                    facts = worker_payload["facts"]
+                    budget_snapshot = worker_payload.get("resource_budget")
+                    if isinstance(budget_snapshot, dict) and isinstance(budget_snapshot.get("consumed"), dict):
+                        command_budget.consumed.update(budget_snapshot["consumed"])
+                    resource_metrics["worker"] = worker_metrics
+                else:
+                    facts = command.runner(self.state)  # type: ignore[misc]
+                    if not isinstance(facts, dict):
+                        raise TypeError("Analysis command must return a facts dictionary")
                 encoded_facts = json.dumps(
                     facts, sort_keys=True, separators=(",", ":"),
                     ensure_ascii=False, allow_nan=False,
@@ -5603,6 +5640,33 @@ class AnalysisOrchestrator:
                 self.state.completed_commands.append(command.command_id)
                 status = "COMPLETED"
                 error = None
+            except WorkerCancelled as exc:
+                status = "CANCELLED"
+                error = str(exc)[:2000]
+                facts = {}
+                self.state.stop_reason = (
+                    "time_budget_exhausted" if deadline is not None and time.monotonic() >= deadline
+                    else "cancelled_by_caller"
+                )
+            except (WorkerResourceExceeded, WorkerTimedOut) as exc:
+                error_class = type(exc).__name__
+                status = "BUDGET_EXHAUSTED"
+                error = str(exc)[:2000]
+                facts = {}
+                self.state.failed_commands.append(command.command_id)
+                self.state.observations.append(
+                    f"Command {command.command_id} exceeded an operating-system worker limit; "
+                    "its partial facts were discarded and dependent commands remain blocked."
+                )
+            except WorkerExecutionError as exc:
+                error_class = type(exc).__name__
+                status = "FAILED"
+                error = str(exc)[:2000]
+                facts = {}
+                self.state.failed_commands.append(command.command_id)
+                self.state.observations.append(
+                    f"Command {command.command_id} worker failed; its partial facts were discarded."
+                )
             except ResourceBudgetExceeded as exc:
                 error_class = type(exc).__name__
                 status = "BUDGET_EXHAUSTED"

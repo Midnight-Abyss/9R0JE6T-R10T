@@ -215,3 +215,21 @@ Validation: **1,147 passed, 3 skipped, 45 subtests passed**. A 257 MiB padded EL
 The orchestrator now installs a fresh AnalysisResourceBudget for every command. Cooperative cancellation checkpoints, target range/full-byte reads, materialized target bytes, and serialized output are accounted independently. Recursive implementations can use AnalysisState.resource_recursion() to enforce a scoped depth ceiling. Exhaustion is surfaced as BUDGET_EXHAUSTED; partial facts are discarded, budget metrics are retained, and the runtime report labels the capability distinctly. Current defaults are 2M work checkpoints, 512 MiB target reads, 256 MiB materialized bytes, and recursion depth 128 per command. Callers may override all four limits independently for each command ID through the orchestrator/runtime API.
 
 Important limitation: these are cooperative logical budgets. They do not constrain arbitrary Python allocations or forcibly stop synchronous native code. Hard memory/time containment still requires process-isolated workers with OS-level limits.
+
+
+## OS-enforced capability worker isolation (2026-12-12)
+
+The POSIX analysis path now runs built-in static capabilities in isolated fork
+workers. The parent process is the only publisher of facts: worker results must
+be valid JSON, fit the configured output ceiling, and complete before the
+wall-clock deadline. Workers receive OS limits for CPU time, address space,
+core dumps, and file growth. Worker timeouts, resource exhaustion, crashes,
+and cancellation are distinguished; incomplete facts are discarded.
+
+Custom/injected commands remain in-process by default to preserve caller-owned
+callback and state semantics. Non-POSIX platforms also retain the cooperative
+execution path pending a spawn-based worker protocol. The current POSIX
+implementation uses fork; Python warns that forking a multithreaded process
+can deadlock, so a future spawn/forkserver transport is required before
+claiming safe isolation for every GUI embedding. RLIMIT_AS is a per-process
+virtual-address-space ceiling, not a cgroup/container memory guarantee.
