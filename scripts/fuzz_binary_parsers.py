@@ -27,6 +27,17 @@ def main() -> int:
         print(f"Wrote {count} parser seeds to {destination}")
         return 0
 
+    if "--replay-corpus" in sys.argv:
+        from reverse_forge.parser_fuzz_harness import replay_corpus
+        index = sys.argv.index("--replay-corpus")
+        if index + 1 >= len(sys.argv):
+            print("Usage: fuzz_binary_parsers.py --replay-corpus DIRECTORY")
+            return 2
+        source = Path(sys.argv[index + 1]).expanduser().resolve()
+        count = replay_corpus(source)
+        print(f"Replayed {count} bounded parser corpus inputs from {source}")
+        return 0
+
     try:
         import atheris
     except ImportError:
