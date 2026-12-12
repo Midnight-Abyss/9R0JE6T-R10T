@@ -58,15 +58,17 @@ class ParserFuzzHarnessTests(unittest.TestCase):
     def test_script_replay_corpus_cli_runs_from_repository_root(self):
         repo_root = Path(__file__).resolve().parents[1]
         script = repo_root / "scripts" / "fuzz_binary_parsers.py"
+        corpus = repo_root / "tests" / "fuzz_corpus"
+        expected = replay_corpus(corpus)
         result = subprocess.run(
-            [sys.executable, str(script), "--replay-corpus", str(repo_root / "tests" / "fuzz_corpus")],
+            [sys.executable, str(script), "--replay-corpus", str(corpus)],
             cwd=repo_root,
             capture_output=True,
             text=True,
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Replayed 179 bounded parser corpus inputs", result.stdout)
+        self.assertIn(f"Replayed {expected} bounded parser corpus inputs", result.stdout)
 
     def test_script_seed_corpus_cli_runs_from_repository_root(self):
         repo_root = Path(__file__).resolve().parents[1]

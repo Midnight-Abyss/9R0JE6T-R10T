@@ -1,8 +1,8 @@
 # Morrow: Capability Closure and Experimental Research Roadmap
 
 **Product:** Morrow 0.0.1
-**Baseline:** `main` at `2fac2c2bfadb873520b0a686dcbc5bd000dc8552` (2026-12-10)
-**Active engineering line:** `phase/parser-fuzz-qualification` (created from the verified main baseline)
+**Baseline:** `main` at `c3eebe2f39a7c2f93104c46229574b2bc11464a9` (2026-12-12)
+**Active engineering line:** `phase/capability-backlog-map` (created from the verified main baseline)
 **Operating model:** priority-first, difficulty-ordered within each priority, dependency-aware and non-linear
 **Product invariants:** offline-first; static analysis by default; no execution of analysed targets as ordinary host processes; hypotheses never silently become facts.
 
