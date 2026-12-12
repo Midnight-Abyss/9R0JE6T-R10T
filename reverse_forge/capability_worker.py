@@ -1,6 +1,6 @@
 """POSIX/Windows capability worker with parent-controlled publication."""
 from __future__ import annotations
-import json, multiprocessing, os, pickle, signal, threading, time
+import json, math, multiprocessing, os, pickle, signal, threading, time
 from dataclasses import dataclass
 from typing import Any, Callable
 try:
@@ -36,7 +36,12 @@ class WorkerLimits:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError("worker_limit_invalid:" + name)
-        if isinstance(self.wall_seconds, bool) or not isinstance(self.wall_seconds, (int, float)) or self.wall_seconds <= 0:
+        if (
+            isinstance(self.wall_seconds, bool)
+            or not isinstance(self.wall_seconds, (int, float))
+            or not math.isfinite(self.wall_seconds)
+            or self.wall_seconds <= 0
+        ):
             raise ValueError("worker_limit_invalid:wall_seconds")
         if not isinstance(self.require_hard_memory, bool):
             raise ValueError("worker_limit_invalid:require_hard_memory")
