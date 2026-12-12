@@ -2,7 +2,11 @@
 
 ## Engineering roadmap
 
-The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/FEATURE_GAP_MAP.md](docs/FEATURE_GAP_MAP.md). The expanded missing-capability and experimental-feature queue, including dependencies, non-linear execution rules, and quality gates, is maintained in [docs/ROADMAP_NEXT_WAVE.md](docs/ROADMAP_NEXT_WAVE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied. Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
+The engineering plan is maintained outside this overview:
+
+- [Feature gap map](docs/FEATURE_GAP_MAP.md) — priority-ranked gaps, ordered by implementation difficulty.
+- [Next-wave roadmap](docs/ROADMAP_NEXT_WAVE.md) — dependencies, experiments, and non-linear execution rules.
+- Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
 
 [![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
 [![Ground-Truth Corpus](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml)
@@ -55,131 +59,19 @@ Unknown calling conventions are not silently mapped to a default ABI by the inte
 
 ## Resource isolation and large-target I/O
 
-The analysis orchestrator enforces command-level cooperative budgets for CPU
-time, wall time, serialized output, fact count, and recovered instruction count.
-Built-in capabilities on POSIX additionally run in isolated worker processes.
-The parent process validates the returned JSON envelope and output size before
-publishing any facts. Worker timeout, cancellation, resource exhaustion, and
-failure are distinct outcomes; incomplete worker facts are discarded.
-
-Worker defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB
-of additional address-space allowance above the worker's inherited baseline,
-16 MiB of serialized output, and 64 MiB of file growth. The orchestrator
-configures the worker CPU and wall limits from the active command budget and
-uses the configured command output ceiling. OS limits are applied with
-RLIMIT_CPU, RLIMIT_AS, and RLIMIT_FSIZE; these are process limits, not
-cgroup/container guarantees. In particular, RLIMIT_AS limits virtual address
-space rather than physical resident memory.
-
-The current POSIX worker uses fork. Forking a multithreaded host process can
-deadlock or interact poorly with native libraries, so this implementation
-should not yet be treated as safe for every GUI or embedded runtime. Windows
-and non-POSIX environments use the cooperative execution path. Custom or
-injected commands also remain in-process unless explicitly registered for
-isolation, preserving callback and caller-owned state semantics. A spawn-based
-worker transport and stronger platform-specific memory containment remain
-future work.
-
-For target I/O, Morrow creates a private, SHA-256-verified snapshot. Small
-targets (up to 256 MiB) use the in-memory cache. Large targets use aligned,
-short-lived mmap windows for bounded range reads; each requested range is
-copied out and its mapping is closed immediately. Chunk iteration does not
-retain a full-file mapping. Legacy whole-buffer consumers can explicitly
-promote the verified snapshot to a full-file mapping. This bounds mapped
-working memory, but the snapshot is still a complete temporary-file copy of
-the source. Parsers and adapters that require whole-buffer inputs have not all
-been migrated to range-based access.
+Morrow applies cooperative command budgets and, for built-in POSIX capabilities, isolated worker processes with parent-validated results. Large targets use verified snapshots and bounded range reads where supported. Isolation and memory behavior remain platform- and adapter-dependent; see [the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for limits and known gaps.
 
 ## Local learning and offline operation
 
-Morrow's adaptive learning store is local-only and uses Python's standard-library SQLite implementation. By default it is stored at ~/.local/share/morrow/learning.sqlite3; set the MORROW_LEARNING_DB environment variable to select another local path. No model endpoint, remote database, telemetry service, or network connection is used by this learning path.
-
-The store keeps two distinct ledgers:
-
-- **Command execution history:** successful/failed static commands, evidence-yield counts, target hash, objective, format, architecture, and report hash. A command's success is an execution-reliability signal—not proof that its analysis is correct. Ranking adjustments are bounded to ±3, remain neutral until at least three distinct target binaries have contributed, and each binary contributes one aggregate sample so repeated runs of one file cannot dominate.
-- **Validated pattern observations:** only Phase-F supported/refuted candidates with clean validation, verified target integrity, resolved evidence IDs, and at least two independent support/refutation sources are retained. Similar evidence feature signatures are clustered into a promoted pattern only after the same disposition appears across at least three distinct target binaries. Conflicting dispositions with similar signatures block promotion.
-
-The learning database is advisory and integrity-checkable. It does not rewrite prior reports, mutate the evidence graph, execute target binaries, or elevate unsupported hypotheses. It is separate from .rfdb analyst project files and the batch artifact corpus.
-
+Morrow keeps its learning ledger in local SQLite storage. Execution reliability signals and validated cross-binary pattern observations are stored separately; learning can influence advisory command priority but cannot create evidence, rewrite findings, or execute targets. The ledger's source-family and oracle-evaluation safeguards, migration behavior, and trust boundaries are documented in [local learning and adaptive planning](docs/LOCAL_LEARNING.md).
 
 ## Autonomous session persistence and resume
 
-The unified static investigation controller persists sessions locally in
-SQLite/WAL at ~/.local/share/morrow/sessions.sqlite3 by default. Set
-MORROW_SESSION_DB to choose another local database. Checkpoints are SHA-256
-verified and session events are hash-chained. Session records and checkpoint
-history can be loaded by a new controller instance.
-
-Partial investigations can resume at the last completed command boundary. The
-resume path revalidates the canonical target path, SHA-256, and size, then
-rebuilds the current command registry and static-only policy; executable
-callables are never deserialized. A schema-v2 checkpoint is bound to the
-normalized intent, capability-registry digest, execution-policy digest, tenant,
-and allowed-root scope. Resume is rejected when any binding differs. Legacy
-schema-v1 sessions remain readable for history but cannot be resumed because
-they do not carry the complete binding set. The writer and reader both enforce
-the embedded schema, bounded finite-JSON payload, and checkpoint integrity.
-
-Before dispatch, Morrow persists a command-intent event containing an attempt
-identifier, replay classification, and descriptor digest. After the runner
-returns, it persists the result checkpoint and then the matching outcome event.
-On restart, an in-flight command is reconciled against that journal and the
-latest result checkpoint. Only a command whose current descriptor and explicit
-safe_repeat_read_only policy match the recorded intent may be repeated.
-Unknown/custom command behavior remains reconcile_required and blocks
-automatic replay; a completed state checkpoint with a missing outcome event is
-closed from the durable result without rerunning the command.
-
-Morrow does not claim exactly-once execution or hard cancellation in the middle
-of an in-process command. The replay classification is part of the capability
-digest, and an invalid event chain or changed command descriptor fails closed.
-
-The controller API is available directly:
-
-~~~python
-from reverse_forge.investigation_controller import UnifiedInvestigationController
-
-controller = UnifiedInvestigationController()
-partial = controller.run(
-    intent="Perform static vulnerability research",
-    target="/path/to/authorized-target",
-    max_steps=1,
-)
-session_id = partial["unified_investigation"]["session"]["session_id"]
-
-# A fresh controller instance can load and resume the same session.
-controller = UnifiedInvestigationController()
-history = controller.load_session(session_id)
-completed = controller.resume(
-    session_id,
-    intent="Perform static vulnerability research",
-    target="/path/to/authorized-target",
-    max_steps=100,
-)
-~~~
-
-Each report includes per-capability execution status. A catalog entry without
-an adapter is marked implemented_but_unwired; a policy denial is
-blocked_by_policy; a skipped command is not_run; and failures are reported as
-failed. Catalog presence is never treated as proof that an operation ran.
-
-
-### Failure isolation and bounded recovery
-
-A failed command is recorded with its exception class and quarantined; Morrow
-does not blindly retry unknown failures. Commands depending on missing output
-facts remain blocked, while independent commands continue to collect evidence.
-The default failure budget is three failed commands and can be configured from
-one to ten using max_command_failures on the controller/runtime API. Reaching
-the budget stops the run with command_failure_budget_exhausted. A report with
-both successful and failed commands is partial, not failed, and can be resumed
-from its last checkpoint.
+The unified investigation controller stores integrity-checked checkpoints and a hash-chained event journal locally. Resume revalidates target identity, command descriptors, and execution policy; unknown command behavior is not automatically replayed. See [autonomous investigation sessions](docs/AUTONOMOUS_SESSIONS.md) for the persistence contract and failure-recovery boundaries.
 
 ## Cross-binary pattern reuse
 
-Validated Phase-F observations are converted into deterministic technical feature sets from their claims and resolved evidence descriptions. Addresses and function-local names are not used as matching features. A feature cluster is promoted only when similar signatures with a consistent finding disposition appear across at least three distinct binaries; conflicting dispositions with similar signatures block reuse.
-
-During adaptive planning, Morrow compares current facts and observations against promoted signatures using deterministic feature clustering and an overlap coefficient that tolerates broad fact corpora. A match can add at most four points to relevant static analysis commands and is recorded in the planner decision trace with its similarity and training-binary count. The current target is excluded from its own retrieval results. Matching is advisory: it does not create evidence, change a finding disposition, infer a vulnerability, or bypass normal command dependencies and static-only policy. Feature signatures have independent integrity hashes and retrieval fails closed if the store is corrupted.
+Validated patterns can inform later static-analysis planning through bounded, provenance-aware similarity matching. Retrieval is advisory, excludes the current target from its own training results, and cannot promote a candidate finding. See [local learning and adaptive planning](docs/LOCAL_LEARNING.md).
 
 ## Supported platforms
 
@@ -301,48 +193,4 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 
 ## Project status
 
-Version **0.0.1** is the current package version. The current implementation
-baseline is main at 8f4bdf4 (2026-12-12). Recent changes include bounded
-target-range APIs, aligned mmap-window reads, per-capability resource-budget
-containment, and POSIX worker-process isolation. The latest local regression
-gate completed with 1,155 passed, 3 skipped, and 45 subtests passed; three
-existing HTTP/HIL tests were explicitly deselected because their environment
-returned HTTP 403 responses. git diff --check passed. These results are local
-to the recorded Linux test environment; they do not establish cross-platform
-equivalence. Hosted CI and platform qualification workflows remain the
-authoritative checks for each pushed commit. A passing test suite does not
-imply that every analyzer supports every binary format, architecture, ABI, or
-optimization level.
-
-## Phase AA — Learning quality and poisoning resistance
-
-The local learning ledger is schema v3. Pattern observations now carry a
-hash-protected source-family identity. When a corpus harness can establish that
-multiple compiler, optimization, or stripping variants came from one source
-family, they count as one independent family for promotion. When lineage is
-unknown, Morrow conservatively treats the exact target hash as its family; it
-does not infer lineage from filenames or compiler metadata. Holdout matching can
-exclude the entire current source family, not just the exact binary hash.
-
-Pattern evaluation is separate from pattern promotion. A caller may record
-explicit oracle-attested outcomes (true_positive, false_positive,
-false_negative, true_negative, or unknown) with a stable oracle-report digest. A
-true-negative label is rejected unless coverage is explicitly complete.
-Precision, recall, and false-positive rate aggregate once per source family;
-repeated builds cannot multiply a label, and conflicting labels within a family
-collapse to unknown. Unknowns are visible but excluded from denominators. Duplicate
-(pattern, target, oracle-report) evaluations are idempotent. Evaluation metrics
-are descriptive and advisory: they do not rewrite findings, silently suppress
-analysis, or promote unvalidated claims.
-
-The ledger remains local/offline. Source-family lineage and evaluation rows are
-integrity checked. Existing schema-v2 databases migrate conservatively by
-assigning each legacy target its own source family; no historical relationship
-is guessed. Source-family digests and the oracle-attested flag are caller-supplied
-trust assertions, not cryptographic proof of lineage or oracle authenticity.
-The ground-truth fixture emits a source-file digest so its build variants can be
-grouped reproducibly. Negative outcomes (false negatives and true negatives)
-require complete coverage. Five or more distinct-family oracle predictions with
-precision below 0.5 remove only the pattern's planner priority bonus; they do not
-suppress analysis. Static analysis remains read-only and target binaries are
-never executed.
+Morrow is currently version **0.0.1**. The repository is under active development; capability depth varies by binary format, architecture, ABI, and host platform. Treat findings as evidence-backed static-analysis results, not proof of runtime behavior or exploitability. Use the capability matrix and validation records to check the maturity and limitations of a specific analysis path. CI and platform qualification workflows provide the current verification state; historical local test counts are intentionally kept out of this overview.
