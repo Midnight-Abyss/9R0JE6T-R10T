@@ -118,6 +118,54 @@ class TestInvestigationRuntime(unittest.TestCase):
             self.assertEqual(report["runtime_health"]["recovery_posture"], "inspect_failed_commands_no_blind_retry")
             self.assertEqual(report["runtime_health"]["command_status_counts"]["not_run"], 1)
 
+
+    def test_resource_budget_exhaustion_is_distinct_and_partial(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sample.bin"
+            target.write_bytes(b"resource budget report fixture")
+            registry = AnalysisCommandRegistry()
+            registry._commands = {
+                "budgeted": AnalysisCommand(
+                    "budgeted", "budgeted", produces={"should_not_exist"},
+                    runner=lambda state: (
+                        state.check_cancelled(),
+                        state.check_cancelled(),
+                        {"should_not_exist": True},
+                    )[-1],
+                ),
+            }
+            report = InvestigationRuntime().run(
+                intent="general binary reconnaissance",
+                target=str(target),
+                output=str(Path(temp) / "report.json"),
+                registry=registry,
+                max_steps=5,
+                max_seconds=5,
+                resource_budget_limits={"budgeted": {
+                    "work_units": 1,
+                    "target_read_bytes": 64,
+                    "allocation_bytes": 64,
+                    "recursion_depth": 2,
+                }},
+            )
+            self.assertEqual(report["execution_status"], "partial")
+            self.assertEqual(report["execution"]["commands"][0]["status"], "BUDGET_EXHAUSTED")
+            self.assertEqual(report["runtime_health"]["state"], "degraded")
+            self.assertEqual(
+                report["runtime_health"]["command_status_counts"]["budget_exhausted"], 1
+            )
+            self.assertEqual(
+                report["runtime_health"]["diagnostics"][0]["code"],
+                "CAPABILITY_RESOURCE_BUDGET_EXHAUSTED",
+            )
+            self.assertNotIn("should_not_exist", report["execution"]["facts"])
+            capability = next(
+                item for item in report["capability_status"] if item["capability_id"] == "budgeted"
+            )
+            self.assertEqual(capability["execution_status"], "budget_exhausted")
+
     def test_runtime_health_marks_cooperative_cancellation_as_interrupted(self):
         import tempfile
         from pathlib import Path

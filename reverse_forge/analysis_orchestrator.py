@@ -9,6 +9,7 @@ unresolved questions. No LLM output is allowed to mutate execution policy direct
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
 import hashlib
 import json
 import math
@@ -31,6 +32,70 @@ from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndex
 
 class AnalysisCancelled(Exception):
     """Raised at safe analysis checkpoints when an operator cancels or a deadline expires."""
+
+
+class ResourceBudgetExceeded(RuntimeError):
+    """Raised before a command can publish facts after exhausting a resource budget."""
+
+
+@dataclass
+class AnalysisResourceBudget:
+    """Per-command monotonic resource accounting with an explicit recursion guard.
+
+    These are cooperative logical budgets, not an OS-enforced RSS limit. Native
+    adapters and non-cooperative synchronous code still require process isolation.
+    """
+
+    limits: Dict[str, int] = field(default_factory=lambda: {
+        "work_units": 2_000_000,
+        "target_read_bytes": 512 * 1024 * 1024,
+        "allocation_bytes": 256 * 1024 * 1024,
+        "recursion_depth": 128,
+    })
+    consumed: Dict[str, int] = field(default_factory=dict)
+    _depth: int = 0
+
+    def __post_init__(self) -> None:
+        allowed = {"work_units", "target_read_bytes", "allocation_bytes", "recursion_depth"}
+        if set(self.limits) != allowed:
+            raise ValueError("resource_budget_limits_must_define_exact_resource_set")
+        for name, value in self.limits.items():
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"resource_budget_limit_invalid:{name}")
+        self.consumed = {name: 0 for name in allowed}
+
+    def consume(self, resource: str, amount: int = 1) -> int:
+        if resource not in self.limits or resource == "recursion_depth":
+            raise ValueError(f"resource_budget_unknown_or_scoped_resource:{resource}")
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+            raise ValueError("resource_budget_amount_must_be_non_negative_integer")
+        attempted = self.consumed[resource] + amount
+        if attempted > self.limits[resource]:
+            raise ResourceBudgetExceeded(
+                f"resource_budget_exhausted:{resource}:{attempted}>{self.limits[resource]}"
+            )
+        self.consumed[resource] = attempted
+        return attempted
+
+    @contextmanager
+    def recursion(self):
+        next_depth = self._depth + 1
+        if next_depth > self.limits["recursion_depth"]:
+            raise ResourceBudgetExceeded(
+                f"resource_budget_exhausted:recursion_depth:{next_depth}>{self.limits['recursion_depth']}"
+            )
+        self._depth = next_depth
+        try:
+            yield next_depth
+        finally:
+            self._depth -= 1
+
+    def snapshot(self) -> Dict[str, Any]:
+        return {
+            "limits": dict(self.limits),
+            "consumed": dict(self.consumed),
+            "recursion_depth_current": self._depth,
+        }
 
 
 MAX_TARGET_CACHE_BYTES = 256 * 1024 * 1024
@@ -278,11 +343,29 @@ class AnalysisState:
     execution_finished_at: Optional[float] = None
     policy_rejections: List[Dict[str, str]] = field(default_factory=list)
     _cancellation_check: Optional[Callable[[], bool]] = field(default=None, repr=False, compare=False)
+    _resource_budget: Optional[AnalysisResourceBudget] = field(default=None, repr=False, compare=False)
+
+    def consume_resource(self, resource: str, amount: int = 1) -> int:
+        budget = self._resource_budget
+        if budget is None:
+            return 0
+        return budget.consume(resource, amount)
+
+    @contextmanager
+    def resource_recursion(self):
+        budget = self._resource_budget
+        if budget is None:
+            yield 0
+            return
+        with budget.recursion() as depth:
+            yield depth
+
     _target_data: Optional[bytes] = field(default=None, repr=False, compare=False)
     _target_snapshot_file: Optional[Any] = field(default=None, repr=False, compare=False)
     _target_mmap: Optional[mmap.mmap] = field(default=None, repr=False, compare=False)
 
     def check_cancelled(self) -> None:
+        self.consume_resource("work_units", 1)
         check = self._cancellation_check
         if check is not None and check():
             raise AnalysisCancelled("cancelled_at_cooperative_checkpoint")
@@ -292,9 +375,13 @@ class AnalysisState:
         *,
         max_bytes: Optional[int] = None,
         chunk_size: int = 1024 * 1024,
+        _account_read: bool = True,
     ) -> bytes:
         """Read the bound target with cooperative cancellation and size checks."""
         self.check_cancelled()
+        if _account_read:
+            self.consume_resource("target_read_bytes", self.size)
+            self.consume_resource("allocation_bytes", self.size)
         if self._target_mmap is not None:
             if len(self._target_mmap) != self.size:
                 raise RuntimeError("target_size_changed_during_analysis")
@@ -305,6 +392,7 @@ class AnalysisState:
         if self._target_snapshot_file is not None:
             if max_bytes is not None and self.size > max_bytes:
                 raise ValueError("target_exceeds_read_budget")
+            self.consume_resource("target_read_bytes", self.size)
             if self.size == 0:
                 return b""
             # A prior range read may have published the immutable snapshot
@@ -378,6 +466,7 @@ class AnalysisState:
             or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
         ):
             expected_sha256 = None
+        self.consume_resource("target_read_bytes", self.size)
         snapshot_file, mapped = _copy_file_to_mmap_snapshot(
             self.target_path,
             expected_size=self.size,
@@ -408,16 +497,21 @@ class AnalysisState:
             if length > max_bytes:
                 raise ValueError("target_range_exceeds_read_budget")
         self.check_cancelled()
+        self.consume_resource("target_read_bytes", length)
+        self.consume_resource("allocation_bytes", length)
         if length == 0:
             return b""
         # Small targets retain the simple bytes cache. Large targets are copied
         # once into a hash-verified private snapshot, then accessed through
         # short-lived, allocation-granularity-aligned mmap windows.
         if self._target_data is not None or self.size <= MAX_TARGET_CACHE_BYTES:
-            data = self.read_target_bytes()
+            data = self.read_target_bytes(_account_read=False)
             self.check_cancelled()
             return data[offset:offset + length]
         if self._target_snapshot_file is None:
+            # The immutable snapshot is copied in full even when the caller
+            # requests a small range, so account for that physical input read.
+            self.consume_resource("target_read_bytes", self.size)
             expected_sha256 = self.sha256
             if (
                 not isinstance(expected_sha256, str)
@@ -5332,7 +5426,8 @@ class AnalysisOrchestrator:
             max_command_failures: int = 3,
             cancel_check: Optional[Callable[[], bool]] = None,
             max_command_output_bytes: int = 16 * 1024 * 1024,
-            max_command_cpu_seconds: float = 120.0) -> AnalysisState:
+            max_command_cpu_seconds: float = 120.0,
+            resource_budget_limits: Optional[Dict[str, Dict[str, int]]] = None) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
         if max_seconds is not None and (
@@ -5357,6 +5452,25 @@ class AnalysisOrchestrator:
                 or not math.isfinite(float(max_command_cpu_seconds))
                 or not 0.1 <= float(max_command_cpu_seconds) <= 600.0):
             raise ValueError("max_command_cpu_seconds must be between 0.1 and 600 seconds")
+        if resource_budget_limits is None:
+            budget_policies: Dict[str, Dict[str, int]] = {}
+        else:
+            if not isinstance(resource_budget_limits, dict):
+                raise ValueError("resource_budget_limits must map command IDs to limit dictionaries")
+            if any(not isinstance(command_id, str) for command_id in resource_budget_limits):
+                raise ValueError("resource_budget_limits_command_ids_must_be_strings")
+            unknown_commands = set(resource_budget_limits) - set(self.registry._commands)
+            if unknown_commands:
+                raise ValueError(
+                    "resource_budget_limits_unknown_commands:" + ",".join(sorted(unknown_commands))
+                )
+            budget_policies = {}
+            for command_id, limits in resource_budget_limits.items():
+                if not isinstance(command_id, str) or not isinstance(limits, dict):
+                    raise ValueError("resource_budget_limits_entries_must_be_command_id_dict_pairs")
+                validated = AnalysisResourceBudget(limits=dict(limits))
+                budget_policies[command_id] = dict(validated.limits)
+        default_budget_limits = AnalysisResourceBudget().limits
         started_monotonic = time.monotonic()
         deadline = started_monotonic + float(max_seconds) if max_seconds is not None else None
 
@@ -5441,6 +5555,10 @@ class AnalysisOrchestrator:
                 })
             error_class = None
             active_command_cpu_started = time.process_time()
+            command_budget = AnalysisResourceBudget(
+                limits=dict(budget_policies.get(command.command_id, default_budget_limits))
+            )
+            self.state._resource_budget = command_budget
             resource_metrics: Dict[str, Any] = {
                 "wall_time_ms": None,
                 "cpu_time_ms": None,
@@ -5449,6 +5567,7 @@ class AnalysisOrchestrator:
                 "produced_fact_count": 0,
                 "instruction_count": 0,
                 "output_budget_bytes": max_command_output_bytes,
+                "resource_budget": command_budget.snapshot(),
             }
             try:
                 facts = command.runner(self.state)  # type: ignore[misc]
@@ -5459,6 +5578,7 @@ class AnalysisOrchestrator:
                     ensure_ascii=False, allow_nan=False,
                 ).encode("utf-8")
                 resource_metrics["output_bytes"] = len(encoded_facts)
+                self.state.consume_resource("allocation_bytes", len(encoded_facts))
                 resource_metrics["produced_fact_count"] = len(facts)
                 function_rows = facts.get("function_analyses", [])
                 if isinstance(function_rows, list):
@@ -5483,6 +5603,16 @@ class AnalysisOrchestrator:
                 self.state.completed_commands.append(command.command_id)
                 status = "COMPLETED"
                 error = None
+            except ResourceBudgetExceeded as exc:
+                error_class = type(exc).__name__
+                status = "BUDGET_EXHAUSTED"
+                error = str(exc)[:2000]
+                facts = {}
+                self.state.failed_commands.append(command.command_id)
+                self.state.observations.append(
+                    f"Command {command.command_id} exhausted a resource budget; "
+                    "its partial facts were discarded and dependent commands remain blocked."
+                )
             except AnalysisCancelled as exc:
                 status = "CANCELLED"
                 error = str(exc)[:2000]
@@ -5509,7 +5639,9 @@ class AnalysisOrchestrator:
             resource_metrics["cpu_time_ms"] = round(
                 max(0.0, time.process_time() - active_command_cpu_started) * 1000.0, 3
             )
+            resource_metrics["resource_budget"] = command_budget.snapshot()
             active_command_cpu_started = None
+            self.state._resource_budget = None
             self.state.results.append(CommandResult(
                 command_id=command.command_id,
                 status=status,

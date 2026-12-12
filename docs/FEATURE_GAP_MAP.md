@@ -208,3 +208,10 @@ Validation: **1,146 passed, 3 skipped, 45 subtests passed** under the reforge ac
 - Snapshot creation still copies the complete target to temporary storage. Most format parsers, function indexing, capability, xref, deep-analysis and dossier consumers still require migration to offset/range-aware interfaces.
 
 Validation: **1,147 passed, 3 skipped, 45 subtests passed**. A 257 MiB padded ELF qualification read first/last ranges and iterated 16 MiB without creating a full-file mmap; peak RSS was **34,940 KiB (~34.1 MiB)**. This measures the range-I/O path, not full parser analysis.
+
+
+### 2026-12-12 implementation checkpoint — capability resource budgets
+
+The orchestrator now installs a fresh AnalysisResourceBudget for every command. Cooperative cancellation checkpoints, target range/full-byte reads, materialized target bytes, and serialized output are accounted independently. Recursive implementations can use AnalysisState.resource_recursion() to enforce a scoped depth ceiling. Exhaustion is surfaced as BUDGET_EXHAUSTED; partial facts are discarded, budget metrics are retained, and the runtime report labels the capability distinctly. Current defaults are 2M work checkpoints, 512 MiB target reads, 256 MiB materialized bytes, and recursion depth 128 per command. Callers may override all four limits independently for each command ID through the orchestrator/runtime API.
+
+Important limitation: these are cooperative logical budgets. They do not constrain arbitrary Python allocations or forcibly stop synchronous native code. Hard memory/time containment still requires process-isolated workers with OS-level limits.

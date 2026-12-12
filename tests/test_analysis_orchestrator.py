@@ -11,7 +11,9 @@ from reverse_forge.analysis_orchestrator import (
     AnalysisCommandRegistry,
     AnalysisOrchestrator,
     AnalysisPlanner,
+    AnalysisResourceBudget,
     AnalysisState,
+    ResourceBudgetExceeded,
     _read_file_chunks,
 )
 
@@ -206,6 +208,106 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             target.write(b"after-first-read!")
         with self.assertRaisesRegex(RuntimeError, "target_hash_changed_during_analysis"):
             orchestrator.state.read_target_bytes(chunk_size=4096)
+
+
+    def test_per_command_resource_budget_exhaustion_discards_partial_facts(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"resource-budget-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        def runner(state):
+            state.check_cancelled()
+            state.check_cancelled()
+            return {"must_not_publish": True}
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {}
+        registry.register(AnalysisCommand(
+            command_id="budget_fixture",
+            description="Resource budget exhaustion fixture",
+            produces={"must_not_publish"},
+            runner=runner,
+        ))
+        state = AnalysisOrchestrator(target_path, registry=registry).run(
+            resource_budget_limits={"budget_fixture": {
+                "work_units": 1,
+                "target_read_bytes": 64,
+                "allocation_bytes": 64,
+                "recursion_depth": 2,
+            }}
+        )
+
+        self.assertEqual(state.results[-1].status, "BUDGET_EXHAUSTED")
+        self.assertIn("resource_budget_exhausted:work_units", state.results[-1].error)
+        self.assertNotIn("must_not_publish", state.facts)
+        self.assertEqual(state.completed_commands, [])
+        self.assertIn("budget_fixture", state.failed_commands)
+        self.assertEqual(
+            state.results[-1].resource_metrics["resource_budget"]["consumed"]["work_units"],
+            1,
+        )
+
+
+    def test_resource_budgets_are_isolated_per_capability(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"isolated-budget-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        def one_checkpoint(state, fact):
+            state.check_cancelled()
+            return {fact: True}
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {
+            "first": AnalysisCommand(
+                "first", "first budget", produces={"first_fact"},
+                runner=lambda state: one_checkpoint(state, "first_fact"),
+            ),
+            "second": AnalysisCommand(
+                "second", "second budget", produces={"second_fact"},
+                runner=lambda state: one_checkpoint(state, "second_fact"),
+            ),
+        }
+        limits = {
+            command_id: {
+                "work_units": 1,
+                "target_read_bytes": 64,
+                "allocation_bytes": 64,
+                "recursion_depth": 2,
+            }
+            for command_id in ("first", "second")
+        }
+        state = AnalysisOrchestrator(target_path, registry=registry).run(
+            max_steps=2, resource_budget_limits=limits
+        )
+        self.assertEqual(state.completed_commands, ["first", "second"])
+        self.assertEqual(
+            [result.resource_metrics["resource_budget"]["consumed"]["work_units"]
+             for result in state.results],
+            [1, 1],
+        )
+
+    def test_resource_budget_accounts_reads_and_scopes_recursion(self):
+        budget = AnalysisResourceBudget(limits={
+            "work_units": 8,
+            "target_read_bytes": 16,
+            "allocation_bytes": 32,
+            "recursion_depth": 2,
+        })
+        budget.consume("target_read_bytes", 12)
+        with self.assertRaisesRegex(ResourceBudgetExceeded, "target_read_bytes"):
+            budget.consume("target_read_bytes", 5)
+        with budget.recursion() as depth:
+            self.assertEqual(depth, 1)
+            with budget.recursion() as nested_depth:
+                self.assertEqual(nested_depth, 2)
+                with self.assertRaisesRegex(ResourceBudgetExceeded, "recursion_depth"):
+                    with budget.recursion():
+                        self.fail("over-depth recursion scope must not enter")
+        self.assertEqual(budget.snapshot()["recursion_depth_current"], 0)
+        self.assertEqual(budget.snapshot()["consumed"]["target_read_bytes"], 12)
 
     def test_cooperative_cancellation_is_checkpointed_and_safe_to_resume(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:

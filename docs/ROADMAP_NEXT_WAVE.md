@@ -258,3 +258,12 @@ The roadmap is a living decision system. Reorder it from evidence after every ve
 Explicit legacy full-buffer/bytes requests can still promote that same immutable snapshot to a full-file mapping; they do not reopen a potentially changed source file. Other parser consumers and native adapters still need range-aware contracts. Snapshot creation still copies the entire source to temporary storage, so this change bounds mapped working sets, not temporary disk use.
 
 Validation: **1,147 passed, 3 skipped, and 45 subtests passed**; git diff --check passed. A 257 MiB padded ELF qualification read the first and last ranges and iterated 16 MiB in chunks with no full-file mmap created; measured process peak RSS was **34,940 KiB (~34.1 MiB)**. This is a focused range-I/O qualification, not a claim that full ELF analysis of arbitrary 257 MiB files stays below that RSS.
+
+
+### 2026-12-12 implementation checkpoint — per-command resource accounting
+
+- Added a shared AnalysisResourceBudget contract with independent monotonic counters for cooperative work checkpoints, target bytes read, and bytes materialized; it also exposes a scoped recursion-depth guard for recursive analysis routines.
+- Each orchestrator command receives a fresh budget. AnalysisState.check_cancelled() charges work units; full target reads and range reads charge target-read and materialized-byte budgets; serialized fact output is charged before facts are committed.
+- A resource exhaustion raises ResourceBudgetExceeded, yields the explicit BUDGET_EXHAUSTED command status, discards the command's partial facts, records budget limits/consumption in command resource metrics, and blocks dependent commands while independent work may continue.
+- Runtime reporting distinguishes budget exhaustion from parser failure and policy rejection.
+- Default cooperative limits per command: 2,000,000 work checkpoints, 512 MiB target reads, 256 MiB materialized bytes, and recursion depth 128. Callers can override the four limits per command ID through the orchestrator/runtime resource_budget_limits argument. These are logical cooperative limits, not hard RSS enforcement; synchronous native code still requires isolated workers for hard containment.

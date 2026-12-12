@@ -183,6 +183,7 @@ class InvestigationRuntime:
         max_command_failures: int = 3,
         cancel_check: Optional[Callable[[], bool]] = None,
         max_command_cpu_seconds: float = 120.0,
+        resource_budget_limits: Optional[Dict[str, Dict[str, int]]] = None,
     ) -> Dict[str, Any]:
         if not isinstance(intent, str) or not intent.strip():
             raise ValueError("Investigation intent cannot be empty")
@@ -282,6 +283,7 @@ class InvestigationRuntime:
             max_command_failures=max_command_failures,
             cancel_check=cancel_check,
             max_command_cpu_seconds=float(max_command_cpu_seconds),
+            resource_budget_limits=resource_budget_limits,
         )
         final_hash = _sha256_file(target_path)
 
@@ -309,8 +311,9 @@ class InvestigationRuntime:
             result = result_by_id.get(command.command_id)
             if result is not None:
                 status = "available" if result.get("status") == "COMPLETED" else (
-                    "failed" if result.get("status") == "FAILED" else (
-                        "cancelled" if result.get("status") == "CANCELLED" else "blocked_by_policy"))
+                    "budget_exhausted" if result.get("status") == "BUDGET_EXHAUSTED" else (
+                        "failed" if result.get("status") == "FAILED" else (
+                            "cancelled" if result.get("status") == "CANCELLED" else "blocked_by_policy")))
                 reason = result.get("error")
             elif state.stop_reason in {"time_budget_exhausted", "cancelled_by_caller",
                                        "command_cpu_budget_exhausted"}:
@@ -346,8 +349,21 @@ class InvestigationRuntime:
                 "adapter": None,
             })
 
+        command_status_counts = {
+            "completed": sum(item.get("status") == "COMPLETED" for item in command_results),
+            "failed": sum(item.get("status") == "FAILED" for item in command_results),
+            "budget_exhausted": sum(item.get("status") == "BUDGET_EXHAUSTED" for item in command_results),
+            "cancelled": sum(item.get("status") == "CANCELLED" for item in command_results),
+            "blocked": sum(item.get("status") in {"BLOCKED", "BLOCKED_BY_POLICY"} for item in command_results),
+        }
+        command_status_counts["not_run"] = max(
+            0, len(planned_ids) - len(command_results)
+        )
+
         if not integrity_ok:
             execution_status = "integrity_violation"
+        elif command_status_counts["budget_exhausted"]:
+            execution_status = "partial"
         elif failed and completed:
             execution_status = "partial"
         elif failed:
@@ -361,15 +377,6 @@ class InvestigationRuntime:
         else:
             execution_status = "completed"
 
-        command_status_counts = {
-            "completed": sum(item.get("status") == "COMPLETED" for item in command_results),
-            "failed": sum(item.get("status") == "FAILED" for item in command_results),
-            "cancelled": sum(item.get("status") == "CANCELLED" for item in command_results),
-            "blocked": sum(item.get("status") in {"BLOCKED", "BLOCKED_BY_POLICY"} for item in command_results),
-        }
-        command_status_counts["not_run"] = max(
-            0, len(planned_ids) - len(command_results)
-        )
         health_diagnostics = []
         if not integrity_ok:
             health_state = "integrity_violation"
@@ -398,6 +405,13 @@ class InvestigationRuntime:
             health_diagnostics.append({
                 "code": "TIME_BUDGET_EXHAUSTED", "severity": "warning",
                 "message": "The time budget ended before all planned work completed.",
+            })
+        elif command_status_counts["budget_exhausted"]:
+            health_state = "degraded"
+            recovery_posture = "reduce_analysis_scope_or_raise_explicit_resource_budget"
+            health_diagnostics.append({
+                "code": "CAPABILITY_RESOURCE_BUDGET_EXHAUSTED", "severity": "warning",
+                "message": "One or more capabilities exhausted a per-command resource budget; partial facts were discarded.",
             })
         elif command_status_counts["failed"]:
             health_state = "degraded"
