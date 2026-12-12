@@ -154,8 +154,9 @@ def _copy_file_to_mmap_snapshot(
     cancel_check: Optional[Callable[[], None]] = None,
     max_bytes: Optional[int] = None,
     chunk_size: int = 1024 * 1024,
-) -> Tuple[Any, mmap.mmap]:
-    """Copy a verified target to a private temporary file and map it read-only."""
+    map_readonly: bool = True,
+) -> Tuple[Any, Optional[mmap.mmap]]:
+    """Copy a verified target to a private file, optionally mapping the full file."""
     if isinstance(expected_size, bool) or not isinstance(expected_size, int) or expected_size < 0:
         raise ValueError("expected_size_must_be_non_negative")
     if max_bytes is not None and (
@@ -205,6 +206,8 @@ def _copy_file_to_mmap_snapshot(
 
         snapshot_file.flush()
         snapshot_file.seek(0)
+        if not map_readonly:
+            return snapshot_file, None
         mapped = mmap.mmap(snapshot_file.fileno(), length=0, access=mmap.ACCESS_READ)
         return snapshot_file, mapped
     except Exception:
@@ -299,6 +302,19 @@ class AnalysisState:
                 raise ValueError("target_exceeds_read_budget")
             return self._target_mmap[:]
 
+        if self._target_snapshot_file is not None:
+            if max_bytes is not None and self.size > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            if self.size == 0:
+                return b""
+            # A prior range read may have published the immutable snapshot
+            # without a whole-file mapping. Explicit whole-byte reads may
+            # promote that same snapshot to a full mapping, never reread source.
+            self._target_mmap = mmap.mmap(
+                self._target_snapshot_file.fileno(), length=0, access=mmap.ACCESS_READ
+            )
+            return self._target_mmap[:]
+
         data = self._target_data
         if data is not None:
             if len(data) != self.size:
@@ -343,6 +359,15 @@ class AnalysisState:
             if max_bytes is not None and self.size > max_bytes:
                 raise ValueError("target_exceeds_read_budget")
             return self._target_mmap
+        if self._target_snapshot_file is not None:
+            if max_bytes is not None and self.size > max_bytes:
+                raise ValueError("target_exceeds_read_budget")
+            if self.size == 0:
+                return b""
+            self._target_mmap = mmap.mmap(
+                self._target_snapshot_file.fileno(), length=0, access=mmap.ACCESS_READ
+            )
+            return self._target_mmap
         if self.size <= MAX_TARGET_CACHE_BYTES:
             return self.read_target_bytes(max_bytes=max_bytes, chunk_size=chunk_size)
 
@@ -385,9 +410,43 @@ class AnalysisState:
         self.check_cancelled()
         if length == 0:
             return b""
-        data = self.read_target_buffer()
+        # Small targets retain the simple bytes cache. Large targets are copied
+        # once into a hash-verified private snapshot, then accessed through
+        # short-lived, allocation-granularity-aligned mmap windows.
+        if self._target_data is not None or self.size <= MAX_TARGET_CACHE_BYTES:
+            data = self.read_target_bytes()
+            self.check_cancelled()
+            return data[offset:offset + length]
+        if self._target_snapshot_file is None:
+            expected_sha256 = self.sha256
+            if (
+                not isinstance(expected_sha256, str)
+                or len(expected_sha256) != 64
+                or any(char not in "0123456789abcdefABCDEF" for char in expected_sha256)
+            ):
+                expected_sha256 = None
+            snapshot_file, _ = _copy_file_to_mmap_snapshot(
+                self.target_path,
+                expected_size=self.size,
+                expected_sha256=expected_sha256,
+                cancel_check=self.check_cancelled,
+                map_readonly=False,
+            )
+            self._target_snapshot_file = snapshot_file
         self.check_cancelled()
-        return data[offset:offset + length]
+        granularity = mmap.ALLOCATIONGRANULARITY
+        aligned_offset = offset - (offset % granularity)
+        displacement = offset - aligned_offset
+        mapping_length = displacement + length
+        with mmap.mmap(
+            self._target_snapshot_file.fileno(),
+            length=mapping_length,
+            access=mmap.ACCESS_READ,
+            offset=aligned_offset,
+        ) as window:
+            result = window[displacement:displacement + length]
+        self.check_cancelled()
+        return result
 
     def iter_target_chunks(
         self, *, chunk_size: int = 1024 * 1024, offset: int = 0,
@@ -413,13 +472,12 @@ class AnalysisState:
                 raise ValueError("target_range_exceeds_read_budget")
         if length == 0:
             return
-        data = self.read_target_buffer()
         end = offset + length
         cursor = offset
         while cursor < end:
             self.check_cancelled()
             next_cursor = min(cursor + chunk_size, end)
-            yield data[cursor:next_cursor]
+            yield self.read_target_range(cursor, next_cursor - cursor)
             cursor = next_cursor
 
     def close_target_snapshot(self) -> None:

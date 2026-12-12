@@ -106,7 +106,7 @@ Each priority group is internally ordered from easiest to hardest. Difficulty is
 | Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
 |---:|---|---|---|
 | 1 - Medium | Per-capability memory, recursion, iteration and parser-depth budgets | Wall/CPU/output/fact accounting exists, but peak RSS and every recursive path are not hard-bounded | Deterministic exhaustion, telemetry and no partial authoritative facts |
-| 2 - Medium-Hard | Windowed/section-level mappings and parser range APIs | Full-file mmap avoids a whole-file Python bytes cache but still copies the complete target to temporary storage and some consumers still materialize slices | Offset/range-backed parser APIs, bounded working sets, cancellation, hash binding, and measured RSS on sparse and real large binaries |
+| 2 - Medium-Hard | Windowed/section-level mappings and parser range APIs | Bounded range/chunk reads now use short-lived allocation-aligned mmap windows and avoid retaining a full-file mapping; the verified snapshot is still copied in full and most parsers still use whole-buffer interfaces | Section-aware parser APIs, bounded working sets, cancellation, hash binding, and measured RSS on real large binaries |
 | 3 - Hard | Hard cancellation and containment for synchronous native adapters | Cooperative callbacks cannot interrupt a blocked native call | Isolated worker kill/restart tests, bounded IPC and no partial evidence |
 | 4 - Hard | Cross-platform resource qualification for malformed parser inputs | One Linux x86-64 Atheris campaign and the committed replay corpus are an initial baseline, not exhaustive qualification | Repeated format-specific campaigns, retained crash regressions and host/architecture matrix |
 
@@ -198,3 +198,13 @@ The large-target work has advanced from full-file mmap support to a partial rang
 - True section/window mapping is still open: the verified snapshot and mmap remain full-file, and the other parser consumers still need explicit range contracts.
 
 Validation: **1,146 passed, 3 skipped, 45 subtests passed** under the reforge account; git diff --check passed. Root execution of the same suite caused three unrelated SQLite/web authorization failures, while rerunning those exact tests as reforge passed.
+
+
+### 2026-12-12 implementation checkpoint — aligned mmap windows
+
+- Large-target read_target_range() now maps only the allocation-granularity-aligned window needed for the requested range, copies the requested bytes, and closes the mapping immediately.
+- iter_target_chunks() now routes each chunk through the bounded range reader; it no longer creates or retains a full-file mapping.
+- The verified private snapshot is created once and remains the immutable identity boundary. A later explicit legacy full-buffer request promotes that same snapshot to a full mapping instead of rereading the mutable source.
+- Snapshot creation still copies the complete target to temporary storage. Most format parsers, function indexing, capability, xref, deep-analysis and dossier consumers still require migration to offset/range-aware interfaces.
+
+Validation: **1,147 passed, 3 skipped, 45 subtests passed**. A 257 MiB padded ELF qualification read first/last ranges and iterated 16 MiB without creating a full-file mmap; peak RSS was **34,940 KiB (~34.1 MiB)**. This measures the range-I/O path, not full parser analysis.

@@ -72,8 +72,35 @@ class LargeTargetMmapTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "target_range_out_of_bounds"):
                     list(state.iter_target_chunks(offset=-1, length=1))
             self.assertIsNone(state._target_data)
-            self.assertIsNotNone(state._target_mmap)
+            self.assertIsNone(state._target_mmap)
+            self.assertIsNotNone(state._target_snapshot_file)
             state.close_target_snapshot()
+
+    def test_large_range_reads_use_aligned_short_lived_windows(self):
+        payload = bytes(range(251)) * 8192
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "window-target.bin"
+            state = self._state(path, payload)
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16):
+                expected = payload[4093:8193]
+                self.assertEqual(state.read_target_range(4093, len(expected)), expected)
+                self.assertIsNotNone(state._target_snapshot_file)
+                self.assertIsNone(state._target_mmap)
+                # The source can change after snapshot publication; subsequent
+                # windows remain bound to the verified immutable snapshot.
+                path.write_bytes(b"Q" * len(payload))
+                self.assertEqual(state.read_target_range(8190, 64), payload[8190:8254])
+                self.assertIsNone(state._target_mmap)
+                # Explicit legacy whole-byte access promotes the already
+                # verified snapshot rather than reading the mutated source.
+                self.assertEqual(state.read_target_bytes(), payload)
+                self.assertIsNotNone(state._target_mmap)
+                self.assertEqual(
+                    b"".join(state.iter_target_chunks(offset=8190, length=4097, chunk_size=333)),
+                    payload[8190:12287],
+                )
+                state.close_target_snapshot()
+                self.assertTrue(state._target_snapshot_file is None)
 
     def test_chunk_iterator_checks_cancellation_between_chunks(self):
         payload = b"Z" * 8192
@@ -82,13 +109,13 @@ class LargeTargetMmapTests(unittest.TestCase):
         def cancel_after_first_chunk():
             nonlocal checks
             checks += 1
-            return checks >= 3
+            return checks >= 6
 
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "cancel-chunks.bin"
             state = self._state(path, payload)
             with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16):
-                state.read_target_buffer()
+                state.read_target_range(0, 1)
                 state._cancellation_check = cancel_after_first_chunk
                 chunks = state.iter_target_chunks(chunk_size=1024)
                 self.assertEqual(len(next(chunks)), 1024)
