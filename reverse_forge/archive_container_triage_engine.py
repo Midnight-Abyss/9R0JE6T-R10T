@@ -215,6 +215,9 @@ class ArchiveContainerTriageEngine:
 
                 for info in infos[:self.MAX_INSPECTED_MEMBERS]:
                     self._checkpoint(cancel_check)
+                    if not info.filename:
+                        indicators.append("Skipped ZIP member with an empty filename")
+                        continue
                     if info.is_dir():
                         continue
                     comp_sz = max(1, info.compress_size)

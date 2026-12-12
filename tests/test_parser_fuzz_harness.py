@@ -2,6 +2,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from reverse_forge.analysis_orchestrator import AnalysisCancelled
@@ -50,6 +51,15 @@ class ParserFuzzHarnessTests(unittest.TestCase):
                 self.skipTest("Symlink creation is unavailable on this platform")
             self.assertEqual(replay_corpus(temp), count)
 
+    def test_replay_corpus_identifies_the_seed_that_raises(self):
+        from reverse_forge import parser_fuzz_harness
+
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, "bad-seed.zip").write_bytes(b"seed")
+            with patch.object(parser_fuzz_harness, "fuzz_one_input", side_effect=ValueError("bad seed")):
+                with self.assertRaisesRegex(RuntimeError, "parser_corpus_seed_failed:bad-seed.zip"):
+                    replay_corpus(temp)
+
     def test_repository_coverage_corpus_replays_without_optional_dependencies(self):
         repo_root = Path(__file__).resolve().parents[1]
         corpus = repo_root / "tests" / "fuzz_corpus"
@@ -58,15 +68,17 @@ class ParserFuzzHarnessTests(unittest.TestCase):
     def test_script_replay_corpus_cli_runs_from_repository_root(self):
         repo_root = Path(__file__).resolve().parents[1]
         script = repo_root / "scripts" / "fuzz_binary_parsers.py"
+        corpus = repo_root / "tests" / "fuzz_corpus"
+        expected = replay_corpus(corpus)
         result = subprocess.run(
-            [sys.executable, str(script), "--replay-corpus", str(repo_root / "tests" / "fuzz_corpus")],
+            [sys.executable, str(script), "--replay-corpus", str(corpus)],
             cwd=repo_root,
             capture_output=True,
             text=True,
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Replayed 179 bounded parser corpus inputs", result.stdout)
+        self.assertIn(f"Replayed {expected} bounded parser corpus inputs", result.stdout)
 
     def test_script_seed_corpus_cli_runs_from_repository_root(self):
         repo_root = Path(__file__).resolve().parents[1]
