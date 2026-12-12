@@ -1,43 +1,44 @@
 # Runtime resource model and large-target I/O
 
-This document records current implementation behavior and its limits. It is not a guarantee of hard isolation on every host platform.
+This document records implemented behavior and platform qualification limits. It is not a guarantee of identical hard isolation on every host.
 
-## Resource isolation and large-target I/O
+## Worker process and publication contract
 
-The analysis orchestrator enforces command-level cooperative budgets for CPU
-time, wall time, serialized output, fact count, and recovered instruction count.
-Built-in capabilities on POSIX additionally run in isolated worker processes.
-The parent process validates the returned JSON envelope and output size before
-publishing any facts. Worker timeout, cancellation, resource exhaustion, and
-failure are distinct outcomes; incomplete worker facts are discarded.
+Built-in analysis capabilities run in fresh multiprocessing `spawn` workers on supported hosts. The parent preflights serialized input size, starts the child behind a gate, attaches it to the available OS containment boundary, and only then releases it to execute. The child receives a detached analysis-state snapshot rather than parent threads, callbacks, mmap handles, open snapshot files, or cached target bytes. It reopens and revalidates target input against the expected size and SHA-256.
 
-Worker defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB
-of additional address-space allowance above the worker's fresh-process baseline,
-64 MiB of serialized input, 16 MiB of serialized output, and 64 MiB of file growth. The orchestrator
-configures the worker CPU and wall limits from the active command budget and
-uses the configured command output ceiling. OS limits are applied with
-RLIMIT_CPU, RLIMIT_AS, and RLIMIT_FSIZE; these are process limits, not
-cgroup/container guarantees. In particular, RLIMIT_AS limits virtual address
-space rather than physical resident memory.
+The parent is the only publisher of analysis facts. Worker output is bounded JSON; the parent validates the envelope, declared facts, resource-budget consumption, and permitted state updates before publishing anything. Incomplete results are discarded. Worker timeout, cancellation, resource exhaustion, abnormal exit, and execution failure remain distinct outcomes. Non-importable or non-serializable callables fail closed; there is no fallback to `fork`.
 
-The POSIX worker uses the multiprocessing spawn start method. Each capability
-runs in a fresh interpreter; the parent preflights serialized input size, and
-the child receives a detached analysis-state snapshot rather than inherited
-threads, callbacks, mmap handles, or open snapshot files. The worker reopens
-and revalidates target bytes against the expected size and SHA-256. IPC is
-bounded in both directions, and the parent alone validates and publishes facts.
-There is no silent fallback to fork: non-importable or non-serializable runners
-fail closed. Windows and non-POSIX environments retain the cooperative path
-until equivalent OS resource enforcement is implemented. Custom or injected
-commands remain in-process by default to preserve callback and caller-owned
-state semantics.
+Defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
 
-For target I/O, Morrow creates a private, SHA-256-verified snapshot. Small
-targets (up to 256 MiB) use the in-memory cache. Large targets use aligned,
-short-lived mmap windows for bounded range reads; each requested range is
-copied out and its mapping is closed immediately. Chunk iteration does not
-retain a full-file mapping. Legacy whole-buffer consumers can explicitly
-promote the verified snapshot to a full-file mapping. This bounds mapped
-working memory, but the snapshot is still a complete temporary-file copy of
-the source. Parsers and adapters that require whole-buffer inputs have not all
-been migrated to range-based access.
+## Linux cgroup v2 containment
+
+On Linux, Morrow discovers a cgroup v2 hierarchy only when the memory controller is already enabled for child cgroups and the current process has permission to create and configure a private leaf group. It does not enable controllers or rewrite the parent cgroup's `cgroup.subtree_control`.
+
+For each worker, the leaf group applies:
+
+- `memory.max` at the configured worker memory ceiling;
+- `memory.swap.max=0` when that control is available;
+- `memory.oom.group=1`, so a memory OOM terminates the worker group together;
+- `pids.max` at the configured process ceiling when the pids controller is already enabled.
+
+The child is held behind a start gate until its PID has been moved into the cgroup. The parent collects `memory.peak`, `pids.peak`, and memory/pids event counters. OOM-killed workers are reported as resource exhaustion. In cgroup mode, `RLIMIT_AS` has extra virtual-address headroom so the cgroup memory ceiling remains the authoritative resident-memory limit. The parent cleans up remaining group members and removes the temporary leaf group. A worker-side parent-liveness guard also detects an abruptly lost parent, empties its cgroup where permissions allow, and terminates the worker process group.
+
+The optional `MORROW_WORKER_CGROUP_ROOT` environment variable selects an already-delegated writable cgroup v2 directory. `MORROW_REQUIRE_CGROUP_V2=1` makes Linux worker startup fail closed when a usable memory controller cannot be acquired. Without a writable delegated hierarchy, the worker reports `rlimit_as_only`; this is not a physical-RAM limit. A cgroup memory limit is only active when the runtime reports `cgroup_v2_memory_pids` or `cgroup_v2_memory_only` in worker metrics.
+
+The EC2 qualification host exposes memory and pids controllers at the cgroup root. A root-run worker was attached successfully and reported cgroup peak-memory/process metrics, with no leftover worker cgroup. The ordinary `reforge` account does not have write access to that root hierarchy, so its normal test runs use the explicit `rlimit_as_only` fallback. Production service deployment needs its own writable delegated subtree; do not run the analysis service as root merely to obtain cgroup access.
+
+## Windows Job Objects
+
+The Windows worker path uses a Job Object configured with process and job memory ceilings, process/job CPU-time ceilings, an active-process limit, and kill-on-job-close behavior. The parent assigns the spawned process to the Job Object before releasing the start gate. Closing or terminating the job also contains descendant processes.
+
+This adapter is implemented but was not runtime-qualified on a Windows host in this Linux EC2 increment. Windows CI must verify assignment under nested-job restrictions, memory/CPU limit behavior, descendant cleanup, and handle closure before this path is considered production-qualified. If Job Object creation or assignment fails, worker startup fails rather than silently running without the boundary.
+
+## POSIX fallback and remaining limits
+
+On POSIX hosts without usable cgroup v2 delegation, workers still receive `RLIMIT_CPU`, `RLIMIT_AS`, `RLIMIT_FSIZE`, and disabled core dumps. `RLIMIT_AS` limits virtual address space, not physical resident memory. Parent wall-clock deadlines remain active. The worker starts a separate process group and watches its original parent PID; parent loss, cancellation, timeout, and final cleanup terminate the group, including descendants that outlive the worker entry process.
+
+Custom or injected commands remain in-process by default to preserve callback and caller-owned state semantics. They do not receive the worker process boundary unless explicitly registered for isolation. File-growth enforcement on Windows and equivalent hard memory containment on macOS remain open qualification items.
+
+## Large-target I/O
+
+For target I/O, Morrow creates a private, SHA-256-verified snapshot. Small targets (up to 256 MiB) use the in-memory cache. Large targets use aligned, short-lived mmap windows for bounded range reads; each requested range is copied out and its mapping is closed immediately. Chunk iteration does not retain a full-file mapping. Legacy whole-buffer consumers can explicitly promote the verified snapshot to a full-file mapping. This bounds mapped working memory, but the snapshot is still a complete temporary-file copy of the source. Parsers and adapters that require whole-buffer inputs have not all been migrated to range-based access.

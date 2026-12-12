@@ -1,12 +1,16 @@
-"""POSIX capability worker with parent-controlled publication."""
+"""POSIX/Windows capability worker with parent-controlled publication."""
 from __future__ import annotations
-import json, multiprocessing, os, pickle, signal, time
+import json, multiprocessing, os, pickle, signal, threading, time
 from dataclasses import dataclass
-from typing import Any, Callable, Dict
+from typing import Any, Callable
 try:
     import resource
 except ImportError:
     resource = None
+
+from reverse_forge.worker_containment import (
+    ContainmentUnavailable, create_platform_containment,
+)
 
 class WorkerExecutionError(RuntimeError): pass
 class WorkerTimedOut(WorkerExecutionError): pass
@@ -21,50 +25,125 @@ class WorkerLimits:
     input_bytes: int = 64 * 1024 * 1024
     output_bytes: int = 16 * 1024 * 1024
     file_bytes: int = 64 * 1024 * 1024
+    max_processes: int = 64
+    require_hard_memory: bool = False
+
     def __post_init__(self):
-        for n in ("cpu_seconds", "memory_bytes", "input_bytes", "output_bytes", "file_bytes"):
-            v=getattr(self,n)
-            if isinstance(v,bool) or not isinstance(v,int) or v<1: raise ValueError("worker_limit_invalid:"+n)
-        if isinstance(self.wall_seconds,bool) or not isinstance(self.wall_seconds,(int,float)) or self.wall_seconds<=0:
+        for name in (
+            "cpu_seconds", "memory_bytes", "input_bytes", "output_bytes",
+            "file_bytes", "max_processes",
+        ):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError("worker_limit_invalid:" + name)
+        if isinstance(self.wall_seconds, bool) or not isinstance(self.wall_seconds, (int, float)) or self.wall_seconds <= 0:
             raise ValueError("worker_limit_invalid:wall_seconds")
+        if not isinstance(self.require_hard_memory, bool):
+            raise ValueError("worker_limit_invalid:require_hard_memory")
 
 def _vms():
     try:
-        with open("/proc/self/statm",encoding="ascii") as f: return int(f.read().split()[0])*os.sysconf("SC_PAGE_SIZE")
-    except Exception: return 0
+        with open("/proc/self/statm", encoding="ascii") as handle:
+            return int(handle.read().split()[0]) * os.sysconf("SC_PAGE_SIZE")
+    except Exception:
+        return 0
 
-def _entry(conn, runner, args, kwargs, limits):
-    start=time.monotonic()
-    try:
-        os.setsid()
-        if resource is None: raise RuntimeError("posix_resource_limits_unavailable")
-        resource.setrlimit(resource.RLIMIT_CORE,(0,0))
-        resource.setrlimit(resource.RLIMIT_CPU,(limits.cpu_seconds,limits.cpu_seconds+1))
-        resource.setrlimit(resource.RLIMIT_FSIZE,(limits.file_bytes,limits.file_bytes))
-        baseline=_vms()
-        if baseline:
-            ceiling=baseline+limits.memory_bytes
-            resource.setrlimit(resource.RLIMIT_AS,(ceiling,ceiling))
-        value=runner(*args,**kwargs)
-        payload=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
-        if len(payload)>limits.output_bytes:
-            env={"status":"resource_exceeded","reason":"worker_output_limit","output_bytes":len(payload)}
-        else:
-            t=os.times()
-            env={"status":"completed","payload":payload.decode(),"worker_wall_seconds":time.monotonic()-start,"worker_cpu_seconds":t.user+t.system}
-        conn.send_bytes(json.dumps(env).encode())
-    except MemoryError:
-        try: conn.send_bytes(b'{"status":"resource_exceeded","reason":"worker_memory_exhausted"}')
-        except Exception: pass
-    except BaseException as e:
+def _watch_parent(parent_pid, cgroup_path=None):
+    while True:
+        time.sleep(0.1)
+        if os.getppid() == parent_pid:
+            continue
+        if cgroup_path:
+            try:
+                group = os.fspath(cgroup_path)
+                # Move the watcher out, then empty and remove its old group.
+                with open(os.path.join(os.path.dirname(group), "cgroup.procs"), "w", encoding="ascii") as handle:
+                    handle.write(str(os.getpid()))
+                with open(os.path.join(group, "cgroup.kill"), "w", encoding="ascii") as handle:
+                    handle.write("1")
+                deadline = time.monotonic() + 0.8
+                while time.monotonic() < deadline:
+                    try:
+                        with open(os.path.join(group, "cgroup.events"), encoding="ascii") as handle:
+                            events = handle.read()
+                        if "populated 0" in events:
+                            os.rmdir(group)
+                            break
+                    except OSError:
+                        break
+                    time.sleep(0.02)
+            except OSError:
+                pass
         try:
-            kind = type(e).__name__
+            os.killpg(os.getpid(), signal.SIGKILL)
+        except OSError:
+            os._exit(127)
+
+
+def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runner, args, kwargs, limits):
+    started = time.monotonic()
+    try:
+        if os.name == "posix":
+            os.setsid()
+            threading.Thread(
+                target=_watch_parent,
+                args=(parent_pid, cgroup_path),
+                daemon=True,
+                name="morrow-worker-parent-guard",
+            ).start()
+        if not start_gate.wait(timeout=20):
+            raise RuntimeError("worker_parent_containment_handshake_timeout")
+        if os.name == "posix":
+            if resource is None:
+                raise RuntimeError("posix_resource_limits_unavailable")
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_seconds, limits.cpu_seconds + 1))
+            resource.setrlimit(resource.RLIMIT_FSIZE, (limits.file_bytes, limits.file_bytes))
+            baseline = _vms()
+            if baseline:
+                # cgroup memory.max is the hard resident-memory ceiling. Give
+                # virtual mappings extra headroom so RLIMIT_AS does not mask it.
+                address_allowance = max(limits.memory_bytes * 4, 1024 * 1024 * 1024) if hard_memory_enforced else limits.memory_bytes
+                ceiling = baseline + address_allowance
+                resource.setrlimit(resource.RLIMIT_AS, (ceiling, ceiling))
+        value = runner(*args, **kwargs)
+        payload = json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False,
+        ).encode()
+        if len(payload) > limits.output_bytes:
+            envelope = {
+                "status": "resource_exceeded",
+                "reason": "worker_output_limit",
+                "output_bytes": len(payload),
+            }
+        else:
+            times = os.times()
+            envelope = {
+                "status": "completed",
+                "payload": payload.decode(),
+                "worker_wall_seconds": time.monotonic() - started,
+                "worker_cpu_seconds": times.user + times.system,
+            }
+        conn.send_bytes(json.dumps(envelope).encode())
+    except MemoryError:
+        try:
+            conn.send_bytes(b'{"status":"resource_exceeded","reason":"worker_memory_exhausted"}')
+        except Exception:
+            pass
+    except BaseException as exc:
+        try:
+            kind = type(exc).__name__
             status = "resource_exceeded" if kind == "ResourceBudgetExceeded" else (
                 "cancelled" if kind == "AnalysisCancelled" else "failed"
             )
-            conn.send_bytes(json.dumps({"status":status,"error":(kind+": "+str(e))[:2000]}).encode())
-        except Exception: pass
-    finally: conn.close()
+            conn.send_bytes(json.dumps({
+                "status": status, "error": (kind + ": " + str(exc))[:2000]
+            }).encode())
+        except Exception:
+            pass
+    finally:
+        conn.close()
 
 class _PickleSizeLimiter:
     def __init__(self, maximum: int):
@@ -78,7 +157,6 @@ class _PickleSizeLimiter:
                 f"worker_input_limit_exceeded:{self.size}>{self.maximum}"
             )
         return len(chunk)
-
 
 def _validate_picklable_input(runner, args, kwargs, limits: WorkerLimits) -> int:
     sink = _PickleSizeLimiter(limits.input_bytes)
@@ -94,52 +172,134 @@ def _validate_picklable_input(runner, args, kwargs, limits: WorkerLimits) -> int
         ) from exc
     return sink.size
 
+def _kill_process_tree(proc, containment):
+    if containment is not None:
+        try:
+            containment.terminate()
+        finally:
+            # A failed attach means the process may not yet belong to the
+            # cgroup/job. Kill the process handle as a second, direct guard.
+            if proc.is_alive():
+                proc.kill()
+        return
+    if os.name == "posix" and proc.pid:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+            return
+        except ProcessLookupError:
+            pass
+        except OSError:
+            pass
+    if proc.is_alive():
+        proc.kill()
 
-def run_isolated_callable(runner: Callable[...,Any], *args: Any, limits: WorkerLimits|None=None,
-                          cancel_check=None, **kwargs: Any):
-    if not callable(runner): raise TypeError("worker_runner_must_be_callable")
-    limits=limits or WorkerLimits()
-    if os.name!="posix" or "spawn" not in multiprocessing.get_all_start_methods():
-        raise WorkerExecutionError("posix_spawn_worker_unavailable")
+def run_isolated_callable(
+    runner: Callable[..., Any], *args: Any, limits: WorkerLimits | None = None,
+    cancel_check=None, **kwargs: Any,
+):
+    if not callable(runner):
+        raise TypeError("worker_runner_must_be_callable")
+    limits = limits or WorkerLimits()
+    if "spawn" not in multiprocessing.get_all_start_methods():
+        raise WorkerExecutionError("spawn_worker_unavailable")
     input_size = _validate_picklable_input(runner, args, kwargs, limits)
-    ctx=multiprocessing.get_context("spawn")
-    recv,send=ctx.Pipe(duplex=False)
-    proc=ctx.Process(target=_entry,args=(send,runner,args,kwargs,limits),daemon=False)
-    start=time.monotonic()
-    proc.start(); send.close()
     try:
-        deadline = start + float(limits.wall_seconds)
+        containment = create_platform_containment(limits)
+    except ContainmentUnavailable as exc:
+        raise WorkerExecutionError(str(exc)) from exc
+    ctx = multiprocessing.get_context("spawn")
+    recv, send = ctx.Pipe(duplex=False)
+    start_gate = ctx.Event()
+    proc = ctx.Process(
+        target=_entry,
+        args=(
+            send, start_gate,
+            bool(containment and containment.mode.startswith("cgroup_v2")),
+            os.getpid(),
+            os.fspath(containment.path) if containment and hasattr(containment, "path") else None,
+            runner, args, kwargs, limits,
+        ),
+        daemon=False,
+    )
+    started = time.monotonic()
+    started_process = False
+    metrics = None
+    try:
+        proc.start()
+        started_process = True
+        send.close()
+        if containment is not None:
+            try:
+                containment.attach(proc.pid)
+            except Exception as exc:
+                raise WorkerExecutionError(
+                    "worker_containment_attach_failed:" + type(exc).__name__
+                ) from exc
+        start_gate.set()
+        deadline = started + float(limits.wall_seconds)
         while not recv.poll(0.05):
             if cancel_check is not None and cancel_check():
-                try: os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError: pass
+                _kill_process_tree(proc, containment)
                 proc.join(timeout=2)
                 raise WorkerCancelled("worker_cancelled_by_parent")
             if time.monotonic() >= deadline:
-                try: os.killpg(proc.pid,signal.SIGKILL)
-                except ProcessLookupError: pass
+                _kill_process_tree(proc, containment)
                 proc.join(timeout=2)
                 raise WorkerTimedOut("worker_wall_clock_limit_exceeded")
-        raw=recv.recv_bytes(limits.output_bytes+8192)
+        raw = recv.recv_bytes(limits.output_bytes + 8192)
         proc.join(timeout=2)
-        if proc.is_alive(): proc.kill(); proc.join()
-        env=json.loads(raw.decode())
-        metrics={"worker_wall_seconds":env.get("worker_wall_seconds",time.monotonic()-start),
-                 "worker_cpu_seconds":env.get("worker_cpu_seconds"),"worker_exit_code":proc.exitcode,
-                 "worker_pid":proc.pid,"worker_start_method":"spawn","worker_input_bytes":input_size}
-        if env.get("status")=="resource_exceeded": raise WorkerResourceExceeded(str(env.get("error",env.get("reason","worker_resource_exceeded"))))
-        if env.get("status")=="cancelled": raise WorkerCancelled(str(env.get("error","worker_cancelled")))
-        if env.get("status")=="failed": raise WorkerExecutionError(str(env.get("error","worker_failed")))
-        if env.get("status")!="completed" or proc.exitcode!=0: raise WorkerExecutionError("worker_abnormal_exit:"+str(proc.exitcode))
-        payload=env.get("payload")
-        if not isinstance(payload,str) or len(payload.encode())>limits.output_bytes: raise WorkerResourceExceeded("worker_output_limit_parent_validation")
-        return json.loads(payload),metrics
-    except EOFError as e:
+        if proc.is_alive():
+            _kill_process_tree(proc, containment)
+            proc.join(timeout=2)
+        envelope = json.loads(raw.decode())
+        metrics = {
+            "worker_wall_seconds": envelope.get("worker_wall_seconds", time.monotonic() - started),
+            "worker_cpu_seconds": envelope.get("worker_cpu_seconds"),
+            "worker_exit_code": proc.exitcode,
+            "worker_pid": proc.pid,
+            "worker_start_method": "spawn",
+            "worker_input_bytes": input_size,
+            "containment_mode": containment.mode if containment is not None else "rlimit_as_only",
+        }
+        if containment is not None:
+            metrics.update(containment.snapshot())
+        if envelope.get("status") == "resource_exceeded":
+            raise WorkerResourceExceeded(str(envelope.get("error", envelope.get("reason", "worker_resource_exceeded"))))
+        if envelope.get("status") == "cancelled":
+            raise WorkerCancelled(str(envelope.get("error", "worker_cancelled")))
+        if envelope.get("status") == "failed":
+            raise WorkerExecutionError(str(envelope.get("error", "worker_failed")))
+        if envelope.get("status") != "completed" or proc.exitcode != 0:
+            raise WorkerExecutionError("worker_abnormal_exit:" + str(proc.exitcode))
+        payload = envelope.get("payload")
+        if not isinstance(payload, str) or len(payload.encode()) > limits.output_bytes:
+            raise WorkerResourceExceeded("worker_output_limit_parent_validation")
+        return json.loads(payload), metrics
+    except EOFError as exc:
         proc.join(timeout=1)
-        if proc.exitcode in (-signal.SIGXCPU,152): raise WorkerResourceExceeded("worker_cpu_limit_exceeded") from e
-        if proc.exitcode in (-signal.SIGKILL,137): raise WorkerResourceExceeded("worker_terminated_by_resource_limit_or_signal") from e
-        raise WorkerExecutionError("worker_exited_without_result:"+str(proc.exitcode)) from e
+        if containment is not None:
+            stats = containment.snapshot()
+            if stats.get("cgroup_memory_event_oom_kill", 0) > 0:
+                raise WorkerResourceExceeded("worker_cgroup_memory_limit_exceeded") from exc
+        if proc.exitcode in (-getattr(signal, "SIGXCPU", 24), 152):
+            raise WorkerResourceExceeded("worker_cpu_limit_exceeded") from exc
+        if proc.exitcode in (-getattr(signal, "SIGKILL", 9), 137):
+            raise WorkerResourceExceeded("worker_terminated_by_resource_limit_or_signal") from exc
+        raise WorkerExecutionError("worker_exited_without_result:" + str(proc.exitcode)) from exc
     finally:
         recv.close()
-        if proc.is_alive(): proc.kill(); proc.join()
-
+        try:
+            send.close()
+        except OSError:
+            pass
+        if started_process:
+            if containment is not None or os.name == "posix":
+                _kill_process_tree(proc, containment)
+            elif proc.is_alive():
+                proc.kill()
+            if proc.is_alive():
+                proc.join(timeout=2)
+        if containment is not None:
+            cleanup_error = containment.close()
+            if cleanup_error and metrics is not None:
+                metrics["containment_cleanup_error"] = cleanup_error

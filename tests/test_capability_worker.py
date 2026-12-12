@@ -1,5 +1,11 @@
+import multiprocessing
+import os
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from reverse_forge.capability_worker import (
     WorkerLimits, WorkerResourceExceeded, WorkerTimedOut, run_isolated_callable,
@@ -24,6 +30,45 @@ def _sleep():
     return {"late": True}
 
 
+def _spawn_descendant():
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    return {"child_pid": child.pid}
+
+
+def _write_marker(path):
+    Path(path).write_text("runner_released")
+    return {"written": True}
+
+
+def _long_worker(pid_path):
+    Path(pid_path).write_text(str(os.getpid()))
+    time.sleep(30)
+    return {"finished": True}
+
+
+def _supervise_long_worker(pid_path):
+    run_isolated_callable(
+        _long_worker, pid_path,
+        limits=WorkerLimits(cpu_seconds=60, wall_seconds=60),
+    )
+
+
+class _AttachFailureContainment:
+    mode = "test_attach_failure"
+
+    def attach(self, pid):
+        raise OSError("simulated_attach_denied")
+
+    def terminate(self):
+        pass
+
+    def snapshot(self):
+        return {}
+
+    def close(self):
+        return None
+
+
 def _mutate_parent_copy(values):
     values.append("child")
     return {"length": len(values)}
@@ -45,6 +90,10 @@ class TestCapabilityWorker(unittest.TestCase):
         self.assertEqual(metrics["worker_exit_code"], 0)
         self.assertEqual(metrics["worker_start_method"], "spawn")
         self.assertGreater(metrics["worker_pid"], 0)
+        self.assertIn(metrics["containment_mode"], {
+            "cgroup_v2_memory_pids", "cgroup_v2_memory_only", "rlimit_as_only",
+            "windows_job_object",
+        })
 
     def test_worker_input_limit_is_enforced_before_spawn(self):
         with self.assertRaises(WorkerResourceExceeded):
@@ -82,6 +131,123 @@ class TestCapabilityWorker(unittest.TestCase):
                 limits=WorkerLimits(cpu_seconds=2, wall_seconds=3),
                 cancel_check=lambda: time.monotonic() - started > 0.15,
             )
+
+    @unittest.skipUnless(os.name == "nt", "Windows Job Object qualification")
+    def test_windows_job_close_terminates_descendant_processes(self):
+        import ctypes
+        from ctypes import wintypes
+        result, metrics = run_isolated_callable(_spawn_descendant)
+        self.assertEqual(metrics["containment_mode"], "windows_job_object")
+        child_pid = result["child_pid"]
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        alive = True
+        for _ in range(60):
+            handle = kernel.OpenProcess(0x1000, False, child_pid)
+            if not handle:
+                alive = False
+                break
+            kernel.CloseHandle(handle)
+            time.sleep(0.05)
+        self.assertFalse(alive, "Job Object close left a descendant process alive")
+
+    @unittest.skipUnless(os.name == "nt", "Windows Job Object qualification")
+    def test_windows_parent_crash_closes_worker_job(self):
+        import ctypes
+        from ctypes import wintypes
+        with tempfile.TemporaryDirectory() as temp:
+            pid_file = Path(temp) / "worker.pid"
+            ctx = multiprocessing.get_context("spawn")
+            supervisor = ctx.Process(target=_supervise_long_worker, args=(str(pid_file),))
+            supervisor.start()
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and supervisor.is_alive() and not pid_file.exists():
+                time.sleep(0.05)
+            self.assertTrue(pid_file.exists(), "worker did not start before supervisor deadline")
+            worker_pid = int(pid_file.read_text())
+            supervisor.kill()
+            supervisor.join(timeout=3)
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.OpenProcess.restype = wintypes.HANDLE
+            kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+            alive = True
+            for _ in range(60):
+                handle = kernel.OpenProcess(0x1000, False, worker_pid)
+                if not handle:
+                    alive = False
+                    break
+                kernel.CloseHandle(handle)
+                time.sleep(0.05)
+            self.assertFalse(alive, "supervisor crash left its worker process alive")
+
+    def test_parent_crash_does_not_leave_worker_running(self):
+        if os.name != "posix":
+            self.skipTest("parent-death procfs assertion is POSIX-specific")
+        with tempfile.TemporaryDirectory() as temp:
+            pid_file = Path(temp) / "worker.pid"
+            ctx = multiprocessing.get_context("spawn")
+            supervisor = ctx.Process(target=_supervise_long_worker, args=(str(pid_file),))
+            supervisor.start()
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and supervisor.is_alive() and not pid_file.exists():
+                time.sleep(0.05)
+            self.assertTrue(pid_file.exists(), "worker did not start before supervisor deadline")
+            worker_pid = int(pid_file.read_text())
+            supervisor.kill()
+            supervisor.join(timeout=3)
+            for _ in range(60):
+                stat_path = Path(f"/proc/{worker_pid}/stat")
+                if not stat_path.exists():
+                    break
+                try:
+                    if stat_path.read_text().split()[2] == "Z":
+                        break
+                except (OSError, IndexError):
+                    break
+                time.sleep(0.05)
+            stat_path = Path(f"/proc/{worker_pid}/stat")
+            if stat_path.exists():
+                try:
+                    self.assertEqual(stat_path.read_text().split()[2], "Z")
+                except (OSError, IndexError):
+                    pass
+
+    def test_worker_is_never_released_when_containment_attach_fails(self):
+        from unittest.mock import patch
+        from reverse_forge.capability_worker import WorkerExecutionError
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "runner-started"
+            with patch(
+                "reverse_forge.capability_worker.create_platform_containment",
+                return_value=_AttachFailureContainment(),
+            ):
+                with self.assertRaisesRegex(WorkerExecutionError, "worker_containment_attach_failed"):
+                    run_isolated_callable(_write_marker, str(marker))
+            self.assertFalse(marker.exists())
+
+    def test_worker_cleanup_terminates_descendant_processes(self):
+        if os.name != "posix":
+            self.skipTest("procfs descendant-state assertion is POSIX-specific")
+        result, _ = run_isolated_callable(_spawn_descendant)
+        child_pid = result["child_pid"]
+        for _ in range(40):
+            stat_path = Path(f"/proc/{child_pid}/stat")
+            if not stat_path.exists():
+                break
+            try:
+                state = stat_path.read_text().split()[2]
+            except (OSError, IndexError):
+                break
+            if state == "Z":
+                break
+            time.sleep(0.05)
+        stat_path = Path(f"/proc/{child_pid}/stat")
+        if stat_path.exists():
+            try:
+                self.assertEqual(stat_path.read_text().split()[2], "Z")
+            except (OSError, IndexError):
+                pass
 
     def test_worker_mutations_are_not_published_to_parent_memory(self):
         values = ["parent"]

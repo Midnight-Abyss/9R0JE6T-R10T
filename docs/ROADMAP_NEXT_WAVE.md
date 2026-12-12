@@ -271,17 +271,15 @@ Validation: **1,147 passed, 3 skipped, and 45 subtests passed**; git diff --chec
 
 ## OS-enforced capability worker isolation (2026-12-12)
 
-The POSIX analysis path runs built-in static capabilities in fresh spawn
-workers. A detached state snapshot is serialized through bounded IPC; the
-child reopens and revalidates target bytes, and the parent validates the
-complete result before publishing facts. Non-importable or non-serializable
-runners fail closed; there is no silent fork fallback. Worker timeout,
-resource exhaustion, crash, and cancellation remain distinct outcomes.
-Custom/injected commands remain in-process by default to preserve callback
-and caller-owned state semantics. Windows and non-POSIX platforms retain the
-cooperative path pending equivalent OS resource enforcement. RLIMIT_AS is a
-per-process virtual-address-space ceiling, not a cgroup/container memory
-guarantee.
+Built-in capabilities execute in fresh spawn workers. Linux uses a private
+cgroup v2 leaf with `memory.max`, optional `pids.max`, swap disabled, and
+cgroup-wide cleanup when an already-enabled writable hierarchy is available.
+Windows uses Job Objects for process/job memory, CPU-time, active-process, and
+kill-on-close limits; this adapter still needs Windows-host qualification.
+POSIX resource limits and process-group cleanup remain the fallback where
+cgroup delegation is unavailable. The parent validates bounded worker IPC and
+publishes facts only after validating the complete result. Custom/injected
+commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 
 
 ### 2026-12-12 implementation checkpoint — spawn-based capability workers
@@ -293,3 +291,15 @@ guarantee.
 - Fixed fact publication ordering: all declared facts are checked before any worker facts are committed.
 - Custom/injected commands remain in-process by default. Explicitly isolated custom commands must be importable and serializable; they are never silently rerouted through fork.
 - Windows/non-POSIX hard resource enforcement and cgroup/job-object memory containment remain open; RLIMIT_AS still limits virtual address space rather than physical RSS.
+
+
+### 2026-12-12 implementation checkpoint — OS containment and worker lifecycle
+
+- Added Linux cgroup v2 discovery without enabling or modifying parent controller configuration. A private leaf applies `memory.max`, `memory.oom.group=1`, `memory.swap.max=0` where available, and `pids.max` when the pids controller is already delegated.
+- Workers wait behind a parent-controlled start gate until their PID is attached to the cgroup or Windows Job Object. A failed attachment does not release the worker to execute.
+- Added Windows Job Object limits for process/job memory, process/job CPU time, active process count, and kill-on-close. The implementation is present but requires Windows-host CI qualification before being treated as production-verified.
+- Added cgroup peak/event metrics and explicit containment-mode reporting. `MORROW_WORKER_CGROUP_ROOT` selects an existing delegated hierarchy; `MORROW_REQUIRE_CGROUP_V2=1` makes Linux startup fail closed if hard memory containment is unavailable.
+- Cleanup now covers descendants that outlive the worker entry process: cgroup-wide cleanup on Linux, Job Object close/termination on Windows, and process-group cleanup on POSIX fallback hosts. A worker-side parent-liveness guard also terminates its process group after abrupt parent loss and attempts to remove its cgroup leaf.
+- The EC2 host was qualified with a root-run worker: cgroup v2 memory/pids enforcement attached successfully, peak memory and process metrics were collected, and no temporary worker cgroups remained. The `reforge` service account lacks write access to the host root hierarchy and therefore correctly uses the `rlimit_as_only` fallback until a writable delegated subtree is configured.
+- Focused worker/containment tests cover cgroup configuration, fail-closed behavior, bounded IPC, and descendant cleanup. Windows runtime qualification, Windows file-growth containment, and macOS hard-memory enforcement remain open.
+- Final Linux EC2 regression: 1,171 passed, 6 skipped, and 45 subtests passed (129.00 seconds). The full suite ran as the unprivileged `reforge` account; its cgroup OOM test is skipped there. Separate root-only EC2 checks passed for kernel cgroup OOM enforcement and parent-crash worker cleanup. Windows-specific Job Object cleanup tests are present and will execute on the repository Windows CI runner.

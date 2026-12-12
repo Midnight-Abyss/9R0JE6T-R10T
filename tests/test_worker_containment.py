@@ -1,0 +1,110 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from reverse_forge.worker_containment import CgroupV2Lease, ContainmentUnavailable, WindowsJobObject, create_platform_containment
+from reverse_forge.capability_worker import WorkerLimits, WorkerResourceExceeded, run_isolated_callable
+
+
+def _allocate_past_cgroup_limit():
+    data = bytearray(256 * 1024 * 1024)
+    for offset in range(0, len(data), 4096):
+        data[offset] = 1
+    return {"allocated": len(data)}
+
+
+class TestCgroupV2Lease(unittest.TestCase):
+    def test_create_attach_and_collect_metrics_without_parent_mutation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'cgroup.controllers').write_text('memory pids\n')
+            (root / 'cgroup.subtree_control').write_text('memory pids\n')
+            original_mkdir = Path.mkdir
+            def fake_mkdir(path, *args, **kwargs):
+                original_mkdir(path, *args, **kwargs)
+                for name, value in {
+                    'memory.max': '', 'memory.oom.group': '', 'memory.swap.max': '',
+                    'pids.max': '', 'cgroup.procs': '', 'cgroup.kill': '',
+                    'cgroup.events': 'populated 0\n', 'memory.peak': '123456\n',
+                    'pids.peak': '4\n', 'memory.events': 'oom_kill 1\n',
+                    'pids.events': 'max 0\n',
+                }.items():
+                    (path / name).write_text(value)
+            before = (root / 'cgroup.subtree_control').read_text()
+            with patch.object(Path, 'mkdir', fake_mkdir):
+                lease = CgroupV2Lease.create_at(root, 96 * 1024 * 1024, 12)
+            self.assertEqual((lease.path / 'memory.max').read_text(), str(96 * 1024 * 1024))
+            self.assertEqual((lease.path / 'memory.oom.group').read_text(), '1')
+            self.assertEqual((lease.path / 'memory.swap.max').read_text(), '0')
+            self.assertEqual((lease.path / 'pids.max').read_text(), '12')
+            lease.attach(43210)
+            self.assertEqual((lease.path / 'cgroup.procs').read_text(), '43210')
+            metrics = lease.snapshot()
+            self.assertEqual(metrics['cgroup_memory_peak_bytes'], 123456)
+            self.assertEqual(metrics['cgroup_pids_peak'], 4)
+            self.assertEqual(metrics['cgroup_memory_event_oom_kill'], 1)
+            self.assertEqual((root / 'cgroup.subtree_control').read_text(), before)
+
+    def test_missing_memory_delegation_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'cgroup.subtree_control').write_text('pids\n')
+            with self.assertRaisesRegex(ContainmentUnavailable, 'memory_controller_not_delegated'):
+                CgroupV2Lease.create_at(root, 64 * 1024 * 1024, 8)
+            self.assertEqual(list(root.iterdir()), [root / 'cgroup.subtree_control'])
+
+    def test_cgroup_memory_ceiling_is_enforced_by_kernel(self):
+        if os.name != "posix" or os.geteuid() != 0:
+            self.skipTest("requires root access to a delegated cgroup v2 hierarchy")
+        probe = CgroupV2Lease.discover(128 * 1024 * 1024, 8)
+        if probe is None:
+            self.skipTest("cgroup v2 memory controller is not writable")
+        cleanup_error = probe.close()
+        if cleanup_error:
+            self.skipTest("cgroup v2 probe could not be cleaned up")
+        with self.assertRaisesRegex(WorkerResourceExceeded, "worker_cgroup_memory_limit_exceeded"):
+            run_isolated_callable(
+                _allocate_past_cgroup_limit,
+                limits=WorkerLimits(
+                    memory_bytes=128 * 1024 * 1024,
+                    cpu_seconds=10,
+                    wall_seconds=20,
+                    require_hard_memory=True,
+                ),
+            )
+
+    def test_explicit_root_requires_memory_controller(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "cgroup.subtree_control").write_text("pids\n")
+            with patch.dict(os.environ, {"MORROW_WORKER_CGROUP_ROOT": str(root)}):
+                with patch("reverse_forge.worker_containment._cgroup2_mountpoint", return_value=root):
+                    with self.assertRaisesRegex(ContainmentUnavailable, "memory_controller_not_delegated"):
+                        CgroupV2Lease.discover(64 * 1024 * 1024, 8)
+
+    def test_explicit_root_outside_cgroup_mount_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "cgroup.subtree_control").write_text("memory pids\n")
+            with patch.dict(os.environ, {"MORROW_WORKER_CGROUP_ROOT": str(root)}):
+                with patch("reverse_forge.worker_containment._cgroup2_mountpoint", return_value=Path("/proc")):
+                    with self.assertRaisesRegex(ContainmentUnavailable, "configured_root_not_on_cgroup2_mount"):
+                        CgroupV2Lease.discover(64 * 1024 * 1024, 8)
+
+    def test_required_cgroup_mode_fails_closed_when_unavailable(self):
+        with patch.dict(os.environ, {"MORROW_REQUIRE_CGROUP_V2": "1"}):
+            with patch("reverse_forge.worker_containment.CgroupV2Lease.discover", return_value=None):
+                with self.assertRaisesRegex(ContainmentUnavailable, "cgroup_v2_memory_controller_unavailable"):
+                    create_platform_containment(WorkerLimits())
+
+    def test_windows_adapter_is_not_claimed_on_other_platforms(self):
+        if os.name == 'nt':
+            self.skipTest('Windows-only adapter')
+        with self.assertRaisesRegex(ContainmentUnavailable, 'windows_job_objects_unavailable'):
+            WindowsJobObject(64 * 1024 * 1024, 2, 8)
+
+
+if __name__ == '__main__':
+    unittest.main()
