@@ -39,8 +39,9 @@ class WorkerLimits:
         if (
             isinstance(self.wall_seconds, bool)
             or not isinstance(self.wall_seconds, (int, float))
-            or not math.isfinite(self.wall_seconds)
             or self.wall_seconds <= 0
+            or self.wall_seconds > 3600
+            or not math.isfinite(self.wall_seconds)
         ):
             raise ValueError("worker_limit_invalid:wall_seconds")
         if not isinstance(self.require_hard_memory, bool):
