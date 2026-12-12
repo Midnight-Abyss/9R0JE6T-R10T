@@ -85,7 +85,7 @@ def _named_smoke_seeds() -> list[tuple[str, bytes]]:
         ("04-macho-header.bin", b"\xcf\xfa\xed\xfe" + bytes(60)),
         ("05-macho-fat-header.bin", b"\xca\xfe\xba\xbe" + bytes(60)),
         ("06-zip-small.zip", zip_buffer.getvalue()),
-        ("07-pdf-basic.pdf", b"%PDF-1.7\n" + (b"/OpenAction " * 128)),
+        ("07-pdf-basic.pdf", b"%PDF-1.7\n" + b"/OpenAction"),
         ("08-ole2-basic.bin", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128)),
         (
             "09-pyinstaller-overlay.bin",
@@ -115,6 +115,22 @@ def write_seed_corpus(directory: str | Path) -> int:
             destination.write_bytes(data)
         written += 1
     return written
+
+
+def replay_corpus(directory: str | Path) -> int:
+    """Replay every bounded, regular seed in a corpus directory deterministically."""
+    corpus_dir = Path(directory).expanduser().resolve()
+    if not corpus_dir.is_dir():
+        raise ValueError("corpus_directory_must_exist")
+    cases = 0
+    for seed in sorted(corpus_dir.iterdir(), key=lambda item: item.name):
+        if seed.is_symlink() or not seed.is_file():
+            continue
+        if seed.stat().st_size > MAX_FUZZ_INPUT_BYTES:
+            continue
+        fuzz_one_input(seed.read_bytes())
+        cases += 1
+    return cases
 
 
 def run_smoke() -> int:

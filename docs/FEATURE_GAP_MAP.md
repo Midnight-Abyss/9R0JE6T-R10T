@@ -1,10 +1,11 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at cc1c6dbccfa03a028c003f71683503b3b6ef544a; parser seed-corpus expansion is the active follow-on
+**Baseline:** main at 2fac2c2bfadb873520b0a686dcbc5bd000dc8552 (2026-12-10)
+**Active work:** parser fuzz qualification and crash-corpus hardening; no open PR at baseline
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
-This is the concise feature map. Detailed acceptance criteria, evidence requirements, and the execution loop live in ROADMAP_CAPABILITY_CLOSURE.md.
+This is the concise feature map. Detailed acceptance criteria, experimental directions, evidence requirements, and the rolling execution loop live in [ROADMAP_NEXT_WAVE.md](ROADMAP_NEXT_WAVE.md).
 
 The expanded rolling programme also maps new experimental features, promotion gates, and the non-absolute implementation workflow in [ROADMAP_NEXT_WAVE.md](ROADMAP_NEXT_WAVE.md).
 
@@ -15,7 +16,7 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
-| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation now propagates through ELF program/section/symbol/relocation/PLT parsing, PE section/directory/import/export/TLS/base-relocation loops, Mach-O fat-slice/load-command/symbol-table/code-signature/entropy loops, ZIP member decompression, chunked PDF/OLE2 scans, normalized section mapping, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow CFG/fixed-point loops. Orchestrator command-level target reads use cancellable chunks and SHA-256 checks; runtime reads lazily load and reuse a verified immutable snapshot up to 256 MiB. The final integrity-verification pass and synchronous native adapters remain non-cancellable; controller scope/runtime preflight, direct standalone-constructor hashing and lazy analysis reads also check cancellation between chunks. |
+| 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation propagates through ELF/PE/Mach-O parsing, ZIP member decompression, chunked PDF/OLE2 scans, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow loops. Target reads and preflight hashes are cancellable. Targets up to 256 MiB can be retained as a verified in-memory snapshot; larger targets are not cached and are currently materialized again by consumers. Final integrity verification and synchronous native adapters remain non-cancellable. |
 | 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, a 16 MiB output cap, and archive input/entry/member/decompression budgets. Peak-memory enforcement and worker isolation remain open. |
 | 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
 
@@ -76,9 +77,10 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Mach-O cooperative cancellation | PR #35 / 20db361 | Parser cancellation regression coverage | 19/19 hosted jobs passed |
 | Roadmap, cancellable target reads, immutable snapshots and preflight cancellation | PR #38 / bdb325b | Full Python suite: 1,119 passed, 3 skipped, 45 subtests; Rust: 7 passed | Main CI, ground-truth and iOS workflows passed |
 | Direct-constructor preflight cancellation | PR #39 / 1ea9e49 | Full Python suite: 1,120 passed, 3 skipped, 45 subtests; Rust: 7 passed | Main CI, ground-truth and iOS workflows passed |
-| Bounded cancellable archive member triage | PR #40 / edaac69 | Full Python suite: 1,130 passed, 3 skipped, 45 subtests; Rust: 7 passed | Hosted qualification pending |
-| Parser fuzz harness prototype | PR #41 / e0115e4 | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Main CI and ground-truth passed; iOS qualification was still running at last check |
-| Reproducible parser seed corpus | active PR #43 branch | Full Python suite: 1,133 passed, 3 skipped, 45 subtests; 108 deterministic smoke inputs; 13 seed files; 8 dedicated tests; clean wheel build | Hosted qualification pending; Atheris campaigns not yet run |
+| Bounded cancellable archive/container triage | PR #40 / 6e38e0c | Full Python suite: 1,125 passed, 3 skipped, 45 subtests; Rust: 7 passed | Merged main CI, ground-truth and iOS workflows passed |
+| Bounded offline parser fuzz harness | PR #42 / bdc60fe | Full Python suite: 1,131 passed, 3 skipped, 45 subtests; 72 deterministic smoke inputs; 6 dedicated tests; clean wheel build | Merged main CI and ground-truth workflows passed; Atheris campaign not run |
+| Reproducible parser seed corpus | PR #43 / 2fac2c2 | 108 deterministic smoke inputs; 13 starter seeds; 8 dedicated tests; clean wheel build | Merged main CI, ground-truth and iOS workflows passed |
+| Coverage-guided parser qualification and minimized corpus | phase/parser-fuzz-qualification | Atheris 3.1.0: 25,345 runs / 121 seconds, 681 coverage edges, 1,195 features, 241 new units, 68 MiB peak RSS, no crash; minimized to 166 seeds and combined with 13 named seeds | Local campaign, corpus replay, full Python/Rust/package gates; hosted CI pending |
 ## 3. Dependency graph
 
 P0 cancellation, deadlines, and resource accounting lead to trustworthy long-running sessions and recoverable partial results.

@@ -2,8 +2,7 @@
 
 ## Engineering roadmap
 
-The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/FEATURE_GAP_MAP.md](docs/FEATURE_GAP_MAP.md) and the [detailed capability roadmap](docs/ROADMAP_CAPABILITY_CLOSURE.md). The expanded missing-capability and experimental-feature queue, including the non-linear execution workflow and quality gates, is maintained in [docs/ROADMAP_NEXT_WAVE.md](docs/ROADMAP_NEXT_WAVE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied. Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
-
+The priority-ranked capability gap map, easiest-to-hardest ordering within each priority group, and adaptive implementation programme are documented in [docs/FEATURE_GAP_MAP.md](docs/FEATURE_GAP_MAP.md). The expanded missing-capability and experimental-feature queue, including dependencies, non-linear execution rules, and quality gates, is maintained in [docs/ROADMAP_NEXT_WAVE.md](docs/ROADMAP_NEXT_WAVE.md). The plan is deliberately non-linear: it advances independently shippable features as soon as their dependencies and quality gates are satisfied. Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
 
 [![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
 [![Ground-Truth Corpus](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml)
@@ -220,13 +219,18 @@ git diff --check
 # Deterministic parser mutation smoke (no optional dependency)
 python scripts/fuzz_binary_parsers.py --smoke
 
-# Create a starter corpus from synthetic inputs and compiled ELF fixtures
-python scripts/fuzz_binary_parsers.py --seed-corpus /tmp/morrow-parser-corpus
+# Create the deterministic starter corpus (does not overwrite existing corpus entries)
+python scripts/fuzz_binary_parsers.py --seed-corpus tests/fuzz_corpus
+
+# Replay the committed minimized corpus without optional dependencies
+python scripts/fuzz_binary_parsers.py --replay-corpus tests/fuzz_corpus
 
 # Optional coverage-guided parser fuzzing
 pip install ".[fuzz]"
-python scripts/fuzz_binary_parsers.py /tmp/morrow-parser-corpus
+python scripts/fuzz_binary_parsers.py tests/fuzz_corpus -max_total_time=120 -timeout=3 -rss_limit_mb=1024
 ~~~
+
+The deterministic parser harness is bounded to 8 MiB per input (1 MiB for ELF) and 4,096 cooperative parser checkpoints. The committed corpus contains 179 inputs: 166 coverage-minimized Atheris seeds plus 13 named synthetic/compiled starter fixtures. The 108-case mutation smoke and full corpus replay run without optional packages. A first 120-second Atheris campaign completed 25,345 executions, discovered 681 coverage edges and 1,195 features, added 241 units before corpus minimization, and peaked at 68 MiB RSS without a crash. This is one Linux x86-64 campaign, not proof of exhaustive safety or cross-platform coverage; see [the qualification record](docs/PARSER_FUZZ_QUALIFICATION.md).
 
 The CI workflows additionally qualify clean Python distributions, native artifacts, real host-compiled ELF/PE/Mach-O fixtures, release provenance, and iOS device/simulator integration.
 
@@ -258,7 +262,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 
 ## Project status
 
-Version **0.0.1** is the current package version. CI and qualification workflows provide the authoritative evidence for the current commit. A passing test suite does not imply that every analyzer supports every binary format, architecture, ABI, or optimization level.
+Version **0.0.1** is the current package version. The documentation baseline is `main` at `2fac2c2` (2026-12-10); archive/container triage (PR #40), the bounded parser fuzz harness (PR #42), and reproducible parser seed generation (PR #43) are merged. At that baseline, the merged seed-corpus increment passed 1,133 Python tests, 3 skips, 45 subtests, 7 Rust tests, 108 deterministic parser inputs, 8 dedicated harness tests, and a clean wheel build. The follow-on parser qualification increment adds a 179-input committed replay corpus; its full local gate passed 1,136 Python tests, 3 skips, 45 subtests, 7 Rust tests, the 108-case deterministic smoke, corpus replay, and a clean wheel build. The Atheris campaign metrics and boundaries are recorded above. Hosted CI and qualification workflows remain authoritative for the exact merged commit. A passing test suite does not imply that every analyzer supports every binary format, architecture, ABI, or optimization level.
 
 ## Phase AA — Learning quality and poisoning resistance
 
