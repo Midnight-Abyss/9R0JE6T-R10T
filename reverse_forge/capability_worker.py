@@ -1,6 +1,6 @@
 """POSIX capability worker with parent-controlled publication."""
 from __future__ import annotations
-import json, multiprocessing, os, signal, time
+import json, multiprocessing, os, pickle, signal, time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict
 try:
@@ -18,10 +18,11 @@ class WorkerLimits:
     cpu_seconds: int = 120
     wall_seconds: float = 150.0
     memory_bytes: int = 1024 * 1024 * 1024
+    input_bytes: int = 64 * 1024 * 1024
     output_bytes: int = 16 * 1024 * 1024
     file_bytes: int = 64 * 1024 * 1024
     def __post_init__(self):
-        for n in ("cpu_seconds", "memory_bytes", "output_bytes", "file_bytes"):
+        for n in ("cpu_seconds", "memory_bytes", "input_bytes", "output_bytes", "file_bytes"):
             v=getattr(self,n)
             if isinstance(v,bool) or not isinstance(v,int) or v<1: raise ValueError("worker_limit_invalid:"+n)
         if isinstance(self.wall_seconds,bool) or not isinstance(self.wall_seconds,(int,float)) or self.wall_seconds<=0:
@@ -65,13 +66,43 @@ def _entry(conn, runner, args, kwargs, limits):
         except Exception: pass
     finally: conn.close()
 
+class _PickleSizeLimiter:
+    def __init__(self, maximum: int):
+        self.maximum = maximum
+        self.size = 0
+
+    def write(self, chunk: bytes) -> int:
+        self.size += len(chunk)
+        if self.size > self.maximum:
+            raise WorkerResourceExceeded(
+                f"worker_input_limit_exceeded:{self.size}>{self.maximum}"
+            )
+        return len(chunk)
+
+
+def _validate_picklable_input(runner, args, kwargs, limits: WorkerLimits) -> int:
+    sink = _PickleSizeLimiter(limits.input_bytes)
+    try:
+        pickle.Pickler(sink, protocol=pickle.HIGHEST_PROTOCOL).dump(
+            (runner, args, kwargs, limits)
+        )
+    except WorkerResourceExceeded:
+        raise
+    except Exception as exc:
+        raise WorkerExecutionError(
+            "worker_spawn_input_not_serializable:" + type(exc).__name__
+        ) from exc
+    return sink.size
+
+
 def run_isolated_callable(runner: Callable[...,Any], *args: Any, limits: WorkerLimits|None=None,
                           cancel_check=None, **kwargs: Any):
     if not callable(runner): raise TypeError("worker_runner_must_be_callable")
     limits=limits or WorkerLimits()
-    if os.name!="posix" or "fork" not in multiprocessing.get_all_start_methods():
-        raise WorkerExecutionError("posix_fork_worker_unavailable")
-    ctx=multiprocessing.get_context("fork")
+    if os.name!="posix" or "spawn" not in multiprocessing.get_all_start_methods():
+        raise WorkerExecutionError("posix_spawn_worker_unavailable")
+    input_size = _validate_picklable_input(runner, args, kwargs, limits)
+    ctx=multiprocessing.get_context("spawn")
     recv,send=ctx.Pipe(duplex=False)
     proc=ctx.Process(target=_entry,args=(send,runner,args,kwargs,limits),daemon=False)
     start=time.monotonic()
@@ -94,7 +125,8 @@ def run_isolated_callable(runner: Callable[...,Any], *args: Any, limits: WorkerL
         if proc.is_alive(): proc.kill(); proc.join()
         env=json.loads(raw.decode())
         metrics={"worker_wall_seconds":env.get("worker_wall_seconds",time.monotonic()-start),
-                 "worker_cpu_seconds":env.get("worker_cpu_seconds"),"worker_exit_code":proc.exitcode}
+                 "worker_cpu_seconds":env.get("worker_cpu_seconds"),"worker_exit_code":proc.exitcode,
+                 "worker_pid":proc.pid,"worker_start_method":"spawn","worker_input_bytes":input_size}
         if env.get("status")=="resource_exceeded": raise WorkerResourceExceeded(str(env.get("error",env.get("reason","worker_resource_exceeded"))))
         if env.get("status")=="cancelled": raise WorkerCancelled(str(env.get("error","worker_cancelled")))
         if env.get("status")=="failed": raise WorkerExecutionError(str(env.get("error","worker_failed")))

@@ -1,6 +1,6 @@
 # Morrow Feature Gap Map
 
-**Baseline:** main at 00549622cf4e990e9e0a71f6bb4954211ee1332a (2026-12-12)
+**Baseline:** maintained against the current main branch; consult Git history for the exact revision
 **Active work:** large-target file-backed snapshot implementation; parser fuzz qualification and priority backlog merged in PR #45
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
@@ -17,8 +17,8 @@ The expanded rolling programme also maps new experimental features, promotion ga
 |---:|---|---|---|---|
 | 1 | Runtime health/status contract for completed, partial, blocked, uncertain, and resumable sessions | Medium | Partial | Runtime reports include command diagnostics; controller reports now verify the session event chain, expose unresolved/uncertain command intents, and distinguish resume eligibility from safe replay. |
 | 2 | Cooperative cancellation and deadlines across long-running analysis loops | Medium | Partial | Cancellation propagates through ELF/PE/Mach-O parsing, ZIP member decompression, chunked PDF/OLE2 scans, function discovery, recursive disassembly, function analysis, VSA, taint, and memory-dataflow loops. Target reads and preflight hashes are cancellable. Targets up to 256 MiB use a verified in-memory snapshot; larger targets now use a cancellable, SHA-256-verified read-only mmap backed by a private temporary-file snapshot. This avoids retaining a second full-size Python bytes object, but still copies the complete file to temporary storage; windowed/section-level mappings remain open. Final integrity verification and synchronous native adapters remain non-cancellable. |
-| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, a 16 MiB output cap, and archive input/entry/member/decompression budgets. Peak-memory enforcement and worker isolation remain open. |
-| 4 | Hard cancellation for synchronous in-process adapters | Hard | Open | Requires cancellable worker/process boundaries; cooperative checks alone cannot interrupt every native call. |
+| 3 | Per-command resource accounting and isolation for parsers/adapters | Medium–Hard | Partial | Adds command-scoped CPU-time accounting and a cooperative 120-second default CPU budget, bounded ELF table/PLT work, wall time/output/instruction metrics, a 16 MiB output cap, and archive input/entry/member/decompression budgets. Peak physical-memory containment and equivalent Windows/non-POSIX enforcement remain open. |
+| 4 | Cross-platform hard cancellation and native-adapter isolation | Hard | Partial: POSIX built-in capabilities have spawn-worker timeout and cancellation; custom commands remain in-process by default and non-POSIX platforms still use cooperative limits | Windows job-object or equivalent containment, native adapter qualification, and kill/restart tests |
 
 **Already delivered P0 foundation:** durable command-intent/outcome journaling, safe-repeat descriptors, crash-window reconciliation, checkpoint compatibility, target/scope/policy binding, hash-chained events, and command-boundary resume (d9e2324). Cooperative cancellation now records a cancelled result without publishing facts; the command remains eligible for a fresh replay. Exactly-once execution and hard interruption of native calls are not claimed.
 
@@ -219,17 +219,14 @@ Important limitation: these are cooperative logical budgets. They do not constra
 
 ## OS-enforced capability worker isolation (2026-12-12)
 
-The POSIX analysis path now runs built-in static capabilities in isolated fork
-workers. The parent process is the only publisher of facts: worker results must
-be valid JSON, fit the configured output ceiling, and complete before the
-wall-clock deadline. Workers receive OS limits for CPU time, address space,
-core dumps, and file growth. Worker timeouts, resource exhaustion, crashes,
-and cancellation are distinguished; incomplete facts are discarded.
-
-Custom/injected commands remain in-process by default to preserve caller-owned
-callback and state semantics. Non-POSIX platforms also retain the cooperative
-execution path pending a spawn-based worker protocol. The current POSIX
-implementation uses fork; Python warns that forking a multithreaded process
-can deadlock, so a future spawn/forkserver transport is required before
-claiming safe isolation for every GUI embedding. RLIMIT_AS is a per-process
-virtual-address-space ceiling, not a cgroup/container memory guarantee.
+The POSIX analysis path runs built-in static capabilities in fresh spawn
+workers. A detached state snapshot is serialized through bounded IPC; the
+child reopens and revalidates target bytes, and the parent validates the
+complete result before publishing facts. Non-importable or non-serializable
+runners fail closed; there is no silent fork fallback. Worker timeout,
+resource exhaustion, crash, and cancellation remain distinct outcomes.
+Custom/injected commands remain in-process by default to preserve callback
+and caller-owned state semantics. Windows and non-POSIX platforms retain the
+cooperative path pending equivalent OS resource enforcement. RLIMIT_AS is a
+per-process virtual-address-space ceiling, not a cgroup/container memory
+guarantee.

@@ -1,8 +1,8 @@
 # Morrow: Capability Closure and Experimental Research Roadmap
 
 **Product:** Morrow 0.0.1
-**Baseline:** `main` at `c3eebe2f39a7c2f93104c46229574b2bc11464a9` (2026-12-12)
-**Active engineering line:** `phase/capability-backlog-map` (created from the verified main baseline)
+**Baseline:** maintained against the current main branch; consult Git history for the exact revision
+**Active engineering line:** main (dependency-aware, non-linear implementation; no long-lived phase branch)
 **Operating model:** priority-first, difficulty-ordered within each priority, dependency-aware and non-linear
 **Product invariants:** offline-first; static analysis by default; no execution of analysed targets as ordinary host processes; hypotheses never silently become facts.
 
@@ -271,17 +271,25 @@ Validation: **1,147 passed, 3 skipped, and 45 subtests passed**; git diff --chec
 
 ## OS-enforced capability worker isolation (2026-12-12)
 
-The POSIX analysis path now runs built-in static capabilities in isolated fork
-workers. The parent process is the only publisher of facts: worker results must
-be valid JSON, fit the configured output ceiling, and complete before the
-wall-clock deadline. Workers receive OS limits for CPU time, address space,
-core dumps, and file growth. Worker timeouts, resource exhaustion, crashes,
-and cancellation are distinguished; incomplete facts are discarded.
+The POSIX analysis path runs built-in static capabilities in fresh spawn
+workers. A detached state snapshot is serialized through bounded IPC; the
+child reopens and revalidates target bytes, and the parent validates the
+complete result before publishing facts. Non-importable or non-serializable
+runners fail closed; there is no silent fork fallback. Worker timeout,
+resource exhaustion, crash, and cancellation remain distinct outcomes.
+Custom/injected commands remain in-process by default to preserve callback
+and caller-owned state semantics. Windows and non-POSIX platforms retain the
+cooperative path pending equivalent OS resource enforcement. RLIMIT_AS is a
+per-process virtual-address-space ceiling, not a cgroup/container memory
+guarantee.
 
-Custom/injected commands remain in-process by default to preserve caller-owned
-callback and state semantics. Non-POSIX platforms also retain the cooperative
-execution path pending a spawn-based worker protocol. The current POSIX
-implementation uses fork; Python warns that forking a multithreaded process
-can deadlock, so a future spawn/forkserver transport is required before
-claiming safe isolation for every GUI embedding. RLIMIT_AS is a per-process
-virtual-address-space ceiling, not a cgroup/container memory guarantee.
+
+### 2026-12-12 implementation checkpoint — spawn-based capability workers
+
+- Replaced the fork transport with a fresh-interpreter spawn transport for built-in POSIX capabilities; no fork fallback is attempted.
+- Added bounded preflight serialization for worker inputs (64 MiB default) and retained bounded JSON result IPC. Non-importable/non-serializable callables fail closed.
+- Detached worker state from parent cancellation callbacks, cached target bytes, mmap objects and temporary snapshot handles. Workers reopen target files and validate the expected identity through the existing read path.
+- Worker results now return the small set of legitimate state mutations (format, architecture, entry_point) plus resource-budget consumption. The parent validates both before publication.
+- Fixed fact publication ordering: all declared facts are checked before any worker facts are committed.
+- Custom/injected commands remain in-process by default. Explicitly isolated custom commands must be importable and serializable; they are never silently rerouted through fork.
+- Windows/non-POSIX hard resource enforcement and cgroup/job-object memory containment remain open; RLIMIT_AS still limits virtual address space rather than physical RSS.

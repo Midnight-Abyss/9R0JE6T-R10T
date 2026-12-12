@@ -39,7 +39,15 @@ def _execute_capability_in_worker(runner, state):
     if not isinstance(facts, dict):
         raise TypeError("Analysis command must return a facts dictionary")
     budget = state._resource_budget.snapshot() if state._resource_budget is not None else None
-    return {"facts": facts, "resource_budget": budget}
+    return {
+        "facts": facts,
+        "resource_budget": budget,
+        "state_updates": {
+            "format": state.format,
+            "architecture": state.architecture,
+            "entry_point": state.entry_point,
+        },
+    }
 
 
 class AnalysisCancelled(Exception):
@@ -5588,10 +5596,20 @@ class AnalysisOrchestrator:
             }
             try:
                 if command.isolated:
+                    # Spawn receives a detached state snapshot. Open mappings,
+                    # temp files, cancellation closures and cached target bytes
+                    # stay in the parent; the worker reopens and revalidates the
+                    # target by path/hash when it needs input.
+                    worker_state = copy.copy(self.state)
+                    worker_state._cancellation_check = None
+                    worker_state._resource_budget = copy.deepcopy(command_budget)
+                    worker_state._target_data = None
+                    worker_state._target_snapshot_file = None
+                    worker_state._target_mmap = None
                     worker_payload, worker_metrics = run_isolated_callable(
                         _execute_capability_in_worker,
                         command.runner,
-                        self.state,
+                        worker_state,
                         limits=WorkerLimits(
                             cpu_seconds=max(1, int(math.ceil(float(max_command_cpu_seconds)))),
                             wall_seconds=float(max_command_cpu_seconds) + 30.0,
@@ -5603,8 +5621,37 @@ class AnalysisOrchestrator:
                         raise WorkerExecutionError("worker_fact_envelope_invalid")
                     facts = worker_payload["facts"]
                     budget_snapshot = worker_payload.get("resource_budget")
-                    if isinstance(budget_snapshot, dict) and isinstance(budget_snapshot.get("consumed"), dict):
-                        command_budget.consumed.update(budget_snapshot["consumed"])
+                    if budget_snapshot is not None:
+                        if not isinstance(budget_snapshot, dict):
+                            raise WorkerExecutionError("worker_resource_budget_envelope_invalid")
+                        consumed = budget_snapshot.get("consumed")
+                        if not isinstance(consumed, dict) or set(consumed) != set(command_budget.consumed):
+                            raise WorkerExecutionError("worker_resource_budget_consumption_invalid")
+                        if any(
+                            isinstance(value, bool) or not isinstance(value, int) or value < 0
+                            or value > command_budget.limits[name]
+                            for name, value in consumed.items()
+                        ):
+                            raise WorkerExecutionError("worker_resource_budget_value_invalid")
+                        command_budget.consumed.update(consumed)
+                    state_updates = worker_payload.get("state_updates")
+                    if not isinstance(state_updates, dict) or set(state_updates) != {
+                        "format", "architecture", "entry_point"
+                    }:
+                        raise WorkerExecutionError("worker_state_update_envelope_invalid")
+                    entry_point = state_updates["entry_point"]
+                    if (
+                        not isinstance(state_updates["format"], str)
+                        or not isinstance(state_updates["architecture"], str)
+                        or (
+                            entry_point is not None
+                            and (
+                                isinstance(entry_point, bool)
+                                or not isinstance(entry_point, (int, str))
+                            )
+                        )
+                    ):
+                        raise WorkerExecutionError("worker_state_update_value_invalid")
                     resource_metrics["worker"] = worker_metrics
                 else:
                     facts = command.runner(self.state)  # type: ignore[misc]
@@ -5631,12 +5678,17 @@ class AnalysisOrchestrator:
                         "command_output_budget_exceeded:"
                         f"{len(encoded_facts)}>{max_command_output_bytes}"
                     )
+                missing_facts = set(command.produces) - set(facts)
+                if missing_facts:
+                    raise RuntimeError(
+                        f"Command {command.command_id} did not produce declared facts: "
+                        + ", ".join(sorted(missing_facts))
+                    )
                 self.state.add_facts(facts)
-                for fact in command.produces:
-                    if fact not in self.state.facts:
-                        raise RuntimeError(
-                            f"Command {command.command_id} declared fact {fact} but did not produce it"
-                        )
+                if command.isolated:
+                    self.state.format = state_updates["format"]
+                    self.state.architecture = state_updates["architecture"]
+                    self.state.entry_point = state_updates["entry_point"]
                 self.state.completed_commands.append(command.command_id)
                 status = "COMPLETED"
                 error = None
