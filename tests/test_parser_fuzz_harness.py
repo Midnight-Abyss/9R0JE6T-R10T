@@ -2,6 +2,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from reverse_forge.analysis_orchestrator import AnalysisCancelled
@@ -49,6 +50,15 @@ class ParserFuzzHarnessTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 self.skipTest("Symlink creation is unavailable on this platform")
             self.assertEqual(replay_corpus(temp), count)
+
+    def test_replay_corpus_identifies_the_seed_that_raises(self):
+        from reverse_forge import parser_fuzz_harness
+
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, "bad-seed.zip").write_bytes(b"seed")
+            with patch.object(parser_fuzz_harness, "fuzz_one_input", side_effect=ValueError("bad seed")):
+                with self.assertRaisesRegex(RuntimeError, "parser_corpus_seed_failed:bad-seed.zip"):
+                    replay_corpus(temp)
 
     def test_repository_coverage_corpus_replays_without_optional_dependencies(self):
         repo_root = Path(__file__).resolve().parents[1]

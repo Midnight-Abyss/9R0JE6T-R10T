@@ -77,6 +77,10 @@ def _named_smoke_seeds() -> list[tuple[str, bytes]]:
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("sample.bin", b"morrow-static-fuzz-seed")
 
+    empty_name_zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(empty_name_zip_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("", b"empty-name-regression-seed")
+
     seeds = [
         ("00-empty.bin", b""),
         ("01-text.bin", b"not-a-binary"),
@@ -85,6 +89,7 @@ def _named_smoke_seeds() -> list[tuple[str, bytes]]:
         ("04-macho-header.bin", b"\xcf\xfa\xed\xfe" + bytes(60)),
         ("05-macho-fat-header.bin", b"\xca\xfe\xba\xbe" + bytes(60)),
         ("06-zip-small.zip", zip_buffer.getvalue()),
+        ("07-zip-empty-name.zip", empty_name_zip_buffer.getvalue()),
         ("07-pdf-basic.pdf", b"%PDF-1.7\n" + b"/OpenAction"),
         ("08-ole2-basic.bin", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(128)),
         (
@@ -128,7 +133,10 @@ def replay_corpus(directory: str | Path) -> int:
             continue
         if seed.stat().st_size > MAX_FUZZ_INPUT_BYTES:
             continue
-        fuzz_one_input(seed.read_bytes())
+        try:
+            fuzz_one_input(seed.read_bytes())
+        except Exception as exc:
+            raise RuntimeError(f"parser_corpus_seed_failed:{seed.name}") from exc
         cases += 1
     return cases
 

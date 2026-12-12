@@ -46,6 +46,17 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertIn("lib/arm64-v8a/libcrypto_jni.so", rep.bundler_metadata["native_jni_libraries"])
         self.assertGreaterEqual(rep.executable_payloads_count, 2)
 
+    def test_zip_empty_member_name_is_skipped_without_crashing(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("", b"empty-name-regression-payload")
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.total_members_inspected, 0)
+        self.assertTrue(
+            any("empty filename" in item.lower() for item in report.suspicious_indicators)
+        )
+
     def test_zip_member_decompression_honors_cooperative_cancellation(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
