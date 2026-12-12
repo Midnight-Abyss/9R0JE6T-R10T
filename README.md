@@ -10,7 +10,7 @@ The priority-ranked capability gap map, easiest-to-hardest ordering within each 
 
 **Morrow 0.0.1** is an evidence-driven, cross-platform reverse-engineering and binary-security research toolkit. It combines binary-format inspection, function and control-flow recovery, instruction-level data-flow, provenance-aware investigation, and native analysis components.
 
-The distribution and primary commands use the Morrow identity. The unified controller supports cooperative cancellation at command, function-discovery, recursive-disassembly, ELF/normalized-section parsing, PE section/directory/import/export/TLS/base-relocation loops, Mach-O fat-slice/load-command/symbol-table/code-signature/entropy loops, cancellable controller scope/runtime preflight hashes, chunked orchestrator target reads, function-analysis, VSA, taint, and memory-dataflow checkpoints; cancelled commands publish no partial facts and remain replayable. The final integrity-verification pass and synchronous native adapters remain non-cancellable; controller scope/runtime preflight, direct standalone-constructor hashing and lazy analysis reads are cancellable. The unified runtime lazily loads a SHA-256-bound immutable target snapshot: targets up to 256 MiB use the in-memory cache, while larger targets use a cancellable, hash-verified, read-only memory map backed by a private temporary-file snapshot. The large-target path avoids retaining a second whole-file bytes object in Python memory, but still copies the complete target to temporary storage; windowed/section-level mappings and parser range APIs remain future work. Snapshot lifetime can be closed explicitly through the orchestrator. Per-command wall time, cooperative CPU time, output size, fact count and recovered instruction count are recorded; commands have a configurable 120-second cooperative CPU budget and a 16 MiB default serialized-output cap. ELF parsing also has explicit program-header, section, symbol, relocation, dynamic-entry, and PLT-scan budgets; exceeding a parser budget discards partial indexes and reports bounded-incomplete. ELF x86-64 GOTPCREL/GOTPCRELX relocations are correlated to RIP-relative instruction displacement fields and matching GOT symbol-slot candidates without resolving runtime pointer values. PE32/PE32+ base-relocation blocks are parsed into bounded, file-backed fixup-site metadata without applying loader relocations. Investigation reports now include machine-readable runtime-health diagnostics and a recovery posture that does not assume a persisted checkpoint exists. Controller reports additionally verify the persisted session event chain and expose unresolved command intents before declaring a session resumable. CFG taint also tracks bounded constant pointer aliases through memory stores/loads and keeps an alias at a join only when all incoming paths agree. Deep function reports now include dominator/postdominator trees, natural-loop candidates, and conservative switch-join candidates. Type recovery also emits bounded array-stride candidates from explicit scaled-index operands while keeping indexed field offsets and source-language types unresolved. Synchronous native adapters are not forcibly interruptible. The internal Python package namespace reverse_forge is retained for import compatibility.
+The distribution and primary commands use the Morrow identity. The unified runtime provides cooperative cancellation, bounded parser and command budgets, integrity-verified target snapshots, persistent investigation checkpoints, and parent-controlled publication of analysis facts. Built-in POSIX capabilities execute in isolated worker processes with CPU, address-space, file-growth, wall-clock, and serialized-output limits. Custom injected commands retain the in-process path by default. The worker implementation currently uses fork; see the resource isolation and large-target I/O section for its platform and embedding limitations. The internal Python package namespace reverse_forge is retained for import compatibility.
 
 > Morrow is a static-analysis and research tool. A recovered edge, heuristic, or candidate finding is not proof of runtime behavior or exploitability. Dynamic execution and artifact modification remain governed by explicit authorization and safety controls.
 
@@ -28,7 +28,8 @@ The distribution and primary commands use the Morrow identity. The unified contr
 - **Evidence-backed stack deltas:** CFG-joined RSP/ESP and RBP/EBP deltas normalize stack-pointer-relative accesses only when predecessor paths agree; dynamic allocation and conflicting joins remain unknown.
 - **ELF GOT/PLT slot identity:** GLOB_DAT/JUMP_SLOT relocations annotate GOT slots and PLT indirect reads with symbol and binding metadata; runtime loader values and binding policy remain unknown.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
-- **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.\n- **Integrated static taint review:** bounded UIL-based CFG may-taint joins with linear fallback, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or branch-feasibility claim.
+- **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
+- **Integrated static taint review:** bounded UIL-based CFG may-taint joins with linear fallback, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or branch-feasibility claim.
 - **Integrated value-set analysis:** bounded x64 strided-interval analysis with CFG register-state joins and conservative loop widening, explicit unresolved-transfer reporting, and indirect target candidates checked against recovered code structure. Candidates remain heuristic; no speculative target is promoted into the verified CFG or call graph.
 - **Native delivery:** Rust core and C ABI fallback/reference paths, with explicit backend identity and integrity checks.
 - **Evidence and release engineering:** deterministic reports, provenance, regression fixtures, native build qualification, and supply-chain verification. The morrow benchmark command measures first and repeated unified static-analysis runs and exports reproducible JSON with explicit cache limitations.
@@ -51,6 +52,43 @@ Morrow distinguishes recovered facts, static evidence, heuristics, and unresolve
 | Value-set analysis | DatalogVSAEngine runs on bounded x64 CFG blocks where available, with register-state joins and conservative loop widening; functions without CFG use linear fallback; validate_value_set_targets cross-checks candidates against recovered executable sections, functions, CFG blocks, and instructions | ELF64 read-only and verified GNU_RELRO 8-byte pointer tables with limited static relocation resolution; no branch-feasibility proof, PE/Mach-O tables, 32-bit relative-offset tables, or runtime table reads; structural matches remain heuristic and never become authoritative CFG/call edges |
 
 Unknown calling conventions are not silently mapped to a default ABI by the interprocedural analysis. A missing definition, ambiguous reaching definitions, or unverified indirect target is reported as unresolved or ambiguous rather than promoted to a definite flow.
+
+## Resource isolation and large-target I/O
+
+The analysis orchestrator enforces command-level cooperative budgets for CPU
+time, wall time, serialized output, fact count, and recovered instruction count.
+Built-in capabilities on POSIX additionally run in isolated worker processes.
+The parent process validates the returned JSON envelope and output size before
+publishing any facts. Worker timeout, cancellation, resource exhaustion, and
+failure are distinct outcomes; incomplete worker facts are discarded.
+
+Worker defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB
+of additional address-space allowance above the worker's inherited baseline,
+16 MiB of serialized output, and 64 MiB of file growth. The orchestrator
+configures the worker CPU and wall limits from the active command budget and
+uses the configured command output ceiling. OS limits are applied with
+RLIMIT_CPU, RLIMIT_AS, and RLIMIT_FSIZE; these are process limits, not
+cgroup/container guarantees. In particular, RLIMIT_AS limits virtual address
+space rather than physical resident memory.
+
+The current POSIX worker uses fork. Forking a multithreaded host process can
+deadlock or interact poorly with native libraries, so this implementation
+should not yet be treated as safe for every GUI or embedded runtime. Windows
+and non-POSIX environments use the cooperative execution path. Custom or
+injected commands also remain in-process unless explicitly registered for
+isolation, preserving callback and caller-owned state semantics. A spawn-based
+worker transport and stronger platform-specific memory containment remain
+future work.
+
+For target I/O, Morrow creates a private, SHA-256-verified snapshot. Small
+targets (up to 256 MiB) use the in-memory cache. Large targets use aligned,
+short-lived mmap windows for bounded range reads; each requested range is
+copied out and its mapping is closed immediately. Chunk iteration does not
+retain a full-file mapping. Legacy whole-buffer consumers can explicitly
+promote the verified snapshot to a full-file mapping. This bounds mapped
+working memory, but the snapshot is still a complete temporary-file copy of
+the source. Parsers and adapters that require whole-buffer inputs have not all
+been migrated to range-based access.
 
 ## Local learning and offline operation
 
@@ -238,7 +276,8 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 
 | Component | Responsibility |
 | --- | --- |
-| reverse_forge/analysis_orchestrator.py | Analysis command registry, workflow orchestration, CFG and intra-function data-flow integration |
+| reverse_forge/analysis_orchestrator.py | Analysis command registry, worker supervision, target range I/O, workflow orchestration, CFG and intra-function data-flow integration |
+| reverse_forge/capability_worker.py | POSIX worker process limits, bounded JSON result transport, timeout and resource-exhaustion reporting |
 | reverse_forge/whole_binary_function_indexer.py | Binary mappings, function indexing, disassembly and per-function analysis |
 | reverse_forge/control_flow_recovery.py | Evidence-aware call graph, CFG summaries, tail calls and recursive SCCs |
 | reverse_forge/interprocedural_dataflow.py | ABI-aware caller argument provenance over verified call edges |
@@ -262,7 +301,18 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 
 ## Project status
 
-Version **0.0.1** is the current package version. The documentation baseline is `main` at `c3eebe2` (2026-12-12); archive/container triage (PR #40), the bounded parser fuzz harness (PR #42), reproducible parser seed generation (PR #43), and coverage-guided parser qualification (PR #44) are merged. At that baseline, the merged seed-corpus increment passed 1,133 Python tests, 3 skips, 45 subtests, 7 Rust tests, 108 deterministic parser inputs, 8 dedicated harness tests, and a clean wheel build. The follow-on parser qualification increment adds a 180-input committed replay corpus; its full local gate passed 1,138 Python tests, 3 skips, 45 subtests, 7 Rust tests, the 117-case deterministic smoke, corpus replay, and a clean wheel build. The Atheris campaign metrics and boundaries are recorded above. Hosted CI and qualification workflows remain authoritative for the exact merged commit. A passing test suite does not imply that every analyzer supports every binary format, architecture, ABI, or optimization level.
+Version **0.0.1** is the current package version. The current implementation
+baseline is main at 8f4bdf4 (2026-12-12). Recent changes include bounded
+target-range APIs, aligned mmap-window reads, per-capability resource-budget
+containment, and POSIX worker-process isolation. The latest local regression
+gate completed with 1,155 passed, 3 skipped, and 45 subtests passed; three
+existing HTTP/HIL tests were explicitly deselected because their environment
+returned HTTP 403 responses. git diff --check passed. These results are local
+to the recorded Linux test environment; they do not establish cross-platform
+equivalence. Hosted CI and platform qualification workflows remain the
+authoritative checks for each pushed commit. A passing test suite does not
+imply that every analyzer supports every binary format, architecture, ABI, or
+optimization level.
 
 ## Phase AA — Learning quality and poisoning resistance
 
