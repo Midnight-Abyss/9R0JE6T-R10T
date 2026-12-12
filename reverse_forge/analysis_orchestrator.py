@@ -563,6 +563,79 @@ class AnalysisState:
         self.check_cancelled()
         return result
 
+    @staticmethod
+    def _section_integer(value: Any, field_name: str) -> int:
+        if isinstance(value, bool):
+            raise TypeError(f"target_section_{field_name}_must_be_integer")
+        if isinstance(value, int):
+            parsed = value
+        elif isinstance(value, str):
+            token = value.strip()
+            try:
+                parsed = int(token, 16) if token.lower().startswith("0x") else int(token, 10)
+            except ValueError as exc:
+                raise ValueError(f"target_section_{field_name}_invalid") from exc
+        else:
+            raise TypeError(f"target_section_{field_name}_must_be_integer")
+        if parsed < 0:
+            raise ValueError(f"target_section_{field_name}_must_be_non_negative")
+        return parsed
+
+    def _target_section_range(self, section: Dict[str, Any]) -> Tuple[int, int]:
+        if not isinstance(section, dict):
+            raise TypeError("target_section_must_be_mapping")
+        raw_offset = section.get("raw_offset")
+        if raw_offset is None:
+            raw_offset = section.get("offset")
+        raw_size = section.get("raw_size")
+        if raw_size is None:
+            raw_size = section.get("size")
+        if raw_offset is None or raw_size is None:
+            raise ValueError("target_section_missing_raw_range")
+        start = self._section_integer(raw_offset, "raw_offset")
+        length = self._section_integer(raw_size, "raw_size")
+        if start > self.size or length > self.size - start:
+            raise ValueError("target_section_range_out_of_bounds")
+        return start, length
+
+    def read_target_section(
+        self, section: Dict[str, Any], *, relative_offset: int = 0,
+        length: Optional[int] = None, max_bytes: Optional[int] = None,
+    ) -> bytes:
+        """Read a validated file-backed section range from the immutable target snapshot."""
+        start, section_size = self._target_section_range(section)
+        relative = self._section_integer(relative_offset, "relative_offset")
+        if relative > section_size:
+            raise ValueError("target_section_range_out_of_bounds")
+        if length is None:
+            length = section_size - relative
+        length = self._section_integer(length, "length")
+        if length > section_size - relative:
+            raise ValueError("target_section_range_out_of_bounds")
+        return self.read_target_range(
+            start + relative, length, max_bytes=max_bytes
+        )
+
+    def iter_target_section_chunks(
+        self, section: Dict[str, Any], *, chunk_size: int = 1024 * 1024,
+        relative_offset: int = 0, length: Optional[int] = None,
+        max_bytes: Optional[int] = None,
+    ):
+        """Iterate a file-backed section without mapping or materializing it whole."""
+        start, section_size = self._target_section_range(section)
+        relative = self._section_integer(relative_offset, "relative_offset")
+        if relative > section_size:
+            raise ValueError("target_section_range_out_of_bounds")
+        if length is None:
+            length = section_size - relative
+        length = self._section_integer(length, "length")
+        if length > section_size - relative:
+            raise ValueError("target_section_range_out_of_bounds")
+        yield from self.iter_target_chunks(
+            chunk_size=chunk_size, offset=start + relative,
+            length=length, max_bytes=max_bytes,
+        )
+
     def iter_target_chunks(
         self, *, chunk_size: int = 1024 * 1024, offset: int = 0,
         length: Optional[int] = None, max_bytes: Optional[int] = None,
@@ -1156,7 +1229,7 @@ class AnalysisCommandRegistry:
             "extract_strings",
             "Extract and categorize embedded strings.",
             requires={"metadata"},
-            produces={"strings"},
+            produces={"strings", "string_scan"},
             runner=self._extract_strings,
             replay_policy="safe_repeat_read_only",
         ))
@@ -1337,14 +1410,97 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_strings(state: AnalysisState) -> Dict[str, Any]:
-        # The extractor currently examines only the first 2 MiB. Request that
-        # bounded range instead of handing it the whole target mapping.
-        string_window = min(state.size, 2 * 1024 * 1024)
-        data = state.read_target_range(0, string_window, max_bytes=2 * 1024 * 1024)
-        strings = BinaryIntelEngine.extract_strings_from_bytes(data, min_len=4)
-        count = sum(len(v) for v in strings.values())
-        state.observations.append(f"Extracted {count} categorized strings.")
-        return {"strings": strings}
+        """Scan bounded file-backed section ranges, retaining strings across chunk edges."""
+        max_scan_bytes = 64 * 1024 * 1024
+        chunk_size = 1024 * 1024
+        max_string_bytes = 4096
+        categories: Dict[str, List[str]] = {
+            "urls": [], "ips": [], "paths": [], "registry": [], "general": []
+        }
+        seen: Dict[str, Set[str]] = {name: set() for name in categories}
+        metadata = state.facts.get("metadata", {})
+        sections = metadata.get("sections", []) if isinstance(metadata, dict) else []
+        ranges: List[Tuple[int, int, Optional[Dict[str, Any]]]] = []
+        if isinstance(sections, list):
+            for section in sections[:8192]:
+                state.check_cancelled()
+                try:
+                    start, length = state._target_section_range(section)
+                except (TypeError, ValueError):
+                    continue
+                if length:
+                    ranges.append((start, length, section))
+        # Formats without normalized sections retain a bounded header-prefix fallback.
+        used_section_ranges = bool(ranges)
+        if not ranges and state.size:
+            fallback_length = min(state.size, 2 * 1024 * 1024)
+            ranges.append((0, fallback_length, None))
+        else:
+            fallback_length = 0
+
+        scanned = 0
+        truncated = bool(not used_section_ranges and fallback_length < state.size)
+
+        def publish(raw: bytes) -> None:
+            if not raw:
+                return
+            extracted = BinaryIntelEngine.extract_strings_from_bytes(raw, min_len=4)
+            for category, values in extracted.items():
+                target = categories[category]
+                known = seen[category]
+                cap = 200 if category == "general" else 1000
+                for value in values:
+                    if value not in known and len(target) < cap:
+                        known.add(value)
+                        target.append(value)
+
+        for start, section_length, section in ranges:
+            if scanned >= max_scan_bytes:
+                truncated = True
+                break
+            take = min(section_length, max_scan_bytes - scanned)
+            if take < section_length:
+                truncated = True
+            carry = b""
+            if section is None:
+                chunks = state.iter_target_chunks(
+                    chunk_size=chunk_size, offset=start, length=take,
+                    max_bytes=max_scan_bytes,
+                )
+            else:
+                chunks = state.iter_target_section_chunks(
+                    section, chunk_size=chunk_size, length=take,
+                    max_bytes=max_scan_bytes,
+                )
+            for chunk in chunks:
+                state.check_cancelled()
+                combined = carry + chunk
+                trailing = len(combined)
+                while trailing > 0 and 0x20 <= combined[trailing - 1] <= 0x7e:
+                    trailing -= 1
+                # Keep at most 4 KiB of a printable run for the next chunk.
+                carry_start = max(trailing, len(combined) - max_string_bytes)
+                safe_end = carry_start if trailing < len(combined) else len(combined)
+                publish(combined[:safe_end])
+                carry = combined[carry_start:] if trailing < len(combined) else b""
+                scanned += len(chunk)
+            if carry:
+                publish(carry)
+            if scanned >= max_scan_bytes:
+                break
+
+        count = sum(len(values) for values in categories.values())
+        state.observations.append(
+            f"Extracted {count} categorized strings from {scanned} bounded section bytes."
+        )
+        return {"strings": categories, "string_scan": {
+            "status": "bounded_partial" if truncated else "complete_for_selected_ranges",
+            "bytes_scanned": scanned,
+            "max_scan_bytes": max_scan_bytes,
+            "chunk_size": chunk_size,
+            "sections_scanned": len(ranges),
+            "scope": "file_backed_sections" if used_section_ranges else "header_prefix_fallback",
+        }}
 
     @staticmethod
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:

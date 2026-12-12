@@ -59,7 +59,7 @@ Unknown calling conventions are not silently mapped to a default ABI by the inte
 
 ## Resource isolation and large-target I/O
 
-Morrow applies cooperative command budgets and, for built-in POSIX capabilities, isolated worker processes with parent-validated results. Large targets use verified snapshots and bounded range reads where supported. Isolation and memory behavior remain platform- and adapter-dependent; see [the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for limits and known gaps.
+Morrow applies cooperative command budgets and, for built-in POSIX capabilities, isolated worker processes with parent-validated results. Large targets use verified snapshots, section-relative reads, and bounded chunk iteration. String extraction scans file-backed sections up to a 64 MiB per-command cap rather than stopping at the first 2 MiB. Other parser consumers still include whole-buffer paths. Isolation and memory behavior remain platform- and adapter-dependent; see [the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for limits and known gaps.
 
 ## Local learning and offline operation
 

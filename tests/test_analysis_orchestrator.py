@@ -27,6 +27,11 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         ids = [x.command_id for x in registry.runnable(state)]
         self.assertIn("extract_strings", ids)
         self.assertIn("index_functions", ids)
+        extract_command = next(
+            command for command in registry.list()
+            if command.command_id == "extract_strings"
+        )
+        self.assertEqual(extract_command.produces, {"strings", "string_scan"})
 
     def test_planner_orders_reconnaissance_before_correlation(self):
         registry = AnalysisCommandRegistry()
@@ -48,6 +53,70 @@ class TestAnalysisOrchestrator(unittest.TestCase):
              "execute_investigation_strategy"],
         )
 
+
+    def test_section_reads_and_chunk_iteration_are_range_bounded(self):
+        original = b"HEADER" + b"A" * 32 + b"SECTION-DATA" + b"Z" * 32
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(target_path=target_path, sha256=hashlib.sha256(original).hexdigest(), size=len(original))
+        section = {"name": ".data", "raw_offset": "0x26", "raw_size": 12}
+        with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 1):
+            self.assertEqual(state.read_target_section(section), b"SECTION-DATA")
+            self.assertEqual(b"".join(state.iter_target_section_chunks(section, chunk_size=5)), b"SECTION-DATA")
+        self.assertIsNone(state._target_mmap)
+        self.assertIsNotNone(state._target_snapshot_file)
+
+    def test_section_range_rejects_invalid_offsets_and_lengths(self):
+        original = b"0123456789"
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(target_path=target_path, sha256=hashlib.sha256(original).hexdigest(), size=len(original))
+        with self.assertRaisesRegex(ValueError, "target_section_range_out_of_bounds"):
+            state.read_target_section({"raw_offset": 8, "raw_size": 4})
+        with self.assertRaisesRegex(ValueError, "target_section_range_out_of_bounds"):
+            state.read_target_section({"raw_offset": 2, "raw_size": 4}, relative_offset=3, length=2)
+        with self.assertRaisesRegex(ValueError, "target_section_range_out_of_bounds"):
+            state.read_target_section({"raw_offset": 2, "raw_size": 4}, length=5)
+        with self.assertRaisesRegex(ValueError, "target_section_missing_raw_range"):
+            state.read_target_section({"virtual_address": "0x1000", "virtual_size": 4})
+
+    def test_string_extraction_scans_sections_and_preserves_chunk_boundary_strings(self):
+        size = 3 * 1024 * 1024
+        payload = bytearray(b"\x00" * size)
+        boundary_text = b"https://boundary.example/resource"
+        boundary_offset = 1024 * 1024 - 9
+        payload[boundary_offset:boundary_offset + len(boundary_text)] = boundary_text
+        late_text = b"/usr/local/morrow/agent"
+        late_offset = 2 * 1024 * 1024 + 128
+        payload[late_offset:late_offset + len(late_text)] = late_text
+        original = bytes(payload)
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(target_path=target_path, sha256=hashlib.sha256(original).hexdigest(), size=len(original), facts={"metadata": {"sections": [{"name": ".rdata", "raw_offset": "0x0", "raw_size": size}]}})
+        result = AnalysisCommandRegistry._extract_strings(state)
+        self.assertIn(boundary_text.decode(), result["strings"]["urls"])
+        self.assertIn(late_text.decode(), result["strings"]["paths"])
+        self.assertEqual(result["string_scan"]["bytes_scanned"], size)
+        self.assertEqual(result["string_scan"]["scope"], "file_backed_sections")
+        self.assertIsNone(state._target_mmap)
+
+    def test_string_extraction_reports_header_fallback_as_partial_for_large_targets(self):
+        original = b"\x00" * (3 * 1024 * 1024)
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(target_path=target_path, sha256=hashlib.sha256(original).hexdigest(), size=len(original), facts={"metadata": {"sections": []}})
+        result = AnalysisCommandRegistry._extract_strings(state)
+        self.assertEqual(result["string_scan"]["status"], "bounded_partial")
+        self.assertEqual(result["string_scan"]["scope"], "header_prefix_fallback")
+        self.assertEqual(result["string_scan"]["bytes_scanned"], 2 * 1024 * 1024)
 
     def test_chunked_target_read_honors_cancellation_without_returning_partial_data(self):
         with tempfile.NamedTemporaryFile(delete=False) as target:

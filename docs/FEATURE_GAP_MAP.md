@@ -106,7 +106,7 @@ Each priority group is internally ordered from easiest to hardest. Difficulty is
 | Difficulty order | Missing capability | Why it remains open | Acceptance evidence |
 |---:|---|---|---|
 | 1 - Medium | Per-capability memory, recursion, iteration and parser-depth budgets | Wall/CPU/output/fact accounting exists, but peak RSS and every recursive path are not hard-bounded | Deterministic exhaustion, telemetry and no partial authoritative facts |
-| 2 - Medium-Hard | Windowed/section-level mappings and parser range APIs | Bounded range/chunk reads now use short-lived allocation-aligned mmap windows and avoid retaining a full-file mapping; the verified snapshot is still copied in full and most parsers still use whole-buffer interfaces | Section-aware parser APIs, bounded working sets, cancellation, hash binding, and measured RSS on real large binaries |
+| 2 - Medium-Hard | Windowed/section-level mappings and parser range APIs | Section-relative reads/chunk iteration are integrated into string extraction (64 MiB cap, 1 MiB chunks, cross-chunk string carry); function indexing, xrefs, VSA and other parsers still use whole-buffer interfaces, and snapshot creation still copies the source | Convert additional parser consumers to range-backed contracts, prove bounded working sets and cancellation, retain hash binding, and measure RSS on real large binaries |
 | 3 - Hard | Hard cancellation and containment for synchronous native adapters | Cooperative callbacks cannot interrupt a blocked native call | Isolated worker kill/restart tests, bounded IPC and no partial evidence |
 | 4 - Hard | Cross-platform resource qualification for malformed parser inputs | One Linux x86-64 Atheris campaign and the committed replay corpus are an initial baseline, not exhaustive qualification | Repeated format-specific campaigns, retained crash regressions and host/architecture matrix |
 
@@ -177,10 +177,11 @@ For each increment:
 
 ### Next execution candidates
 
-1. **P0 resource accounting:** extend the current wall-time, cooperative CPU-time, and output-size accounting with peak-memory, parser-recursion, and per-capability budgets.
-2. **P1 cross-format relocation evidence:** add Mach-O rebase/bind records, PE relocation-to-instruction correlation, and relocation-backed pointer-table reconstruction while preserving loader-dependent uncertainty.
-3. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
-4. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
+1. **P0 parser range migration:** convert function indexing and metadata/header parsing to range-backed contracts while retaining explicit table and section limits.
+2. **P0 resource accounting:** extend the current wall-time, cooperative CPU-time, and output-size accounting with peak-memory, parser-recursion, and per-capability budgets.
+3. **P1 cross-format relocation evidence:** add Mach-O rebase/bind records, PE relocation-to-instruction correlation, and relocation-backed pointer-table reconstruction while preserving loader-dependent uncertainty.
+4. **P3 oracle metrics:** expand the benchmark corpus with known stack, GOT/PLT, EIP-relative, VSA, and interprocedural memory ground truth.
+5. **P1 taint alias slice:** add one memory-backed source-to-sink path across a CFG join, then broaden to loops and calls.
 
 This ordering is a starting queue, not a fixed sequence. If a smaller independent slice can be verified and shipped sooner, take it.
 
