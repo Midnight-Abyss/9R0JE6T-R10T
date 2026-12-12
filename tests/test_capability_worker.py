@@ -84,7 +84,7 @@ def _incomplete_state_facts(state):
 
 class TestCapabilityWorker(unittest.TestCase):
     def test_worker_limits_reject_non_finite_or_invalid_wall_deadlines(self):
-        for value in (0, -1, float("nan"), float("inf"), float("-inf"), True, "10"):
+        for value in (0, -1, float("nan"), float("inf"), float("-inf"), 3601, 10**1000, True, "10"):
             with self.subTest(wall_seconds=value):
                 with self.assertRaisesRegex(ValueError, "worker_limit_invalid:wall_seconds"):
                     WorkerLimits(wall_seconds=value)
