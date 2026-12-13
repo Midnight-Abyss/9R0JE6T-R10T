@@ -483,3 +483,11 @@ The unified `identify_binary` command now probes a bounded 64-byte prefix and pa
 ### Range-backed ZIP/APK triage
 
 Archive triage now exposes `triage_container_range(read_range, target_size)` for ZIP/APK inputs. A seekable read-only facade services ZIP central-directory and member reads directly from the verified snapshot range API. Member decompression remains chunked and subject to existing per-member, aggregate-uncompressed, entry-count, and compression-ratio budgets. No archive-wide byte buffer is created. Other container formats remain explicitly unsupported by this range entry point and return incomplete-coverage metadata; they do not silently fall back to whole-image reads.
+
+
+### 2026-12-14 implementation increment — Windows worker containment qualification
+
+- Extended Windows Job Object snapshots to report the effective per-process memory ceiling, aggregate job memory ceiling, active-process ceiling, and configured limit flags alongside peak-memory telemetry.
+- Added Windows-host integration tests that create a real child process, assign it to a Job Object, query the effective limits, explicitly terminate it, and separately verify kill-on-close cleanup.
+- Added a dedicated `windows-latest` GitHub Actions job so Windows Job Object lifecycle checks execute on Windows rather than relying on Linux mocks or cross-compilation.
+- Qualification remains pending until the new hosted Windows job passes on the pushed commit. The tests do not claim that Windows file-growth containment or every native-adapter path is qualified.
