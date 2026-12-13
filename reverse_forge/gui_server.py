@@ -4118,6 +4118,15 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
+        auth_user = None
+        if path in ("/api/investigate/compile", "/api/investigate/start"):
+            auth_user = self._get_auth_user()
+            if not auth_user or not auth_user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for investigation"}, status=401)
+                return
+            if path == "/api/investigate/start" and not auth_user.can_modify():
+                self._json_response({"status": "error", "error": "Analyst or lead role required to start investigations"}, status=403)
+                return
         content_len = int(self.headers.get("Content-Length", "0"))
         if content_len <= 0 or content_len > self.MAX_UPLOAD_BYTES:
             self._json_response({"status": "error", "error": "Invalid or oversized payload"}, status=400)
@@ -4297,11 +4306,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
                 intent_text = payload.get("intent", "").strip()
-                target_path = payload.get("path", "").strip() or self.default_binary_path
+                raw_target = payload.get("path", "").strip() or self.default_binary_path
                 fmt_hint = payload.get("format_hint")
                 arch_hint = payload.get("arch_hint")
-                if not os.path.exists(target_path):
-                    target_path = self.default_binary_path
+                ok, target_path = self._validate_safe_path(raw_target)
+                if not ok or not target_path or not os.path.isfile(target_path):
+                    self._json_response({"status": "error", "error": target_path or "Target file is unavailable"}, status=400)
+                    return
                 spec = intent_compiler.compile(intent_text, target_path, fmt_hint, arch_hint)
                 self._json_response({"status": "ok", "spec": spec.to_dict()})
                 return
@@ -4313,18 +4324,25 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
                 intent_text = payload.get("intent", "").strip()
-                target_path = payload.get("path", "").strip() or self.default_binary_path
+                raw_target = payload.get("path", "").strip() or self.default_binary_path
                 fmt_hint = payload.get("format_hint")
                 arch_hint = payload.get("arch_hint")
-                if not os.path.exists(target_path):
-                    target_path = self.default_binary_path
-                state = investigation_engine.create_investigation(intent_text, target_path, fmt_hint, arch_hint)
+                ok, target_path = self._validate_safe_path(raw_target)
+                if not ok or not target_path or not os.path.isfile(target_path):
+                    self._json_response({"status": "error", "error": target_path or "Target file is unavailable"}, status=400)
+                    return
+                state = investigation_engine.create_investigation(
+                    intent_text, target_path, fmt_hint, arch_hint, tenant_id=auth_user.tenant_id
+                )
 
                 def _run_inv(inv_id: str) -> Dict[str, Any]:
                     inv_state = investigation_engine.run_to_completion_or_hil(inv_id)
                     return inv_state.to_dict()
 
-                job_id = job_manager.submit_job("intent_investigation", _run_inv, state.investigation_id)
+                job_id = job_manager.submit_job(
+                    "intent_investigation", _run_inv, state.investigation_id,
+                    owner_uid=auth_user.uid, tenant_id=auth_user.tenant_id,
+                )
                 self._json_response({
                     "status": "ok",
                     "investigation_id": state.investigation_id,
@@ -4364,7 +4382,10 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                     resumed = investigation_engine.run_to_completion_or_hil(i_id)
                     return resumed.to_dict()
 
-                job_id = job_manager.submit_job("intent_investigation_resume", _resume_inv, inv_id)
+                job_id = job_manager.submit_job(
+                    "intent_investigation_resume", _resume_inv, inv_id,
+                    owner_uid=user.uid, tenant_id=user.tenant_id,
+                )
                 self._json_response({
                     "status": "ok",
                     "investigation_id": inv_id,
