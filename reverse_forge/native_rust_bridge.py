@@ -158,6 +158,43 @@ class NativeRustAccelerator:
             if written <= 0 or written >= capacity - 1:
                 return {"available": False, "backend": cls._current_backend.value}
             value = bytes(output_buf[:written]).decode("utf-8")
+        elif operation == "benchmark":
+            sample, crc_slice, code_slice, iterations = args
+            if (
+                not isinstance(sample, bytes) or not sample
+                or not isinstance(crc_slice, bytes) or not crc_slice
+                or not isinstance(code_slice, bytes) or not code_slice
+                or isinstance(iterations, bool) or not isinstance(iterations, int)
+                or not 1 <= iterations <= 100
+            ):
+                raise ValueError("native_benchmark_input_invalid")
+            for _ in range(3):
+                lib.rf_rust_entropy(sample[:1024], min(len(sample), 1024))
+            entropy_times, crc_times = [], []
+            entropy_value, crc_value = 0.0, 0
+            for _ in range(iterations):
+                started = time.perf_counter()
+                entropy_value = float(lib.rf_rust_entropy(sample, len(sample)))
+                entropy_times.append((time.perf_counter() - started) * 1000.0)
+                started = time.perf_counter()
+                crc_value = int(lib.rf_rust_flirt_crc16(crc_slice, len(crc_slice)))
+                crc_times.append((time.perf_counter() - started) * 1000.0)
+            capacity = 4096
+            output = ctypes.create_string_buffer(capacity)
+            written = int(lib.rf_rust_pcode_decompile(
+                code_slice, len(code_slice), 0x401000, output, capacity,
+            ))
+            if written <= 0 or written >= capacity:
+                return {"available": False, "backend": cls._current_backend.value}
+            value = {
+                "native_entropy_mean_ms": sum(entropy_times) / len(entropy_times),
+                "native_crc_mean_ms": sum(crc_times) / len(crc_times),
+                "entropy_value": entropy_value,
+                "crc_value": crc_value,
+                "pcode": output.raw[:written].decode("utf-8", errors="replace"),
+                "compiler_used": cls._compiler_used,
+                "iterations": iterations,
+            }
         else:
             raise ValueError("native_operation_unknown")
         return {
@@ -195,6 +232,7 @@ class NativeRustAccelerator:
                 from reverse_forge.capability_worker import (
                     WorkerLimits, run_isolated_callable,
                 )
+                worker_started = time.monotonic()
                 result, worker_metrics = run_isolated_callable(
                     _native_worker_dispatch,
                     operation,
@@ -211,6 +249,9 @@ class NativeRustAccelerator:
                     ),
                 )
                 cls._last_native_worker_metrics = worker_metrics if isinstance(worker_metrics, dict) else {}
+                cls._last_native_worker_metrics["parent_elapsed_ms"] = round(
+                    (time.monotonic() - worker_started) * 1000.0, 3
+                )
             except Exception as exc:
                 resource_metrics = getattr(exc, "resource_metrics", None)
                 cls._last_native_worker_metrics = resource_metrics if isinstance(resource_metrics, dict) else {}
@@ -254,6 +295,23 @@ class NativeRustAccelerator:
             valid = isinstance(value, str) and len(value.encode("utf-8")) < 4096
         elif operation == "intent":
             valid = isinstance(value, str) and cls._validate_intent_payload(value) is not None
+        elif operation == "benchmark" and isinstance(value, dict):
+            ent_ms, crc_ms = value.get("native_entropy_mean_ms"), value.get("native_crc_mean_ms")
+            ent_value, crc_value = value.get("entropy_value"), value.get("crc_value")
+            pcode, compiler, measured_iterations = value.get("pcode"), value.get("compiler_used"), value.get("iterations")
+            valid = (
+                isinstance(ent_ms, (int, float)) and not isinstance(ent_ms, bool)
+                and math.isfinite(ent_ms) and ent_ms >= 0
+                and isinstance(crc_ms, (int, float)) and not isinstance(crc_ms, bool)
+                and math.isfinite(crc_ms) and crc_ms >= 0
+                and isinstance(ent_value, (int, float)) and not isinstance(ent_value, bool)
+                and math.isfinite(ent_value) and 0.0 <= ent_value <= 8.0
+                and isinstance(crc_value, int) and not isinstance(crc_value, bool)
+                and 0 <= crc_value <= 0xFFFF
+                and isinstance(pcode, str) and len(pcode.encode("utf-8")) < 4096
+                and isinstance(compiler, str) and bool(compiler)
+                and measured_iterations == args[3]
+            )
         elif operation == "visor" and isinstance(value, dict):
             steps, faults, final_rax = value.get("steps_executed"), value.get("auto_paged_faults"), value.get("final_rax")
             try:
@@ -743,85 +801,76 @@ class NativeRustAccelerator:
 
     @classmethod
     def benchmark_rust_vs_python(cls, size_bytes: int = 524288, iterations: int = 5) -> NativeRustBenchmarkReport:
-        """
-        Rigorous, multi-iteration benchmark comparing native execution vs pure Python
-        over equivalent buffers with warm-up and individual primitive reporting (§06, Stage 5).
-        """
-        active_backend = cls.get_active_backend()
-        native_library_loaded = active_backend != BackendExecutionMode.PURE_PYTHON
+        """Compare native primitive throughput in one isolated worker against Python."""
+        if isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or not 1 <= size_bytes <= 60 * 1024 * 1024:
+            raise ValueError("native_benchmark_size_invalid")
+        if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= 100:
+            raise ValueError("native_benchmark_iterations_invalid")
+
         sample = (b"MZ\x90\x00\x55\x48\x89\xe5\x48\x8b\x47\x18\xb8\x2a\x00\x00\x00\xc3" * ((size_bytes // 18) + 1))[:size_bytes]
+        crc_slice = sample[:4096]
+        code_slice = sample[4:32]
 
         from reverse_forge.pe_analyzer import PEAnalyzer
         from reverse_forge.flirt_runtime_engine import FLIRTRuntimeEngine
 
-        # 1. Warm-up runs (3 iterations)
         for _ in range(3):
-            _ = cls.native_entropy(sample[:1024])
-            _ = PEAnalyzer.calculate_entropy(sample[:1024])
+            PEAnalyzer.calculate_entropy(sample[:1024])
 
-        # 2. Primitive Measurements
-        primitive_metrics: Dict[str, Dict[str, float]] = {}
-
-        # Metric A: Shannon Entropy
-        native_ent_times = []
-        py_ent_times = []
-        n_ent = 0.0
-        py_ent = 0.0
+        py_ent_times, py_crc_times = [], []
+        py_ent, py_crc = 0.0, 0
         for _ in range(iterations):
-            t0 = time.perf_counter()
-            n_ent = cls.native_entropy(sample)
-            native_ent_times.append((time.perf_counter() - t0) * 1000.0)
-
-            t1 = time.perf_counter()
+            started = time.perf_counter()
             py_ent = PEAnalyzer.calculate_entropy(sample)
-            py_ent_times.append((time.perf_counter() - t1) * 1000.0)
-
-        mean_n_ent = sum(native_ent_times) / len(native_ent_times)
-        mean_py_ent = sum(py_ent_times) / len(py_ent_times)
-        primitive_metrics["shannon_entropy"] = {
-            "native_mean_ms": round(mean_n_ent, 4),
-            "python_mean_ms": round(mean_py_ent, 4),
-            "speedup": round(mean_py_ent / max(0.001, mean_n_ent), 2),
-        }
-
-        # Metric B: FLIRT CRC-16 (over 4096 bytes)
-        crc_slice = sample[:4096]
-        native_crc_times = []
-        py_crc_times = []
-        n_crc = 0
-        py_crc = 0
-        for _ in range(iterations):
-            t0 = time.perf_counter()
-            n_crc = cls.native_flirt_crc16(crc_slice)
-            native_crc_times.append((time.perf_counter() - t0) * 1000.0)
-
-            t1 = time.perf_counter()
+            py_ent_times.append((time.perf_counter() - started) * 1000.0)
+            started = time.perf_counter()
             py_crc = FLIRTRuntimeEngine.compute_flirt_crc16(crc_slice)
-            py_crc_times.append((time.perf_counter() - t1) * 1000.0)
+            py_crc_times.append((time.perf_counter() - started) * 1000.0)
 
-        mean_n_crc = sum(native_crc_times) / len(native_crc_times)
+        mean_py_ent = sum(py_ent_times) / len(py_ent_times)
         mean_py_crc = sum(py_crc_times) / len(py_crc_times)
-        primitive_metrics["flirt_crc16"] = {
-            "native_mean_ms": round(mean_n_crc, 4),
-            "python_mean_ms": round(mean_py_crc, 4),
-            "speedup": round(mean_py_crc / max(0.001, mean_n_crc), 2),
+        native_result = cls._run_native_isolated(
+            "benchmark", sample, crc_slice, code_slice, iterations,
+        )
+        native_library_loaded = isinstance(native_result, dict)
+        if native_library_loaded:
+            mean_n_ent = float(native_result["native_entropy_mean_ms"])
+            mean_n_crc = float(native_result["native_crc_mean_ms"])
+            n_ent = float(native_result["entropy_value"])
+            n_crc = int(native_result["crc_value"])
+            pcode_c = native_result["pcode"]
+            compiler_used = native_result["compiler_used"]
+        else:
+            mean_n_ent, mean_n_crc = mean_py_ent, mean_py_crc
+            n_ent, n_crc = py_ent, py_crc
+            from reverse_forge.unified_decompiler_pipeline import UnifiedDecompilerPipeline
+            pcode_c = UnifiedDecompilerPipeline().decompile_function_bytes(
+                code_slice, base_va=0x401000,
+            ).final_c_code
+            compiler_used = BackendExecutionMode.PURE_PYTHON.value
+
+        primitive_metrics: Dict[str, Dict[str, float]] = {
+            "shannon_entropy": {
+                "native_mean_ms": round(mean_n_ent, 4),
+                "python_mean_ms": round(mean_py_ent, 4),
+                "speedup": round(mean_py_ent / max(0.001, mean_n_ent), 2),
+            },
+            "flirt_crc16": {
+                "native_mean_ms": round(mean_n_crc, 4),
+                "python_mean_ms": round(mean_py_crc, 4),
+                "speedup": round(mean_py_crc / max(0.001, mean_n_crc), 2),
+            },
         }
-
-        # Metric C: P-Code Decompilation
-        code_slice = sample[4:32]
-        pcode_c = cls.native_ghidra_pcode_decompile(code_slice, base_va=0x401000)
-
         total_native_ms = mean_n_ent + mean_n_crc
         total_py_ms = mean_py_ent + mean_py_crc
-        overall_speedup = round(total_py_ms / max(0.001, total_native_ms), 2)
-
+        worker_metrics = cls.get_last_native_worker_metrics()
         return NativeRustBenchmarkReport(
             native_library_loaded=native_library_loaded,
-            compiler_used=cls._compiler_used,
+            compiler_used=compiler_used,
             buffer_size_bytes=size_bytes,
             native_rust_time_ms=round(total_native_ms, 4),
             pure_python_time_ms=round(total_py_ms, 4),
-            speedup_multiplier=overall_speedup,
+            speedup_multiplier=round(total_py_ms / max(0.001, total_native_ms), 2),
             estimated_native_rss_kb=1480,
             entropy_verified_equal=abs(n_ent - py_ent) < 1e-4,
             crc16_verified_equal=(n_crc == py_crc),
@@ -831,6 +880,7 @@ class NativeRustAccelerator:
             environment={
                 "os": sys.platform,
                 "machine": platform.machine(),
-                "backend": cls._current_backend.value,
+                "backend": cls._last_native_worker_backend if native_library_loaded else BackendExecutionMode.PURE_PYTHON.value,
+                "native_worker_parent_elapsed_ms": str(worker_metrics.get("parent_elapsed_ms", "unavailable")),
             },
         )
