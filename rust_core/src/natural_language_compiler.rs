@@ -283,7 +283,7 @@ impl IntentPlan {
         let unresolved = self.unresolved.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
         let assumptions = self.assumptions.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
         format!(
-            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"target\":null,\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
+            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"target\":null,\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
             json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
             self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present, nodes, unresolved, assumptions
         )
