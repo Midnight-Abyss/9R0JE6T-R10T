@@ -62,7 +62,7 @@ jobs:
             -o /tmp/libreverse_forge_c.so rust_core/c_fallback_bridge.c -lm
           test -f /tmp/libreverse_forge_c.so
           nm -D /tmp/libreverse_forge_c.so | grep -E \
-            "rf_rust_entropy|rf_rust_flirt_crc16|rf_rust_visor_exec|rf_native_backend_identity"
+            "rf_rust_entropy|rf_rust_flirt_crc16|rf_rust_visor_exec|rf_rust_intent_compile|rf_native_backend_identity"
 
 # ---------------------------------------------------------------------------
 # Job 2: Clean Wheel Build & Package Isolation Verification (Outside Checkout)
