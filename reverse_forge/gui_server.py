@@ -2554,8 +2554,7 @@ function renderHexView() {
 function loadHexAtOffset(offsetHex) {
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) return;
-  fetch(`/api/hex?path=${encodeURIComponent(path)}&offset=${encodeURIComponent(offsetHex)}&rows=32`)
-    .then(r => r.json())
+  fetchWorkbenchJson(`/api/hex?path=${encodeURIComponent(path)}&offset=${encodeURIComponent(offsetHex)}&rows=32`)
     .then(d => {
       if (d.status === 'ok' && d.hex_rows) {
         appData.hexRows = d.hex_rows;
@@ -2588,8 +2587,7 @@ function inspectByteOffset(offsetHex) {
   }
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) return;
-  fetch(`/api/inspect?path=${encodeURIComponent(path)}&offset=${encodeURIComponent(offsetHex)}`)
-    .then(r => r.json())
+  fetchWorkbenchJson(`/api/inspect?path=${encodeURIComponent(path)}&offset=${encodeURIComponent(offsetHex)}`)
     .then(data => {
       if (requestId !== inspectorRequestSequence ||
           (appData.binaryPath || appData.currentBinaryPath) !== path) return;
@@ -3766,7 +3764,7 @@ async function submitHilDecision(decision) {
   if (!currentInvestigationId) return;
   setStatus(`SUBMITTING HIL DECISION (${decision})...`, 'var(--warning)');
   try {
-    const res = await fetch('/api/investigate/approve', {
+    const data = await fetchWorkbenchJson('/api/investigate/approve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -3776,7 +3774,6 @@ async function submitHilDecision(decision) {
         operator: 'lead_architect'
       })
     });
-    const data = await res.json();
     if (data.status === 'ok') {
       setStatus(`HIL DECISION APPLIED: ${decision}. RESUMING WORKFLOW...`, 'var(--success)');
       pollInvestigationStatus(currentInvestigationId);
@@ -3808,11 +3805,10 @@ function uploadBinaryFile(file) {
   const reader = new FileReader();
   reader.onload = function(evt) {
     const buf = evt.target.result;
-    fetch('/api/upload?filename=' + encodeURIComponent(file.name), {
+    fetchWorkbenchJson('/api/upload?filename=' + encodeURIComponent(file.name), {
       method: 'POST',
       body: buf
     })
-    .then(r => r.json())
     .then(data => {
       if (data.status === 'ok' && data.saved_path) {
         loadBinaryFromServer(data.saved_path);
@@ -3848,8 +3844,7 @@ function runSmartQuery() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  fetch(`/api/query?path=${encodeURIComponent(path)}&q=${encodeURIComponent(q)}`)
-    .then(r => r.json())
+  fetchWorkbenchJson(`/api/query?path=${encodeURIComponent(path)}&q=${encodeURIComponent(q)}`)
     .then(data => {
       if (data.status === 'ok' && data.answer) {
         switchBottomTab('intel');
@@ -3868,14 +3863,7 @@ function loadBinaryFromServer(path) {
   functionSelectionSequence += 1;
   inspectorRequestSequence += 1;
   setStatus(`INDEXING ${path}...`, 'var(--warning)');
-  fetch('/api/analyze?path=' + encodeURIComponent(path))
-    .then(async response => {
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error || `Analysis request failed (HTTP ${response.status})`);
-      }
-      return payload;
-    })
+  fetchWorkbenchJson('/api/analyze?path=' + encodeURIComponent(path))
     .then(data => {
       if (data.status !== 'ok' || !data.dossier) {
         throw new Error(data.error || 'Analysis did not return a valid dossier');
