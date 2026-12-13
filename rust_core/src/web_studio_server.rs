@@ -255,7 +255,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         "/api/decompile" => {
             let blocks = lift_bytes_to_pcode_blocks(code_slice, summary.entry_point_va);
             let res = GhidraPcodeDecompiler::emit_structured_c(&blocks, "entry_main", summary.entry_point_va);
-            let escaped_c = res.c_source.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n");
+            let escaped_c = res.c_source.replace('\\', "\\").replace('"', "\"").replace('\n', "\\n");
             (
                 200,
                 "application/json",
@@ -278,7 +278,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
             let mut v_eng = RustTaintVsaVulnEngine::new();
             let v_rep = v_eng.audit_binary_and_insns(&data, &[], cfi.rwx_sections_count > 0);
             let bundle = synthesize_yara_sigma_and_layer2_bridge(&data, target_file, fnv, summary.entry_point_va, &v_rep.findings);
-            let esc_yara = bundle.yara_rule.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n");
+            let esc_yara = bundle.yara_rule.replace('\\', "\\").replace('"', "\"").replace('\n', "\\n");
             (
                 200,
                 "application/json",
@@ -368,8 +368,8 @@ mod http_security_tests {
         let (status, content_type, response) = route_http_request(&post, None);
         assert_eq!(status, 200);
         assert_eq!(content_type, "application/json");
-        assert!(response.contains("\\\"DATA_FLOW_TRACING\\\""));
-        assert!(response.contains("\\\"execution_performed\\\":false"));
+        assert!(response.contains("\"DATA_FLOW_TRACING\""));
+        assert!(response.contains("\"execution_performed\":false"));
     }
 
     #[test]
