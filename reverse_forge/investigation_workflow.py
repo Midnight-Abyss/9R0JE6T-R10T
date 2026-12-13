@@ -13,6 +13,7 @@ import enum
 import hashlib
 import json
 import logging
+import math
 import os
 import tempfile
 import time
@@ -200,13 +201,50 @@ class InvestigationWorkflowEngine:
     def get_investigation(self, inv_id: str) -> Optional[InvestigationState]:
         return self._investigations.get(inv_id)
 
+    @staticmethod
+    def _resource_budget_failure(state: InvestigationState, *, check_iterations: bool = True) -> Optional[str]:
+        budget_seconds = state.spec.budget_seconds
+        max_iterations = state.spec.max_iterations
+        if (
+            isinstance(budget_seconds, bool)
+            or not isinstance(budget_seconds, (int, float))
+            or not math.isfinite(float(budget_seconds))
+            or budget_seconds <= 0
+        ):
+            return "invalid_wall_time_budget"
+        if (
+            isinstance(max_iterations, bool)
+            or not isinstance(max_iterations, int)
+            or not 1 <= max_iterations <= 100
+        ):
+            return "invalid_iteration_budget"
+        if check_iterations and state.iteration_count >= max_iterations:
+            return "iteration_budget_exhausted"
+        try:
+            started = datetime.fromisoformat(state.started_at)
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=timezone.utc)
+            elapsed = max(0.0, (datetime.now(timezone.utc) - started).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return "invalid_investigation_start_timestamp"
+        if elapsed >= float(budget_seconds):
+            return "wall_time_budget_exhausted"
+        return None
+
     def execute_next_stage(self, inv_id: str) -> InvestigationState:
-        """Advance the investigation by one stage, pausing if a HIL gate is triggered."""
+        """Advance one bounded stage, pausing at HIL and enforcing compiled budgets."""
         state = self._investigations.get(inv_id)
         if not state:
             raise KeyError(f"Investigation not found: {inv_id}")
 
         if state.status in ("COMPLETED", "FAILED", "BLOCKED_HIL"):
+            return state
+
+        budget_failure = self._resource_budget_failure(state)
+        if budget_failure:
+            state.status = "FAILED"
+            state.error = budget_failure
+            state.finished_at = datetime.now(timezone.utc).isoformat()
             return state
 
         state.status = "RUNNING"
@@ -284,20 +322,34 @@ class InvestigationWorkflowEngine:
             state.error = str(e)
             state.finished_at = datetime.now(timezone.utc).isoformat()
 
+        if state.status not in ("COMPLETED", "FAILED", "BLOCKED_HIL"):
+            time_failure = self._resource_budget_failure(state, check_iterations=False)
+            if time_failure:
+                state.status = "FAILED"
+                state.error = time_failure
+                state.finished_at = datetime.now(timezone.utc).isoformat()
         return state
 
     def run_to_completion_or_hil(self, inv_id: str, max_steps: int = 15) -> InvestigationState:
-        """Run stages sequentially until completion, failure, or a Human-In-The-Loop blocker."""
+        """Run stages until completion/HIL or a compiled wall-time/iteration budget is reached."""
         steps = 0
         state = self.get_investigation(inv_id)
         if not state:
             raise KeyError(f"Investigation not found: {inv_id}")
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1:
+            raise ValueError("max_steps_must_be_positive_integer")
+        step_limit = min(max_steps, state.spec.max_iterations)
 
-        while state.status in ("INITIALIZED", "RUNNING") and steps < max_steps:
+        while state.status in ("INITIALIZED", "RUNNING") and steps < step_limit:
             state = self.execute_next_stage(inv_id)
             steps += 1
             if state.status in ("COMPLETED", "FAILED", "BLOCKED_HIL"):
                 break
+
+        if state.status == "RUNNING" and state.iteration_count >= state.spec.max_iterations:
+            state.status = "FAILED"
+            state.error = "iteration_budget_exhausted"
+            state.finished_at = datetime.now(timezone.utc).isoformat()
         return state
 
     def submit_hil_decision(
@@ -406,6 +458,10 @@ class InvestigationWorkflowEngine:
         # Read a bounded prefix and persist its exact scope; never imply full-file coverage.
         if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
             raise ValueError("investigation_prefix_limit_must_be_positive")
+        resource_budget = state.spec.compiled_intent.get("resource_budget", {})
+        configured_input_limit = resource_budget.get("max_input_bytes") if isinstance(resource_budget, dict) else None
+        if type(configured_input_limit) is int and 1 <= configured_input_limit <= 64 * 1024 * 1024:
+            max_bytes = min(max_bytes, configured_input_limit)
         target = state.spec.target_artifact_path
         with open(target, "rb") as handle:
             before = os.fstat(handle.fileno())
@@ -726,6 +782,16 @@ class InvestigationWorkflowEngine:
 
         code_slice, _ = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
         detection = YaraSigmaIOCGenerator().generate_all(data, dossier, code_slice=code_slice)
+        resource_budget = state.spec.compiled_intent.get("resource_budget", {})
+        output_limit = resource_budget.get("max_output_bytes") if isinstance(resource_budget, dict) else None
+        generated_outputs = (
+            detection.yara_rule_source,
+            detection.sigma_rule_yaml,
+            detection.stix21_bundle_json,
+        )
+        generated_output_bytes = sum(len(value.encode("utf-8")) for value in generated_outputs if isinstance(value, str))
+        if type(output_limit) is int and 1 <= output_limit <= 16 * 1024 * 1024 and generated_output_bytes > output_limit:
+            raise RuntimeError("compiled_output_budget_exceeded")
 
         state.deliverables = {
             "investigation_id": state.investigation_id,
