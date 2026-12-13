@@ -17,6 +17,7 @@ def rust_plan(objectives, *, static_only=True, dynamic_requested=False,
         "requires_hil": requires_hil,
         "ambiguous": ambiguous,
         "alternatives_present": alternatives,
+        "requires_clarification": alternatives,
         "target": None,
         "capability_nodes": [
             "rust_zero_copy_parser", "whole_binary_indexer",
