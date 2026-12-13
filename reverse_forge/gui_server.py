@@ -3247,7 +3247,7 @@ function debuggerStep() {
   if (ins) {
     setStatus(`STEP [F7] -> ${ins.va}: ${ins.mnem} ${ins.ops}`, 'var(--success)');
   }
-  fetch('/api/debug?action=step').then(r => r.json()).then(d => {
+  fetchWorkbenchJson('/api/debug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'step' }) }).then(d => {
     if (d && d.snapshot) {
       document.getElementById('dbg-rip-badge').innerText = 'RIP: ' + d.snapshot.rip;
     }
@@ -3271,7 +3271,7 @@ function debuggerContinue() {
   } else {
     setStatus(`CONTINUE [F9] COMPLETED (${steps} instructions executed in ${appData.activeFunctionName})`, 'var(--success)');
   }
-  fetch('/api/debug?action=continue').catch(() => {});
+  fetchWorkbenchJson('/api/debug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'continue' }) }).catch(() => {});
 }
 
 function debuggerToggleBP() {
@@ -3284,7 +3284,7 @@ function debuggerToggleBP() {
     setStatus(`BREAKPOINT SET @ ${curVa} (${clientBreakpoints.size} active)`, 'var(--danger)');
   }
   document.getElementById('dbg-rip-badge').innerText = `BP @ ${curVa} (${clientBreakpoints.size} active)`;
-  fetch('/api/debug?action=bp&addr=' + encodeURIComponent(curVa)).catch(() => {});
+  fetchWorkbenchJson('/api/debug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'bp', addr: curVa }) }).catch(() => {});
 }
 
 async function runCPUEmulation() {
@@ -4161,6 +4161,41 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         raw_body = self.rfile.read(content_len)
 
+        if path == "/api/debug":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for debugger control"}, status=401)
+                return
+            if not user.can_modify():
+                self._json_response({"status": "error", "error": "Analyst or lead role required for debugger control"}, status=403)
+                return
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                action = str(payload.get("action", "status")).lower()
+                if action not in {"status", "reset", "step", "continue", "bp"}:
+                    self._json_response({"status": "error", "error": "Unsupported debugger action"}, status=400)
+                    return
+                from reverse_forge.gdb_rsp_debugger import GDBRSPClient
+                addr_s = str(payload.get("addr", "0x401000"))
+                if GUIWorkbenchHandler.active_debugger is None or action == "reset":
+                    GUIWorkbenchHandler.active_debugger = GDBRSPClient(simulated=True)
+                    GUIWorkbenchHandler.active_debugger.connect()
+                dbg = GUIWorkbenchHandler.active_debugger
+                if action == "step":
+                    snap = dbg.step_into()
+                elif action == "continue":
+                    snap = dbg.continue_execution()
+                elif action == "bp":
+                    addr_int = int(addr_s, 16) if addr_s.lower().startswith("0x") else int(addr_s, 10)
+                    dbg.set_breakpoint(addr_int, "sw")
+                    snap = dbg.step_into()
+                else:
+                    snap = dbg.step_into()
+                self._json_response({"status": "ok", "snapshot": asdict(snap)})
+            except Exception as e:
+                self._json_response({"status": "error", "error": str(e)}, status=400)
+            return
+
         if path == "/api/upload":
             # Phase 4.2: authentication is mandatory unconditionally for all write endpoints.
             user = self._get_auth_user()
@@ -4986,31 +5021,10 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/debug":
-            user = self._get_auth_user()
-            if not user or not user.is_cryptographically_verified():
-                self._json_response({"status": "error", "error": "Verified authentication required for debugger control"}, status=401)
-                return
-            if not user.can_modify():
-                self._json_response({"status": "error", "error": "Analyst or lead role required for debugger control"}, status=403)
-                return
-            from reverse_forge.gdb_rsp_debugger import GDBRSPClient
-            action = query.get("action", ["status"])[0]
-            addr_s = query.get("addr", ["0x401000"])[0]
-            if GUIWorkbenchHandler.active_debugger is None or action == "reset":
-                GUIWorkbenchHandler.active_debugger = GDBRSPClient(simulated=True)
-                GUIWorkbenchHandler.active_debugger.connect()
-            dbg = GUIWorkbenchHandler.active_debugger
-            if action == "step":
-                snap = dbg.step_into()
-            elif action == "continue":
-                snap = dbg.continue_execution()
-            elif action == "bp":
-                addr_int = int(addr_s, 16) if addr_s.startswith("0x") else int(addr_s, 10)
-                dbg.set_breakpoint(addr_int, "sw")
-                snap = dbg.step_into()
-            else:
-                snap = dbg.step_into()
-            self._json_response({"status": "ok", "snapshot": asdict(snap)})
+            self._json_response(
+                {"status": "error", "error": "Debugger controls require POST; GET is no longer supported"},
+                status=405,
+            )
             return
 
         elif path == "/api/canvas":
