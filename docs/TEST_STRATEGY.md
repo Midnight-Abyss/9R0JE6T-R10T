@@ -32,6 +32,7 @@
 - Release assembly does not rerun the same full regression suite redundantly.
 - Wheels remain platform-independent; native libraries are separate platform-specific assets.
 - Archive and binary analysis tests use inert fixtures and must never execute analyzed samples.
+- The standalone dossier CLI must use the verified disk-backed snapshot and exact-range reader; regression tests must assert it does not call the legacy whole-file materializer and that output coverage remains explicitly partial.
 - Machine-readable corpus and release evidence are retained as downloadable workflow artifacts.
 - A green job is evidence only for the checks it actually executed; platform qualification is not inferred from cross-compilation alone.
 
