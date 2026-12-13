@@ -1,10 +1,25 @@
+import os
+import time
 import unittest
 from unittest import mock
 
 from reverse_forge.native_rust_bridge import (
     BackendExecutionMode,
     NativeRustAccelerator,
+    _native_worker_dispatch,
 )
+from reverse_forge.capability_worker import (
+    WorkerExecutionError, WorkerLimits, WorkerTimedOut, run_isolated_callable,
+)
+
+
+def _native_worker_crash():
+    os._exit(71)
+
+
+def _native_worker_sleep():
+    time.sleep(2)
+    return {"completed": True}
 
 
 class TestNativeAdapterIsolation(unittest.TestCase):
@@ -23,6 +38,41 @@ class TestNativeAdapterIsolation(unittest.TestCase):
         if self.saved[1] is not None:
             NativeRustAccelerator._last_native_worker_backend = self.saved[1]
         NativeRustAccelerator._last_build_diagnostics = self.saved[2]
+
+    def test_real_native_dispatch_runs_in_a_contained_worker(self):
+        result = run_isolated_callable(
+            _native_worker_dispatch,
+            "backend",
+            (),
+            BackendExecutionMode.PURE_PYTHON.value,
+            limits=WorkerLimits(
+                cpu_seconds=10,
+                wall_seconds=15.0,
+                memory_bytes=512 * 1024 * 1024,
+                input_bytes=1024 * 1024,
+                output_bytes=64 * 1024,
+                file_bytes=1024 * 1024,
+                max_processes=8,
+            ),
+        )
+        self.assertEqual(
+            result,
+            {"available": False, "backend": BackendExecutionMode.PURE_PYTHON.value},
+        )
+
+    def test_abnormal_native_worker_exit_is_reported_as_typed_failure(self):
+        with self.assertRaisesRegex(WorkerExecutionError, "worker_exited_without_result"):
+            run_isolated_callable(
+                _native_worker_crash,
+                limits=WorkerLimits(wall_seconds=5.0, memory_bytes=512 * 1024 * 1024),
+            )
+
+    def test_native_worker_timeout_is_enforced(self):
+        with self.assertRaises(WorkerTimedOut):
+            run_isolated_callable(
+                _native_worker_sleep,
+                limits=WorkerLimits(wall_seconds=0.2, cpu_seconds=5, memory_bytes=512 * 1024 * 1024),
+            )
 
     @mock.patch("reverse_forge.capability_worker.run_isolated_callable")
     def test_scalar_native_result_comes_from_worker(self, run_worker):
