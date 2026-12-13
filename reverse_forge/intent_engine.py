@@ -252,8 +252,8 @@ class IntentCompiler:
         # shared library has not yet been built or cannot be loaded.
         cleaned = intent_text.strip().lower()
 
-        # 1. Classify Primary Objective Type.
-        # Python remains the default authority. Native execution is strictly opt-in.
+        # 1. Compatibility classifier path. The Rust grammar compiler above is authoritative
+        # whenever the native backend is available; this path is migration fallback only.
         obj_type = self._classify_objective(cleaned)
 
         if self.shadow_enabled or self.native_authoritative:
