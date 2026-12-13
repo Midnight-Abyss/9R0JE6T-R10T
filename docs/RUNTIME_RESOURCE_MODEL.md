@@ -232,6 +232,10 @@ checks type and domain bounds before returning a native result to callers.
 Raw pointers, `ctypes` objects, and library handles never cross the IPC
 boundary.
 
+The native benchmark operation runs a bounded batch inside one worker so its
+reported primitive timings exclude process startup. The parent-side elapsed
+worker time remains available separately in native worker metrics.
+
 The isolated operation set is entropy, FLIRT CRC-16, FNV-1a-64, micro-visor,
 P-Code decompilation, and the optional Rust intent classifier. Worker CPU,
 wall, memory, input, output, process and platform containment settings are
