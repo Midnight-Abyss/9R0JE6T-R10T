@@ -80,6 +80,36 @@ pub extern "C" fn rf_native_backend_identity() -> *const std::os::raw::c_char {
     b"RUST_NATIVE\0".as_ptr() as *const std::os::raw::c_char
 }
 
+/// Compile bounded natural-language intent into an explainable JSON plan.
+/// Returns the number of bytes copied, or zero for invalid input/insufficient output.
+#[no_mangle]
+pub unsafe extern "C" fn rf_rust_intent_compile(
+    intent_ptr: *const u8,
+    intent_len: usize,
+    out_buf: *mut u8,
+    out_buf_cap: usize,
+) -> usize {
+    if intent_ptr.is_null() || intent_len == 0 || intent_len > natural_language_compiler::MAX_INTENT_BYTES
+        || out_buf.is_null() || out_buf_cap == 0 {
+        return 0;
+    }
+    let input = slice::from_raw_parts(intent_ptr, intent_len);
+    let intent = match std::str::from_utf8(input) {
+        Ok(value) => value,
+        Err(_) => return 0,
+    };
+    let plan = match natural_language_compiler::compile_intent(intent) {
+        Ok(value) => value,
+        Err(_) => return 0,
+    };
+    let encoded = plan.to_json();
+    let bytes = encoded.as_bytes();
+    if bytes.len() >= out_buf_cap { return 0; }
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, bytes.len());
+    *out_buf.add(bytes.len()) = 0;
+    bytes.len()
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rf_rust_entropy(ptr: *const u8, len: usize) -> f64 {
     if ptr.is_null() || len == 0 {
