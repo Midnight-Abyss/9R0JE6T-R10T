@@ -450,16 +450,16 @@ fn json_escape(input: &str) -> String {
 
 impl IntentPlan {
     pub fn to_json(&self) -> String {
-        let objectives = self.objectives.iter().map(|v| format!("\\"{}\\"", v.as_str())).collect::<Vec<_>>().join(",");
-        let nodes = self.capability_nodes.iter().map(|v| format!("\\"{}\\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let unresolved = self.unresolved.iter().map(|v| format!("\\"{}\\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let assumptions = self.assumptions.iter().map(|v| format!("\\"{}\\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let target = self.target.as_ref().map(|value| format!("\\"{}\\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let target_format = self.target_format.as_ref().map(|value| format!("\\"{}\\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let target_architecture = self.target_architecture.as_ref().map(|value| format!("\\"{}\\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let evidence = self.requested_evidence.iter().map(|value| format!("\\"{}\\"", json_escape(value))).collect::<Vec<_>>().join(",");
+        let objectives = self.objectives.iter().map(|v| format!("\"{}\"", v.as_str())).collect::<Vec<_>>().join(",");
+        let nodes = self.capability_nodes.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
+        let unresolved = self.unresolved.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
+        let assumptions = self.assumptions.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
+        let target = self.target.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
+        let target_format = self.target_format.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
+        let target_architecture = self.target_architecture.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
+        let evidence = self.requested_evidence.iter().map(|value| format!("\"{}\"", json_escape(value))).collect::<Vec<_>>().join(",");
         format!(
-            "{{\\"status\\":\\"ok\\",\\"normalized_intent\\":\\"{}\\",\\"objectives\\":[{}],\\"static_only\\":{},\\"dynamic_requested\\":{},\\"dynamic_blocked_by_static_only\\":{},\\"requires_hil\\":{},\\"ambiguous\\":{},\\"alternatives_present\\":{},\\"requires_clarification\\":{},\\"target\\":{},\\"target_format\\":{},\\"target_architecture\\":{},\\"requested_evidence\\":[{}],\\"resource_budget\\":{{\\"wall_time_seconds\\":{},\\"max_iterations\\":{},\\"max_input_bytes\\":{},\\"max_output_bytes\\":{},\\"max_capability_nodes\\":{}}},\\"capability_nodes\\":[{}],\\"unresolved\\":[{}],\\"assumptions\\":[{}],\\"execution_performed\\":false}}",
+            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"requires_clarification\":{},\"target\":{},\"target_format\":{},\"target_architecture\":{},\"requested_evidence\":[{}],\"resource_budget\":{\"wall_time_seconds\":{},\"max_iterations\":{},\"max_input_bytes\":{},\"max_output_bytes\":{},\"max_capability_nodes\":{}},\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
             json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
             self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present,
             self.requires_clarification, target, target_format, target_architecture, evidence,
