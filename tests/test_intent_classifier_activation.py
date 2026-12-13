@@ -95,6 +95,16 @@ class IntentCompilerRustAuthorityTests(unittest.TestCase):
         self.assertFalse(result.requires_hil_approval)
         self.assertTrue(any("blocked" in item.lower() for item in result.remaining_uncertainties))
 
+    def test_available_but_failed_rust_compiler_does_not_fall_back(self):
+        from reverse_forge.native_rust_bridge import NativeIntentCompilerError
+
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            side_effect=NativeIntentCompilerError("invalid native plan"),
+        ):
+            with self.assertRaisesRegex(ValueError, "Rust intent compilation failed closed"):
+                IntentCompiler().compile("buffer overflow analysis", "/tmp/sample")
+
     def test_unavailable_rust_compiler_uses_compatibility_fallback(self):
         with patch(
             "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
