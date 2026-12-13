@@ -121,6 +121,7 @@ class TestNativeAdapterIsolation(unittest.TestCase):
         from reverse_forge.pe_analyzer import PEAnalyzer
         with mock.patch.object(PEAnalyzer, "calculate_entropy", return_value=1.5):
             self.assertEqual(NativeRustAccelerator.native_entropy(b"sample"), 1.5)
+        self.assertTrue(NativeRustAccelerator._native_isolation_quarantined)
 
     @mock.patch.object(NativeRustAccelerator, "ensure_compiled", return_value=None)
     def test_worker_dispatch_reports_unavailable_without_native_asset(self, _ensure):
