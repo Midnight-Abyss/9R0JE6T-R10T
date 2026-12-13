@@ -314,6 +314,8 @@ The unified `identify_binary` command now probes a bounded 64-byte prefix and pa
 
 `BinaryIntelEngine.get_range_backed_dossier()` provides a separate, explicitly scoped dossier for range-backed targets. It accepts a verified target digest, caps string-scan bytes (maximum 16 MiB) and per-category evidence counts, and reports exact scan coverage and omitted specialist-engine work. It never represents an incomplete prefix as the complete artifact. The legacy `get_full_dossier()` rejects prefix-plus-range instances instead of silently producing truncated size/hash/whole-image specialist results; callers with complete bytes retain the existing rich dossier behavior.
 
+The `morrow dossier` CLI now uses this bounded path by default. It streams the source into a private temporary snapshot while calculating SHA-256, verifies source identity before/after the copy, and serves exact range reads from that snapshot. It retains only a 64-byte format-probe prefix plus the configured string-scan window in memory; the default target ceiling is 8 GiB and the default string scan is 2 MiB. Use `--max-target-bytes`, `--max-string-bytes` (up to 16 MiB), and `--max-strings-per-category` to tune the explicit bounds. The result is labelled `bounded_range_evidence`; specialist engines are not run and absence of findings outside the scanned window is not asserted.
+
 
 ### Range-backed ZIP/APK triage
 
