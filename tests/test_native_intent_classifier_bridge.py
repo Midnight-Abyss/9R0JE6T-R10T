@@ -48,10 +48,15 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
     def setUp(self):
         self.old_lib = NativeRustAccelerator._lib
         self.old_backend = NativeRustAccelerator._current_backend
+        self._isolation_env = unittest.mock.patch.dict(
+            "os.environ", {"MORROW_NATIVE_ISOLATION": "0"}
+        )
+        self._isolation_env.start()
 
     def tearDown(self):
         NativeRustAccelerator._lib = self.old_lib
         NativeRustAccelerator._current_backend = self.old_backend
+        self._isolation_env.stop()
 
     def activate(self, payload, reported_length=None, backend=BackendExecutionMode.RUST_NATIVE):
         fn = FakeClassifier(payload, reported_length)
