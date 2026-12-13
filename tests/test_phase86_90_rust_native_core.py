@@ -16,6 +16,7 @@ import tempfile
 import threading
 import urllib.request
 import unittest
+from unittest.mock import patch
 
 from reverse_forge.native_rust_bridge import NativeRustAccelerator
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -97,8 +98,18 @@ class TestPhase86To90NativeRustCoreAndPcodeSSA(unittest.TestCase):
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rust-bench") as r_b:
-                b_doc = json.loads(r_b.read().decode("utf-8"))
+            class VerifiedBenchmarkPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedBenchmarkPrincipal(),
+            ):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rust-bench") as r_b:
+                    b_doc = json.loads(r_b.read().decode("utf-8"))
             self.assertEqual(b_doc["status"], "ok")
             self.assertTrue(b_doc["rust_benchmark"]["native_library_loaded"])
         finally:
