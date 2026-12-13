@@ -18,6 +18,7 @@ import tempfile
 import threading
 import urllib.request
 import unittest
+from unittest.mock import patch
 
 import reverse_forge as forge
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -210,9 +211,19 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
                 tf.write(sample)
                 sample_path = tf.name
 
-            # 1. GET /api/vulns detects strcpy CWE-120
-            with urllib.request.urlopen(f"{base_url}/api/vulns?path={sample_path}") as r_v:
-                v_doc = json.loads(r_v.read().decode("utf-8"))
+            # 1. GET /api/vulns detects strcpy CWE-120 (verified principal required)
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                with urllib.request.urlopen(f"{base_url}/api/vulns?path={sample_path}") as r_v:
+                    v_doc = json.loads(r_v.read().decode("utf-8"))
             self.assertEqual(v_doc["status"], "ok")
             self.assertGreaterEqual(v_doc["vulnerabilities_count"], 1)
 
