@@ -226,10 +226,10 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     }
 
     let requires_clarification = alternatives_present
-        || (negated_objective && objectives == [Objective::GeneralRecon]);
+        || (negated_objective && objectives.len() == 1 && objectives[0] == Objective::GeneralRecon);
 
     let mut unresolved = Vec::new();
-    if objectives == [Objective::GeneralRecon] {
+    if objectives.len() == 1 && objectives[0] == Objective::GeneralRecon {
         unresolved.push("No supported objective phrase was recognized; general reconnaissance is a conservative fallback.".to_string());
     }
     if alternatives_present {
