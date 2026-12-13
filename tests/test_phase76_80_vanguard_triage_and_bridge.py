@@ -46,6 +46,34 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertIn("lib/arm64-v8a/libcrypto_jni.so", rep.bundler_metadata["native_jni_libraries"])
         self.assertGreaterEqual(rep.executable_payloads_count, 2)
 
+    def test_range_backed_zip_triage_uses_bounded_reads_without_archive_materialization(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("payload.exe", b"MZ" + b"A" * 4096)
+            zf.writestr("notes.txt", b"safe notes")
+        archive = buf.getvalue()
+        reads = []
+
+        def read_range(offset, length):
+            reads.append((offset, length))
+            return archive[offset:offset + length]
+
+        report = ArchiveContainerTriageEngine().triage_container_range(
+            read_range, len(archive),
+        )
+        self.assertEqual(report.container_type, "ZIP_ARCHIVE")
+        self.assertEqual(report.total_members_inspected, 2)
+        self.assertTrue(any(member.member_path == "payload.exe" for member in report.members))
+        self.assertTrue(reads)
+        self.assertTrue(all(0 <= offset <= len(archive) and 0 <= length <= 4 * 1024 * 1024 for offset, length in reads))
+        self.assertFalse(any(length == len(archive) and offset == 0 for offset, length in reads))
+
+    def test_range_backed_zip_triage_rejects_short_range_reads(self):
+        with self.assertRaisesRegex(ValueError, "range_reader_returned_incorrect_length"):
+            ArchiveContainerTriageEngine().triage_container_range(
+                lambda offset, length: b"", 100,
+            )
+
     def test_zip_empty_member_name_is_skipped_without_crashing(self):
         from reverse_forge.parser_fuzz_harness import _empty_filename_zip_bytes
 

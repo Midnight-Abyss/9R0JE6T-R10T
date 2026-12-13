@@ -29,6 +29,47 @@ from reverse_forge.correlation_engine import CorrelationEngine
 from reverse_forge.pe_analyzer import PEAnalyzer
 
 
+
+class _RangeBackedFile(io.RawIOBase):
+    """Seekable read-only file facade backed by exact-length snapshot range reads."""
+    def __init__(self, size: int, read_range: Callable[[int, int], bytes],
+                 cancel_check: Optional[Callable[[], None]] = None):
+        super().__init__()
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError("target_size_must_be_nonnegative_integer")
+        if not callable(read_range):
+            raise ValueError("read_range_must_be_callable")
+        self._size, self._offset = size, 0
+        self._read_range, self._cancel_check = read_range, cancel_check
+
+    def readable(self): return True
+    def seekable(self): return True
+    def tell(self): return self._offset
+
+    def seek(self, offset, whence=io.SEEK_SET):
+        target = offset if whence == io.SEEK_SET else self._offset + offset if whence == io.SEEK_CUR else self._size + offset if whence == io.SEEK_END else None
+        if target is None or target < 0:
+            raise ValueError("invalid_seek_position")
+        self._offset = min(target, self._size)
+        return self._offset
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            size = self._size - self._offset
+        if size == 0 or self._offset >= self._size:
+            return b""
+        if size > 4 * 1024 * 1024:
+            raise ValueError("range_file_read_exceeds_4_mib")
+        length = min(size, self._size - self._offset)
+        if self._cancel_check is not None:
+            self._cancel_check()
+        result = self._read_range(self._offset, length)
+        if not isinstance(result, (bytes, bytearray, memoryview)) or len(result) != length:
+            raise ValueError("range_reader_returned_incorrect_length")
+        self._offset += length
+        return bytes(result)
+
+
 @dataclass
 class ContainerMemberTriage:
     member_path: str
@@ -112,24 +153,68 @@ class ArchiveContainerTriageEngine:
         return count
 
     @staticmethod
-    def _declared_zip_entry_count(data: bytes) -> Optional[int]:
-        """Read the ZIP EOCD entry count before ZipFile materializes its central directory."""
-        eocd = data.rfind(b"PK\x05\x06", max(0, len(data) - 65577))
-        if eocd < 0 or eocd + 22 > len(data):
+    def _declared_zip_entry_count(data: Any) -> Optional[int]:
+        """Read ZIP EOCD metadata with bounded seeks from bytes or a file facade."""
+        source = io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else data
+        try:
+            end = source.seek(0, io.SEEK_END)
+            tail_size = min(end, 65577)
+            source.seek(end - tail_size)
+            tail = source.read(tail_size)
+            local = tail.rfind(b"PK\\x05\\x06")
+            if local < 0 or local + 22 > len(tail):
+                return None
+            eocd = end - tail_size + local
+            entries = struct.unpack_from("<H", tail, local + 10)[0]
+            if entries != 0xFFFF:
+                return entries
+            if eocd < 20:
+                return None
+            source.seek(eocd - 20)
+            locator = source.read(20)
+            if len(locator) != 20 or locator[:4] != b"PK\\x06\\x07":
+                return None
+            zip64 = struct.unpack_from("<Q", locator, 8)[0]
+            if zip64 > end - 56:
+                return None
+            source.seek(zip64)
+            record = source.read(56)
+            if len(record) != 56 or record[:4] != b"PK\\x06\\x06":
+                return None
+            return struct.unpack_from("<Q", record, 32)[0]
+        except (OSError, ValueError, struct.error):
             return None
-        entries = struct.unpack_from("<H", data, eocd + 10)[0]
-        if entries != 0xFFFF:
-            return entries
-        locator = eocd - 20
-        if locator < 0 or data[locator:locator + 4] != b"PK\x06\x07":
-            return None
-        zip64_eocd = struct.unpack_from("<Q", data, locator + 8)[0]
-        if (
-            zip64_eocd + 56 > len(data)
-            or data[zip64_eocd:zip64_eocd + 4] != b"PK\x06\x06"
-        ):
-            return None
-        return struct.unpack_from("<Q", data, zip64_eocd + 32)[0]
+
+    def triage_container_range(
+        self, read_range: Callable[[int, int], bytes], target_size: int,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ) -> ContainerTriageReport:
+        """Triage ZIP/APK through a seekable range facade without loading the archive."""
+        if isinstance(target_size, bool) or not isinstance(target_size, int) or target_size < 0:
+            raise ValueError("target_size_must_be_nonnegative_integer")
+        if not callable(read_range):
+            raise ValueError("read_range_must_be_callable")
+        check = cancel_check or self.cancel_check
+        if target_size > self.MAX_CONTAINER_INPUT_BYTES:
+            return ContainerTriageReport(
+                container_type="INPUT_BUDGET_EXCEEDED", is_container=False,
+                total_members_inspected=0, executable_payloads_count=0,
+                suspicious_indicators=["Range-backed container exceeds input byte budget"],
+            )
+        prefix_len = min(8, target_size)
+        prefix = read_range(0, prefix_len) if prefix_len else b""
+        if not isinstance(prefix, (bytes, bytearray, memoryview)) or len(prefix) != prefix_len:
+            raise ValueError("range_reader_returned_incorrect_length")
+        self._checkpoint(check)
+        if bytes(prefix[:4]) != b"PK\\x03\\x04":
+            return ContainerTriageReport(
+                container_type="UNSUPPORTED_RANGE_CONTAINER", is_container=False,
+                total_members_inspected=0, executable_payloads_count=0,
+                suspicious_indicators=["Range-backed triage currently supports ZIP/APK only; no full-image fallback was attempted"],
+                bundler_metadata={"analysis_complete": False, "target_size": target_size},
+            )
+        ranged = _RangeBackedFile(target_size, read_range, check)
+        return self._triage_zip_or_apk(ranged, check)
 
     def triage_container(
         self,
@@ -180,7 +265,7 @@ class ArchiveContainerTriageEngine:
 
     def _triage_zip_or_apk(
         self,
-        data: bytes,
+        data: Any,
         cancel_check: Optional[Callable[[], None]] = None,
     ) -> ContainerTriageReport:
         members_out: List[ContainerMemberTriage] = []
@@ -222,7 +307,9 @@ class ArchiveContainerTriageEngine:
                 )
 
             self._checkpoint(cancel_check)
-            with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
+            source = data if hasattr(data, "seek") and hasattr(data, "read") else io.BytesIO(data)
+            source.seek(0)
+            with zipfile.ZipFile(source, "r") as zf:
                 infos = zf.infolist()
                 self._checkpoint(cancel_check)
                 if len(infos) > self.MAX_ARCHIVE_ENTRIES:

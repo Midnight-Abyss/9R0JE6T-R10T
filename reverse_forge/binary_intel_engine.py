@@ -265,10 +265,9 @@ class BinaryIntelEngine:
         else:
             self.metadata = {
                 "format": self.format_name,
-                "entropy": (
-                    PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range, file_size=self.binary_size)._calculate_entropy_range(0, self.binary_size)
-                    if read_range is not None else PEAnalyzer.calculate_entropy(binary_bytes)
-                ),
+                # Range-backed construction must not trigger a whole-image entropy scan.
+                # Entropy remains unknown until a separately budgeted scan is requested.
+                "entropy": None if read_range is not None else PEAnalyzer.calculate_entropy(binary_bytes),
                 "sections": [],
                 "imported_symbols": [],
                 "exported_symbols": [],

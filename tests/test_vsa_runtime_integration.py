@@ -664,7 +664,7 @@ def test_vsa_propagates_resource_budget_exhaustion(tmp_path, monkeypatch):
         size=target.stat().st_size,
     )
 
-    def exhaust_budget(**_kwargs):
+    def exhaust_budget(*_args, **_kwargs):
         raise ResourceBudgetExceeded("target_read_bytes budget exceeded")
 
     monkeypatch.setattr(state, "read_target_range", exhaust_budget)
