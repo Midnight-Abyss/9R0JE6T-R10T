@@ -4158,6 +4158,10 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         if not origin:
             return True
         parsed = urllib.parse.urlparse(origin)
+        if parsed.scheme.lower() not in ("http", "https"):
+            return False
+        if parsed.username or parsed.password or parsed.path or parsed.params or parsed.query or parsed.fragment:
+            return False
         return parsed.hostname in ("127.0.0.1", "localhost", "::1")
 
     def do_POST(self) -> None:
