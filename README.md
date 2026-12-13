@@ -334,7 +334,9 @@ execution for the remainder of the parent process; supported operations fall
 back to their Python reference implementation.
 
 Set `MORROW_NATIVE_ISOLATION=0` only for controlled development/testing. This
-disables crash containment. The worker shares the current user's OS identity
-and is not a complete filesystem/network security sandbox. See
+disables crash containment. Direct calls to low-level `ensure_compiled()` or
+`_validate_abi()` also execute in the calling process and are intended only for
+controlled developer diagnostics. The worker shares the current user's OS
+identity and is not a complete filesystem/network security sandbox. See
 [the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for enforcement
 details and limitations.
