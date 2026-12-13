@@ -73,23 +73,27 @@ pub fn esc_html(input: &str) -> String {
 /// Verify that an HTTP `Origin:` header (if present) originates from localhost
 pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
     for line in raw_headers.lines() {
-        if let Some(rest) = line.strip_prefix("Origin:").or_else(|| line.strip_prefix("origin:")) {
-            let orig = rest.trim();
-            if orig.is_empty() {
-                return true;
+        let Some((name, rest)) = line.split_once(':') else { continue };
+        if name.trim().eq_ignore_ascii_case("origin") {
+            let origin = rest.trim();
+            if origin.is_empty() { return false; }
+            let Some((scheme, authority)) = origin.split_once("://") else { return false };
+            if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
+            if authority.contains('@') || authority.contains('/') || authority.contains('?') || authority.contains('#') {
+                return false;
             }
-            return orig.starts_with("http://127.0.0.1")
-                || orig.starts_with("http://localhost")
-                || orig.starts_with("http://[::1]")
-                || orig.starts_with("https://127.0.0.1")
-                || orig.starts_with("https://localhost");
+            let host = authority.split(':').next().unwrap_or("").trim_matches(['[', ']']);
+            return host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1";
         }
     }
     true
 }
 
 pub fn is_safe_path(path: &str) -> bool {
-    if path.is_empty() {
+    if path.is_empty() || path.contains('\0') {
+        return false;
+    }
+    if std::path::Path::new(path).components().any(|part| matches!(part, std::path::Component::ParentDir | std::path::Component::CurDir)) {
         return false;
     }
     let lower = path.to_lowercase();
@@ -130,12 +134,49 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
 
     let first_line = request_text.lines().next().unwrap_or("GET / HTTP/1.1");
     let parts: Vec<&str> = first_line.split_whitespace().collect();
+    let method = parts.first().copied().unwrap_or("GET");
     let full_target = if parts.len() >= 2 { parts[1] } else { "/" };
     let (path, query) = match full_target.split_once('?') {
         Some((p, q)) => (p, q),
         None => (full_target, ""),
     };
 
+    if path == "/api/intent/compile" {
+        if method != "POST" {
+            return (405, "application/json", format!("{}", "{\"status\":\"error\",\"error\":\"POST required\"}"));
+        }
+        let Some((headers, body)) = request_text.split_once("\r\n\r\n").or_else(|| request_text.split_once("\n\n")) else {
+            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Missing request body\"}".to_string());
+        };
+        let content_type_ok = headers.lines().any(|line| line.split_once(':').map_or(false, |(name, value)| {
+            name.trim().eq_ignore_ascii_case("content-type") && value.trim().split(';').next().unwrap_or("").eq_ignore_ascii_case("text/plain")
+        }));
+        if !content_type_ok {
+            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Content-Type must be text/plain\"}".to_string());
+        }
+        let declared_length = headers.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            if name.trim().eq_ignore_ascii_case("content-length") { value.trim().parse::<usize>().ok() } else { None }
+        });
+        let Some(length) = declared_length else {
+            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Content-Length required\"}".to_string());
+        };
+        if length == 0 || length > crate::natural_language_compiler::MAX_INTENT_BYTES || body.as_bytes().len() != length {
+            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Invalid or oversized intent body\"}".to_string());
+        }
+        let intent = match std::str::from_utf8(body.as_bytes()) {
+            Ok(value) => value,
+            Err(_) => return (400, "application/json", "{\"status\":\"error\",\"error\":\"Intent must be valid UTF-8\"}".to_string()),
+        };
+        return match crate::natural_language_compiler::compile_intent(intent) {
+            Ok(plan) => (200, "application/json", plan.to_json()),
+            Err(error) => (400, "application/json", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", esc_html(&error.to_string()))),
+        };
+    }
+
+    if (path == "/" || path == "/index.html") && method != "GET" {
+        return (405, "application/json", "{\"status\":\"error\",\"error\":\"GET required\"}".to_string());
+    }
     if path == "/" || path == "/index.html" {
         return (200, "text/html; charset=utf-8", RUST_STUDIO_HTML.to_string());
     }
@@ -152,7 +193,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         return (
             200,
             "application/json",
-            "{\"status\":\"ok\",\"cloud_status\":{\"provider\":\"firebase\",\"project_id\":\"morrow-bicentennial\",\"firestore_connected\":true,\"storage_bucket\":\"morrow-bicentennial.appspot.com\",\"native_rust_sync\":true}}".to_string(),
+            "{\"status\":\"disabled\",\"cloud_status\":{\"provider\":null,\"connected\":false,\"note\":\"Standalone Rust server does not establish a cloud session.\"}}".to_string(),
         );
     }
 
@@ -246,6 +287,7 @@ fn handle_client(mut stream: TcpStream, default_path: Option<String>) {
                 200 => "200 OK",
                 400 => "400 Bad Request",
                 403 => "403 Forbidden",
+                405 => "405 Method Not Allowed",
                 _ => "404 Not Found",
             };
             let resp = format!(
