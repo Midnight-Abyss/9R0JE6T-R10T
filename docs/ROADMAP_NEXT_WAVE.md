@@ -584,3 +584,26 @@ No experimental features, speculative engines, or feature-flagged research proto
 
 ### Phase closure
 A phase closes only after focused tests, full regression, native qualification, all configured hosted workflows, and documentation reconciliation pass. A passing subset is reported as partial evidence, not universal validation.
+
+
+## Rust-first execution update — 2026-12-14
+
+The initial implementation increment is committed. Details and exact limitations are recorded in [the execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md).
+
+### Completed implementation slice
+- Rust deterministic intent compiler added under `rust_core/src/natural_language_compiler.rs`.
+- Rust C ABI and isolated native-worker bridge added; existing intent compilation now consults Rust first when available.
+- Static data-flow tracing no longer implies runtime execution. Explicit dynamic verbs are required; HIL remains a separate authorization gate.
+- Conjunctions, alternatives, negated objectives, ambiguity, static-only constraints and clarification requirements are represented in the typed plan.
+- Alternative objectives are blocked from investigation start until operator clarification.
+- Standalone Rust HTTP server receives bounded POST intent compilation, stricter localhost Origin parsing, path traversal rejection and 16 MiB bounded target reads.
+- Regression tests added across Rust, bridge and workflow layers.
+
+### Remaining work — do not mark phase closed
+- The legacy Python GUI still exposes 42 explicit API paths and its authentication/object-ownership/resource-consumption review remains open.
+- The standalone Rust server is loopback-only and unauthenticated. Origin checks are not an authentication substitute; never expose this server externally.
+- The current IR is a bounded intent plan, not yet a complete dependency-edge DAG; target selectors, evidence constraints and explicit resource-budget clauses remain to implement.
+- Rust native compilation must pass the hosted matrix and a held-out NLP safety corpus before the Python compatibility fallback can be removed.
+
+### Language policy
+Rust is the authoritative implementation for new production capabilities and the primary intent compiler whenever the native library is available. Python is limited to compatibility/orchestration glue during migration. Assembly/SIMD is reserved for measured hot paths, not assumed faster by default. No experimental feature work is admitted.
