@@ -498,3 +498,11 @@ Archive triage now exposes `triage_container_range(read_range, target_size)` for
 - The first hosted Windows qualification exposed three Linux cgroup-discovery tests that lacked platform guards; they are now explicitly Linux-only instead of asserting Linux behavior on Windows.
 - The hosted runner also demonstrated that closing the Job Object handle alone did not provide the expected child-process exit in the integration test. Job Object cleanup now explicitly calls `TerminateJobObject` before closing the handle; kill-on-close remains configured as a secondary kernel cleanup guarantee.
 - The corrected behavior passed in the same Windows-host CI run recorded above.
+
+
+### 2026-12-14 implementation increment — Windows worker temporary-scratch growth guard
+
+- Windows isolated workers now receive a private temporary directory through `TMP`, `TEMP`, `TMPDIR`, and Python's `tempfile` configuration.
+- The parent monitors regular-file growth in that directory while the worker runs and checks again after completion; crossing `WorkerLimits.file_bytes` terminates the Job Object and reports `worker_file_growth_limit` with the observed byte count.
+- A Windows-host integration test writes beyond the configured ceiling and asserts the worker is terminated with resource-exceeded telemetry.
+- This is a best-effort scratch-directory guard, not a kernel-enforced volume quota. Explicit absolute-path writes outside the redirected temporary directory are not covered; strict filesystem-wide Windows quotas remain open.
