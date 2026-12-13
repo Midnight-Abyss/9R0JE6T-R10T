@@ -551,3 +551,36 @@ process boundary before the crash-isolation and result-integrity gates pass.
 - [x] Preserve honest output semantics: `bounded_range_evidence`, exact target size and SHA-256, explicit string-scan coverage, and specialist engines marked as not executed.
 - [x] Add CLI integration and snapshot-boundary regressions proving the dossier command does not invoke the legacy whole-file materializer.
 - [ ] Continue converting the standalone dossier's specialist evidence producers individually; this CLI path intentionally does not claim the legacy full dossier's decompilation, RTTI, vulnerability, archive, or specialist-engine coverage.
+
+
+## 2026-12-14 execution reconstruction — next phase authority
+
+The detailed execution baseline is maintained in [EXECUTION_RECONSTRUCTION_2026-12-14.md](EXECUTION_RECONSTRUCTION_2026-12-14.md). Its estimates are **72% overall implementation maturity** and **68% proof/validation closure**; these are engineering estimates, not CI-derived percentages.
+
+### Newly promoted stable work (not experimental)
+
+**P0 — GUI/API trust-boundary audit**
+- Source inventory: 42 explicit API paths in `reverse_forge/gui_server.py` (7 POST, 35 GET), plus the root page.
+- First assessment targets: `POST /api/investigate/compile`, `POST /api/investigate/start`, `GET /api/jobs`, `GET /api/investigate/status`, `GET /api/cloud/sync`, `GET /api/debug`, and `GET /api/force-exec`.
+- Confirm class-wide origin/authentication handling before concluding that a route is unauthenticated. Treat route-local omissions as assessment leads, not confirmed vulnerabilities.
+- Assess BOLA/IDOR, tenant binding, state-changing GET semantics, grant replay, target identity, request size, resource consumption, cancellation, auditability and compatibility.
+- Add negative and cross-tenant tests before changing behavior. Prefer POST for state-changing operations; preserve explicit compatibility/deprecation handling.
+
+**P2 — Deterministic natural-language grammar to typed plan**
+- Current baseline: eight keyword maps plus GENERAL_RECON fallback; substring scoring; no formal grammar, clause composition, negation, slot extraction or ambiguity resolution.
+- Implement a versioned grammar and typed intent IR, then lower valid IR into a bounded capability DAG through the existing capability registry.
+- Separate static analysis verbs from live execution verbs. The current use of `trace` in both data-flow vocabulary and dynamic-intent detection is an identified semantic collision.
+- Python remains authoritative. Rust classifier remains shadow-only until held-out parity, objective accuracy and safety false-allow gates pass.
+- Natural-language input may produce structured plans only; it must never generate or execute arbitrary shell or source code.
+
+### Deferred-work recovery
+- Revisit return-value propagation only with ABI-specific call/return fixtures and ground-truth evidence.
+- Keep heap lifetime and escaped-pointer identity as open semantic work; do not reuse legacy heuristic alias components as authoritative analysis.
+- Continue specialist range/stream migrations independently when exact-read, cancellation, coverage and regression contracts are complete.
+- Keep the initial source-to-snapshot copy and strict filesystem-wide Windows quotas explicitly open; do not weaken target identity or overstate containment.
+
+### Execution exclusion
+No experimental features, speculative engines, or feature-flagged research prototypes are to be implemented in this phase. The experimental research catalogue elsewhere in this roadmap remains informational and is not part of the active queue.
+
+### Phase closure
+A phase closes only after focused tests, full regression, native qualification, all configured hosted workflows, and documentation reconciliation pass. A passing subset is reported as partial evidence, not universal validation.
