@@ -540,3 +540,14 @@ worker success, abnormal exit, timeout, fallback and quarantine behavior,
 followed by measurement of process-start overhead and a persistent worker
 protocol if the measured overhead is material. Do not optimize away the
 process boundary before the crash-isolation and result-integrity gates pass.
+
+## 2026-12-14 implementation increment — snapshot-backed standalone dossier CLI
+
+- [x] Replace the standalone `morrow dossier` CLI's whole-file `_read_cli_input` path with a private disk-backed snapshot built from fixed-size reads.
+- [x] Calculate SHA-256 during the copy and verify source device, inode, size, modification time, change time, and copied byte count before exposing the snapshot.
+- [x] Provide a bounds-checked exact-range reader over the private snapshot; reject negative, boolean, overflowing, out-of-range, and short reads.
+- [x] Construct `BinaryIntelEngine` with only a 64-byte probe prefix and route the dossier's capped string scan through the range reader.
+- [x] Add explicit CLI ceilings: 8 GiB maximum target snapshot by default, 2 MiB default string scan (engine cap 16 MiB), and 200 retained strings per category.
+- [x] Preserve honest output semantics: `bounded_range_evidence`, exact target size and SHA-256, explicit string-scan coverage, and specialist engines marked as not executed.
+- [x] Add CLI integration and snapshot-boundary regressions proving the dossier command does not invoke the legacy whole-file materializer.
+- [ ] Continue converting the standalone dossier's specialist evidence producers individually; this CLI path intentionally does not claim the legacy full dossier's decompilation, RTTI, vulnerability, archive, or specialist-engine coverage.
