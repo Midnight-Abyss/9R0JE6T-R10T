@@ -269,3 +269,38 @@ Do not combine the standalone Rust server score with the legacy Python GUI score
 3. Validate the Rust compiler against a held-out natural-language corpus with objective/slot accuracy, ambiguity handling and safety false-allow metrics.
 4. Expand the IR to include explicit target selectors, format/architecture hints, evidence constraints, budgets and typed dependency edges before calling it a complete capability DAG.
 5. Keep Python fallback only for migration compatibility; remove it only after all supported installation paths reliably build/load the Rust library and pass parity tests.
+
+
+## 10. Legacy GUI P0 trust-boundary implementation update
+
+A further security increment now closes the previously identified P0 investigation/job/debug/pipeline ingress gaps in the legacy GUI. These changes are compatibility/security maintenance around the existing Python HTTP handler; new compiler and server capability logic remains Rust-first.
+
+### Implemented controls
+
+- `POST /api/investigate/compile` now requires a cryptographically verified bearer principal.
+- `POST /api/investigate/start` requires a verified principal with analyst/lead modify permission, validates the target path, and binds the investigation to the principal's tenant.
+- Investigation background jobs store `owner_uid` and `tenant_id`. Job status reads require verified authentication and exact owner + tenant match.
+- Investigation status reads require verified authentication and tenant equality; cross-tenant IDs are indistinguishable from missing IDs.
+- `POST /api/pipeline` now replaces the side-effecting GET pipeline route; jobs are owner/tenant bound and the pipeline scope no longer grants artifact modification by default.
+- `POST /api/cloud/sync` and `POST /api/force-exec` replace their side-effecting GET routes. Force-exec continues to require the existing signed, target-bound HIL grant and central authorization boundary.
+- `POST /api/debug` now owns debugger controls; GET debugger control is rejected with 405.
+- GET requests to the old pipeline, cloud-sync and force-exec paths are rejected with 405.
+- The unauthenticated status response no longer returns the server's local default-binary filesystem path.
+- Workbench UI requests prompt for a verified bearer token and retain it only in page memory; they do not write it to localStorage.
+- Regression coverage added for unauthenticated investigation compile/start, job/status reads and side-effecting GET rejection.
+
+### Remaining API work
+
+The P0 trust-boundary defects above are addressed in source, but the complete 42-path audit is **not closed**. Remaining work is route-by-route authorization for every read endpoint, path/target ownership consistency, request-size and concurrency budgets, CPU/time cancellation, error redaction, and method/contract parity. The standalone Rust server remains unauthenticated and loopback-only.
+
+### Updated estimated status
+
+| Measure | Estimate |
+|---|---:|
+| Overall implementation maturity | **75%** |
+| Proof/validation closure | **68% pending current hosted matrix** |
+| Natural-language compiler | **58% implementation** |
+| Legacy GUI P0 trust-boundary controls | **75% implementation** |
+| Full legacy API route assurance | **55%** |
+
+These are engineering estimates, not measured test coverage. Phase closure still requires all configured hosted workflows and the full Python regression suite to pass on the final commit.
