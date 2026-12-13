@@ -89,8 +89,9 @@ fn tokenize(input: &str) -> Vec<String> {
     for ch in input.chars() {
         if ch.is_alphanumeric() || ch == '_' {
             current.push(ch);
-        } else if !current.is_empty() {
-            tokens.push(std::mem::take(&mut current));
+        } else {
+            if !current.is_empty() { tokens.push(std::mem::take(&mut current)); }
+            if matches!(ch, ';' | '.' | '\n') { tokens.push("§".to_string()); }
         }
     }
     if !current.is_empty() {
@@ -115,7 +116,7 @@ fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
     let mut clauses = Vec::new();
     let mut start = 0;
     for (index, token) in tokens.iter().enumerate() {
-        if matches!(token.as_str(), "and" | "then" | "also" | "plus" | "afterwards") {
+        if matches!(token.as_str(), "and" | "then" | "also" | "plus" | "afterwards" | "§") {
             if index > start {
                 clauses.push(&tokens[start..index]);
             }
