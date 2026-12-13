@@ -361,6 +361,11 @@ def test_normalized_section_mapping_checks_cancellation(tmp_path):
         ("MAX_ELF_SECTIONS", 1),
         ("MAX_ELF_SYMBOL_ENTRIES", 1),
         ("MAX_ELF_RELOCATION_ENTRIES", 1),
+        ("MAX_ELF_SECTION_NAME_TABLE_BYTES", 1),
+        ("MAX_ELF_SYMBOL_STRING_TABLE_BYTES", 1),
+        ("MAX_ELF_TOTAL_STRING_TABLE_BYTES", 1),
+        ("MAX_ELF_SECTION_NAME_BYTES", 1),
+        ("MAX_ELF_SYMBOL_NAME_BYTES", 1),
         ("MAX_PLT_SCAN_BYTES", 1),
     ],
 )

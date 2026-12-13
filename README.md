@@ -31,6 +31,7 @@ The distribution and primary commands use the Morrow identity. The unified runti
 - **Interprocedural memory effects:** bounded global may-read/write propagation across recovered direct calls, with recursive fixpoint handling, local-only stack effects, and explicit unknown external/indirect callees.
 - **Evidence-backed stack deltas:** CFG-joined RSP/ESP and RBP/EBP deltas normalize stack-pointer-relative accesses only when predecessor paths agree; dynamic allocation and conflicting joins remain unknown.
 - **ELF GOT/PLT slot identity:** GLOB_DAT/JUMP_SLOT relocations annotate GOT slots and PLT indirect reads with symbol and binding metadata; runtime loader values and binding policy remain unknown.
+- **Bounded ELF metadata indexing:** the unified ELF64 indexer caps section/symbol string-table materialization (4 MiB section names, 16 MiB per symbol string table, 32 MiB aggregate) and decoded section/symbol names (1 KiB / 4 KiB); budget exhaustion invalidates partial indexes and is reported explicitly.
 - **Function summaries:** bounded parameter-to-return and nested call-return provenance for supported x86-64 ABIs, with per-return-site evidence and explicit path-dependent or unresolved results.
 - **Security triage:** source/sink context, taint tracking, memory API call-site analysis, and evidence-gated vulnerability candidates.
 - **Integrated static taint review:** bounded UIL-based CFG may-taint joins with linear fallback, two summary passes, CWE-tagged candidate flows, and evidence-graph provenance; no runtime execution or branch-feasibility claim.

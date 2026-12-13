@@ -78,6 +78,11 @@ class WholeBinaryFunctionIndexer:
     MAX_ELF_SECTIONS = 8192
     MAX_ELF_SYMBOL_ENTRIES = 1_000_000
     MAX_ELF_RELOCATION_ENTRIES = 1_000_000
+    MAX_ELF_SECTION_NAME_TABLE_BYTES = 4 * 1024 * 1024
+    MAX_ELF_SYMBOL_STRING_TABLE_BYTES = 16 * 1024 * 1024
+    MAX_ELF_TOTAL_STRING_TABLE_BYTES = 32 * 1024 * 1024
+    MAX_ELF_SECTION_NAME_BYTES = 1024
+    MAX_ELF_SYMBOL_NAME_BYTES = 4096
     MAX_PLT_SCAN_BYTES = 32 * 1024 * 1024
     MAX_NORMALIZED_SECTIONS = 8192
     MAX_FUNCTION_DISCOVERY_FUNCTIONS = 10000
@@ -361,7 +366,13 @@ class WholeBinaryFunctionIndexer:
             shstr_section = raw_sections[e_shstrndx]
             if shstr_section["type"] != 3:
                 raise ValueError("section-name table is not SHT_STRTAB")
-            shstr = d[shstr_section["offset"]:shstr_section["offset"] + shstr_section["size"]]
+            shstr_size = int(shstr_section["size"])
+            if shstr_size > self.MAX_ELF_SECTION_NAME_TABLE_BYTES:
+                raise _ParserBudgetExceeded("ELF section-name string table exceeds byte budget")
+            if shstr_size > self.MAX_ELF_TOTAL_STRING_TABLE_BYTES:
+                raise _ParserBudgetExceeded("ELF aggregate string-table bytes exceed parser budget")
+            total_string_table_bytes = shstr_size
+            shstr = d[shstr_section["offset"]:shstr_section["offset"] + shstr_size]
             sections: Dict[str, Dict[str, Any]] = {}
             for sec in raw_sections:
                 self._checkpoint()
@@ -371,6 +382,8 @@ class WholeBinaryFunctionIndexer:
                 end_name = shstr.find(bytes((0,)), noff)
                 if end_name < 0:
                     raise ValueError(f"section {sec['index']} name is not terminated")
+                if end_name - noff > self.MAX_ELF_SECTION_NAME_BYTES:
+                    raise _ParserBudgetExceeded("ELF section name exceeds maximum name length")
                 name = shstr[noff:end_name].decode("utf-8", "replace") if noff else ""
                 sec["name"] = name
                 if name:
@@ -397,6 +410,7 @@ class WholeBinaryFunctionIndexer:
             symbol_value_tables: Dict[int, List[int]] = {}
             symbol_defined_tables: Dict[int, List[bool]] = {}
             symbol_entry_count = 0
+            string_table_cache: Dict[int, bytes] = {e_shstrndx: shstr}
             for sec in raw_sections:
                 self._checkpoint()
                 if sec["type"] not in (2, 11):
@@ -406,7 +420,17 @@ class WholeBinaryFunctionIndexer:
                 str_sec = raw_sections[sec["link"]]
                 if str_sec["type"] != 3:
                     raise ValueError(f"symbol table {sec['index']} link is not a string table")
-                strings = d[str_sec["offset"]:str_sec["offset"] + str_sec["size"]]
+                strtab_index = int(sec["link"])
+                strings = string_table_cache.get(strtab_index)
+                if strings is None:
+                    strtab_size = int(str_sec["size"])
+                    if strtab_size > self.MAX_ELF_SYMBOL_STRING_TABLE_BYTES:
+                        raise _ParserBudgetExceeded("ELF symbol string table exceeds byte budget")
+                    if strtab_size > self.MAX_ELF_TOTAL_STRING_TABLE_BYTES - total_string_table_bytes:
+                        raise _ParserBudgetExceeded("ELF aggregate string-table bytes exceed parser budget")
+                    strings = d[str_sec["offset"]:str_sec["offset"] + strtab_size]
+                    string_table_cache[strtab_index] = strings
+                    total_string_table_bytes += strtab_size
                 entsize = sec["entsize"] or 24
                 if entsize < 24 or sec["size"] % entsize:
                     raise ValueError(f"symbol table {sec['index']} has invalid entry size")
@@ -424,6 +448,8 @@ class WholeBinaryFunctionIndexer:
                     end_symbol = strings.find(bytes((0,)), st_name)
                     if end_symbol < 0:
                         raise ValueError(f"symbol table {sec['index']} contains unterminated name")
+                    if end_symbol - st_name > self.MAX_ELF_SYMBOL_NAME_BYTES:
+                        raise _ParserBudgetExceeded("ELF symbol name exceeds maximum name length")
                     name = strings[st_name:end_symbol].decode("utf-8", "replace") if st_name else ""
                     names.append(name)
                     symbol_values.append(int(st_value))
