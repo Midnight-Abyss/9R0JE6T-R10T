@@ -187,11 +187,14 @@ class TestPhase84To85MinidumpPEUnmapperAndTranscendentCLI(unittest.TestCase):
                 parameters={"path": os.path.realpath(tmp_path)},
             )
             fe_req = urllib.request.Request(
-                f"{base_url}/api/force-exec?path={tmp_path}",
+                f"{base_url}/api/force-exec",
+                data=json.dumps({"path": tmp_path}).encode("utf-8"),
                 headers={
                     "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
                     "X-HIL-Approval-Grant": json.dumps(grant.to_dict()),
                 },
+                method="POST",
             )
             with urllib.request.urlopen(fe_req) as r_fe:
                 fe_doc = json.loads(r_fe.read().decode("utf-8"))
