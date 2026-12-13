@@ -138,3 +138,14 @@ The current `reverse_forge/intent_engine.py` is a deterministic keyword-scoring 
 - Target architecture: deterministic natural grammar → typed intent IR → validated bounded capability DAG. No arbitrary shell/source-code generation or execution.
 
 The implementation plan and acceptance criteria are in [EXECUTION_RECONSTRUCTION_2026-12-14.md](EXECUTION_RECONSTRUCTION_2026-12-14.md). This work is a stable product capability, not an experimental feature.
+
+
+## Rust-first natural-language compiler — implementation checkpoint
+
+The deterministic Rust compiler is implemented in `rust_core/src/natural_language_compiler.rs` and exposed through `rf_rust_intent_compile`. The existing Python-facing intent compiler invokes the Rust implementation first when the native backend is available; Python remains a temporary compatibility fallback.
+
+Supported in this increment: bounded tokenization, objective phrase recognition, conjunctions, alternatives, negation, explicit dynamic-execution intent, static-only constraints, ambiguity reporting, clarification gating and registry-backed capability IDs.
+
+Not yet complete: target selectors, evidence/format/architecture slot constraints, resource-budget clauses, typed dependency edges, held-out NLP accuracy and safety qualification.
+
+The compiler emits a plan only. It does not emit executable code, shell commands or dispatch capabilities. Explicit dynamic intent still requires a separate HIL authorization decision.
