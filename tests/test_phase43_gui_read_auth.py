@@ -109,7 +109,7 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
 
     def test_verified_principal_can_read_target_file_metadata(self):
         with tempfile.NamedTemporaryFile(suffix=".bin") as target:
-            target.write(b"MZ" + (b"\\x00" * 128))
+            target.write(b"MZ" + (b"\x00" * 128))
             target.flush()
             path = "/api/load?path=" + urllib.parse.quote(target.name)
             with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
