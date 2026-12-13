@@ -49,9 +49,10 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
     def test_range_backed_zip_triage_uses_bounded_reads_without_archive_materialization(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("payload.exe", b"MZ" + bytes(range(256)) * 16)
+            zf.writestr("payload.exe", b"MZ" + bytes(range(256)) * 512)
             zf.writestr("notes.txt", b"safe notes")
         archive = buf.getvalue()
+        self.assertGreater(len(archive), 65577)  # Keep ZIP EOCD tail reads smaller than the archive.
         reads = []
 
         def read_range(offset, length):
