@@ -87,7 +87,7 @@ jobs:
           for lib in "$DEVICE_LIB" "$SIM_LIB"; do
             echo "=== $lib ==="
             file "$lib"
-            "$LLVM_NM" -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64)'
+            "$LLVM_NM" -g "$lib" | grep -E '(_rf_native_backend_identity|_rf_rust_entropy|_rf_rust_flirt_crc16|_rf_rust_fnv1a_64|_rf_rust_intent_compile)'
           done
 
       - name: Assemble XCFramework for Swift integration
