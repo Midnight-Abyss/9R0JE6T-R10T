@@ -166,7 +166,7 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         raw = bytearray(buf.getvalue())
         with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
             info = zf.getinfo("locked.bin")
-            central = raw.find(b"PK\\x01\\x02", info.header_offset)
+            central = raw.find(b"PK\x01\x02", info.header_offset)
             self.assertGreaterEqual(central, 0)
             flags = struct.unpack_from("<H", raw, central + 8)[0]
             struct.pack_into("<H", raw, central + 8, flags | 0x1)
