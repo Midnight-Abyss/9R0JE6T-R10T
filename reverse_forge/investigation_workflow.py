@@ -176,6 +176,10 @@ class InvestigationWorkflowEngine:
     ) -> InvestigationState:
         """Compile intent and initialize a new persistent investigation."""
         spec = intent_compiler.compile(intent_text, target_artifact, format_hint, arch_hint)
+        if spec.compiled_intent.get("requires_clarification"):
+            raise ValueError(
+                "intent_requires_operator_clarification: select one objective or resolve the negated request before starting an investigation"
+            )
         inv_id = f"inv_{uuid.uuid4().hex[:12]}"
         sha = ""
         if os.path.isfile(spec.target_artifact_path):
