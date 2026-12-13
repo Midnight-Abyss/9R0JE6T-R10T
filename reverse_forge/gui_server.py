@@ -12,7 +12,7 @@ v30.0.0 Studio & Functional Overhaul:
        address highlighting (`// @ 0x...` <-> CFG/Disassembly <-> Hex Inspector).
     4. Bottom Dock: Synchronized Hex Editor + 14-Format ImHex Data Inspector + Mitigations HUD +
        Interactive Analysis & Native Rust Engine Console (`55` Rust modules / `54` CLI commands).
-  - Zero `window.prompt()` / `window.alert()` popups: All actions (`Rename Symbol [N]`,
+  - No blocking browser dialogs: All actions (`Rename Symbol [N]`,
     `Add Comment [;]`, `Jump to Address [G]`, `Live Patch`, `Open Server Path`) use an in-app
     non-blocking Command Modal.
   - Per-Function On-Demand Decompilation (`/api/function?path=...&addr=0x...`): Clicking any
@@ -2237,9 +2237,35 @@ function setStatus(msg, color) {
 
 let activeWorkbenchToken = null;
 
-function requestWorkbenchToken() {
+let activeModalCancel = null;
+
+function openTextEntryModal(title, label, mode = 'text') {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      activeModalCancel = null;
+      resolve(value);
+    };
+    const field = mode === 'textarea'
+      ? '<textarea id="modal-secret-in" rows="8" spellcheck="false" autocomplete="off" style="width:100%;background:var(--bg-dark);border:1px solid var(--border-strong);color:var(--text-main);padding:8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;resize:vertical;"></textarea>'
+      : '<input id="modal-secret-in" type="' + (mode === 'password' ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" style="width:100%;background:var(--bg-dark);border:1px solid var(--border-strong);color:var(--text-main);padding:8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;">';
+    activeModalCancel = () => finish(null);
+    openActionModal(
+      title,
+      '<div class="modal-field"><label>' + label + '</label>' + field +
+      '<div style="font-size:10px;color:var(--text-muted);margin-top:5px;">Input is retained in page memory only for this session.</div></div>',
+      () => finish(document.getElementById('modal-secret-in').value)
+    );
+    const input = document.getElementById('modal-secret-in');
+    if (input) input.focus();
+  });
+}
+
+async function requestWorkbenchToken() {
   if (!activeWorkbenchToken) {
-    const supplied = window.prompt('Enter a verified Morrow bearer token. It is kept in page memory only.');
+    const supplied = await openTextEntryModal('Workbench Authentication', 'Verified Morrow bearer token', 'password');
     if (!supplied || !supplied.trim()) return null;
     activeWorkbenchToken = supplied.trim();
   }
@@ -2952,11 +2978,12 @@ function filterSidebar() { renderSidebar(); }
 /* Non-Blocking In-App Command Modal */
 let activeModalSubmit = null;
 function openActionModal(title, fieldsHtml, onSubmit) {
+  activeModalCancel = null;
   document.getElementById('modal-title').innerText = title;
   document.getElementById('modal-fields').innerHTML = fieldsHtml;
   activeModalSubmit = onSubmit;
   document.getElementById('action-modal').classList.add('open');
-  const firstInput = document.querySelector('#modal-fields input');
+  const firstInput = document.querySelector('#modal-fields input, #modal-fields textarea');
   if (firstInput) firstInput.focus();
   document.getElementById('modal-submit-btn').onclick = () => {
     if (activeModalSubmit) activeModalSubmit();
@@ -2964,8 +2991,11 @@ function openActionModal(title, fieldsHtml, onSubmit) {
   };
 }
 function closeActionModal() {
+  const cancel = activeModalCancel;
+  activeModalCancel = null;
   document.getElementById('action-modal').classList.remove('open');
   activeModalSubmit = null;
+  if (cancel) cancel();
 }
 
 function openPathModal() {
@@ -3310,13 +3340,17 @@ async function runForceExecVisor() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  if (!requestWorkbenchToken()) {
+  if (!(await requestWorkbenchToken())) {
     setStatus('A verified bearer token is required.', 'var(--warning)');
     return;
   }
   let approvalGrant;
   try {
-    const rawGrant = window.prompt('Paste the signed, target-bound HIL approval grant JSON.');
+    const rawGrant = await openTextEntryModal(
+      'Dynamic Execution Authorization',
+      'Signed, target-bound HIL approval grant JSON',
+      'textarea'
+    );
     if (!rawGrant) return;
     approvalGrant = JSON.parse(rawGrant);
   } catch (error) {
@@ -3432,13 +3466,13 @@ function exportCHeader() {
   setStatus("EXPORTED reverse_forge_types.h (" + appData.functions.length + " prototypes)", "var(--success)");
 }
 
-function runFullPipeline() {
+async function runFullPipeline() {
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  if (!requestWorkbenchToken()) {
+  if (!(await requestWorkbenchToken())) {
     setStatus('A verified bearer token is required.', 'var(--warning)');
     return;
   }
@@ -3483,13 +3517,13 @@ function runFullPipeline() {
     });
 }
 
-function triggerCloudSync() {
+async function triggerCloudSync() {
   const path = appData.binaryPath || appData.currentBinaryPath;
   if (!path) {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  if (!requestWorkbenchToken()) {
+  if (!(await requestWorkbenchToken())) {
     setStatus('A verified bearer token is required.', 'var(--warning)');
     return;
   }
@@ -3584,7 +3618,7 @@ async function compileInvestigationIntent() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  if (!requestWorkbenchToken()) {
+  if (!(await requestWorkbenchToken())) {
     setStatus('A verified bearer token is required.', 'var(--warning)');
     return;
   }
@@ -3619,7 +3653,7 @@ async function startIntentInvestigation() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
-  if (!requestWorkbenchToken()) {
+  if (!(await requestWorkbenchToken())) {
     setStatus('A verified bearer token is required.', 'var(--warning)');
     return;
   }
