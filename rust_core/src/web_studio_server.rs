@@ -82,7 +82,13 @@ pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
             if authority.contains('@') || authority.contains('/') || authority.contains('?') || authority.contains('#') {
                 return false;
             }
-            let host = authority.split(':').next().unwrap_or("").trim_matches(['[', ']']);
+            let host = if let Some(rest) = authority.strip_prefix('[') {
+                let Some((host, suffix)) = rest.split_once(']') else { return false };
+                if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
+                host
+            } else {
+                authority.split(':').next().unwrap_or("")
+            };
             return host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1";
         }
     }
@@ -206,6 +212,14 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         );
     }
 
+    let metadata = match fs::metadata(target_file) {
+        Ok(value) => value,
+        Err(_) => return (400, "application/json", "{\\"status\\":\\"error\\",\\"error\\":\\"Target file is unavailable\\"}".to_string()),
+    };
+    const MAX_TARGET_BYTES: u64 = 16 * 1024 * 1024;
+    if !metadata.is_file() || metadata.len() > MAX_TARGET_BYTES {
+        return (413, "application/json", "{\\"status\\":\\"error\\",\\"error\\":\\"Target must be a regular file no larger than 16 MiB\\"}".to_string());
+    }
     let data = match fs::read(target_file) {
         Ok(b) => b,
         Err(_) => {
@@ -288,6 +302,7 @@ fn handle_client(mut stream: TcpStream, default_path: Option<String>) {
                 400 => "400 Bad Request",
                 403 => "403 Forbidden",
                 405 => "405 Method Not Allowed",
+                413 => "413 Payload Too Large",
                 _ => "404 Not Found",
             };
             let resp = format!(
@@ -311,4 +326,60 @@ pub fn serve_rust_web_workbench(port: u16, default_binary: Option<String>) -> st
         std::thread::spawn(move || handle_client(stream, def_clone));
     }
     Ok(())
+}
+
+
+#[cfg(test)]
+mod http_security_tests {
+    use super::*;
+
+    #[test]
+    fn origin_rejects_localhost_lookalike_hosts() {
+        assert!(!is_trusted_localhost_origin("Origin: http://localhost.attacker.test"));
+        assert!(!is_trusted_localhost_origin("Origin: https://127.0.0.1.attacker.test"));
+        assert!(is_trusted_localhost_origin("Origin: http://localhost:8080"));
+        assert!(is_trusted_localhost_origin("Origin: http://127.0.0.1:8080"));
+        assert!(is_trusted_localhost_origin("Origin: http://[::1]:8080"));
+    }
+
+    #[test]
+    fn origin_rejects_userinfo_and_non_http_schemes() {
+        assert!(!is_trusted_localhost_origin("Origin: http://localhost@attacker.test"));
+        assert!(!is_trusted_localhost_origin("Origin: file://localhost"));
+        assert!(!is_trusted_localhost_origin("Origin: "));
+    }
+
+    #[test]
+    fn intent_endpoint_requires_post_and_bounded_plain_text() {
+        let get = "GET /api/intent/compile HTTP/1.1\r\nHost: localhost\r\n\r\n";
+        assert_eq!(route_http_request(get, None).0, 405);
+
+        let body = "Trace data flow without running the binary";
+        let post = format!(
+            "POST /api/intent/compile HTTP/1.1\r\nHost: localhost\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+            body.len(), body
+        );
+        let (status, content_type, response) = route_http_request(&post, None);
+        assert_eq!(status, 200);
+        assert_eq!(content_type, "application/json");
+        assert!(response.contains("\\\"DATA_FLOW_TRACING\\\""));
+        assert!(response.contains("\\\"execution_performed\\\":false"));
+    }
+
+    #[test]
+    fn intent_endpoint_rejects_oversized_body() {
+        let body = "x".repeat(crate::natural_language_compiler::MAX_INTENT_BYTES + 1);
+        let post = format!(
+            "POST /api/intent/compile HTTP/1.1\r\nHost: localhost\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+            body.len(), body
+        );
+        assert_eq!(route_http_request(&post, None).0, 400);
+    }
+
+    #[test]
+    fn path_guard_rejects_parent_traversal() {
+        assert!(!is_safe_path("../etc/passwd"));
+        assert!(!is_safe_path("samples/../secret.bin"));
+        assert!(is_safe_path("/tmp/sample.bin"));
+    }
 }
