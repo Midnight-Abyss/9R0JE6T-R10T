@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -108,3 +110,55 @@ class TestCgroupV2Lease(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(os.name == "nt", "Windows Job Object host qualification")
+class TestWindowsJobObjectHost(unittest.TestCase):
+    @staticmethod
+    def _sleeping_child():
+        return subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def test_job_limits_are_applied_and_attached_process_is_terminated(self):
+        memory_limit = 256 * 1024 * 1024
+        process_limit = 2
+        job = WindowsJobObject(memory_limit, 30, process_limit)
+        child = self._sleeping_child()
+        try:
+            job.attach(child.pid)
+            metrics = job.snapshot()
+            self.assertEqual(metrics["job_process_memory_limit_bytes"], memory_limit)
+            self.assertEqual(metrics["job_memory_limit_bytes"], memory_limit)
+            self.assertEqual(metrics["job_active_process_limit"], process_limit)
+            flags = metrics["job_limit_flags"]
+            for required_flag in (0x0002, 0x0004, 0x0008, 0x0100, 0x0200, 0x2000):
+                self.assertTrue(flags & required_flag, f"missing Job Object limit flag: {required_flag:#x}")
+            job.terminate()
+            child.wait(timeout=10)
+            self.assertNotEqual(child.returncode, 0)
+        finally:
+            job.terminate()
+            cleanup_error = job.close()
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+            self.assertIsNone(cleanup_error)
+
+    def test_closing_job_handle_terminates_attached_process(self):
+        job = WindowsJobObject(256 * 1024 * 1024, 30, 2)
+        child = self._sleeping_child()
+        try:
+            job.attach(child.pid)
+            cleanup_error = job.close()
+            self.assertIsNone(cleanup_error)
+            child.wait(timeout=10)
+            self.assertNotEqual(child.returncode, 0)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+            job.close()
