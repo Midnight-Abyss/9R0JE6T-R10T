@@ -4,6 +4,7 @@ import socketserver
 import threading
 import urllib.request
 import unittest
+from unittest.mock import patch
 
 from reverse_forge.gui_server import GUIWorkbenchHandler, HTML_TEMPLATE
 from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
@@ -60,20 +61,31 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
         t.start()
         try:
             base_url = f"http://127.0.0.1:{port}"
-            with urllib.request.urlopen(f"{base_url}/api/native-rust?cmd=omni-audit") as r_nr:
-                nr_doc = json.loads(r_nr.read().decode("utf-8"))
-            self.assertEqual(nr_doc["status"], "ok")
-            self.assertEqual(nr_doc["command"], "omni-audit")
 
-            with urllib.request.urlopen(
-                f"{base_url}/api/function?path={urllib.parse.quote(fixture_path)}&addr={hex(bundle.va)}"
-            ) as r_fn:
-                fn_doc = json.loads(r_fn.read().decode("utf-8"))
-            self.assertEqual(fn_doc["status"], "ok")
-            self.assertIn("decompiled_c", fn_doc["function"])
-            self.assertIn("pcode_ssa_text", fn_doc["function"])
-            self.assertIn("rizin_esil_text", fn_doc["function"])
-            self.assertIn("angr_vex_text", fn_doc["function"])
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                with urllib.request.urlopen(f"{base_url}/api/native-rust?cmd=omni-audit") as r_nr:
+                    nr_doc = json.loads(r_nr.read().decode("utf-8"))
+                self.assertEqual(nr_doc["status"], "ok")
+                self.assertEqual(nr_doc["command"], "omni-audit")
+
+                with urllib.request.urlopen(
+                    f"{base_url}/api/function?path={urllib.parse.quote(fixture_path)}&addr={hex(bundle.va)}"
+                ) as r_fn:
+                    fn_doc = json.loads(r_fn.read().decode("utf-8"))
+                self.assertEqual(fn_doc["status"], "ok")
+                self.assertIn("decompiled_c", fn_doc["function"])
+                self.assertIn("pcode_ssa_text", fn_doc["function"])
+                self.assertIn("rizin_esil_text", fn_doc["function"])
+                self.assertIn("angr_vex_text", fn_doc["function"])
         finally:
             httpd.shutdown()
             httpd.server_close()
