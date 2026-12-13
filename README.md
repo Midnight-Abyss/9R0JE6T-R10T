@@ -181,7 +181,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | reverse_forge/investigation_intelligence.py | Advisory pattern-similarity feedback in adaptive static command planning |
 | reverse_forge/dataflow_engine.py | Call-graph and source/sink context graph |
 | reverse_forge/fine_grain_taint_engine.py | Instruction-level register and memory taint tracking |
-| reverse_forge/native_rust_bridge.py | Native backend selection, integrity and ABI checks |
+| reverse_forge/native_rust_bridge.py | Native backend selection, ABI checks, bounded worker dispatch, parent-side result validation, crash quarantine and Python fallback |
 | rust_core/ | Rust native implementation and C ABI surface |
 | tests/ | Regression, differential, native and ground-truth qualification |
 
@@ -323,3 +323,18 @@ Archive triage now exposes `triage_container_range(read_range, target_size)` for
 ## Continuous integration and release gates
 
 Morrow's CI is split into four workflows: hardened regression and native qualification, compiled ground-truth corpus, iOS device/simulator qualification, and tagged release assembly. The hardened workflow gates release-evidence generation on the Python regression matrix and package/native checks. See [CI and verification strategy](docs/TEST_STRATEGY.md) and [release process](docs/RELEASE_PROCESS.md) for exact coverage and failure handling.
+
+### Native adapter isolation
+
+Built-in Rust/C ABI operations (entropy, CRC16, FNV-1a64, micro-visor,
+P-Code, and the optional intent classifier) run in a disposable resource-limited
+worker by default. Only bounded inputs and JSON-safe results cross the process
+boundary. Worker crashes, timeouts, and invalid responses quarantine native
+execution for the remainder of the parent process; supported operations fall
+back to their Python reference implementation.
+
+Set `MORROW_NATIVE_ISOLATION=0` only for controlled development/testing. This
+disables crash containment. The worker shares the current user's OS identity
+and is not a complete filesystem/network security sandbox. See
+[the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for enforcement
+details and limitations.
