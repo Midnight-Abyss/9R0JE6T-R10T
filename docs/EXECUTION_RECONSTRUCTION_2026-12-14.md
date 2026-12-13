@@ -304,3 +304,8 @@ The P0 trust-boundary defects above are addressed in source, but the complete 42
 | Full legacy API route assurance | **55%** |
 
 These are engineering estimates, not measured test coverage. Phase closure still requires all configured hosted workflows and the full Python regression suite to pass on the final commit.
+
+
+### API inventory reconciliation after method migration
+
+The original assessment recorded the baseline distribution before the remediation. Current source contains **41 unique API paths plus the root page**: **11 POST branches and 34 GET branches**. Four GET branches (pipeline, cloud sync, force-exec and debugger) are retained only as 405 rejection stubs; their functional operations are POST-only.
