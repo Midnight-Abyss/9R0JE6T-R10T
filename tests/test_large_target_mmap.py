@@ -266,7 +266,6 @@ class LargeTargetMmapTests(unittest.TestCase):
                 mapped, intel.metadata, cancel_check=state.check_cancelled,
                 read_range=read_range,
             )
-            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 0):
             entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
             self.assertGreater(len(entries), 0)
             self.assertTrue(range_reads)
@@ -296,7 +295,8 @@ class LargeTargetMmapTests(unittest.TestCase):
             b"", {}, cancel_check=state.check_cancelled,
             read_range=read_range, target_size=state.size,
         )
-        entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
+        with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 0):
+            entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
         self.assertEqual(indexer.elf_metadata["parse_status"], "supported_elf64_little_x86_64")
         self.assertGreater(len(entries), 0)
         self.assertTrue(reads)
