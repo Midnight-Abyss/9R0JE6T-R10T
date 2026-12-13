@@ -265,7 +265,7 @@ class TestInvestigationWorkflowEngine(unittest.TestCase):
 
     def test_hil_safety_gate_rejection_static_pivot(self) -> None:
         state = self.engine.create_investigation(
-            "Analyze suspicious stealth evasion in binary",
+            "Analyze suspicious stealth evasion in binary and execute dynamically in a sandbox",
             self.target,
         )
         paused_state = self.engine.run_to_completion_or_hil(state.investigation_id, max_steps=8)
