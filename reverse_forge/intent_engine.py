@@ -259,10 +259,26 @@ class IntentCompiler:
         questions, evidence, deliverables = self._derive_questions_and_evidence(obj_type, cleaned)
 
         # 3. Dynamic execution & HIL constraints
-        dynamic_req = (obj_type in (InvestigationObjectiveType.CRASH_ROOT_CAUSE, InvestigationObjectiveType.SUSPICIOUS_BEHAVIOR)) or any(
-            w in cleaned for w in ["run", "execute", "dynamic", "sandbox", "trace", "hook", "dbi", "live", "fault"]
+        # Static investigation is the default, including crash triage and data-flow tracing.
+        # Only explicit runtime verbs request dynamic execution; "trace" alone is static vocabulary.
+        dynamic_req = any(
+            phrase in cleaned for phrase in (
+                "execute dynamically", "dynamic execution", "run in sandbox",
+                "execute in sandbox", "run the binary", "live instrumentation",
+                "instrument at runtime", "hook at runtime", "emulate the binary",
+                "fuzz the target",
+            )
         )
-        hil_req = dynamic_req or any(w in cleaned for w in ["exploit", "fuzz", "patch", "modify", "network"])
+        static_only = any(
+            phrase in cleaned for phrase in (
+                "static only", "static analysis only", "do not execute",
+                "don't execute", "without executing", "without running",
+                "never run", "no dynamic execution", "do not run", "don't run",
+            )
+        )
+        if static_only:
+            dynamic_req = False
+        hil_req = dynamic_req or any(w in cleaned for w in ["exploit", "patch", "modify"])
 
         # 4. Map candidate tools from CapabilityRegistry
         candidate_tools, techniques = self._select_candidate_tools(obj_type, format_hint or "*", arch_hint or "*", dynamic_req)
