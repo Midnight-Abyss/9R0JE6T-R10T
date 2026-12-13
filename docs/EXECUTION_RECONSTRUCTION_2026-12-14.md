@@ -312,3 +312,15 @@ The original assessment recorded the baseline distribution before the remediatio
 
 
 **Owner isolation refinement:** investigation records now store both `owner_uid` and `tenant_id`. Status reads require exact owner and tenant matches, and HIL decisions for API-created investigations require the same verified owner principal. Same-tenant cross-user status access returns 404.
+
+
+## Follow-on phase: reliability and trust-boundary regression closure
+
+The first full regression run on commit `9acee9b81b94` exposed two failures across Python 3.10, 3.11 and 3.12:
+
+1. The HIL rejection-pivot test described suspicious static analysis but expected a dynamic-execution approval gate. The test request was ambiguous relative to the explicit policy: suspicious-behavior analysis is static by default, and only explicit runtime verbs request sandbox execution. The test now explicitly requests dynamic sandbox execution. A paired regression asserts that the same suspicious-behavior request without runtime verbs completes statically and never invokes the micro-visor.
+2. The workbench still used blocking browser dialogs for bearer-token and signed HIL-grant input despite its non-blocking modal design. These inputs now use the existing in-app modal; bearer tokens use a password field and approval grants use a multiline field. Cancellation resolves without submitting. The pipeline and cloud-sync entry points now await token acquisition.
+
+The follow-on validation asserts no browser prompt/alert calls remain in the served HTML and that the in-app authentication and HIL grant flows are present. This corrects the code and the test contract rather than weakening the safety policy.
+
+**CI state:** the preceding run's native Rust, cross-platform native builds, binary qualification, packaging, Windows containment, iOS native build, and ground-truth jobs passed. Its full regression job failed on the two issues above. The remediation commits require a fresh complete CI run; do not count them as passing until that run completes.
