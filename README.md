@@ -359,3 +359,9 @@ See [the execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) 
 Investigation compilation, investigation execution, pipeline jobs, cloud synchronization, debugger controls and force-exec require a verified bearer token. The workbench prompts for the token and retains it only in page memory. Job and investigation status responses are restricted to the authenticated owner and tenant. State-changing pipeline, cloud-sync, debugger and force-exec actions use POST; the former GET action routes return 405.
 
 The standalone Rust Web Studio remains a separate loopback-only, unauthenticated development surface. Do not expose it to LAN/public networks. See [the execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) for remaining API assurance work.
+
+
+## Engineering policy
+
+- [Rust-first engineering language policy](docs/ENGINEERING_LANGUAGE_POLICY.md)
+- [Execution reconstruction and proof status](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md)
