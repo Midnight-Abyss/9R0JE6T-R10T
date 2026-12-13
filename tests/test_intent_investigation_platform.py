@@ -112,8 +112,8 @@ class TestIntentCompiler(unittest.TestCase):
             self.target,
         )
         self.assertEqual(spec.objective_type, InvestigationObjectiveType.CRASH_ROOT_CAUSE)
-        self.assertTrue(spec.requires_dynamic_execution)
-        self.assertTrue(spec.requires_hil_approval)
+        self.assertFalse(spec.requires_dynamic_execution)
+        self.assertFalse(spec.requires_hil_approval)
 
     def test_intent_classification_suspicious_behavior(self) -> None:
         spec = self.compiler.compile(
@@ -121,8 +121,8 @@ class TestIntentCompiler(unittest.TestCase):
             self.target,
         )
         self.assertEqual(spec.objective_type, InvestigationObjectiveType.SUSPICIOUS_BEHAVIOR)
-        self.assertTrue(spec.requires_dynamic_execution)
-        self.assertTrue(spec.requires_hil_approval)
+        self.assertFalse(spec.requires_dynamic_execution)
+        self.assertFalse(spec.requires_hil_approval)
 
     def test_intent_classification_data_flow(self) -> None:
         spec = self.compiler.compile(
@@ -187,9 +187,9 @@ class TestInvestigationWorkflowEngine(unittest.TestCase):
     def test_hil_safety_gate_blocking_and_approval(self) -> None:
         from reverse_forge.authorization import AuthorizationDeniedError, OperationType
 
-        # Crash root cause requires dynamic execution -> triggers HIL gate
+        # Dynamic execution is explicit; crash triage alone remains static by default.
         state = self.engine.create_investigation(
-            "Find root cause of crash and memory fault",
+            "Run in sandbox to find root cause of crash and memory fault",
             self.target,
         )
         self.assertTrue(state.spec.requires_dynamic_execution)
