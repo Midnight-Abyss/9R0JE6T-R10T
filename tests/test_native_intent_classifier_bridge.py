@@ -150,6 +150,7 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
     def test_valid_compiled_intent_plan(self):
         payload = {
             "status": "ok",
+            "schema_version": 2,
             "normalized_intent": "trace data flow",
             "objectives": ["DATA_FLOW_TRACING"],
             "static_only": True,
@@ -159,7 +160,17 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
             "ambiguous": False,
             "alternatives_present": False,
             "requires_clarification": False,
-            "target": None,
+            "target": "./samples/Example.elf",
+            "target_format": "ELF",
+            "target_architecture": "x86_64",
+            "requested_evidence": ["TAINT_PATH", "CALL_GRAPH"],
+            "resource_budget": {
+                "wall_time_seconds": 45,
+                "max_iterations": 20,
+                "max_input_bytes": 16 * 1024 * 1024,
+                "max_output_bytes": 4 * 1024 * 1024,
+                "max_capability_nodes": 32,
+            },
             "capability_nodes": ["rust_zero_copy_parser", "datalog_vsa_taint"],
             "unresolved": [],
             "assumptions": ["static default"],
@@ -171,11 +182,58 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
         NativeRustAccelerator._current_backend = BackendExecutionMode.RUST_NATIVE
         result = NativeRustAccelerator.native_compile_intent("Trace data flow")
         self.assertEqual(result["objectives"], ["DATA_FLOW_TRACING"])
+        self.assertEqual(result["target"], "./samples/Example.elf")
+        self.assertEqual(result["requested_evidence"], ["TAINT_PATH", "CALL_GRAPH"])
+        self.assertEqual(result["resource_budget"]["wall_time_seconds"], 45)
         self.assertFalse(result["execution_performed"])
+
+    def test_compiled_plan_rejects_unsafe_typed_slots(self):
+        base = {
+            "status": "ok",
+            "schema_version": 2,
+            "normalized_intent": "inspect target",
+            "objectives": ["GENERAL_RECON"],
+            "static_only": True,
+            "dynamic_requested": False,
+            "dynamic_blocked_by_static_only": False,
+            "requires_hil": False,
+            "ambiguous": False,
+            "alternatives_present": False,
+            "requires_clarification": False,
+            "target": "./sample.bin",
+            "target_format": "ELF",
+            "target_architecture": "x86_64",
+            "requested_evidence": ["IMPORTS"],
+            "resource_budget": {
+                "wall_time_seconds": 60,
+                "max_iterations": 25,
+                "max_input_bytes": 16 * 1024 * 1024,
+                "max_output_bytes": 4 * 1024 * 1024,
+                "max_capability_nodes": 32,
+            },
+            "capability_nodes": [],
+            "unresolved": [],
+            "assumptions": [],
+            "execution_performed": False,
+        }
+        mutations = (
+            {"target": "./sample.bin\\n"},
+            {"target_format": "UNKNOWN"},
+            {"target_architecture": "UNSUPPORTED"},
+            {"requested_evidence": ["EXECUTE_SHELL"]},
+            {"resource_budget": {**base["resource_budget"], "max_iterations": 1000}},
+        )
+        for mutation in mutations:
+            with self.subTest(mutation=mutation):
+                candidate = {**base, **mutation}
+                self.assertIsNone(
+                    NativeRustAccelerator._validate_compiled_intent_payload(json.dumps(candidate))
+                )
 
     def test_compiled_plan_rejects_execution_claim(self):
         payload = {
             "status": "ok",
+            "schema_version": 2,
             "normalized_intent": "test",
             "objectives": ["GENERAL_RECON"],
             "static_only": True,
@@ -186,6 +244,16 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
             "alternatives_present": False,
             "requires_clarification": False,
             "target": None,
+            "target_format": None,
+            "target_architecture": None,
+            "requested_evidence": [],
+            "resource_budget": {
+                "wall_time_seconds": 60,
+                "max_iterations": 25,
+                "max_input_bytes": 16 * 1024 * 1024,
+                "max_output_bytes": 4 * 1024 * 1024,
+                "max_capability_nodes": 32,
+            },
             "capability_nodes": [],
             "unresolved": [],
             "assumptions": [],
