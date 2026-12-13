@@ -445,6 +445,6 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - [x] Add exact-length bounded reads for pattern evidence and context.
 - [x] Scan ASCII, UTF-16LE and wildcard-hex patterns in 64 KiB windows with cross-window overlap.
 - [x] Preserve match offsets and virtual-address/section resolution while avoiding a second whole-image regex scan buffer.
-- [x] Wire the verified snapshot range reader into unified dossier generation.
+- [x] Expose the range-backed scanner through AnalysisOrchestrator.smart_query, bound to the session's verified snapshot.
 - [x] Add boundary, equivalence, short-read and invalid-query regressions.
 - [ ] Migrate remaining dossier generators and specialist analysis engines to range/stream contracts; ship independent slices whenever their contracts are testable.

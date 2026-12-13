@@ -5793,6 +5793,31 @@ class AnalysisOrchestrator:
             self.state._target_data = cached_data
             if self.state.objective != objective:
                 raise ValueError("Analysis checkpoint objective mismatch")
+
+    def smart_query(self, query: str) -> Dict[str, Any]:
+        """Run a read-only binary query against this session's verified snapshot."""
+        if not isinstance(query, str):
+            raise ValueError("query_must_be_string")
+        state = self.state
+        data = state.read_target_buffer()
+        engine = BinaryIntelEngine(
+            data,
+            filepath=state.target_path,
+            cancel_check=state.check_cancelled,
+            extract_strings=False,
+            read_range=state.read_target_range,
+        )
+        metadata = state.facts.get("metadata")
+        if isinstance(metadata, dict):
+            engine.metadata = metadata
+            engine.format_name = str(
+                metadata.get("detected_format", metadata.get("format", engine.format_name))
+            )
+        extracted = state.facts.get("strings")
+        if isinstance(extracted, dict):
+            engine.extracted_strings = extracted
+        return asdict(engine.smart_query(query))
+
     def run(self, max_steps: int = 100, max_seconds: Optional[float] = None,
             checkpoint_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
             command_event_callback: Optional[Callable[[Dict[str, Any]], None]] = None,

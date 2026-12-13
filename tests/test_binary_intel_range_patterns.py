@@ -61,3 +61,23 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_orchestrator_smart_query_uses_verified_range_reader(self):
+        import os
+        import tempfile
+        from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
+
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"prefix\\x00Morrow-Offline\\x00suffix")
+            target_path = target.name
+        try:
+            orchestrator = AnalysisOrchestrator(target_path)
+            result = orchestrator.smart_query("Morrow-Offline")
+            self.assertEqual(result["intent_classified"], "SYMBOL_AND_PATTERN_SEARCH")
+            self.assertGreaterEqual(result["total_matches"], 1)
+            self.assertTrue(any(
+                item.get("match_type") == "ASCII_STRING"
+                for item in result["results"]
+            ))
+        finally:
+            os.unlink(target_path)
