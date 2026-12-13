@@ -4183,12 +4183,26 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             ) and not auth_user.can_modify():
                 self._json_response({"status": "error", "error": "Analyst or lead role required for this operation"}, status=403)
                 return
-        content_len = int(self.headers.get("Content-Length", "0"))
+        try:
+            content_len = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self._json_response({"status": "error", "error": "Invalid Content-Length"}, status=400)
+            return
         if content_len <= 0 or content_len > self.MAX_UPLOAD_BYTES:
             self._json_response({"status": "error", "error": "Invalid or oversized payload"}, status=400)
             return
+        control_routes = {
+            "/api/investigate/compile", "/api/investigate/start", "/api/investigate/approve",
+            "/api/pipeline", "/api/cloud/sync", "/api/force-exec", "/api/debug",
+        }
+        if path in control_routes and content_len > 64 * 1024:
+            self._json_response({"status": "error", "error": "Control request exceeds the 64 KiB limit"}, status=413)
+            return
 
         raw_body = self.rfile.read(content_len)
+        if len(raw_body) != content_len:
+            self._json_response({"status": "error", "error": "Incomplete request body"}, status=400)
+            return
 
         if path == "/api/pipeline":
             user = auth_user
