@@ -202,3 +202,12 @@ The unified `identify_binary` command now probes a bounded 64-byte prefix and pa
 ### Range-backed ZIP/APK triage
 
 Archive triage now exposes `triage_container_range(read_range, target_size)` for ZIP/APK inputs. A seekable read-only facade services ZIP central-directory and member reads directly from the verified snapshot range API. Member decompression remains chunked and subject to existing per-member, aggregate-uncompressed, entry-count, and compression-ratio budgets. No archive-wide byte buffer is created. Other container formats remain explicitly unsupported by this range entry point and return incomplete-coverage metadata; they do not silently fall back to whole-image reads.
+
+
+## Windows Job Object qualification
+
+On Windows, isolated capability workers use a Job Object configured with per-process and aggregate job memory ceilings, per-process and aggregate user CPU-time ceilings, an active-process ceiling, and kill-on-close. The adapter attaches the spawned worker before releasing its parent-controlled start gate; attachment failure prevents worker execution.
+
+Worker resource snapshots expose the effective configured process-memory limit, job-memory limit, active-process limit, limit flags, and peak process/job memory. These are configuration and peak-use observations, not a guarantee that every Windows resource metric is available after forced termination.
+
+The dedicated `windows-worker-containment` CI job runs on `windows-latest` and exercises real process assignment, effective-limit inspection, explicit job termination, and kill-on-close cleanup. A green result qualifies these tested Job Object behaviors on the hosted Windows runner; it does not establish Windows file-growth containment, every Windows native-adapter path, or behavior on all Windows editions and policies.
