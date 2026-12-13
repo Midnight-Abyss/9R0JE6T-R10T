@@ -112,6 +112,7 @@ class InvestigationSpecification:
     max_iterations: int = 25
     remaining_uncertainties: List[str] = field(default_factory=list)
     inferred_assumptions: List[str] = field(default_factory=list)
+    compiled_intent: Dict[str, Any] = field(default_factory=dict)
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def to_dict(self) -> Dict[str, Any]:
@@ -172,9 +173,72 @@ class IntentCompiler:
         format_hint: Optional[str] = None,
         arch_hint: Optional[str] = None,
     ) -> InvestigationSpecification:
-        """Parse natural language intent into a structured InvestigationSpecification."""
+        """Compile through Rust first; retain Python only as a migration fallback."""
         cleaned = intent_text.strip().lower()
         spec_id = f"spec_{uuid.uuid4().hex[:12]}"
+
+        try:
+            from reverse_forge.native_rust_bridge import NativeRustAccelerator
+
+            native_plan = NativeRustAccelerator.native_compile_intent(intent_text)
+        except Exception:
+            logger.debug("Rust intent compiler unavailable; using compatibility fallback", exc_info=True)
+            native_plan = None
+
+        if native_plan is not None:
+            objective_names = native_plan.get("objectives", [])
+            objective_name = objective_names[0] if objective_names else InvestigationObjectiveType.GENERAL_RECON.value
+            obj_type = InvestigationObjectiveType(objective_name)
+            questions, evidence, deliverables = self._derive_questions_and_evidence(obj_type, cleaned)
+            selected = []
+            for tool_id in native_plan.get("capability_nodes", []):
+                capability = self.registry.get_tool(tool_id)
+                if capability is not None and capability.matches_target(format_hint or "*", arch_hint or "*"):
+                    selected.append(tool_id)
+            unresolved = list(native_plan.get("unresolved", []))
+            if len(objective_names) > 1:
+                unresolved.append("Multiple objectives were compiled; review the typed intent before dispatch.")
+            if native_plan.get("ambiguous") and not unresolved:
+                unresolved.append("The compiled intent requires operator clarification.")
+            safety = [
+                "Rust compiler emits a plan only; it does not execute capabilities",
+                "Static analysis is the default execution policy",
+                "Capability dispatch requires registry validation and independent authorization",
+                "Target path canonicalization and scope checks remain mandatory",
+            ]
+            if native_plan.get("dynamic_blocked_by_static_only"):
+                safety.append("Dynamic execution was blocked by the explicit static-only constraint")
+            if native_plan.get("requires_hil"):
+                safety.append("Dynamic execution requires a separate verified HIL authorization")
+            assumptions = list(native_plan.get("assumptions", []))
+            if format_hint:
+                assumptions.append(f"Operator supplied format hint: {format_hint}")
+            if arch_hint:
+                assumptions.append(f"Operator supplied architecture hint: {arch_hint}")
+            return InvestigationSpecification(
+                spec_id=spec_id,
+                raw_intent=intent_text,
+                objective_type=obj_type,
+                primary_objective=intent_text.strip(),
+                target_artifact_path=target_artifact,
+                candidate_tools=selected,
+                candidate_techniques=list(selected),
+                questions_to_answer=questions,
+                required_evidence_types=evidence,
+                expected_deliverables=deliverables,
+                requires_dynamic_execution=bool(native_plan.get("requires_hil")),
+                requires_hil_approval=bool(native_plan.get("requires_hil")),
+                safety_constraints=safety,
+                budget_seconds=60.0,
+                max_iterations=25,
+                remaining_uncertainties=unresolved,
+                inferred_assumptions=assumptions,
+                compiled_intent=native_plan,
+            )
+
+        # Compatibility fallback is retained only for environments where the Rust
+        # shared library has not yet been built or cannot be loaded.
+        cleaned = intent_text.strip().lower()
 
         # 1. Classify Primary Objective Type.
         # Python remains the default authority. Native execution is strictly opt-in.
