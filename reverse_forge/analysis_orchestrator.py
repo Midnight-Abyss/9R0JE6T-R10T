@@ -5942,6 +5942,8 @@ class AnalysisOrchestrator:
                 status = "COMPLETED"
                 error = None
             except WorkerCancelled as exc:
+                if getattr(exc, "resource_metrics", None) is not None:
+                    resource_metrics["worker"] = exc.resource_metrics
                 status = "CANCELLED"
                 error = str(exc)[:2000]
                 facts = {}
@@ -5950,6 +5952,8 @@ class AnalysisOrchestrator:
                     else "cancelled_by_caller"
                 )
             except (WorkerResourceExceeded, WorkerTimedOut) as exc:
+                if getattr(exc, "resource_metrics", None) is not None:
+                    resource_metrics["worker"] = exc.resource_metrics
                 error_class = type(exc).__name__
                 status = "BUDGET_EXHAUSTED"
                 error = str(exc)[:2000]
@@ -5960,6 +5964,8 @@ class AnalysisOrchestrator:
                     "its partial facts were discarded and dependent commands remain blocked."
                 )
             except WorkerExecutionError as exc:
+                if getattr(exc, "resource_metrics", None) is not None:
+                    resource_metrics["worker"] = exc.resource_metrics
                 error_class = type(exc).__name__
                 status = "FAILED"
                 error = str(exc)[:2000]

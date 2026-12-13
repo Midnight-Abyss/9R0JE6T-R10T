@@ -115,6 +115,12 @@ class TestCapabilityWorker(unittest.TestCase):
             "cgroup_v2_memory_pids", "cgroup_v2_memory_only", "rlimit_as_only",
             "windows_job_object",
         })
+        self.assertEqual(metrics["worker_status"], "completed")
+        self.assertEqual(metrics["worker_memory_limit_bytes"], 1024 * 1024 * 1024)
+        self.assertIn(metrics["worker_memory_enforcement"], {
+            "cgroup_v2_hard_limit", "windows_job_object_hard_limit",
+            "rlimit_as_virtual_address_space_only",
+        })
 
     def test_worker_input_limit_is_enforced_before_spawn(self):
         with self.assertRaises(WorkerResourceExceeded):
@@ -124,19 +130,34 @@ class TestCapabilityWorker(unittest.TestCase):
                 limits=WorkerLimits(input_bytes=128),
             )
 
-    def test_worker_output_limit_is_enforced_before_publication(self):
-        with self.assertRaises(WorkerResourceExceeded):
+    def test_worker_output_limit_is_enforced_before_publication_with_metrics(self):
+        with self.assertRaises(WorkerResourceExceeded) as caught:
             run_isolated_callable(
                 _large_value,
                 limits=WorkerLimits(output_bytes=128),
             )
+        metrics = caught.exception.resource_metrics
+        self.assertEqual(metrics["worker_status"], "resource_exceeded")
+        self.assertEqual(metrics["worker_failure_reason"], "worker_output_limit")
+        self.assertGreater(metrics["worker_output_bytes"], 128)
+        self.assertIsNotNone(metrics["worker_peak_rss_bytes"])
 
-    def test_worker_wall_timeout_terminates_child(self):
-        with self.assertRaises(WorkerTimedOut):
+    def test_worker_wall_timeout_terminates_child_and_retains_failure_metrics(self):
+        with self.assertRaises(WorkerTimedOut) as caught:
             run_isolated_callable(
                 _sleep,
                 limits=WorkerLimits(cpu_seconds=2, wall_seconds=0.1),
             )
+        metrics = caught.exception.resource_metrics
+        self.assertIsInstance(metrics, dict)
+        self.assertEqual(metrics["worker_status"], "timed_out")
+        self.assertEqual(metrics["worker_memory_limit_bytes"], 1024 * 1024 * 1024)
+        self.assertIn(metrics["worker_memory_enforcement"], {
+            "cgroup_v2_hard_limit", "windows_job_object_hard_limit",
+            "rlimit_as_virtual_address_space_only",
+        })
+        self.assertGreaterEqual(metrics["worker_wall_seconds"], 0.1)
+        self.assertIsNotNone(metrics["worker_exit_code"])
 
     def test_worker_rejects_non_serializable_callable_without_fork_fallback(self):
         from reverse_forge.capability_worker import WorkerExecutionError
@@ -146,12 +167,14 @@ class TestCapabilityWorker(unittest.TestCase):
     def test_worker_cancellation_terminates_spawned_child(self):
         from reverse_forge.capability_worker import WorkerCancelled
         started = time.monotonic()
-        with self.assertRaises(WorkerCancelled):
+        with self.assertRaises(WorkerCancelled) as caught:
             run_isolated_callable(
                 _sleep,
                 limits=WorkerLimits(cpu_seconds=2, wall_seconds=3),
                 cancel_check=lambda: time.monotonic() - started > 0.15,
             )
+        self.assertEqual(caught.exception.resource_metrics["worker_status"], "cancelled")
+        self.assertIsNotNone(caught.exception.resource_metrics["worker_exit_code"])
 
     @unittest.skipUnless(os.name == "nt", "Windows Job Object qualification")
     def test_windows_job_close_terminates_descendant_processes(self):
@@ -243,9 +266,14 @@ class TestCapabilityWorker(unittest.TestCase):
                 "reverse_forge.capability_worker.create_platform_containment",
                 return_value=_AttachFailureContainment(),
             ):
-                with self.assertRaisesRegex(WorkerExecutionError, "worker_containment_attach_failed"):
+                with self.assertRaisesRegex(WorkerExecutionError, "worker_containment_attach_failed") as caught:
                     run_isolated_callable(_write_marker, str(marker))
             self.assertFalse(marker.exists())
+            self.assertEqual(caught.exception.resource_metrics["worker_status"], "failed")
+            self.assertEqual(
+                caught.exception.resource_metrics["worker_failure_reason"],
+                "worker_containment_attach_failed",
+            )
 
     def test_worker_cleanup_terminates_descendant_processes(self):
         if os.name != "posix":
@@ -305,6 +333,9 @@ class TestCapabilityWorker(unittest.TestCase):
             self.assertEqual(state.results[-1].status, "BUDGET_EXHAUSTED")
             self.assertNotIn("must_not_publish", state.facts)
             self.assertEqual(state.results[-1].facts, {})
+            worker_metrics = state.results[-1].resource_metrics["worker"]
+            self.assertEqual(worker_metrics["worker_status"], "resource_exceeded")
+            self.assertEqual(worker_metrics["worker_memory_limit_bytes"], 1024 * 1024 * 1024)
         finally:
             os.unlink(target_path)
 

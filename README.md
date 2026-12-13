@@ -228,3 +228,13 @@ Legacy whole-file CLI commands enforce a 256 MiB materialization ceiling and
 reject files that change during the read. Larger artifacts should use the
 streaming/range-aware workflows or unified orchestrator; the ceiling is not a
 peak-RSS guarantee.
+
+
+### Isolated worker resource evidence
+
+Worker outcomes preserve telemetry for success, cancellation, timeout, containment
+failure, abnormal exit and OS resource termination. Reports distinguish a hard
+cgroup-v2/Windows Job Object memory limit from a POSIX RLIMIT_AS virtual-address
+space limit; the requested byte ceiling is not presented as an RSS guarantee.
+Peak-memory values unavailable after forced termination remain explicitly
+unavailable. Failed workers never publish partial facts.

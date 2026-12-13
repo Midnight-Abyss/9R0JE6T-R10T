@@ -12,7 +12,11 @@ from reverse_forge.worker_containment import (
     ContainmentUnavailable, create_platform_containment,
 )
 
-class WorkerExecutionError(RuntimeError): pass
+class WorkerExecutionError(RuntimeError):
+    def __init__(self, message, *, resource_metrics=None):
+        super().__init__(message)
+        self.resource_metrics = resource_metrics
+
 class WorkerTimedOut(WorkerExecutionError): pass
 class WorkerCancelled(WorkerExecutionError): pass
 class WorkerResourceExceeded(WorkerExecutionError): pass
@@ -133,27 +137,40 @@ def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runn
             value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
             allow_nan=False,
         ).encode()
+        times = os.times()
+        peak_rss_bytes, peak_rss_source = _peak_rss_bytes()
+        terminal_metrics = {
+            "worker_wall_seconds": time.monotonic() - started,
+            "worker_cpu_seconds": times.user + times.system,
+            "worker_peak_rss_bytes": peak_rss_bytes,
+            "worker_peak_rss_source": peak_rss_source,
+        }
         if len(payload) > limits.output_bytes:
             envelope = {
                 "status": "resource_exceeded",
                 "reason": "worker_output_limit",
                 "output_bytes": len(payload),
+                **terminal_metrics,
             }
         else:
-            times = os.times()
-            peak_rss_bytes, peak_rss_source = _peak_rss_bytes()
             envelope = {
                 "status": "completed",
                 "payload": payload.decode(),
-                "worker_wall_seconds": time.monotonic() - started,
-                "worker_cpu_seconds": times.user + times.system,
-                "worker_peak_rss_bytes": peak_rss_bytes,
-                "worker_peak_rss_source": peak_rss_source,
+                **terminal_metrics,
             }
         conn.send_bytes(json.dumps(envelope).encode())
     except MemoryError:
         try:
-            conn.send_bytes(b'{"status":"resource_exceeded","reason":"worker_memory_exhausted"}')
+            times = os.times()
+            peak_rss_bytes, peak_rss_source = _peak_rss_bytes()
+            conn.send_bytes(json.dumps({
+                "status": "resource_exceeded",
+                "reason": "worker_memory_exhausted",
+                "worker_wall_seconds": time.monotonic() - started,
+                "worker_cpu_seconds": times.user + times.system,
+                "worker_peak_rss_bytes": peak_rss_bytes,
+                "worker_peak_rss_source": peak_rss_source,
+            }).encode())
         except Exception:
             pass
     except BaseException as exc:
@@ -162,8 +179,15 @@ def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runn
             status = "resource_exceeded" if kind == "ResourceBudgetExceeded" else (
                 "cancelled" if kind == "AnalysisCancelled" else "failed"
             )
+            times = os.times()
+            peak_rss_bytes, peak_rss_source = _peak_rss_bytes()
             conn.send_bytes(json.dumps({
-                "status": status, "error": (kind + ": " + str(exc))[:2000]
+                "status": status,
+                "error": (kind + ": " + str(exc))[:2000],
+                "worker_wall_seconds": time.monotonic() - started,
+                "worker_cpu_seconds": times.user + times.system,
+                "worker_peak_rss_bytes": peak_rss_bytes,
+                "worker_peak_rss_source": peak_rss_source,
             }).encode())
         except Exception:
             pass
@@ -218,6 +242,34 @@ def _kill_process_tree(proc, containment):
     if proc.is_alive():
         proc.kill()
 
+def _failure_metrics(proc, containment, started, input_size, limits, status, reason):
+    metrics = {
+        "worker_status": status,
+        "worker_failure_reason": str(reason)[:500],
+        "worker_wall_seconds": max(0.0, time.monotonic() - started),
+        "worker_cpu_seconds": None,
+        "worker_exit_code": proc.exitcode,
+        "worker_pid": proc.pid,
+        "worker_start_method": "spawn",
+        "worker_input_bytes": input_size,
+        "worker_peak_rss_bytes": None,
+        "worker_peak_rss_source": "unavailable_after_termination",
+        "containment_mode": containment.mode if containment is not None else "rlimit_as_only",
+        "worker_memory_limit_bytes": limits.memory_bytes,
+        "worker_memory_enforcement": (
+            "cgroup_v2_hard_limit" if containment is not None and containment.mode.startswith("cgroup_v2")
+            else "windows_job_object_hard_limit" if containment is not None and containment.mode == "windows_job_object"
+            else "rlimit_as_virtual_address_space_only"
+        ),
+    }
+    if containment is not None:
+        try:
+            metrics.update(containment.snapshot())
+        except Exception as exc:
+            metrics["containment_snapshot_error"] = type(exc).__name__
+    return metrics
+
+
 def run_isolated_callable(
     runner: Callable[..., Any], *args: Any, limits: WorkerLimits | None = None,
     cancel_check=None, **kwargs: Any,
@@ -257,8 +309,15 @@ def run_isolated_callable(
             try:
                 containment.attach(proc.pid)
             except Exception as exc:
+                _kill_process_tree(proc, containment)
+                proc.join(timeout=2)
+                metrics = _failure_metrics(
+                    proc, containment, started, input_size, limits,
+                    "failed", "worker_containment_attach_failed",
+                )
                 raise WorkerExecutionError(
-                    "worker_containment_attach_failed:" + type(exc).__name__
+                    "worker_containment_attach_failed:" + type(exc).__name__,
+                    resource_metrics=metrics,
                 ) from exc
         start_gate.set()
         deadline = started + float(limits.wall_seconds)
@@ -266,11 +325,21 @@ def run_isolated_callable(
             if cancel_check is not None and cancel_check():
                 _kill_process_tree(proc, containment)
                 proc.join(timeout=2)
-                raise WorkerCancelled("worker_cancelled_by_parent")
+                metrics = _failure_metrics(
+                    proc, containment, started, input_size, limits,
+                    "cancelled", "worker_cancelled_by_parent",
+                )
+                raise WorkerCancelled("worker_cancelled_by_parent", resource_metrics=metrics)
             if time.monotonic() >= deadline:
                 _kill_process_tree(proc, containment)
                 proc.join(timeout=2)
-                raise WorkerTimedOut("worker_wall_clock_limit_exceeded")
+                metrics = _failure_metrics(
+                    proc, containment, started, input_size, limits,
+                    "timed_out", "worker_wall_clock_limit_exceeded",
+                )
+                raise WorkerTimedOut(
+                    "worker_wall_clock_limit_exceeded", resource_metrics=metrics
+                )
         raw = recv.recv_bytes(limits.output_bytes + 8192)
         proc.join(timeout=2)
         if proc.is_alive():
@@ -287,6 +356,15 @@ def run_isolated_callable(
             "worker_peak_rss_bytes": envelope.get("worker_peak_rss_bytes"),
             "worker_peak_rss_source": envelope.get("worker_peak_rss_source", "unavailable"),
             "containment_mode": containment.mode if containment is not None else "rlimit_as_only",
+            "worker_status": envelope.get("status"),
+            "worker_failure_reason": envelope.get("reason", envelope.get("error")),
+            "worker_output_bytes": envelope.get("output_bytes"),
+            "worker_memory_limit_bytes": limits.memory_bytes,
+            "worker_memory_enforcement": (
+                "cgroup_v2_hard_limit" if containment is not None and containment.mode.startswith("cgroup_v2")
+                else "windows_job_object_hard_limit" if containment is not None and containment.mode == "windows_job_object"
+                else "rlimit_as_virtual_address_space_only"
+            ),
         }
         peak_rss = metrics["worker_peak_rss_bytes"]
         if peak_rss is not None and (
@@ -298,11 +376,18 @@ def run_isolated_callable(
         if containment is not None:
             metrics.update(containment.snapshot())
         if envelope.get("status") == "resource_exceeded":
-            raise WorkerResourceExceeded(str(envelope.get("error", envelope.get("reason", "worker_resource_exceeded"))))
+            raise WorkerResourceExceeded(
+                str(envelope.get("error", envelope.get("reason", "worker_resource_exceeded"))),
+                resource_metrics=metrics,
+            )
         if envelope.get("status") == "cancelled":
-            raise WorkerCancelled(str(envelope.get("error", "worker_cancelled")))
+            raise WorkerCancelled(
+                str(envelope.get("error", "worker_cancelled")), resource_metrics=metrics
+            )
         if envelope.get("status") == "failed":
-            raise WorkerExecutionError(str(envelope.get("error", "worker_failed")))
+            raise WorkerExecutionError(
+                str(envelope.get("error", "worker_failed")), resource_metrics=metrics
+            )
         if envelope.get("status") != "completed" or proc.exitcode != 0:
             raise WorkerExecutionError("worker_abnormal_exit:" + str(proc.exitcode))
         payload = envelope.get("payload")
@@ -311,15 +396,29 @@ def run_isolated_callable(
         return json.loads(payload), metrics
     except EOFError as exc:
         proc.join(timeout=1)
-        if containment is not None:
-            stats = containment.snapshot()
-            if stats.get("cgroup_memory_event_oom_kill", 0) > 0:
-                raise WorkerResourceExceeded("worker_cgroup_memory_limit_exceeded") from exc
+        metrics = _failure_metrics(
+            proc, containment, started, input_size, limits,
+            "abnormal_exit", "worker_exited_without_result",
+        )
+        if metrics.get("cgroup_memory_event_oom_kill", 0) > 0:
+            metrics["worker_status"] = "resource_exceeded"
+            raise WorkerResourceExceeded(
+                "worker_cgroup_memory_limit_exceeded", resource_metrics=metrics
+            ) from exc
         if proc.exitcode in (-getattr(signal, "SIGXCPU", 24), 152):
-            raise WorkerResourceExceeded("worker_cpu_limit_exceeded") from exc
+            metrics["worker_status"] = "resource_exceeded"
+            raise WorkerResourceExceeded(
+                "worker_cpu_limit_exceeded", resource_metrics=metrics
+            ) from exc
         if proc.exitcode in (-getattr(signal, "SIGKILL", 9), 137):
-            raise WorkerResourceExceeded("worker_terminated_by_resource_limit_or_signal") from exc
-        raise WorkerExecutionError("worker_exited_without_result:" + str(proc.exitcode)) from exc
+            metrics["worker_status"] = "resource_exceeded"
+            raise WorkerResourceExceeded(
+                "worker_terminated_by_resource_limit_or_signal", resource_metrics=metrics
+            ) from exc
+        raise WorkerExecutionError(
+            "worker_exited_without_result:" + str(proc.exitcode),
+            resource_metrics=metrics,
+        ) from exc
     finally:
         recv.close()
         try:

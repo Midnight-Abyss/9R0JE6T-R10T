@@ -10,6 +10,29 @@ The parent is the only publisher of analysis facts. Worker output is bounded JSO
 
 Defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
 
+## Worker failure telemetry and memory-limit semantics
+
+Isolated capability results retain worker telemetry on both success and failure. The
+parent records terminal status, failure reason, elapsed wall time, PID/exit code,
+spawn method, serialized input size, requested memory limit, containment mode,
+and any available OS-level peak-memory/cgroup counters. Cancellation, wall timeout,
+abnormal exit, CPU-limit termination, cgroup OOM, and containment-attach failure
+therefore remain diagnosable in the command result even though partial facts are
+discarded.
+
+The field worker_memory_limit_bytes is the requested policy ceiling, not proof that
+every platform enforced a physical-RSS cap. The field worker_memory_enforcement
+distinguishes cgroup_v2_hard_limit, windows_job_object_hard_limit, and
+rlimit_as_virtual_address_space_only. The last is an address-space ceiling and
+must not be described as an RSS ceiling. Peak RSS can be unavailable after forced
+termination; in that case the record explicitly says so rather than fabricating a
+measurement. Containment cleanup errors are retained when the parent can observe
+them.
+
+These metrics improve failure analysis; they do not make unsupported platforms
+equivalent to cgroup/Job Object hard containment. Production policy must still
+require hard containment where the deployment threat model needs it.
+
 ## Linux cgroup v2 containment
 
 On Linux, Morrow discovers a cgroup v2 hierarchy only when the memory controller is already enabled for child cgroups and the current process has permission to create and configure a private leaf group. It does not enable controllers or rewrite the parent cgroup's `cgroup.subtree_control`.
