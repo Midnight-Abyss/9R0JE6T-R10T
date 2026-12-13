@@ -4430,6 +4430,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         elif path == "/api/cloud/status":
             user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Authentication required for cloud status"}, status=401)
+                return
             st = firebase_sync.get_sync_status()
             st["authenticated_user"] = user.to_dict() if user else None
             self._json_response({"status": "ok", "cloud_status": st})
@@ -4457,13 +4460,17 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/jobs":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for job status"}, status=401)
+                return
             job_id = query.get("id", [""])[0]
             if not job_id:
                 self._json_response({"status": "error", "error": "Missing job id parameter"}, status=400)
                 return
-            job = job_manager.get_job(job_id)
+            job = job_manager.get_job(job_id, owner_uid=user.uid, tenant_id=user.tenant_id)
             if not job:
-                self._json_response({"status": "error", "error": f"Job not found: {job_id}"}, status=404)
+                self._json_response({"status": "error", "error": "Job not found"}, status=404)
                 return
             self._json_response({"status": "ok", "job": job})
             return
@@ -4477,13 +4484,17 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/investigate/status":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for investigation status"}, status=401)
+                return
             inv_id = query.get("id", [""])[0]
             if not inv_id:
                 self._json_response({"status": "error", "error": "Missing id parameter"}, status=400)
                 return
             state = investigation_engine.get_investigation(inv_id)
-            if not state:
-                self._json_response({"status": "error", "error": f"Investigation not found: {inv_id}"}, status=404)
+            if not state or state.tenant_id != user.tenant_id:
+                self._json_response({"status": "error", "error": "Investigation not found"}, status=404)
                 return
             self._json_response({"status": "ok", "state": state.to_dict()})
             return
@@ -4847,6 +4858,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/pipeline":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for pipeline execution"}, status=401)
+                return
+            if not user.can_modify():
+                self._json_response({"status": "error", "error": "Analyst or lead role required for pipeline execution"}, status=403)
+                return
             ok, bin_path = self._extract_and_validate_path(query)
             if not ok:
                 self._json_response({"status": "error", "error": bin_path}, status=400)
@@ -4875,7 +4893,10 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                         st = pipe.get_pipeline_state()
                         return {"markdown_report": st["report_markdown"], "stages": st["stages"]}
 
-                job_id = job_manager.submit_job("12_stage_pipeline", _run_pipeline, bin_path)
+                job_id = job_manager.submit_job(
+                    "12_stage_pipeline", _run_pipeline, bin_path,
+                    owner_uid=user.uid, tenant_id=user.tenant_id,
+                )
                 self._json_response({
                     "status": "accepted",
                     "job_id": job_id,
