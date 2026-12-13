@@ -1,6 +1,8 @@
 import ctypes
 import json
+import os
 import unittest
+from unittest import mock
 
 from reverse_forge.native_rust_bridge import (
     BackendExecutionMode,
@@ -48,8 +50,8 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
     def setUp(self):
         self.old_lib = NativeRustAccelerator._lib
         self.old_backend = NativeRustAccelerator._current_backend
-        self._isolation_env = unittest.mock.patch.dict(
-            "os.environ", {"MORROW_NATIVE_ISOLATION": "0"}
+        self._isolation_env = mock.patch.dict(
+            os.environ, {"MORROW_NATIVE_ISOLATION": "0"}
         )
         self._isolation_env.start()
 
