@@ -4146,12 +4146,18 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
         auth_user = None
-        if path in ("/api/investigate/compile", "/api/investigate/start", "/api/debug"):
+        if path in (
+            "/api/investigate/compile", "/api/investigate/start", "/api/debug",
+            "/api/pipeline", "/api/force-exec", "/api/cloud/sync",
+        ):
             auth_user = self._get_auth_user()
             if not auth_user or not auth_user.is_cryptographically_verified():
                 self._json_response({"status": "error", "error": "Verified authentication required for investigation"}, status=401)
                 return
-            if path in ("/api/investigate/start", "/api/debug") and not auth_user.can_modify():
+            if path in (
+                "/api/investigate/start", "/api/debug", "/api/pipeline",
+                "/api/force-exec", "/api/cloud/sync",
+            ) and not auth_user.can_modify():
                 self._json_response({"status": "error", "error": "Analyst or lead role required for this operation"}, status=403)
                 return
         content_len = int(self.headers.get("Content-Length", "0"))
