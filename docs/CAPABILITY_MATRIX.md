@@ -155,3 +155,10 @@ The compiler emits a plan only. It does not emit executable code, shell commands
 Investigation compile/start, job/status reads and the high-impact pipeline/cloud-sync/force-exec/debugger actions now enforce verified identity, tenant/owner binding and POST semantics where state changes occur. Signed HIL authorization remains mandatory for force-exec. Background jobs persist owner and tenant metadata in the local manager.
 
 This is not a blanket claim that all GUI routes are secure. The remaining route inventory still requires individual authentication, object-scope, resource-budget and output-disclosure tests.
+
+
+## Implementation language and modal security update
+
+New core functionality follows the Rust-first policy. The Rust intent compiler is the preferred native path; Python remains a compatibility adapter until per-capability parity and cross-platform qualification are complete. Assembly is reserved for measured hot paths.
+
+The GUI no longer requires browser-native blocking dialogs for bearer-token or signed HIL-grant entry. It uses the existing in-app modal controls, with password masking for bearer credentials and cancellation support.
