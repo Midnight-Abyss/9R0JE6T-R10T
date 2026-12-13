@@ -318,3 +318,8 @@ The unified `identify_binary` command now probes a bounded 64-byte prefix and pa
 ### Range-backed ZIP/APK triage
 
 Archive triage now exposes `triage_container_range(read_range, target_size)` for ZIP/APK inputs. A seekable read-only facade services ZIP central-directory and member reads directly from the verified snapshot range API. Member decompression remains chunked and subject to existing per-member, aggregate-uncompressed, entry-count, and compression-ratio budgets. No archive-wide byte buffer is created. Other container formats remain explicitly unsupported by this range entry point and return incomplete-coverage metadata; they do not silently fall back to whole-image reads.
+
+
+## Continuous integration and release gates
+
+Morrow's CI is split into four workflows: hardened regression and native qualification, compiled ground-truth corpus, iOS device/simulator qualification, and tagged release assembly. The hardened workflow gates release-evidence generation on the Python regression matrix and package/native checks. See [CI and verification strategy](docs/TEST_STRATEGY.md) and [release process](docs/RELEASE_PROCESS.md) for exact coverage and failure handling.

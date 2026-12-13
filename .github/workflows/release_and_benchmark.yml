@@ -12,6 +12,7 @@ jobs:
   validate-matrix:
     name: Regression — ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +43,7 @@ jobs:
   build-native-matrix:
     name: Native — ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -100,6 +102,7 @@ jobs:
     name: Validate release and publish artifacts
     needs: [validate-matrix, build-native-matrix]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
       id-token: write
