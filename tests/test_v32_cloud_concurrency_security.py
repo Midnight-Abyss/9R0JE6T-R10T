@@ -153,6 +153,26 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
         if os.path.exists(cls.test_file.name):
             os.remove(cls.test_file.name)
 
+    def _verified_token(self, uid="analyst_v32"):
+        from reverse_forge.firebase_sync import jwt
+
+        secret = "v32_cloud_jwt_secret_32_bytes_minimum_len!!"
+        firebase_sync.auth.verification_key = secret
+        firebase_sync.auth.allowed_algorithms = ["HS256"]
+        return jwt.encode(
+            {
+                "sub": uid,
+                "email": f"{uid}@v32.local",
+                "role": "ANALYST",
+                "tenant_id": "default_tenant",
+                "iss": firebase_sync.auth.expected_issuer,
+                "aud": firebase_sync.auth.expected_audience,
+                "exp": time.time() + 3600,
+            },
+            secret,
+            algorithm="HS256",
+        )
+
     def test_api_status_metadata(self):
         url = f"http://127.0.0.1:{self.port}/api/status"
         with urllib.request.urlopen(url) as resp:
@@ -166,7 +186,8 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
 
     def test_api_cloud_status(self):
         url = f"http://127.0.0.1:{self.port}/api/cloud/status"
-        with urllib.request.urlopen(url) as resp:
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {self._verified_token()}"})
+        with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(data["status"], "ok")
@@ -177,27 +198,14 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
             self.assertIn("authenticated_user", c_st)
 
     def test_api_cloud_sync_execution(self):
-        from reverse_forge.gui_server import firebase_sync
-        from reverse_forge.firebase_sync import jwt
-        jwt_secret = "v32_cloud_jwt_secret_32_bytes_minimum_len!!"
-        firebase_sync.auth.verification_key = jwt_secret
-        firebase_sync.auth.allowed_algorithms = ["HS256"]
-        token = jwt.encode(
-            {
-                "sub": "analyst_v32",
-                "email": "analyst@v32.local",
-                "role": "ANALYST",
-                "tenant_id": "default_tenant",
-                "iss": firebase_sync.auth.expected_issuer,
-                "aud": firebase_sync.auth.expected_audience,
-                "exp": time.time() + 3600,
-            },
-            jwt_secret,
-            algorithm="HS256",
+        token = self._verified_token()
+        url = f"http://127.0.0.1:{self.port}/api/cloud/sync"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps({"path": self.test_file.name}).encode("utf-8"),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            method="POST",
         )
-        encoded = urllib.parse.quote(self.test_file.name)
-        url = f"http://127.0.0.1:{self.port}/api/cloud/sync?path={encoded}"
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
@@ -208,9 +216,14 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
             self.assertIn("findings_count", sync_info)
 
     def test_api_pipeline_async_and_jobs_polling(self):
-        encoded = urllib.parse.quote(self.test_file.name)
-        url = f"http://127.0.0.1:{self.port}/api/pipeline?async=1&path={encoded}"
-        req = urllib.request.Request(url)
+        token = self._verified_token()
+        url = f"http://127.0.0.1:{self.port}/api/pipeline"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps({"path": self.test_file.name}).encode("utf-8"),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            method="POST",
+        )
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 202)
             data = json.loads(resp.read().decode("utf-8"))
@@ -220,8 +233,9 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
 
         # Poll /api/jobs?id=...
         poll_url = f"http://127.0.0.1:{self.port}/api/jobs?id={job_id}"
+        poll_req = urllib.request.Request(poll_url, headers={"Authorization": f"Bearer {token}"})
         for _ in range(250):
-            with urllib.request.urlopen(poll_url) as p_resp:
+            with urllib.request.urlopen(poll_req) as p_resp:
                 self.assertEqual(p_resp.status, 200)
                 p_data = json.loads(p_resp.read().decode("utf-8"))
                 self.assertEqual(p_data["status"], "ok")
