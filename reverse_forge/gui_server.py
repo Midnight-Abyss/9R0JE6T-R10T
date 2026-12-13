@@ -3979,11 +3979,21 @@ class BackgroundJobManager:
         self._lock = threading.Lock()
         self._jobs: Dict[str, Dict[str, Any]] = {}
 
-    def submit_job(self, job_name: str, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> str:
+    def submit_job(
+        self,
+        job_name: str,
+        fn: Callable[..., Any],
+        *args: Any,
+        owner_uid: Optional[str] = None,
+        tenant_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> str:
         job_id = f"job_{uuid.uuid4().hex[:12]}"
         record = {
             "job_id": job_id,
             "name": job_name,
+            "owner_uid": owner_uid,
+            "tenant_id": tenant_id,
             "status": "QUEUED",
             "progress_pct": 0,
             "started_at": datetime.now(timezone.utc).isoformat(),
@@ -4014,9 +4024,21 @@ class BackgroundJobManager:
         self.executor.submit(_worker_wrapper)
         return job_id
 
-    def get_job(self, job_id: str) -> Optional[Dict[str, Any]]:
+    def get_job(
+        self,
+        job_id: str,
+        owner_uid: Optional[str] = None,
+        tenant_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
         with self._lock:
-            return self._jobs.get(job_id)
+            record = self._jobs.get(job_id)
+            if record is None:
+                return None
+            if owner_uid is not None and record.get("owner_uid") != owner_uid:
+                return None
+            if tenant_id is not None and record.get("tenant_id") != tenant_id:
+                return None
+            return dict(record)
 
 
 job_manager = BackgroundJobManager()
