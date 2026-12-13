@@ -286,6 +286,21 @@ class TestInvestigationWorkflowEngine(unittest.TestCase):
         self.assertNotIn("underconstrained_visor", [e.source_tool_id for e in final_state.evidence.values()])
 
 
+    def test_suspicious_behavior_remains_static_without_explicit_runtime_request(self) -> None:
+        state = self.engine.create_investigation(
+            "Analyze suspicious stealth evasion in binary",
+            self.target,
+        )
+        self.assertFalse(state.spec.requires_dynamic_execution)
+        self.assertFalse(state.spec.requires_hil_approval)
+        final_state = self.engine.run_to_completion_or_hil(state.investigation_id, max_steps=8)
+        self.assertEqual(final_state.status, "COMPLETED")
+        self.assertNotIn(
+            "underconstrained_visor",
+            [item.source_tool_id for item in final_state.evidence.values()],
+        )
+
+
 class TestRustNativeIntentEngineFFI(unittest.TestCase):
     """Test C-ABI FFI integration with the compiled Rust shared library."""
 
