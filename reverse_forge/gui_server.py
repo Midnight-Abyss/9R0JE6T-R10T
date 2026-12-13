@@ -2235,8 +2235,23 @@ function setStatus(msg, color) {
   el.style.color = color || 'var(--success)';
 }
 
+let activeWorkbenchToken = null;
+
+function requestWorkbenchToken() {
+  if (!activeWorkbenchToken) {
+    const supplied = window.prompt('Enter a verified Morrow bearer token. It is kept in page memory only.');
+    if (!supplied || !supplied.trim()) return null;
+    activeWorkbenchToken = supplied.trim();
+  }
+  return activeWorkbenchToken;
+}
+
 async function fetchWorkbenchJson(url, options = {}) {
-  const response = await fetch(url, options);
+  const headers = new Headers(options.headers || {});
+  if (activeWorkbenchToken && !headers.has('Authorization')) {
+    headers.set('Authorization', 'Bearer ' + activeWorkbenchToken);
+  }
+  const response = await fetch(url, { ...options, headers });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.status === 'error') {
     throw new Error(payload.error || `Request failed (HTTP ${response.status})`);
@@ -3406,6 +3421,10 @@ function runFullPipeline() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
+  if (!requestWorkbenchToken()) {
+    setStatus('A verified bearer token is required.', 'var(--warning)');
+    return;
+  }
   setStatus('QUEUING 12-STAGE PIPELINE...', 'var(--warning)');
   fetchWorkbenchJson('/api/pipeline?async=1&path=' + encodeURIComponent(path))
     .then(data => {
@@ -3450,9 +3469,12 @@ function triggerCloudSync() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
+  if (!requestWorkbenchToken()) {
+    setStatus('A verified bearer token is required.', 'var(--warning)');
+    return;
+  }
   setStatus('SYNCING TO FIREBASE FIRESTORE & STORAGE...', 'var(--warning)');
-  fetch('/api/cloud/sync?path=' + encodeURIComponent(path))
-    .then(r => r.json())
+  fetchWorkbenchJson('/api/cloud/sync?path=' + encodeURIComponent(path))
     .then(d => {
       if (d.status === 'ok') {
         const info = d.cloud_sync;
@@ -3539,14 +3561,17 @@ async function compileInvestigationIntent() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
+  if (!requestWorkbenchToken()) {
+    setStatus('A verified bearer token is required.', 'var(--warning)');
+    return;
+  }
   setStatus('COMPILING INVESTIGATION SPECIFICATION...', 'var(--warning)');
   try {
-    const res = await fetch('/api/investigate/compile', {
+    const data = await fetchWorkbenchJson('/api/investigate/compile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ intent, path })
     });
-    const data = await res.json();
     if (data.status === 'ok') {
       const spec = data.spec;
       document.getElementById('intent-status-badge').textContent = 'COMPILED';
@@ -3571,14 +3596,17 @@ async function startIntentInvestigation() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
+  if (!requestWorkbenchToken()) {
+    setStatus('A verified bearer token is required.', 'var(--warning)');
+    return;
+  }
   setStatus('LAUNCHING INTENT-DRIVEN INVESTIGATION...', 'var(--warning)');
   try {
-    const res = await fetch('/api/investigate/start', {
+    const data = await fetchWorkbenchJson('/api/investigate/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ intent, path })
     });
-    const data = await res.json();
     if (data.status === 'ok') {
       currentInvestigationId = data.investigation_id;
       setStatus(`INVESTIGATION ${currentInvestigationId} LAUNCHED`, 'var(--warning)');
@@ -3595,8 +3623,7 @@ function pollInvestigationStatus(invId) {
   if (investigationPollTimer) clearInterval(investigationPollTimer);
   investigationPollTimer = setInterval(async () => {
     try {
-      const res = await fetch('/api/investigate/status?id=' + encodeURIComponent(invId));
-      const data = await res.json();
+      const data = await fetchWorkbenchJson('/api/investigate/status?id=' + encodeURIComponent(invId));
       if (data.status === 'ok') {
         const state = data.state;
         updateInvestigationUI(state);
