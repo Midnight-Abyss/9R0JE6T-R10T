@@ -5,12 +5,13 @@
 The engineering plan is maintained outside this overview:
 
 - [Feature gap map](docs/FEATURE_GAP_MAP.md) — priority-ranked gaps, ordered by implementation difficulty.
-- [Next-wave roadmap](docs/ROADMAP_NEXT_WAVE.md) — dependencies, experiments, and non-linear execution rules.
+- [Next-wave roadmap](docs/ROADMAP_NEXT_WAVE.md) — dependencies and non-linear execution rules.
+- [Execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) — verified status, API assessment queue, NLP grammar compiler plan, and recovered deferred work.
 - Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
 
-[![Morrow CI](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ci.yml)
-[![Ground-Truth Corpus](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ground_truth_corpus.yml)
-[![iOS Native Qualification](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml/badge.svg)](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/workflows/ios-native.yml)
+[![Morrow CI](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ci.yml)
+[![Ground-Truth Corpus](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ground_truth_corpus.yml/badge.svg)](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ground_truth_corpus.yml)
+[![iOS Native Qualification](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ios-native.yml/badge.svg)](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ios-native.yml)
 
 **Morrow 0.0.1** is an evidence-driven, cross-platform reverse-engineering and binary-security research toolkit. It combines binary-format inspection, function and control-flow recovery, instruction-level data-flow, provenance-aware investigation, and native analysis components.
 
@@ -90,7 +91,7 @@ Binary-format parsing and deep function-analysis support are not identical acros
 Python 3.10 or newer is recommended.
 
 ~~~bash
-git clone https://github.com/Midnight-Abyss/9R0JE6T-R10T.git
+git clone https://github.com/Midnight-Abyss/Morrow.git
 cd 9R0JE6T-R10T
 
 python -m venv .venv
