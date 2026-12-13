@@ -437,6 +437,61 @@ class TestGuiEndpointAuthBypassClosure(unittest.TestCase):
                 handler.do_POST()
         return handler._responses
 
+    def _run_get_unauthenticated(self, endpoint_path):
+        from reverse_forge.gui_server import GUIWorkbenchHandler
+
+        class FakeHeaders(dict):
+            def get(self, key, default=None):
+                return super().get(key, default)
+
+        class TestHandler(GUIWorkbenchHandler):
+            server = MagicMock()
+            client_address = ("127.0.0.1", 0)
+            request = MagicMock()
+
+            def __init__(self_inner):
+                self_inner.headers = FakeHeaders({})
+                self_inner._responses = []
+                self_inner.path = endpoint_path
+
+            def _json_response(self_inner, data, status=200):
+                self_inner._responses.append((status, data))
+
+            def send_response(self_inner, code): pass
+            def send_header(self_inner, k, v): pass
+            def end_headers(self_inner): pass
+            def wfile_write(self_inner, data): pass
+
+        handler = TestHandler()
+        with patch.object(handler, "_is_trusted_origin", return_value=True):
+            with patch.object(handler, "_get_auth_user", return_value=None):
+                handler.do_GET()
+        return handler._responses
+
+    def test_investigation_compile_and_start_require_verified_auth(self):
+        body = json.dumps({"intent": "map architecture", "path": "/tmp/sample.bin"}).encode()
+        for endpoint in ("/api/investigate/compile", "/api/investigate/start"):
+            with self.subTest(endpoint=endpoint):
+                responses = self._run_post_unauthenticated(endpoint, body, strict_auth=False)
+                self.assertIn(401, [status for status, _ in responses])
+
+    def test_job_and_investigation_status_require_verified_auth(self):
+        for endpoint in ("/api/jobs?id=job_example", "/api/investigate/status?id=inv_example"):
+            with self.subTest(endpoint=endpoint):
+                responses = self._run_get_unauthenticated(endpoint)
+                self.assertIn(401, [status for status, _ in responses])
+
+    def test_state_changing_get_routes_are_rejected(self):
+        for endpoint in (
+            "/api/pipeline?async=1",
+            "/api/cloud/sync",
+            "/api/force-exec",
+            "/api/debug?action=step",
+        ):
+            with self.subTest(endpoint=endpoint):
+                responses = self._run_get_unauthenticated(endpoint)
+                self.assertIn(405, [status for status, _ in responses])
+
     def test_upload_requires_auth_without_strict_auth(self):
         """/api/upload must require auth even when strict_auth=False."""
         body = b"\x7fELF" + b"\x00" * 60
