@@ -332,6 +332,23 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
         from reverse_forge.gui_server import GUIWorkbenchHandler, ThreadedServer
         cls.server = ThreadedServer(("127.0.0.1", 0), GUIWorkbenchHandler)
         cls.port = cls.server.server_address[1]
+        from reverse_forge.firebase_sync import firebase_sync, jwt
+        cls.jwt_secret = "intent_rest_api_test_secret_32_bytes_minimum!!"
+        firebase_sync.auth.verification_key = cls.jwt_secret
+        firebase_sync.auth.allowed_algorithms = ["HS256"]
+        cls.auth_token = jwt.encode(
+            {
+                "sub": "intent-api-analyst",
+                "email": "intent-api-analyst@local.test",
+                "role": "ANALYST",
+                "tenant_id": "default_tenant",
+                "iss": firebase_sync.auth.expected_issuer,
+                "aud": firebase_sync.auth.expected_audience,
+                "exp": time.time() + 3600,
+            },
+            cls.jwt_secret,
+            algorithm="HS256",
+        )
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base_url = f"http://127.0.0.1:{cls.port}"
@@ -359,7 +376,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
                 "intent": "Find buffer overflow in stack memory",
                 "path": "/bin/ls"
             }).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1"}
+            headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1", "Authorization": f"Bearer {self.auth_token}"}
         )
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
@@ -386,6 +403,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
         # Check status
         st_req = urllib.request.Request(f"{self.base_url}/api/investigate/status?id={inv_id}")
         st_req.add_header("Origin", "http://127.0.0.1")
+        st_req.add_header("Authorization", f"Bearer {self.auth_token}")
         with urllib.request.urlopen(st_req) as resp:
             self.assertEqual(resp.status, 200)
             st_data = json.loads(resp.read().decode("utf-8"))
