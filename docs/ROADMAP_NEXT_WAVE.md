@@ -619,3 +619,8 @@ The following legacy Python ingress paths now have verified-principal and owners
 - The workbench prompts for a bearer token and keeps it in page memory only.
 
 The complete 42-route GUI audit remains open for read-route authorization, request budgets, cancellation, path ownership, output redaction and contract parity. See [the execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md). Do not mark the API phase closed until the full route matrix and hosted regression pass.
+
+
+### API inventory reconciliation after method migration
+
+The original assessment recorded the baseline distribution before the remediation. Current source contains **41 unique API paths plus the root page**: **11 POST branches and 34 GET branches**. Four GET branches (pipeline, cloud sync, force-exec and debugger) are retained only as 405 rejection stubs; their functional operations are POST-only.
