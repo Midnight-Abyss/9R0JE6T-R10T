@@ -1,5 +1,6 @@
 import hashlib
 import os
+import struct
 import tempfile
 import time
 import unittest
@@ -32,6 +33,11 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             if command.command_id == "extract_strings"
         )
         self.assertEqual(extract_command.produces, {"strings", "string_scan"})
+        xref_command = next(
+            command for command in registry.list()
+            if command.command_id == "extract_xrefs"
+        )
+        self.assertEqual(xref_command.produces, {"xrefs", "xref_scan"})
         index_command = next(
             command for command in registry.list()
             if command.command_id == "index_functions"
@@ -99,6 +105,50 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         result = AnalysisCommandRegistry._detect_capabilities(state)
         self.assertEqual(result["capability_scan"]["status"], "bounded_partial")
         self.assertEqual(result["capability_scan"]["string_scan_status"], "unknown")
+
+    def test_xref_extraction_uses_bounded_code_and_preview_ranges(self):
+        payload = bytearray(512)
+        payload[0x20:0x25] = bytes([0xE8, 0x10, 0, 0, 0])
+        payload[0x25:0x2c] = bytes([0x48, 0x8D, 0x05]) + struct.pack("<i", 0x80 - (0x25 + 7))
+        preview = b"https://range.example/path"
+        payload[0x80:0x80 + len(preview) + 1] = preview + bytes([0])
+        original = bytes(payload)
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(
+            target_path=target_path, sha256=hashlib.sha256(original).hexdigest(),
+            size=len(original),
+            facts={"metadata": {
+                "entry_point": "0x401000", "entry_file_offset": "0x20",
+                "sections": [{"name": ".text", "raw_offset": "0x20",
+                              "raw_size": 256, "virtual_address": "0x401000",
+                              "executable": True}],
+            }},
+        )
+        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target read")):
+            result = AnalysisCommandRegistry._extract_xrefs(state)
+        self.assertEqual([item["xref_type"] for item in result["xrefs"]],
+                         ["CALL_REL32", "RIP_RELATIVE_LEA"])
+        self.assertEqual(result["xrefs"][1]["resolved_target_preview"], '"https://range.example/path"')
+        self.assertEqual(result["xref_scan"]["status"], "complete_for_entrypoint_window")
+        self.assertEqual(result["xref_scan"]["window_offset"], 0x20)
+        self.assertLessEqual(result["xref_scan"]["bytes_scanned"], 512)
+
+    def test_xref_header_fallback_is_explicitly_partial(self):
+        original = b"\\x00" * 128
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(original)
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+        state = AnalysisState(
+            target_path=target_path, sha256=hashlib.sha256(original).hexdigest(),
+            size=len(original), facts={"metadata": {"sections": []}},
+        )
+        result = AnalysisCommandRegistry._extract_xrefs(state)
+        self.assertEqual(result["xref_scan"]["scope"], "header_prefix_fallback")
+        self.assertEqual(result["xref_scan"]["status"], "bounded_partial")
 
     def test_section_reads_and_chunk_iteration_are_range_bounded(self):
         original = b"HEADER" + b"A" * 32 + b"SECTION-DATA" + b"Z" * 32

@@ -366,20 +366,15 @@ class BinaryIntelEngine:
         """Detect capabilities from this engine's parsed metadata and strings."""
         return self.detect_capabilities_from_evidence(self.metadata, self.extracted_strings)
 
-    def extract_all_xrefs(self, max_xrefs: int = 128) -> List[CrossReferenceItem]:
-        """
-        Phase 43.2: Scan executable code for direct relative CALL (`E8 rel32`),
-        relative JMP (`E9 rel32`), and x86-64 RIP-relative LEA/MOV (`48 8D / 48 8B [rip + disp32]`),
-        resolving target strings or function addresses automatically.
-        """
-        code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(self.binary_bytes, self.metadata)
-        base_va = entry_va or 0x401000
-        entry_off_str = str(self.metadata.get("entry_file_offset", "0x0"))
-        try:
-            base_file_off = int(entry_off_str, 16) if entry_off_str.startswith("0x") else int(entry_off_str)
-        except ValueError:
-            base_file_off = 0
-
+    @staticmethod
+    def extract_xrefs_from_code_slice(
+        code_slice: bytes, *, base_va: int, base_file_off: int,
+        file_size: int, max_xrefs: int = 128,
+        preview_reader: Optional[Callable[[int, int], bytes]] = None,
+    ) -> List[CrossReferenceItem]:
+        """Extract xrefs from a bounded code window and optionally read bounded previews."""
+        if not isinstance(max_xrefs, int) or isinstance(max_xrefs, bool) or max_xrefs < 0:
+            raise ValueError("max_xrefs_must_be_non_negative_integer")
         xrefs: List[CrossReferenceItem] = []
         n = len(code_slice)
         i = 0
@@ -387,44 +382,30 @@ class BinaryIntelEngine:
             b = code_slice[i]
             curr_va = base_va + i
             curr_off = base_file_off + i
-
-            # 1. Direct relative CALL: E8 rel32
             if b == 0xE8 and i + 5 <= n:
                 rel32 = struct.unpack_from("<i", code_slice, i + 1)[0]
                 target_va = (curr_va + 5 + rel32) & 0xFFFFFFFFFFFFFFFF
                 if abs(rel32) < 0x1000000:
-                    xrefs.append(
-                        CrossReferenceItem(
-                            from_va=hex(curr_va),
-                            from_file_offset=hex(curr_off),
-                            to_va=hex(target_va),
-                            xref_type="CALL_REL32",
-                            instruction=f"call {hex(target_va)}",
-                            resolved_target_preview=f"sub_{target_va:x}",
-                        )
-                    )
+                    xrefs.append(CrossReferenceItem(
+                        from_va=hex(curr_va), from_file_offset=hex(curr_off),
+                        to_va=hex(target_va), xref_type="CALL_REL32",
+                        instruction=f"call {hex(target_va)}",
+                        resolved_target_preview=f"sub_{target_va:x}",
+                    ))
                     i += 5
                     continue
-
-            # 2. Direct relative JMP: E9 rel32
             if b == 0xE9 and i + 5 <= n:
                 rel32 = struct.unpack_from("<i", code_slice, i + 1)[0]
                 target_va = (curr_va + 5 + rel32) & 0xFFFFFFFFFFFFFFFF
                 if abs(rel32) < 0x1000000:
-                    xrefs.append(
-                        CrossReferenceItem(
-                            from_va=hex(curr_va),
-                            from_file_offset=hex(curr_off),
-                            to_va=hex(target_va),
-                            xref_type="JMP_REL32",
-                            instruction=f"jmp {hex(target_va)}",
-                            resolved_target_preview=f"loc_{target_va:x}",
-                        )
-                    )
+                    xrefs.append(CrossReferenceItem(
+                        from_va=hex(curr_va), from_file_offset=hex(curr_off),
+                        to_va=hex(target_va), xref_type="JMP_REL32",
+                        instruction=f"jmp {hex(target_va)}",
+                        resolved_target_preview=f"loc_{target_va:x}",
+                    ))
                     i += 5
                     continue
-
-            # 3. x86-64 RIP-relative LEA or MOV: 48 8D / 48 8B modrm(00_reg_101) disp32
             if i + 7 <= n and b in (0x48, 0x4C) and code_slice[i + 1] in (0x8D, 0x8B):
                 modrm = code_slice[i + 2]
                 if (modrm & 0xC7) == 0x05:
@@ -432,26 +413,44 @@ class BinaryIntelEngine:
                     target_va = (curr_va + 7 + disp32) & 0xFFFFFFFFFFFFFFFF
                     target_off = curr_off + 7 + disp32
                     preview = ""
-                    if 0 <= target_off < len(self.binary_bytes):
-                        raw_s = self.binary_bytes[target_off : target_off + 40].split(b"\x00", 1)[0]
-                        if len(raw_s) >= 3 and all(0x20 <= c <= 0x7E for c in raw_s):
-                            preview = f'"{raw_s.decode("ascii", errors="ignore")}"'
+                    if preview_reader is not None and 0 <= target_off < file_size:
+                        try:
+                            raw = preview_reader(target_off, min(40, file_size - target_off))
+                            raw_s = raw.split(bytes([0]), 1)[0]
+                            if len(raw_s) >= 3 and all(0x20 <= c <= 0x7E for c in raw_s):
+                                preview = '"' + raw_s.decode("ascii", errors="ignore") + '"'
+                        except (OSError, ValueError):
+                            preview = ""
                     mnem = "lea" if code_slice[i + 1] == 0x8D else "mov"
-                    xrefs.append(
-                        CrossReferenceItem(
-                            from_va=hex(curr_va),
-                            from_file_offset=hex(curr_off),
-                            to_va=hex(target_va),
-                            xref_type=f"RIP_RELATIVE_{mnem.upper()}",
-                            instruction=f"{mnem} reg, [rip + {hex(disp32)}]",
-                            resolved_target_preview=preview or f"data_{target_va:x}",
-                        )
-                    )
+                    xrefs.append(CrossReferenceItem(
+                        from_va=hex(curr_va), from_file_offset=hex(curr_off),
+                        to_va=hex(target_va), xref_type=f"RIP_RELATIVE_{mnem.upper()}",
+                        instruction=f"{mnem} reg, [rip + {hex(disp32)}]",
+                        resolved_target_preview=preview or f"data_{target_va:x}",
+                    ))
                     i += 7
                     continue
-
             i += 1
         return xrefs
+
+    def extract_all_xrefs(self, max_xrefs: int = 128) -> List[CrossReferenceItem]:
+        """Extract xrefs from the legacy 512-byte entry-point window."""
+        code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(
+            self.binary_bytes, self.metadata
+        )
+        entry_off_str = str(self.metadata.get("entry_file_offset", "0x0"))
+        try:
+            base_file_off = int(entry_off_str, 16) if entry_off_str.startswith("0x") else int(entry_off_str)
+        except ValueError:
+            base_file_off = 0
+        return self.extract_xrefs_from_code_slice(
+            code_slice,
+            base_va=entry_va or 0x401000,
+            base_file_off=base_file_off,
+            file_size=len(self.binary_bytes),
+            max_xrefs=max_xrefs,
+            preview_reader=lambda offset, length: self.binary_bytes[offset:offset + length],
+        )
 
     def inspect_offset(self, offset_or_va: str | int) -> DataInspectionResult:
         """

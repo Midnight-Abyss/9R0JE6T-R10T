@@ -1253,7 +1253,7 @@ class AnalysisCommandRegistry:
             "extract_xrefs",
             "Resolve direct control-flow and RIP-relative cross-references.",
             requires={"metadata", "functions"},
-            produces={"xrefs"},
+            produces={"xrefs", "xref_scan"},
             runner=self._extract_xrefs,
             replay_policy="safe_repeat_read_only",
         ))
@@ -1561,15 +1561,71 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _extract_xrefs(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
+        """Scan a bounded entry-point code window without constructing a whole-file engine."""
+        state.check_cancelled()
+        metadata = state.facts.get("metadata", {})
+        if not isinstance(metadata, dict):
+            raise ValueError("xref_metadata_must_be_mapping")
+        entry_va = AnalysisCommandRegistry._parse_address(metadata.get("entry_point")) or 0
+        entry_off = AnalysisCommandRegistry._parse_address(metadata.get("entry_file_offset"))
+        scope = "entrypoint_window"
+        available = 0
+        if entry_off is not None and 0 <= entry_off < state.size:
+            offset = entry_off
+            base_va = entry_va or 0x401000
+            available = state.size - offset
+        else:
+            offset = 0
+            base_va = entry_va or 0x401000
+            sections = metadata.get("sections", [])
+            if isinstance(sections, list):
+                for section in sections[:8192]:
+                    state.check_cancelled()
+                    if not isinstance(section, dict) or not section.get("executable"):
+                        continue
+                    try:
+                        section_offset, section_size = state._target_section_range(section)
+                        section_va = AnalysisCommandRegistry._parse_address(
+                            section.get("virtual_address") or section.get("address")
+                        ) or 0
+                    except (TypeError, ValueError):
+                        continue
+                    if section_size <= 0:
+                        continue
+                    if entry_va > 0 and section_va <= entry_va < section_va + section_size:
+                        offset = section_offset + (entry_va - section_va)
+                        base_va = entry_va
+                        available = section_size - (entry_va - section_va)
+                    else:
+                        offset = section_offset
+                        base_va = section_va or base_va
+                        available = section_size
+                    break
+            if available <= 0:
+                scope = "header_prefix_fallback"
+                offset = 0
+                available = state.size
+        max_window_bytes = 512
+        take = min(max_window_bytes, available, state.size - offset)
+        code_slice = state.read_target_range(offset, take, max_bytes=max_window_bytes) if take else b""
         xrefs = [
-            asdict(x)
-            for x in BinaryIntelEngine(
-                data, filepath=state.target_path, cancel_check=state.check_cancelled
-            ).extract_all_xrefs(max_xrefs=256)
+            asdict(item) for item in BinaryIntelEngine.extract_xrefs_from_code_slice(
+                code_slice, base_va=base_va, base_file_off=offset,
+                file_size=state.size, max_xrefs=256,
+                preview_reader=state.read_target_range,
+            )
         ]
-        state.observations.append(f"Resolved {len(xrefs)} static cross-references.")
-        return {"xrefs": xrefs}
+        state.check_cancelled()
+        capped = len(xrefs) >= 256
+        status = "bounded_partial" if capped or scope == "header_prefix_fallback" else "complete_for_entrypoint_window"
+        state.observations.append(
+            f"Resolved {len(xrefs)} static cross-references from {take} bounded code-window bytes ({status})."
+        )
+        return {"xrefs": xrefs, "xref_scan": {
+            "status": status, "scope": scope, "bytes_scanned": take,
+            "max_window_bytes": max_window_bytes, "window_offset": offset,
+            "matches": len(xrefs), "result_limit": 256,
+        }}
 
     @staticmethod
     def _parse_address(value: Any) -> Optional[int]:
