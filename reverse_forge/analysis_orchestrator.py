@@ -2836,10 +2836,11 @@ class AnalysisCommandRegistry:
                     binary_data = state.read_target_buffer(
                         max_bytes=max_vsa_target_bytes
                     )
-                    if binary_data[:4] == bytes((127, 69, 76, 70)):
+                    if state.read_target_range(0, min(4, len(binary_data))) == bytes((127, 69, 76, 70)):
                         indexer = WholeBinaryFunctionIndexer(
                             binary_data, state.facts.get("metadata", {}) or {},
                             cancel_check=state.check_cancelled,
+                            read_range=state.read_target_range,
                         )
                         memory_table, memory_table_metadata = indexer.build_immutable_memory_table(cancel_check=state.check_cancelled)
                     else:
