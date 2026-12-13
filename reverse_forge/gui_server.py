@@ -4167,6 +4167,115 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         raw_body = self.rfile.read(content_len)
 
+        if path == "/api/pipeline":
+            user = auth_user
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                ok, bin_path = self._validate_safe_path(payload.get("path") or self.default_binary_path)
+                if not ok or not bin_path or not os.path.isfile(bin_path):
+                    self._json_response({"status": "error", "error": bin_path or "Target file is unavailable"}, status=400)
+                    return
+
+                def _run_pipeline(target: str) -> Dict[str, Any]:
+                    with tempfile.TemporaryDirectory() as tmpdir:
+                        from reverse_forge.provenance import ScopeLedger, ActionPermission
+                        scope_ledger = ScopeLedger(
+                            allowed_paths=[os.path.realpath(target), os.path.dirname(os.path.realpath(target))],
+                            default_actions=[
+                                ActionPermission.READ_HASH,
+                                ActionPermission.STATIC_ANALYSIS,
+                                ActionPermission.EXPORT_REPORT,
+                            ],
+                        )
+                        pipe = PipelineStateMachine(
+                            artifact_path=target,
+                            workspace_dir=tmpdir,
+                            scope_ledger=scope_ledger,
+                            autonomy_level=AutonomyLevel.LEVEL_3_AUTONOMOUS_STATIC,
+                        )
+                        pipe.run_all_stages()
+                        state = pipe.get_pipeline_state()
+                        return {"markdown_report": state["report_markdown"], "stages": state["stages"]}
+
+                job_id = job_manager.submit_job(
+                    "12_stage_pipeline", _run_pipeline, bin_path,
+                    owner_uid=user.uid, tenant_id=user.tenant_id,
+                )
+                self._json_response({
+                    "status": "accepted",
+                    "job_id": job_id,
+                    "poll_url": f"/api/jobs?id={job_id}",
+                    "message": "12-stage pipeline job queued for asynchronous background processing",
+                }, status=202)
+            except Exception as e:
+                self._json_response({"status": "error", "error": str(e)}, status=400)
+            return
+
+        if path == "/api/cloud/sync":
+            user = auth_user
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                ok, bin_path = self._validate_safe_path(payload.get("path") or self.default_binary_path)
+                if not ok or not bin_path or not os.path.isfile(bin_path):
+                    self._json_response({"status": "error", "error": bin_path or "Target file is unavailable"}, status=400)
+                    return
+                with open(bin_path, "rb") as handle:
+                    data = handle.read(8 * 1024 * 1024)
+                intel = BinaryIntelEngine(data, filepath=bin_path)
+                dossier = intel.get_full_dossier()
+                sync_result = firebase_sync.sync_analysis_dossier(
+                    bin_path, dossier, raw_bytes=data, auth_user=user
+                )
+                self._json_response({"status": "ok", "cloud_sync": sync_result})
+            except Exception as e:
+                self._json_response({"status": "error", "error": str(e)}, status=400)
+            return
+
+        if path == "/api/force-exec":
+            user = auth_user
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+                ok, bin_path = self._validate_safe_path(payload.get("path") or self.default_binary_path)
+                if not ok or not bin_path or not os.path.isfile(bin_path):
+                    self._json_response({"status": "error", "error": bin_path or "Target file is unavailable"}, status=400)
+                    return
+                from reverse_forge.provenance import ScopeLedger, ActionPermission, ProvenanceManager
+                from reverse_forge.authorization import get_authorization_boundary, OperationType
+                scope = self.scope_ledger or ScopeLedger(
+                    allowed_paths=[os.path.realpath(bin_path)],
+                    default_actions=[ActionPermission.READ_HASH, ActionPermission.STATIC_ANALYSIS, ActionPermission.DYNAMIC_SANDBOX],
+                )
+                if not scope.is_authorized(bin_path, ActionPermission.DYNAMIC_SANDBOX):
+                    self._json_response({"status": "error", "error": "Dynamic sandbox action is outside the authorized scope"}, status=403)
+                    return
+                target_sha256 = ProvenanceManager.compute_hashes(bin_path)["sha256"]
+                grant = self._extract_approval_grant(payload)
+                boundary = get_authorization_boundary()
+                permitted, decision, reason, _ = boundary.evaluate_request(
+                    principal=user,
+                    operation=OperationType.DYNAMIC_SANDBOX,
+                    target_path=bin_path,
+                    target_sha256=target_sha256,
+                    target_tenant_id=user.tenant_id,
+                    parameters={"path": os.path.realpath(bin_path)},
+                    scope_ledger=scope,
+                    approval_grant=grant,
+                    hil_callback=self.hil_callback,
+                )
+                if not permitted:
+                    self._json_response({"status": "error", "decision": decision.value, "error": reason}, status=403)
+                    return
+                from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
+                with open(bin_path, "rb") as handle:
+                    data = handle.read(1024 * 1024)
+                intel = BinaryIntelEngine(data, filepath=bin_path)
+                code_slice, entry_va = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
+                report = UnderConstrainedMicroVisor(base_va=entry_va or 0x401000).force_execute_function(code_slice[:512])
+                self._json_response({"status": "ok", "visor_report": asdict(report)})
+            except Exception as e:
+                self._json_response({"status": "error", "error": str(e)}, status=400)
+            return
+
         if path == "/api/debug":
             user = self._get_auth_user()
             if not user or not user.is_cryptographically_verified():
