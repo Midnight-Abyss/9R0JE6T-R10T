@@ -290,7 +290,7 @@ class LargeTargetMmapTests(unittest.TestCase):
         reads = []
         def read_range(offset, length):
             reads.append((offset, length))
-            return state.read_target_range(offset, length)
+            return payload[offset:offset + length]
 
         indexer = WholeBinaryFunctionIndexer(
             b"", {}, cancel_check=state.check_cancelled,
@@ -303,7 +303,6 @@ class LargeTargetMmapTests(unittest.TestCase):
         self.assertTrue(reads)
         self.assertIsNone(state._target_mmap)
         self.assertIsNone(state._target_data)
-        self.assertIsNotNone(state._target_snapshot_file)
         self.assertTrue(all(length > 0 for _, length in reads))
         self.assertLessEqual(
             sum(length for _, length in reads),

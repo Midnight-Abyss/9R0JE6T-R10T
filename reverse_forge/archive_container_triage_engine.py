@@ -161,7 +161,7 @@ class ArchiveContainerTriageEngine:
             tail_size = min(end, 65577)
             source.seek(end - tail_size)
             tail = source.read(tail_size)
-            local = tail.rfind(b"PK\\x05\\x06")
+            local = tail.rfind(b"PK\x05\x06")
             if local < 0 or local + 22 > len(tail):
                 return None
             eocd = end - tail_size + local
@@ -172,14 +172,14 @@ class ArchiveContainerTriageEngine:
                 return None
             source.seek(eocd - 20)
             locator = source.read(20)
-            if len(locator) != 20 or locator[:4] != b"PK\\x06\\x07":
+            if len(locator) != 20 or locator[:4] != b"PK\x06\x07":
                 return None
             zip64 = struct.unpack_from("<Q", locator, 8)[0]
             if zip64 > end - 56:
                 return None
             source.seek(zip64)
             record = source.read(56)
-            if len(record) != 56 or record[:4] != b"PK\\x06\\x06":
+            if len(record) != 56 or record[:4] != b"PK\x06\x06":
                 return None
             return struct.unpack_from("<Q", record, 32)[0]
         except (OSError, ValueError, struct.error):
@@ -206,7 +206,7 @@ class ArchiveContainerTriageEngine:
         if not isinstance(prefix, (bytes, bytearray, memoryview)) or len(prefix) != prefix_len:
             raise ValueError("range_reader_returned_incorrect_length")
         self._checkpoint(check)
-        if bytes(prefix[:4]) != b"PK\\x03\\x04":
+        if bytes(prefix[:4]) != b"PK\x03\x04":
             return ContainerTriageReport(
                 container_type="UNSUPPORTED_RANGE_CONTAINER", is_container=False,
                 total_members_inspected=0, executable_payloads_count=0,
