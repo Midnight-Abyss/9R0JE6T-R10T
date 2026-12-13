@@ -392,7 +392,11 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
                 "intent": "Map important functions and architecture layout",
                 "path": "/bin/ls"
             }).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1"}
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "http://127.0.0.1",
+                "Authorization": f"Bearer {self.auth_token}",
+            }
         )
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
