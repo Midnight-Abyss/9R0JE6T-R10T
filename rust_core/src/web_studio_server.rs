@@ -148,7 +148,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
     };
 
     if matches!(path, "/api/visor" | "/api/pipeline") && method != "POST" {
-        return (405, "application/json", "{\\"status\\":\\"error\\",\\"error\\":\\"POST required for compute-intensive operation\\"}".to_string());
+        return (405, "application/json", r#"{"status":"error","error":"POST required for compute-intensive operation"}"#.to_string());
     }
 
     if path == "/api/intent/compile" {
