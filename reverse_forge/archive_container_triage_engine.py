@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 import hashlib
 import io
+import ntpath
 import re
 import struct
 from typing import Any, Callable, Dict, List, Optional
@@ -76,6 +77,20 @@ class ArchiveContainerTriageEngine:
         check = cancel_check or self.cancel_check
         if check is not None:
             check()
+
+    @staticmethod
+    def _member_path_warnings(member_name: str) -> List[str]:
+        """Classify archive paths without rewriting or extracting untrusted names."""
+        warnings: List[str] = []
+        normalized = member_name.replace("\\", "/")
+        drive, _ = ntpath.splitdrive(member_name)
+        if normalized.startswith("/") or drive:
+            warnings.append("absolute_or_drive_qualified_path")
+        if any(component == ".." for component in normalized.split("/")):
+            warnings.append("parent_directory_traversal")
+        if any(ord(char) < 0x20 or ord(char) == 0x7F for char in member_name):
+            warnings.append("control_character_in_path")
+        return warnings
 
     def _count_occurrences(
         self,
@@ -174,6 +189,7 @@ class ArchiveContainerTriageEngine:
         jni_libs: List[str] = []
         exec_count = 0
         total_uncompressed = 0
+        unsafe_member_paths = 0
         bomb_blocked = False
         ce = CorrelationEngine()
 
@@ -283,6 +299,14 @@ class ArchiveContainerTriageEngine:
                     fmt = ce.identify_format(raw_member)
 
                     notes: List[str] = []
+                    path_warnings = self._member_path_warnings(info.filename)
+                    if path_warnings:
+                        unsafe_member_paths += 1
+                        notes.extend(path_warnings)
+                        indicators.append(
+                            f"Archive member path risk in '{member_name}': "
+                            + ", ".join(path_warnings)
+                        )
                     fname_lower = info.filename.lower()
                     if fname_lower == "androidmanifest.xml":
                         has_manifest = True
@@ -334,6 +358,7 @@ class ArchiveContainerTriageEngine:
                 "native_jni_libraries": jni_libs,
                 "archive_entries_declared": self._declared_zip_entry_count(data),
                 "archive_entries_inspected": len(members_out),
+                "unsafe_member_paths_count": unsafe_member_paths,
                 "total_uncompressed_bytes": total_uncompressed,
             },
             suspicious_indicators=indicators,

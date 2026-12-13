@@ -89,6 +89,38 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(report.total_members_inspected, 0)
         self.assertTrue(any("central directory" in item for item in report.suspicious_indicators))
 
+    def test_zip_member_path_risks_are_reported_without_rewriting_names(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("../escape.txt", b"parent traversal")
+            zf.writestr("C:\\Windows\\payload.dll", b"drive qualified")
+            zf.writestr("safe/normal.bin", b"ordinary member")
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.bundler_metadata["unsafe_member_paths_count"], 2)
+        by_name = {member.member_path: member for member in report.members}
+        self.assertIn("parent_directory_traversal", by_name["../escape.txt"].triage_notes)
+        self.assertIn(
+            "absolute_or_drive_qualified_path",
+            by_name["C:\\Windows\\payload.dll"].triage_notes,
+        )
+        self.assertEqual(by_name["safe/normal.bin"].triage_notes, [])
+        self.assertTrue(
+            any("Archive member path risk" in item for item in report.suspicious_indicators)
+        )
+
+    def test_zip_member_control_characters_are_reported(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("safe/\x01payload.bin", b"control character")
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.bundler_metadata["unsafe_member_paths_count"], 1)
+        self.assertIn(
+            "control_character_in_path",
+            report.members[0].triage_notes,
+        )
+
     def test_zip_compression_ratio_budget_blocks_bomb_member(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
