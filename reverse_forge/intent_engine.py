@@ -275,7 +275,7 @@ class IntentCompiler:
         # Only explicit runtime verbs request dynamic execution; "trace" alone is static vocabulary.
         dynamic_req = any(
             phrase in cleaned for phrase in (
-                "execute dynamically", "dynamic execution", "run in sandbox",
+                "execute dynamically", "dynamic execution", "dynamic sandbox", "run in sandbox",
                 "execute in sandbox", "run the binary", "live instrumentation",
                 "instrument at runtime", "hook at runtime", "emulate the binary",
                 "fuzz the target",
