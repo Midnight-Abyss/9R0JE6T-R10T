@@ -372,8 +372,8 @@ mod http_security_tests {
 
     #[test]
     fn compute_intensive_routes_require_post() {
-        let visor = "GET /api/visor?path=/tmp/sample.bin HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
-        let pipeline = "GET /api/pipeline?path=/tmp/sample.bin HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+        let visor = "GET /api/visor?path=/tmp/sample.bin HTTP/1.1\r\nHost: localhost\r\n\r\n";
+        let pipeline = "GET /api/pipeline?path=/tmp/sample.bin HTTP/1.1\r\nHost: localhost\r\n\r\n";
         assert_eq!(route_http_request(visor, None).0, 405);
         assert_eq!(route_http_request(pipeline, None).0, 405);
     }
