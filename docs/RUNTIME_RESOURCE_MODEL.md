@@ -214,3 +214,10 @@ The dedicated `windows-worker-containment` CI job runs on `windows-latest` and e
 
 
 Windows cleanup is deliberately two-layered: the adapter explicitly invokes `TerminateJobObject` during close, then closes the handle while `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` remains configured. This makes worker-descendant termination an explicit cleanup action rather than relying solely on final-handle semantics.
+
+
+## Windows worker temporary-scratch growth guard
+
+On Windows, each isolated capability worker receives a private temporary directory, and the parent polls regular-file sizes while the worker is active. The worker is terminated through its Job Object after the observed total exceeds `WorkerLimits.file_bytes`; the parent also checks the directory after the worker exits to catch fast writes. Telemetry reports `worker_file_growth_enforcement=windows_temp_scratch_polling`, the configured ceiling, and the largest observed total.
+
+This is best-effort containment for writes routed through the worker's redirected temporary directory. Polling can observe an overrun after it occurs, and explicit writes to arbitrary absolute paths are outside this guard. It must not be described as a hard Windows filesystem quota. POSIX workers continue to use `RLIMIT_FSIZE`, which limits individual file sizes rather than aggregate directory usage.
