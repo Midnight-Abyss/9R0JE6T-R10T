@@ -503,6 +503,30 @@ class TestGuiEndpointAuthBypassClosure(unittest.TestCase):
                 responses = self._run_get_unauthenticated(endpoint)
                 self.assertIn(401, [status for status, _ in responses])
 
+    def test_local_origin_policy_rejects_lookalike_and_non_http_origins(self):
+        from reverse_forge.gui_server import GUIWorkbenchHandler
+
+        class HeaderStub(dict):
+            def get(self, key, default=None):
+                return super().get(key, default)
+
+        accepted = ("http://localhost:8080", "https://127.0.0.1:8443", "http://[::1]:8080")
+        rejected = (
+            "http://localhost.attacker.test",
+            "http://127.0.0.1.attacker.test",
+            "file://localhost",
+            "http://user@localhost",
+            "http://localhost/path",
+        )
+        for origin in accepted:
+            handler = object.__new__(GUIWorkbenchHandler)
+            handler.headers = HeaderStub({"Origin": origin})
+            self.assertTrue(handler._is_trusted_origin(), origin)
+        for origin in rejected:
+            handler = object.__new__(GUIWorkbenchHandler)
+            handler.headers = HeaderStub({"Origin": origin})
+            self.assertFalse(handler._is_trusted_origin(), origin)
+
     def test_state_changing_get_routes_are_rejected(self):
         for endpoint in (
             "/api/pipeline?async=1",
