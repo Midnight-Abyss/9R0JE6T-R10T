@@ -1,6 +1,6 @@
 """POSIX/Windows capability worker with parent-controlled publication."""
 from __future__ import annotations
-import json, math, multiprocessing, os, pickle, signal, sys, threading, time
+import json, math, multiprocessing, os, pickle, signal, stat, sys, tempfile, threading, time
 from dataclasses import dataclass
 from typing import Any, Callable
 try:
@@ -50,6 +50,20 @@ class WorkerLimits:
             raise ValueError("worker_limit_invalid:wall_seconds")
         if not isinstance(self.require_hard_memory, bool):
             raise ValueError("worker_limit_invalid:require_hard_memory")
+
+def _directory_size_bytes(root):
+    total = 0
+    for current, directories, filenames in os.walk(root, followlinks=False):
+        directories[:] = [name for name in directories if not os.path.islink(os.path.join(current, name))]
+        for name in filenames:
+            path = os.path.join(current, name)
+            try:
+                info = os.stat(path, follow_symlinks=False)
+            except OSError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                total += info.st_size
+    return total
 
 def _vms():
     try:
@@ -106,7 +120,7 @@ def _watch_parent(parent_pid, cgroup_path=None):
             os._exit(127)
 
 
-def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runner, args, kwargs, limits):
+def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, scratch_path, runner, args, kwargs, limits):
     started = time.monotonic()
     try:
         if os.name == "posix":
@@ -117,6 +131,11 @@ def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runn
                 daemon=True,
                 name="morrow-worker-parent-guard",
             ).start()
+        if os.name == "nt" and scratch_path:
+            os.environ["TMP"] = scratch_path
+            os.environ["TEMP"] = scratch_path
+            os.environ["TMPDIR"] = scratch_path
+            tempfile.tempdir = scratch_path
         if not start_gate.wait(timeout=20):
             raise RuntimeError("worker_parent_containment_handshake_timeout")
         if os.name == "posix":
@@ -287,6 +306,8 @@ def run_isolated_callable(
     ctx = multiprocessing.get_context("spawn")
     recv, send = ctx.Pipe(duplex=False)
     start_gate = ctx.Event()
+    scratch_dir = tempfile.TemporaryDirectory(prefix="morrow-worker-") if os.name == "nt" else None
+    scratch_path = scratch_dir.name if scratch_dir is not None else None
     proc = ctx.Process(
         target=_entry,
         args=(
@@ -294,13 +315,14 @@ def run_isolated_callable(
             bool(containment and containment.mode.startswith("cgroup_v2")),
             os.getpid(),
             os.fspath(containment.path) if containment and hasattr(containment, "path") else None,
-            runner, args, kwargs, limits,
+            scratch_path, runner, args, kwargs, limits,
         ),
         daemon=False,
     )
     started = time.monotonic()
     started_process = False
     metrics = None
+    scratch_bytes_observed = 0
     try:
         proc.start()
         started_process = True
@@ -321,7 +343,15 @@ def run_isolated_callable(
                 ) from exc
         start_gate.set()
         deadline = started + float(limits.wall_seconds)
-        while not recv.poll(0.05):
+        while not recv.poll(0.02):
+            if scratch_path is not None:
+                scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
+                if scratch_bytes_observed > limits.file_bytes:
+                    _kill_process_tree(proc, containment)
+                    proc.join(timeout=2)
+                    metrics = _failure_metrics(proc, containment, started, input_size, limits, "resource_exceeded", "worker_file_growth_limit")
+                    metrics.update({"worker_file_growth_enforcement": "windows_temp_scratch_polling", "worker_file_bytes_limit": limits.file_bytes, "worker_scratch_bytes_observed": scratch_bytes_observed})
+                    raise WorkerResourceExceeded("worker_file_growth_limit", resource_metrics=metrics)
             if cancel_check is not None and cancel_check():
                 _kill_process_tree(proc, containment)
                 proc.join(timeout=2)
@@ -342,6 +372,12 @@ def run_isolated_callable(
                 )
         raw = recv.recv_bytes(limits.output_bytes + 8192)
         proc.join(timeout=2)
+        if scratch_path is not None:
+            scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
+            if scratch_bytes_observed > limits.file_bytes:
+                metrics = _failure_metrics(proc, containment, started, input_size, limits, "resource_exceeded", "worker_file_growth_limit")
+                metrics.update({"worker_file_growth_enforcement": "windows_temp_scratch_polling", "worker_file_bytes_limit": limits.file_bytes, "worker_scratch_bytes_observed": scratch_bytes_observed})
+                raise WorkerResourceExceeded("worker_file_growth_limit", resource_metrics=metrics)
         if proc.is_alive():
             _kill_process_tree(proc, containment)
             proc.join(timeout=2)
@@ -360,6 +396,9 @@ def run_isolated_callable(
             "worker_failure_reason": envelope.get("reason", envelope.get("error")),
             "worker_output_bytes": envelope.get("output_bytes"),
             "worker_memory_limit_bytes": limits.memory_bytes,
+            "worker_file_bytes_limit": limits.file_bytes,
+            "worker_file_growth_enforcement": "windows_temp_scratch_polling" if scratch_path is not None else "posix_rlimit_fsize" if os.name == "posix" else "unavailable",
+            "worker_scratch_bytes_observed": scratch_bytes_observed if scratch_path is not None else None,
             "worker_memory_enforcement": (
                 "cgroup_v2_hard_limit" if containment is not None and containment.mode.startswith("cgroup_v2")
                 else "windows_job_object_hard_limit" if containment is not None and containment.mode == "windows_job_object"
@@ -436,3 +475,5 @@ def run_isolated_callable(
             cleanup_error = containment.close()
             if cleanup_error and metrics is not None:
                 metrics["containment_cleanup_error"] = cleanup_error
+        if scratch_dir is not None:
+            scratch_dir.cleanup()
