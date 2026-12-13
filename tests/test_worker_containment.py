@@ -77,6 +77,7 @@ class TestCgroupV2Lease(unittest.TestCase):
                 ),
             )
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux cgroup v2 discovery contract")
     def test_explicit_root_requires_memory_controller(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -86,6 +87,7 @@ class TestCgroupV2Lease(unittest.TestCase):
                     with self.assertRaisesRegex(ContainmentUnavailable, "memory_controller_not_delegated"):
                         CgroupV2Lease.discover(64 * 1024 * 1024, 8)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux cgroup v2 discovery contract")
     def test_explicit_root_outside_cgroup_mount_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -95,6 +97,7 @@ class TestCgroupV2Lease(unittest.TestCase):
                     with self.assertRaisesRegex(ContainmentUnavailable, "configured_root_not_on_cgroup2_mount"):
                         CgroupV2Lease.discover(64 * 1024 * 1024, 8)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux cgroup v2 discovery contract")
     def test_required_cgroup_mode_fails_closed_when_unavailable(self):
         with patch.dict(os.environ, {"MORROW_REQUIRE_CGROUP_V2": "1"}):
             with patch("reverse_forge.worker_containment.CgroupV2Lease.discover", return_value=None):
