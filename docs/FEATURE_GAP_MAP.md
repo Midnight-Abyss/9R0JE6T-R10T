@@ -296,3 +296,16 @@ The standalone `morrow dossier` CLI now uses this bounded contract by default. I
 ### Range-backed ZIP/APK triage
 
 Archive triage now exposes `triage_container_range(read_range, target_size)` for ZIP/APK inputs. A seekable read-only facade services ZIP central-directory and member reads directly from the verified snapshot range API. Member decompression remains chunked and subject to existing per-member, aggregate-uncompressed, entry-count, and compression-ratio budgets. No archive-wide byte buffer is created. Other container formats remain explicitly unsupported by this range entry point and return incomplete-coverage metadata; they do not silently fall back to whole-image reads.
+
+
+## 2026-12-14 execution reconstruction
+
+See [the full execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md) for the verified checkpoint, evidence links, API endpoint assessment queue, recovered deferred decisions, and next phase.
+
+**Estimated project maturity:** 72% implementation; 68% proof/validation closure. These are engineering estimates, not automated metrics. Latest main CI, iOS native qualification, and ground-truth corpus workflows all pass on `a6cb59138adc7e732459b50e9a0c58491404bcf4`; these three workflows do not establish universal correctness.
+
+### Additional P0/P2 execution priorities
+
+- **P0 — API trust-boundary closure:** assess all 42 explicit GUI API paths, with first priority on unauthenticated investigation compilation/start, job and investigation status ownership, side-effecting GET handlers, and resource admission controls. A missing route-local auth check is a review lead until class-wide middleware and deployment context are verified.
+- **P2 — Natural-language grammar compiler:** the existing intent engine is a keyword-scoring classifier, not a full grammar parser. Build deterministic normalization, tokenization, compositional grammar, typed intent IR, slot validation, ambiguity/negation handling, and bounded capability-DAG lowering. Python remains authoritative; Rust stays shadow-only until held-out parity and safety gates pass.
+- **Implementation exclusion:** no experimental features or speculative prototypes are admitted to this execution phase. Only capabilities with contracts, regression coverage, resource bounds, and reproducible proof are eligible.
