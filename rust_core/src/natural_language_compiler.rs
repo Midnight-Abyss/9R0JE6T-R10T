@@ -195,7 +195,7 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         "do not run", "don't run",
     ]);
     let dynamic_requested = has_any(&tokens, &[
-        "execute dynamically", "dynamic execution", "run in sandbox", "execute in sandbox",
+        "execute dynamically", "dynamic execution", "dynamic sandbox", "run in sandbox", "execute in sandbox",
         "live instrumentation", "instrument at runtime", "runtime hook", "hook at runtime",
         "emulate the binary", "fuzz the target", "run the binary",
     ]);
@@ -313,6 +313,13 @@ mod tests {
         assert!(plan.dynamic_requested);
         assert!(plan.requires_hil);
         assert!(plan.objectives.contains(&Objective::SuspiciousBehavior));
+    }
+
+    #[test]
+    fn dynamic_sandbox_phrase_requires_hil() {
+        let plan = compile_intent("Analyze and run dynamic sandbox trace on binary").unwrap();
+        assert!(plan.dynamic_requested);
+        assert!(plan.requires_hil);
     }
 
     #[test]
