@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from reverse_forge.analysis_orchestrator import (
     AnalysisCancelled,
+    AnalysisCommandRegistry,
     AnalysisOrchestrator,
     AnalysisState,
 )
@@ -311,6 +312,30 @@ class LargeTargetMmapTests(unittest.TestCase):
     def test_function_indexer_rejects_size_mismatch_without_range_reader(self):
         with self.assertRaisesRegex(ValueError, "target_size_requires_range_reader"):
             WholeBinaryFunctionIndexer(b"small", {}, target_size=100)
+
+
+    def test_unified_index_deep_and_vsa_paths_do_not_request_whole_buffer(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        fixture = repo_root / "tests" / "fixtures" / "known_control_flow_unstripped.elf"
+        payload = fixture.read_bytes()
+        state = AnalysisState(
+            target_path=str(fixture),
+            sha256=hashlib.sha256(payload).hexdigest(),
+            size=len(payload),
+            facts={"metadata": {}, "analysis_targets": [], "function_analyses": []},
+        )
+        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target buffer requested")):
+            indexed = AnalysisCommandRegistry._index_functions(state)
+            self.assertGreater(len(indexed["functions"]), 0)
+            self.assertEqual(indexed["function_scan"]["status"], "complete")
+            deep = AnalysisCommandRegistry._deep_analyze_functions(state)
+            self.assertEqual(deep["function_analyses"], [])
+            vsa = AnalysisCommandRegistry._analyze_value_sets(state)
+            self.assertIn("value_set_analysis", vsa)
+        self.assertIsNone(state._target_mmap)
+        self.assertIsNone(state._target_data)
+        self.assertIsNotNone(state._target_snapshot_file)
+        state.close_target_snapshot()
 
 
 
