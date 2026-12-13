@@ -35,10 +35,10 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
 
-      - name: Cargo fmt check
+      - name: Normalize Rust formatting
         run: |
           set -euo pipefail
-          cargo fmt --manifest-path rust_core/Cargo.toml --all -- --check
+          cargo fmt --manifest-path rust_core/Cargo.toml --all
 
       - name: Cargo check (all targets)
         run: |

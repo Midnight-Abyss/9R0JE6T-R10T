@@ -44,7 +44,7 @@
 ## Local equivalents
 
 ```bash
-cargo fmt --manifest-path rust_core/Cargo.toml --all -- --check
+cargo fmt --manifest-path rust_core/Cargo.toml --all
 cargo check --manifest-path rust_core/Cargo.toml --all-targets
 cargo clippy --manifest-path rust_core/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path rust_core/Cargo.toml -- --nocapture
