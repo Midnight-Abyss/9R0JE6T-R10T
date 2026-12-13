@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import socketserver
 import threading
+import tempfile
 import time
+import urllib.parse
 import urllib.error
 import urllib.request
 import unittest
@@ -104,6 +106,17 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
             status, payload = self._get("/api/status")
             self.assertEqual(status, 200)
             self.assertEqual(payload.get("status"), "ready")
+
+    def test_verified_principal_can_read_target_file_metadata(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin") as target:
+            target.write(b"MZ" + (b"\\x00" * 128))
+            target.flush()
+            path = "/api/load?path=" + urllib.parse.quote(target.name)
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+                status, payload = self._get(path)
+            self.assertEqual(status, 200)
+            self.assertEqual(payload.get("status"), "ok")
+            self.assertEqual(payload.get("size_bytes"), 130)
 
 
 if __name__ == "__main__":
