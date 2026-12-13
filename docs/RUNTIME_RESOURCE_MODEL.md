@@ -198,6 +198,8 @@ The unified `identify_binary` command now probes a bounded 64-byte prefix and pa
 
 `BinaryIntelEngine.get_range_backed_dossier()` provides a separate, explicitly scoped dossier for range-backed targets. It accepts a verified target digest, caps string-scan bytes (maximum 16 MiB) and per-category evidence counts, and reports exact scan coverage and omitted specialist-engine work. It never represents an incomplete prefix as the complete artifact. The legacy `get_full_dossier()` rejects prefix-plus-range instances instead of silently producing truncated size/hash/whole-image specialist results; callers with complete bytes retain the existing rich dossier behavior.
 
+The standalone CLI `dossier` path now snapshots its source to a private `TemporaryFile` using bounded 1 MiB reads while computing SHA-256. It compares device, inode, size, modification time and change time before/after the copy, and rejects a changed or over-limit source. The range callback enforces integer, non-negative, overflow-safe bounds and exact-length reads. The CLI keeps only a 64-byte probe prefix plus the bounded string-scan allocation in memory; the default snapshot ceiling is 8 GiB. This is disk-backed staging, not zero-copy source access, and it consumes temporary storage proportional to target size.
+
 
 ### Range-backed ZIP/APK triage
 
