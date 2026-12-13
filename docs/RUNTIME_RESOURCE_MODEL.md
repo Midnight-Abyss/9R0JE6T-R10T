@@ -121,3 +121,22 @@ orchestrator retains its separate per-command budgets and mmap/range APIs.
 ## Process peak-RSS telemetry
 
 The parent collects memory.peak, pids.peak, and memory/pids event counters. On supported POSIX platforms, the worker also reports process ru_maxrss as worker_peak_rss_bytes, with an explicit source/unit label (KiB on Linux; bytes on macOS/BSD). Platforms whose ru_maxrss units are not established report the metric as unavailable rather than guessing. This is a process high-water mark, not a per-command allocation total; cgroup memory.peak remains the stronger worker-group metric when available. OOM-killed workers may not return process-level telemetry; cgroup event counters identify an OOM only when those counters are available.
+
+
+## Range-backed function indexing (2026-12-13)
+
+The unified function-index and deep-function commands now pass the immutable
+snapshot range reader into WholeBinaryFunctionIndexer. Function code windows,
+entry stubs, bounded C-string evidence, GOT slots, and hex-view bytes are
+retrieved through validated offset/length reads. Each request inherits
+cooperative cancellation, snapshot identity, and per-command read/materialized
+byte accounting. Discovery remains capped at 64 MiB total and 1 MiB per
+function. ELF header/table metadata parsing still uses the read-only buffer
+interface, and snapshot creation still copies the complete source to temporary
+storage. These changes reduce secondary code-slice materialization; they do
+not make every parser range-native or eliminate the initial snapshot copy.
+
+Cached mmap access is charged against each requesting command's target-read
+budget. It is not charged as a Python byte allocation because the mapped view
+is file-backed; OS page residency remains governed by the worker's platform
+containment mode rather than this logical counter.

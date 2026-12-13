@@ -231,3 +231,14 @@ and caller-owned state semantics. Windows and non-POSIX platforms retain the
 cooperative path pending equivalent OS resource enforcement. RLIMIT_AS is a
 per-process virtual-address-space ceiling, not a cgroup/container memory
 guarantee.
+
+
+### 2026-12-13 update — function-index range migration
+
+The unified function-index and deep-analysis paths now route function code
+windows, entry stubs, bounded C-string reads, GOT slots, and hex-view bytes
+through the immutable snapshot range reader. Discovery retains its 64 MiB
+aggregate / 1 MiB per-function ceilings. ELF header/table parsing and several
+other format consumers still use read-only whole-image buffers; initial
+snapshot creation still copies the full source to temporary storage. P0
+range-native parser migration therefore remains partial.

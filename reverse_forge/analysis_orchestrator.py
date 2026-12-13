@@ -539,10 +539,12 @@ class AnalysisState:
                 raise RuntimeError("target_size_changed_during_analysis")
             if max_bytes is not None and self.size > max_bytes:
                 raise ValueError("target_exceeds_read_budget")
+            self.consume_resource("target_read_bytes", self.size)
             return self._target_mmap
         if self._target_snapshot_file is not None:
             if max_bytes is not None and self.size > max_bytes:
                 raise ValueError("target_exceeds_read_budget")
+            self.consume_resource("target_read_bytes", self.size)
             if self.size == 0:
                 return b""
             self._target_mmap = mmap.mmap(
@@ -1579,7 +1581,8 @@ class AnalysisCommandRegistry:
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:
         data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
-            data, state.facts["metadata"], cancel_check=state.check_cancelled
+            data, state.facts["metadata"], cancel_check=state.check_cancelled,
+            read_range=state.read_target_range,
         )
         functions = [
             asdict(fn) for fn in indexer.discover_all_functions(
@@ -2651,7 +2654,8 @@ class AnalysisCommandRegistry:
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
         data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
-            data, state.facts["metadata"], cancel_check=state.check_cancelled
+            data, state.facts["metadata"], cancel_check=state.check_cancelled,
+            read_range=state.read_target_range,
         )
         got_slot_metadata = indexer.build_got_slot_metadata()
         analyses = []

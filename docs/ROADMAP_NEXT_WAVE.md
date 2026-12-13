@@ -395,3 +395,13 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Cooperative cancellation remains a control-flow exception and is not swallowed by member-level error handling.
 - Synthetic regressions cover encrypted-entry handling, CRC corruption isolation and member-cap partial reports.
 - Scope remains metadata/content triage only: no archive extraction, nested recursion or password recovery is performed.
+
+
+### 2026-12-13 implementation checkpoint — range-backed function-index reads
+
+- Extended WholeBinaryFunctionIndexer with an optional validated `read_range(offset, length)` contract. Existing standalone callers retain their bytes/mmap behavior; unified orchestration supplies AnalysisState.read_target_range so function code windows, entry stubs, C-string evidence, GOT slots, and hex-view bytes are copied only as bounded ranges from the hash-verified snapshot.
+- Function discovery remains capped at 64 MiB total and 1 MiB per function. The callback validates exact returned lengths and inherits snapshot binding, cancellation checks, and per-command target-read/materialization budgets.
+- Unified function indexing and deep-function analysis now use this range-backed contract. Header/table parsing still reads small bounded structures from the read-only buffer interface; this is not a claim that every parser is fully range-native.
+- Cached full-buffer requests now charge the requesting command's target-read budget even when the immutable mmap was created by an earlier command. This closes a per-command accounting bypass; mmap-backed access is counted as target bytes read, not as a Python allocation.
+- Regression coverage verifies range-reader use during compiled ELF function discovery, bounded aggregate code reads, and budget enforcement on a cached mmap.
+- Snapshot creation still copies the complete source into a private temporary file. Eliminating that copy requires a platform-qualified immutable snapshot primitive or a stronger source-file locking/version contract and remains open.

@@ -94,10 +94,14 @@ class WholeBinaryFunctionIndexer:
         data: bytes,
         metadata: Optional[Dict[str, Any]] = None,
         cancel_check: Optional[Callable[[], None]] = None,
+        read_range: Optional[Callable[[int, int], bytes]] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
+        if read_range is not None and not callable(read_range):
+            raise ValueError("read_range must be callable")
         self.cancel_check = cancel_check
+        self.read_range = read_range
         self.metadata_parse_status = "not_applicable"
         self.metadata_parse_error: Optional[str] = None
         self._checkpoint()
@@ -132,6 +136,24 @@ class WholeBinaryFunctionIndexer:
     def _checkpoint(self) -> None:
         if self.cancel_check is not None:
             self.cancel_check()
+
+    def _read_range(self, offset: int, length: int) -> bytes:
+        """Read a bounded file range through the supplied immutable snapshot reader."""
+        if (
+            isinstance(offset, bool) or not isinstance(offset, int)
+            or isinstance(length, bool) or not isinstance(length, int)
+            or offset < 0 or length < 0 or offset > len(self.data)
+            or length > len(self.data) - offset
+        ):
+            raise ValueError("function_index_range_out_of_bounds")
+        self._checkpoint()
+        result = (
+            self.read_range(offset, length)
+            if self.read_range is not None else self.data[offset:offset + length]
+        )
+        if not isinstance(result, (bytes, bytearray, memoryview)) or len(result) != length:
+            raise RuntimeError("function_index_range_reader_returned_invalid_length")
+        return bytes(result)
 
     def _detect_arch(self) -> str:
         arch_str = str(self.metadata.get("architecture", "x64")).lower()
@@ -711,7 +733,7 @@ class WholeBinaryFunctionIndexer:
                 if slot_va % 8:
                     continue
                 file_offset = offset + local_offset
-                raw_value = int.from_bytes(self.data[file_offset:file_offset + 8], "little")
+                raw_value = int.from_bytes(self._read_range(file_offset, 8), "little")
                 slots += 1
                 relocation = self.relocations.get(slot_va)
                 resolved_value: Optional[int] = None
@@ -786,12 +808,13 @@ class WholeBinaryFunctionIndexer:
         foff = self.va_to_file_offset(va)
         if foff is None or foff >= len(self.data):
             return None
-        end = self.data.find(b"\x00", foff, min(len(self.data), foff + max_len))
+        raw_window = self._read_range(foff, min(max_len, len(self.data) - foff))
+        end = raw_window.find(b"\x00")
         if end == -1:
             return None
-        if end == foff:
+        if end == 0:
             return ""
-        raw = self.data[foff:end]
+        raw = raw_window[:end]
         if all(0x20 <= b <= 0x7E or b in (9, 10, 13) for b in raw):
             return raw.decode("ascii", "ignore")
         return None
@@ -811,7 +834,7 @@ class WholeBinaryFunctionIndexer:
         entry_off = self.va_to_file_offset(self.entry_va)
         if entry_off is None:
             return
-        stub = self.data[entry_off : entry_off + 64]
+        stub = self._read_range(entry_off, min(64, len(self.data) - entry_off))
         # Look for `48 8d 3d <disp32>` (`lea rdi, [rip + disp32]`) inside `_start`
         for i in range(len(stub) - 7):
             if stub[i] == 0x48 and stub[i + 1] == 0x8D and stub[i + 2] == 0x3D:
@@ -891,7 +914,7 @@ class WholeBinaryFunctionIndexer:
             if scan_size <= 0:
                 truncated = True
                 break
-            code = self.data[foff : foff + scan_size]
+            code = self._read_range(foff, scan_size)
             bytes_scanned += len(code)
             decoded = disassembler.disassemble_recursive(
                 code,
@@ -1276,7 +1299,7 @@ class WholeBinaryFunctionIndexer:
             stop_points = known_starts - {target_va}
         if slice_len <= 0:
             raise ValueError(f"No executable bytes are available at {hex(target_va)}")
-        code_slice = self.data[foff : foff + slice_len]
+        code_slice = self._read_range(foff, slice_len)
 
         disasm = RecursiveDescentDisassembler(arch=self.arch)
         decoded_map = disasm.disassemble_recursive(
@@ -1599,7 +1622,7 @@ class WholeBinaryFunctionIndexer:
             off = foff + r * 16
             if off >= foff + slice_len:
                 break
-            chunk = self.data[off : min(off + 16, foff + slice_len)]
+            chunk = self._read_range(off, min(16, foff + slice_len - off))
             row_va = target_va + r * 16
             hex_rows.append({
                 "offset": f"0x{row_va:08x}",

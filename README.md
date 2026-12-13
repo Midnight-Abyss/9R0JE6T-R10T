@@ -277,3 +277,14 @@ legacy eager-string behavior by default.
 ### Archive triage coverage semantics
 
 ZIP reports expose analysis_complete alongside encrypted-member, member-read-error and inspection-truncation counts. A false value means some archive content was not inspected; it is not a clean bill of health. CRC/decompression failures are isolated per member so later entries can still be triaged. Encrypted entries are reported as uninspected. Archive members are never extracted to the host filesystem by this triage path.
+
+
+### Range-backed function indexing
+
+The unified function-index and deep-analysis commands read executable code
+windows and related small evidence ranges through the SHA-256-verified target
+snapshot. Function discovery is capped at 64 MiB total and 1 MiB per function;
+range reads retain cancellation and per-command byte accounting. ELF metadata
+header/table parsing still uses the read-only buffer interface, and creating
+the immutable snapshot still copies the source to temporary storage. This is a
+bounded migration, not a claim that every parser is fully streaming.

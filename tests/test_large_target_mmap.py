@@ -123,6 +123,22 @@ class LargeTargetMmapTests(unittest.TestCase):
                     next(chunks)
             state.close_target_snapshot()
 
+    def test_cached_full_buffer_reads_charge_each_command_budget(self):
+        payload = b"R" * 8192
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "cached-budget-target.bin"
+            state = self._state(path, payload)
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16):
+                state.read_target_buffer()
+                from reverse_forge.analysis_orchestrator import AnalysisResourceBudget
+                state._resource_budget = AnalysisResourceBudget(limits={
+                    "work_units": 100, "target_read_bytes": len(payload) - 1,
+                    "allocation_bytes": len(payload), "recursion_depth": 8,
+                })
+                with self.assertRaisesRegex(RuntimeError, "resource_budget_exhausted:target_read_bytes"):
+                    state.read_target_buffer()
+            state.close_target_snapshot()
+
     def test_large_target_snapshot_enforces_read_budget_before_copy(self):
         payload = b"A" * 8192
         with tempfile.TemporaryDirectory() as temp:
@@ -194,11 +210,23 @@ class LargeTargetMmapTests(unittest.TestCase):
             self.assertIn("ELF", intel.format_name.upper())
             strings = BinaryIntelEngine.extract_strings_from_bytes(mapped)
             self.assertIsInstance(strings, dict)
+            range_reads = []
+            def read_range(offset, length):
+                range_reads.append((offset, length))
+                return state.read_target_range(offset, length)
+
             indexer = WholeBinaryFunctionIndexer(
-                mapped, intel.metadata, cancel_check=state.check_cancelled
+                mapped, intel.metadata, cancel_check=state.check_cancelled,
+                read_range=read_range,
             )
             entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
             self.assertGreater(len(entries), 0)
+            self.assertTrue(range_reads)
+            self.assertTrue(all(length > 0 for _, length in range_reads))
+            self.assertLessEqual(
+                sum(length for _, length in range_reads),
+                indexer.MAX_FUNCTION_DISCOVERY_BYTES + 64 * len(entries) + 4096,
+            )
         finally:
             state.close_target_snapshot()
 
