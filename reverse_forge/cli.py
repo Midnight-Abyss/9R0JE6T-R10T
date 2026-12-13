@@ -5,6 +5,8 @@ import os
 import re
 import struct
 import sys
+import tempfile
+from contextlib import contextmanager
 from typing import Dict, Any, List
 
 from reverse_forge.pe_analyzer import PEAnalyzer
@@ -18,6 +20,63 @@ from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
 
 MAX_STRING_SCAN_BYTES = 64 * 1024 * 1024
 MAX_CLI_INPUT_BYTES = 256 * 1024 * 1024
+MAX_CLI_SNAPSHOT_BYTES = 8 * 1024 * 1024 * 1024
+
+
+@contextmanager
+def _open_verified_cli_snapshot(
+    filepath: str,
+    *,
+    max_bytes: int = MAX_CLI_SNAPSHOT_BYTES,
+    chunk_bytes: int = 1024 * 1024,
+):
+    """Create a private disk-backed, SHA-256-identified snapshot without whole-file RAM reads."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0:
+        raise ValueError("cli_snapshot_budget_must_be_non_negative_integer")
+    if isinstance(chunk_bytes, bool) or not isinstance(chunk_bytes, int) or chunk_bytes < 1:
+        raise ValueError("cli_snapshot_chunk_must_be_positive_integer")
+    with open(filepath, "rb") as source, tempfile.TemporaryFile(mode="w+b") as snapshot:
+        before = os.fstat(source.fileno())
+        if before.st_size > max_bytes:
+            sys.exit(
+                f"Error: Input exceeds CLI snapshot limit "
+                f"({before.st_size} > {max_bytes} bytes): {filepath}"
+            )
+        digest = hashlib.sha256()
+        copied = 0
+        while True:
+            chunk = source.read(min(chunk_bytes, max_bytes - copied + 1))
+            if not chunk:
+                break
+            copied += len(chunk)
+            if copied > max_bytes:
+                sys.exit(f"Error: Input grew beyond CLI snapshot limit: {filepath}")
+            snapshot.write(chunk)
+            digest.update(chunk)
+        after = os.fstat(source.fileno())
+        identity = lambda st: (
+            st.st_dev, st.st_ino, st.st_size,
+            getattr(st, "st_mtime_ns", None), getattr(st, "st_ctime_ns", None),
+        )
+        if identity(before) != identity(after) or copied != after.st_size:
+            sys.exit(f"Error: Input changed while creating verified snapshot: {filepath}")
+
+        def read_range(offset: int, length: int) -> bytes:
+            if (
+                isinstance(offset, bool) or not isinstance(offset, int)
+                or isinstance(length, bool) or not isinstance(length, int)
+                or offset < 0 or length < 0
+                or offset > copied or length > copied - offset
+            ):
+                raise ValueError("cli_snapshot_range_out_of_bounds")
+            snapshot.seek(offset)
+            data = snapshot.read(length)
+            if len(data) != length:
+                raise OSError("cli_snapshot_short_read")
+            return data
+
+        prefix = read_range(0, min(copied, 64))
+        yield copied, digest.hexdigest(), read_range, prefix
 
 
 def hash_file(filepath: str) -> Dict[str, str]:
@@ -428,9 +487,12 @@ def main():
     gui_p.add_argument("--no-browser", action="store_true", help="Do not automatically launch web browser")
 
     # dossier (Phase 43: Unified Executive & Technical Binary Intelligence Dossier)
-    dos_p = subparsers.add_parser("dossier", help="Generate unified one-stop executive & technical binary intelligence dossier")
+    dos_p = subparsers.add_parser("dossier", help="Generate bounded range-backed executive & technical binary intelligence dossier")
     dos_p.add_argument("--input", "-i", required=True, help="Target binary artifact")
     dos_p.add_argument("--output", "-o", help="Optional path to write JSON dossier")
+    dos_p.add_argument("--max-target-bytes", type=int, default=MAX_CLI_SNAPSHOT_BYTES, help="Maximum source snapshot size (default: 8 GiB)")
+    dos_p.add_argument("--max-string-bytes", type=int, default=2 * 1024 * 1024, help="Maximum prefix bytes scanned for strings (0–16 MiB)")
+    dos_p.add_argument("--max-strings-per-category", type=int, default=200, help="Maximum retained strings per category (1–1000)")
 
     # capabilities (Phase 43: CAPA-Style Behavioral Capability & MITRE ATT&CK Matcher)
     cap_p = subparsers.add_parser("capabilities", help="Detect behavioral capabilities and map to MITRE ATT&CK / MBC")
@@ -1386,9 +1448,21 @@ def main():
     elif args.command == "dossier":
         _require_existing_file(args.input)
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        data = _read_cli_input(args.input)
-        dossier = BinaryIntelEngine(data, filepath=args.input).get_full_dossier()
-        _write_or_print(dossier, args.output, "Binary Executive & Technical Dossier")
+        if args.max_target_bytes < 0:
+            sys.exit("Error: --max-target-bytes must be non-negative")
+        with _open_verified_cli_snapshot(
+            args.input, max_bytes=args.max_target_bytes,
+        ) as (target_size, target_sha256, read_range, prefix):
+            intel = BinaryIntelEngine(
+                prefix, filepath=args.input, extract_strings=False,
+                read_range=read_range, binary_size=target_size,
+            )
+            dossier = intel.get_range_backed_dossier(
+                target_sha256=target_sha256,
+                max_string_bytes=args.max_string_bytes,
+                max_strings_per_category=args.max_strings_per_category,
+            )
+        _write_or_print(dossier, args.output, "Bounded Binary Intelligence Dossier")
 
     elif args.command == "capabilities":
         _require_existing_file(args.input)
