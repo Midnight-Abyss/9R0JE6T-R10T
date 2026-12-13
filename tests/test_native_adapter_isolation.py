@@ -43,12 +43,15 @@ class TestNativeAdapterIsolation(unittest.TestCase):
     def test_worker_failure_quarantines_native_and_uses_python_fallback(self, run_worker):
         from reverse_forge.capability_worker import WorkerExecutionError
         run_worker.side_effect = WorkerExecutionError("worker_exited_without_result")
-        result = NativeRustAccelerator.native_entropy(b"")
+        from reverse_forge.pe_analyzer import PEAnalyzer
+        with mock.patch.object(PEAnalyzer, "calculate_entropy", return_value=0.0):
+            result = NativeRustAccelerator.native_entropy(b"sample")
         self.assertEqual(result, 0.0)
         self.assertTrue(NativeRustAccelerator._native_isolation_quarantined)
         self.assertTrue(any("quarantined" in x for x in NativeRustAccelerator.get_build_diagnostics()))
         run_worker.reset_mock()
-        NativeRustAccelerator.native_entropy(b"non-empty")
+        with mock.patch.object(PEAnalyzer, "calculate_entropy", return_value=0.0):
+            NativeRustAccelerator.native_entropy(b"non-empty")
         run_worker.assert_not_called()
 
     @mock.patch("reverse_forge.capability_worker.run_isolated_callable")
