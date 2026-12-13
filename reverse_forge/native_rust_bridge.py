@@ -710,7 +710,7 @@ class NativeRustAccelerator:
                 return None
             if any(item not in allowed for item in objectives):
                 return None
-            for key in ("static_only", "dynamic_requested", "dynamic_blocked_by_static_only", "requires_hil", "ambiguous", "alternatives_present"):
+            for key in ("static_only", "dynamic_requested", "dynamic_blocked_by_static_only", "requires_hil", "ambiguous", "alternatives_present", "requires_clarification"):
                 if not isinstance(result.get(key), bool):
                     return None
             if result.get("execution_performed") is not False or result.get("target") is not None:
