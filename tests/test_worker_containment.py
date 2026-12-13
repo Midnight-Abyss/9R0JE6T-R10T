@@ -108,10 +108,6 @@ class TestCgroupV2Lease(unittest.TestCase):
             WindowsJobObject(64 * 1024 * 1024, 2, 8)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 @unittest.skipUnless(os.name == "nt", "Windows Job Object host qualification")
 class TestWindowsJobObjectHost(unittest.TestCase):
     @staticmethod
@@ -162,3 +158,6 @@ class TestWindowsJobObjectHost(unittest.TestCase):
                 child.kill()
                 child.wait(timeout=5)
             job.close()
+
+if __name__ == '__main__':
+    unittest.main()
