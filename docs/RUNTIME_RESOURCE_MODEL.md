@@ -211,3 +211,6 @@ On Windows, isolated capability workers use a Job Object configured with per-pro
 Worker resource snapshots expose the effective configured process-memory limit, job-memory limit, active-process limit, limit flags, and peak process/job memory. These are configuration and peak-use observations, not a guarantee that every Windows resource metric is available after forced termination.
 
 The dedicated `windows-worker-containment` CI job runs on `windows-latest` and exercises real process assignment, effective-limit inspection, explicit job termination, and kill-on-close cleanup. A green result qualifies these tested Job Object behaviors on the hosted Windows runner; it does not establish Windows file-growth containment, every Windows native-adapter path, or behavior on all Windows editions and policies.
+
+
+Windows cleanup is deliberately two-layered: the adapter explicitly invokes `TerminateJobObject` during close, then closes the handle while `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` remains configured. This makes worker-descendant termination an explicit cleanup action rather than relying solely on final-handle semantics.
