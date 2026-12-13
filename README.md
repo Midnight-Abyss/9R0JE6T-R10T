@@ -210,3 +210,13 @@ target-sized Python byte-string allocation. ELF metadata parsing and immutable
 pointer-table extraction retain independent parser and table budgets. This is
 not yet a fully range-native ELF parser; see
 docs/RUNTIME_RESOURCE_MODEL.md for the exact limitations.
+
+
+### Investigation evidence scope
+
+Investigation stages that use bounded prefixes now record the exact input
+coverage in analysis_scopes and exported deliverables. Prefix-limited results
+are identified as partial, carry reduced confidence where appropriate, and
+must not be interpreted as proof that unscanned portions contain no findings.
+The original target digest is kept separate from the digest of a prefix passed
+to a legacy analysis component.

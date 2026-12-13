@@ -60,3 +60,23 @@ copies the source to temporary storage, and parser metadata/table reads remain
 bounded by their existing structural ceilings. Targets above 512 MiB are
 reported unavailable for this VSA memory-image path. No target process is
 executed and no loader state is inferred.
+
+
+## Investigation workflow prefix scope (2026-12-13)
+
+The nine-stage investigation workflow deliberately uses bounded prefix inputs
+for several legacy BinaryIntelEngine and emulation consumers (1 MiB, 4 MiB, or
+8 MiB depending on the stage). Those consumers are not yet range-native. The
+workflow now records a per-stage analysis_scopes entry containing the actual
+bytes read, target size, prefix/complete mode, truncation flag, and covered
+range. Evidence confidence is reduced for prefix-limited recon/static results;
+Stage 6 records the emulation input scope; Stage 8 findings carry their scan
+scope and an empty result is explicitly not proof of absence in an unscanned
+suffix. Stage 9 deliverables retain the original target SHA-256 separately
+from the digest of the analyzed input and export all stage scopes.
+
+Each bounded read compares descriptor identity/size/mtime before and after the
+read and fails if the opened file changes during that operation. This is a
+scope-integrity improvement, not a replacement for the complete immutable
+snapshot binding used by the unified orchestrator. Full-file, range-native
+investigation analysis remains future work.

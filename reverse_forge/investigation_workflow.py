@@ -104,6 +104,7 @@ class InvestigationState:
     status: str = "INITIALIZED"                 # INITIALIZED, RUNNING, BLOCKED_HIL, COMPLETED, FAILED
     tenant_id: str = "default_tenant"
     target_sha256: str = ""
+    analysis_scopes: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     hypotheses: Dict[str, Hypothesis] = field(default_factory=dict)
     evidence: Dict[str, EvidenceItem] = field(default_factory=dict)
     findings: List[Dict[str, Any]] = field(default_factory=list)
@@ -124,6 +125,7 @@ class InvestigationState:
             "status": self.status,
             "tenant_id": self.tenant_id,
             "target_sha256": self.target_sha256,
+            "analysis_scopes": self.analysis_scopes,
             "hypotheses": {k: h.to_dict() for k, h in self.hypotheses.items()},
             "evidence": {k: e.to_dict() for k, e in self.evidence.items()},
             "findings": self.findings,
@@ -383,6 +385,44 @@ class InvestigationWorkflowEngine:
 
     # --- Private Stage Implementations ---
 
+    def _read_stage_prefix(
+        self, state: InvestigationState, stage_key: str, max_bytes: int
+    ) -> Tuple[bytes, Dict[str, Any]]:
+        # Read a bounded prefix and persist its exact scope; never imply full-file coverage.
+        if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
+            raise ValueError("investigation_prefix_limit_must_be_positive")
+        target = state.spec.target_artifact_path
+        with open(target, "rb") as handle:
+            before = os.fstat(handle.fileno())
+            data = handle.read(max_bytes)
+            after = os.fstat(handle.fileno())
+        identity_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+        identity_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+        if identity_before != identity_after or len(data) > after.st_size:
+            raise RuntimeError("investigation_target_changed_during_bounded_read")
+        truncated = after.st_size > len(data)
+        scope = {
+            "mode": "prefix" if truncated else "complete",
+            "completeness": "bounded_partial" if truncated else "complete",
+            "bytes_read": len(data),
+            "target_size_bytes": after.st_size,
+            "truncated": truncated,
+            "limit_bytes": max_bytes,
+            "coverage": f"file_prefix_0x0_to_0x{len(data):x}" if truncated else "entire_file",
+        }
+        scopes = getattr(state, "analysis_scopes", None)
+        if not isinstance(scopes, dict):
+            scopes = {}
+            setattr(state, "analysis_scopes", scopes)
+        scopes[stage_key] = scope
+        return data, scope
+
+    @staticmethod
+    def _scope_label(scope: Dict[str, Any]) -> str:
+        if scope.get("truncated"):
+            return f"prefix-limited ({scope.get('bytes_read', 0)} of {scope.get('target_size_bytes', 0)} bytes)"
+        return f"complete input ({scope.get('bytes_read', 0)} bytes)"
+
     def _run_stage1_intake(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
         if not os.path.exists(target):
@@ -410,8 +450,7 @@ class InvestigationWorkflowEngine:
 
     def _run_stage2_recon(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
-        with open(target, "rb") as f:
-            data = f.read(4 * 1024 * 1024)
+        data, scope = self._read_stage_prefix(state, "stage2_recon", 4 * 1024 * 1024)
 
         intel = BinaryIntelEngine(data, filepath=target)
         dossier = intel.get_full_dossier()
@@ -424,18 +463,21 @@ class InvestigationWorkflowEngine:
             source_tool_id="whole_binary_indexer",
             address_va=ep_str,
             observation_summary=(
-                f"Recon complete: {len(dossier.get('sections', []))} sections, "
+                f"Recon completed on {self._scope_label(scope)}: "
+                f"{len(dossier.get('sections', []))} sections, "
                 f"{len(dossier.get('strings', []))} strings, "
                 f"Mitigations: ASLR={dossier.get('aslr')}, NX={dossier.get('dep_nx')}"
             ),
-            raw_snippet=f"Entry: {ep_str}, Architecture: {dossier.get('architecture')}",
-            confidence=0.95,
+            raw_snippet=(
+                f"Entry: {ep_str}, Architecture: {dossier.get('architecture')}, "
+                f"scope={scope['completeness']}"
+            ),
+            confidence=0.95 if not scope["truncated"] else 0.65,
         )
 
     def _run_stage3_static(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
-        with open(target, "rb") as f:
-            data = f.read(8 * 1024 * 1024)
+        data, scope = self._read_stage_prefix(state, "stage3_static", 8 * 1024 * 1024)
 
         intel = BinaryIntelEngine(data, filepath=target)
         indexer = WholeBinaryFunctionIndexer(data, intel.metadata)
@@ -468,9 +510,15 @@ class InvestigationWorkflowEngine:
             stage_name="Stage 3: Static Analysis",
             source_tool_id="ghidra_pcode_ssa",
             address_va=addr_str,
-            observation_summary=f"Disassembled function {bundle.name}: {len(bundle.cfg_blocks)} basic blocks, {len(c_code)} chars C code",
-            raw_snippet=c_code[:300] + ("..." if len(c_code) > 300 else ""),
-            confidence=0.9,
+            observation_summary=(
+                f"Disassembled function {bundle.name} from {self._scope_label(scope)}: "
+                f"{len(bundle.cfg_blocks)} basic blocks, {len(c_code)} chars C code"
+            ),
+            raw_snippet=(
+                c_code[:300] + ("..." if len(c_code) > 300 else "")
+                + f" [scope={scope['completeness']}]"
+            ),
+            confidence=0.9 if not scope["truncated"] else 0.6,
         )
 
     def _run_stage4_hypotheses(self, state: InvestigationState) -> None:
@@ -545,8 +593,7 @@ class InvestigationWorkflowEngine:
             if current_sha != state.target_sha256:
                 raise AuthorizationDeniedError(AuthorizationDecision.DENIED_HIL_TARGET_MISMATCH, "TOCTOU target hash mismatch before Stage 6 execution", {})
 
-        with open(target, "rb") as f:
-            data = f.read(1048576)
+        data, scope = self._read_stage_prefix(state, "stage6_emulation", 1048576)
 
         from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
         intel = BinaryIntelEngine(data, filepath=target)
@@ -578,14 +625,23 @@ class InvestigationWorkflowEngine:
             source_tool_id="underconstrained_visor",
             address_va=_safe_va_str(entry_va) if entry_va else "",
             observation_summary=(
-                f"In-memory emulation returned {steps} steps across "
-                f"{v_rep.total_paths_explored} explored paths."
-                if v_rep.explored_paths else
-                "In-memory emulation returned 0 steps across 0 explored paths; "
-                "no explored paths were available for validation, so the outcome is inconclusive."
+                (
+                    f"In-memory emulation returned {steps} steps across "
+                    f"{v_rep.total_paths_explored} explored paths."
+                    if v_rep.explored_paths else
+                    "In-memory emulation returned 0 steps across 0 explored paths; "
+                    "no explored paths were available for validation, so the outcome is inconclusive."
+                )
+                + f" Input scope: {self._scope_label(scope)}."
             ),
-            raw_snippet=f"Final RAX: {rax_val}, Halt: {halt_reason}",
-            confidence=0.7 if v_rep.explored_paths else 0.0,
+            raw_snippet=(
+                f"Final RAX: {rax_val}, Halt: {halt_reason}, "
+                f"scope={scope['completeness']}"
+            ),
+            confidence=(
+                (0.7 if not scope["truncated"] else 0.45)
+                if v_rep.explored_paths else 0.0
+            ),
         )
 
         # Emulation output alone does not prove or refute an investigation hypothesis.
@@ -614,8 +670,7 @@ class InvestigationWorkflowEngine:
     def _run_stage8_validation(self, state: InvestigationState) -> None:
         state.findings.clear()
         target = state.spec.target_artifact_path
-        with open(target, "rb") as f:
-            data = f.read(4 * 1024 * 1024)
+        data, scope = self._read_stage_prefix(state, "stage8_validation", 4 * 1024 * 1024)
 
         intel = BinaryIntelEngine(data, filepath=target)
         dossier = intel.get_full_dossier()
@@ -632,16 +687,24 @@ class InvestigationWorkflowEngine:
                     "location_va": v.get("location_va"),
                     "confidence": "Heuristic",
                     "verified": False,
+                    "analysis_scope": scope,
                 })
         # No heuristic matches is not proof of absence. An empty findings list
-        # means only that this scanner emitted no candidate findings.
+        # means only that this scanner emitted no candidate findings within the
+        # recorded input scope, which may be a bounded prefix.
         else:
             state.findings = []
+        scope["finding_interpretation"] = (
+            "no_candidates_in_scanned_prefix_not_proof_of_absence"
+            if scope["truncated"] and not vulns
+            else "no_candidates_in_complete_input_not_proof_of_absence"
+            if not vulns
+            else "heuristic_candidates_require_independent_validation"
+        )
 
     def _run_stage9_deliverables(self, state: InvestigationState) -> None:
         target = state.spec.target_artifact_path
-        with open(target, "rb") as f:
-            data = f.read(4 * 1024 * 1024)
+        data, scope = self._read_stage_prefix(state, "stage9_deliverables", 4 * 1024 * 1024)
 
         intel = BinaryIntelEngine(data, filepath=target)
         dossier = intel.get_full_dossier()
@@ -654,7 +717,15 @@ class InvestigationWorkflowEngine:
             "objective": state.spec.primary_objective,
             "objective_type": state.spec.objective_type.value,
             "target": os.path.basename(target),
-            "sha256": dossier.get("sha256", "UNKNOWN"),
+            "sha256": state.target_sha256 or dossier.get("sha256", "UNKNOWN"),
+            "analyzed_input_sha256": dossier.get("sha256", "UNKNOWN"),
+            "analysis_scope": scope,
+            "stage_analysis_scopes": getattr(state, "analysis_scopes", {}),
+            "analysis_completeness": (
+                "bounded_partial"
+                if any(item.get("truncated") for item in getattr(state, "analysis_scopes", {}).values())
+                else "complete_for_recorded_stage_inputs"
+            ),
             "total_hypotheses": len(state.hypotheses),
             "supported_hypotheses": sum(1 for h in state.hypotheses.values() if h.status == HypothesisStatus.SUPPORTED),
             "total_evidence_collected": len(state.evidence),

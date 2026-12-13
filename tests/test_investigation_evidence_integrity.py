@@ -110,3 +110,57 @@ def test_stage6_empty_emulation_result_is_not_a_successful_one_step_run(tmp_path
     assert evidence.confidence == 0.0
     assert hypothesis.status is workflow.HypothesisStatus.UNTESTED
     assert hypothesis.supporting_evidence_ids == []
+
+
+def test_bounded_stage_prefix_records_partial_scope(tmp_path):
+    target = tmp_path / "large-sample.bin"
+    target.write_bytes(b"A" * 32)
+    state = SimpleNamespace(
+        spec=SimpleNamespace(target_artifact_path=str(target)),
+        analysis_scopes={},
+    )
+    engine = workflow.InvestigationWorkflowEngine()
+
+    data, scope = engine._read_stage_prefix(state, "stage2_recon", 8)
+
+    assert data == b"A" * 8
+    assert scope["mode"] == "prefix"
+    assert scope["completeness"] == "bounded_partial"
+    assert scope["bytes_read"] == 8
+    assert scope["target_size_bytes"] == 32
+    assert scope["truncated"] is True
+    assert scope["coverage"] == "file_prefix_0x0_to_0x8"
+    assert state.analysis_scopes["stage2_recon"] == scope
+
+
+def test_bounded_stage_prefix_records_complete_scope(tmp_path):
+    target = tmp_path / "small-sample.bin"
+    target.write_bytes(b"ABCD")
+    state = SimpleNamespace(
+        spec=SimpleNamespace(target_artifact_path=str(target)),
+        analysis_scopes={},
+    )
+    engine = workflow.InvestigationWorkflowEngine()
+
+    data, scope = engine._read_stage_prefix(state, "stage2_recon", 8)
+
+    assert data == b"ABCD"
+    assert scope["mode"] == "complete"
+    assert scope["completeness"] == "complete"
+    assert scope["truncated"] is False
+    assert scope["coverage"] == "entire_file"
+
+
+def test_investigation_state_serializes_analysis_scopes(tmp_path):
+    from reverse_forge.investigation_workflow import InvestigationState
+
+    state = InvestigationState(
+        investigation_id="inv_scope_test",
+        spec=SimpleNamespace(
+            target_artifact_path=str(tmp_path / "sample.bin"),
+            to_dict=lambda: {},
+        ),
+        analysis_scopes={"stage2_recon": {"completeness": "bounded_partial"}},
+    )
+
+    assert state.to_dict()["analysis_scopes"]["stage2_recon"]["completeness"] == "bounded_partial"

@@ -343,3 +343,15 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Preserved the existing ELF structural budgets and the 1 MiB / 65,536-entry default immutable table limits. The memory table is still published only after the builder completes; budget exhaustion continues to discard partial entries.
 - Updated the RELRO jump-table integration test to force the mmap path with a small fixture, validating that the ELF parser and memory-table builder accept the buffer protocol without requiring a 257 MiB test artifact.
 - Scope limitation: the mapping is still whole-file addressable and snapshot creation still copies the source into temporary storage. This reduces duplicate resident allocation, but does not complete the range-native ELF parser migration. Targets above 512 MiB remain unavailable to this VSA memory-image path.
+
+
+### 2026-12-13 implementation checkpoint — investigation prefix evidence integrity
+
+- Added persistent per-stage analysis_scopes to investigation state serialization.
+- Replaced implicit fixed-prefix reads in stages 2, 3, 6, 8 and 9 with a common bounded-prefix reader that records bytes read, target size, coverage, truncation, limit, and complete/partial status.
+- Each read compares the opened file descriptor's device, inode, size and modification time before/after the read and fails if the file changes during that operation.
+- Reconnaissance and static-analysis evidence now explicitly says when it is prefix-limited and lowers confidence for partial input.
+- Emulation evidence includes its input scope. Heuristic findings carry their scan scope; an empty scan over a prefix is explicitly recorded as no candidates in the scanned prefix, not proof of absence.
+- Deliverables now preserve the original target SHA-256 separately from the analyzed-prefix digest and export all stage scopes plus aggregate completeness.
+- Limitation: these legacy consumers still analyze bounded prefixes rather than all target sections. The change makes scope honest and auditable; range-native full-target investigation remains open.
+- Focused evidence-integrity, investigation-platform, HIL and authorization regression: 77 passed, 5 subtests passed.
