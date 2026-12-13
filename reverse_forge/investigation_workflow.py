@@ -103,6 +103,7 @@ class InvestigationState:
     current_stage_name: str = "Stage 1: Intake & Format Identification"
     status: str = "INITIALIZED"                 # INITIALIZED, RUNNING, BLOCKED_HIL, COMPLETED, FAILED
     tenant_id: str = "default_tenant"
+    owner_uid: Optional[str] = None
     target_sha256: str = ""
     analysis_scopes: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     hypotheses: Dict[str, Hypothesis] = field(default_factory=dict)
@@ -124,6 +125,7 @@ class InvestigationState:
             "current_stage_name": self.current_stage_name,
             "status": self.status,
             "tenant_id": self.tenant_id,
+            "owner_uid": self.owner_uid,
             "target_sha256": self.target_sha256,
             "analysis_scopes": self.analysis_scopes,
             "hypotheses": {k: h.to_dict() for k, h in self.hypotheses.items()},
@@ -173,6 +175,7 @@ class InvestigationWorkflowEngine:
         format_hint: Optional[str] = None,
         arch_hint: Optional[str] = None,
         tenant_id: str = "default_tenant",
+        owner_uid: Optional[str] = None,
     ) -> InvestigationState:
         """Compile intent and initialize a new persistent investigation."""
         spec = intent_compiler.compile(intent_text, target_artifact, format_hint, arch_hint)
@@ -188,6 +191,7 @@ class InvestigationWorkflowEngine:
             investigation_id=inv_id,
             spec=spec,
             tenant_id=tenant_id,
+            owner_uid=owner_uid,
             target_sha256=sha,
         )
         self._investigations[inv_id] = state
@@ -326,6 +330,13 @@ class InvestigationWorkflowEngine:
         state = self.get_investigation(inv_id)
         if not state or state.status != "BLOCKED_HIL":
             raise ValueError(f"Investigation is not waiting for HIL approval: {inv_id}")
+        if state.owner_uid is not None and (
+            principal is None
+            or not principal.is_cryptographically_verified()
+            or principal.uid != state.owner_uid
+            or principal.tenant_id != state.tenant_id
+        ):
+            raise PermissionError("Investigation owner authorization required")
 
         if decision not in ("APPROVE_SANDBOXED", "REJECT_STATIC_ONLY"):
             raise ValueError(f"Invalid HIL decision '{decision}': must be APPROVE_SANDBOXED or REJECT_STATIC_ONLY")
