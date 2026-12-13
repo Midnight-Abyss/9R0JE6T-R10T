@@ -506,3 +506,35 @@ Archive triage now exposes `triage_container_range(read_range, target_size)` for
 - The parent monitors regular-file growth in that directory while the worker runs and checks again after completion; crossing `WorkerLimits.file_bytes` terminates the Job Object and reports `worker_file_growth_limit` with the observed byte count.
 - A Windows-host integration test writes beyond the configured ceiling and asserts the worker is terminated with resource-exceeded telemetry.
 - This is a best-effort scratch-directory guard, not a kernel-enforced volume quota. Explicit absolute-path writes outside the redirected temporary directory are not covered; strict filesystem-wide Windows quotas remain open.
+
+## Native-adapter isolation checkpoint (2026-12-14)
+
+Built-in native Rust/C ABI calls now execute in a disposable `spawn` worker by
+default. The isolated operation set covers entropy, FLIRT CRC-16, FNV-1a-64,
+micro-visor execution, P-Code decompilation, and the optional Rust intent
+classifier. Only bounded input bytes/scalars cross into the worker; results
+cross back as JSON-safe values and are validated again by the parent before
+publication.
+
+The worker uses the existing `WorkerLimits` contract (CPU, wall time, memory,
+input, output, file-growth and process ceilings) and existing platform
+containment adapters. A worker that exits without an IPC result is detected
+immediately instead of waiting for the full wall deadline. A worker failure
+quarantines native execution for the lifetime of the parent process and the
+public API falls back to the corresponding Python implementation where one
+exists. The native backend identity is retained as worker telemetry.
+
+`MORROW_NATIVE_ISOLATION=0` is an explicit development/test escape hatch that
+runs the native call in-process and therefore forfeits crash containment. The
+default is isolated (`1`). This boundary is not a full security sandbox: the
+worker runs with the same OS identity and filesystem/network permissions as
+the parent. It does not defend against kernel vulnerabilities, malicious
+native code with host-level side effects, or a compromised OS account.
+Native intent-classifier test doubles deliberately use the opt-out path so
+their in-process fake library remains deterministic.
+
+The next verification slice is hosted multi-platform qualification of native
+worker success, abnormal exit, timeout, fallback and quarantine behavior,
+followed by measurement of process-start overhead and a persistent worker
+protocol if the measured overhead is material. Do not optimize away the
+process boundary before the crash-isolation and result-integrity gates pass.
