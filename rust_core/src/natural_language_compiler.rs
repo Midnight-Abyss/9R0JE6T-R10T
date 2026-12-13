@@ -574,7 +574,7 @@ mod tests {
         let plan = compile_intent("Map target: ./bin/sample.elf and inspect imports within 20 seconds").unwrap();
         let json = plan.to_json();
         assert!(json.contains("\"target\":\"./bin/sample.elf\""));
-        assert!(json.contains("\"target_format\":null"));
+        assert!(json.contains("\"target_format\":\"ELF\""));
         assert!(json.contains("\"requested_evidence\":[\"IMPORTS\"]"));
         assert!(json.contains("\"wall_time_seconds\":20"));
         assert!(json.contains("\"execution_performed\":false"));
