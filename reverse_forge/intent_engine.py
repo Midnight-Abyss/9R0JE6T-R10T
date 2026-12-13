@@ -178,9 +178,11 @@ class IntentCompiler:
         spec_id = f"spec_{uuid.uuid4().hex[:12]}"
 
         try:
-            from reverse_forge.native_rust_bridge import NativeRustAccelerator
+            from reverse_forge.native_rust_bridge import NativeIntentCompilerError, NativeRustAccelerator
 
             native_plan = NativeRustAccelerator.native_compile_intent(intent_text)
+        except NativeIntentCompilerError as exc:
+            raise ValueError(f"Rust intent compilation failed closed: {exc}") from exc
         except Exception:
             logger.debug("Rust intent compiler unavailable; using compatibility fallback", exc_info=True)
             native_plan = None
