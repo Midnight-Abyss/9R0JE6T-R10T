@@ -380,7 +380,17 @@ def run_isolated_callable(
                 raise WorkerTimedOut(
                     "worker_wall_clock_limit_exceeded", resource_metrics=metrics
                 )
-        raw = recv.recv_bytes(limits.output_bytes + 8192)
+        try:
+            raw = recv.recv_bytes(limits.output_bytes + 8192)
+        except EOFError as exc:
+            proc.join(timeout=2)
+            metrics = _failure_metrics(
+                proc, containment, started, input_size, limits,
+                "failed", "worker_exited_without_result",
+            )
+            raise WorkerExecutionError(
+                "worker_exited_without_result", resource_metrics=metrics
+            ) from exc
         proc.join(timeout=2)
         if scratch_path is not None:
             scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
