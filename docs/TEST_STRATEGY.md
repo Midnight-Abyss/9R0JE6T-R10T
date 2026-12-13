@@ -18,12 +18,14 @@
 | Morrow CI — Phase 4.1 Hardened Pipeline | Push/PR to main/master | Rust/C, clean packages, Python 3.10–3.12 regression, host-binary qualification, native builds |
 | Morrow Ground-Truth Corpus | Push/PR to main, manual | Compiled corpus on Linux, Windows, macOS |
 | Morrow iOS Native Qualification | Push/PR to main/master, manual | Device/simulator static libraries, XCFramework, Swift simulator tests |
+| Windows Worker Containment Qualification | Push/PR to main/master | Real Windows Job Object assignment, effective limits, termination, and kill-on-close |
 | Morrow Release & Autonomous Benchmark | Version tag or manual | Python 3.10–3.13 across Linux/Windows/macOS, native matrix, signed release |
 
 ## CI invariants
 
 - No test step may silently ignore a failure or use `|| true` as a test substitute.
 - Every workflow has bounded job timeouts and explicit least-privilege token permissions.
+- Windows Job Object enforcement is tested on a Windows host; Linux cgroup behavior is not used as a substitute for Windows qualification.
 - Concurrent runs for the same ref are cancelled for validation workflows; release publication is never cancelled mid-publication.
 - Push release-evidence generation depends on Rust/C checks, clean package verification, and the complete Python regression matrix.
 - Release assembly does not rerun the same full regression suite redundantly.
