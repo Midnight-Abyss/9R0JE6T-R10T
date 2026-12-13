@@ -149,3 +149,9 @@ Supported in this increment: bounded tokenization, objective phrase recognition,
 Not yet complete: target selectors, evidence/format/architecture slot constraints, resource-budget clauses, typed dependency edges, held-out NLP accuracy and safety qualification.
 
 The compiler emits a plan only. It does not emit executable code, shell commands or dispatch capabilities. Explicit dynamic intent still requires a separate HIL authorization decision.
+
+## Legacy GUI authorization boundary update
+
+Investigation compile/start, job/status reads and the high-impact pipeline/cloud-sync/force-exec/debugger actions now enforce verified identity, tenant/owner binding and POST semantics where state changes occur. Signed HIL authorization remains mandatory for force-exec. Background jobs persist owner and tenant metadata in the local manager.
+
+This is not a blanket claim that all GUI routes are secure. The remaining route inventory still requires individual authentication, object-scope, resource-budget and output-disclosure tests.
