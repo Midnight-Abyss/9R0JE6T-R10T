@@ -14,7 +14,7 @@ The engineering plan is maintained outside this overview:
 
 **Morrow 0.0.1** is an evidence-driven, cross-platform reverse-engineering and binary-security research toolkit. It combines binary-format inspection, function and control-flow recovery, instruction-level data-flow, provenance-aware investigation, and native analysis components.
 
-The distribution and primary commands use the Morrow identity. The unified runtime provides cooperative cancellation, bounded parser and command budgets, integrity-verified target snapshots, persistent investigation checkpoints, and parent-controlled publication of analysis facts. Built-in capabilities execute in fresh spawn workers with bounded input/output IPC and parent-validated results. Linux uses cgroup v2 memory/process containment when a writable delegated hierarchy is available; Windows Job Object containment is implemented but awaits host qualification; POSIX resource limits and parent-enforced deadlines remain the fallback. Worker descendants are terminated during cleanup. Custom injected commands retain the in-process path by default. The internal Python package namespace reverse_forge is retained for import compatibility.
+The distribution and primary commands use the Morrow identity. The unified runtime provides cooperative cancellation, bounded parser and command budgets, integrity-verified target snapshots, persistent investigation checkpoints, and parent-controlled publication of analysis facts. Built-in capabilities execute in fresh spawn workers with bounded input/output IPC and parent-validated results. Linux uses cgroup v2 memory/process containment when a writable delegated hierarchy is available; Windows Job Object containment is implemented but awaits host qualification; POSIX resource limits and parent-enforced deadlines remain the fallback. Worker descendants are terminated during cleanup. Successful worker results include process peak-RSS telemetry with explicit platform units where supported, alongside cgroup memory/process peaks and event counters when delegated containment is available. Custom injected commands retain the in-process path by default. The internal Python package namespace reverse_forge is retained for import compatibility.
 
 > Morrow is a static-analysis and research tool. A recovered edge, heuristic, or candidate finding is not proof of runtime behavior or exploitability. Dynamic execution and artifact modification remain governed by explicit authorization and safety controls.
 
@@ -170,7 +170,7 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 | Component | Responsibility |
 | --- | --- |
 | reverse_forge/analysis_orchestrator.py | Analysis command registry, worker supervision, target range I/O, workflow orchestration, CFG and intra-function data-flow integration |
-| reverse_forge/capability_worker.py | POSIX worker process limits, bounded JSON result transport, timeout and resource-exhaustion reporting |
+| reverse_forge/capability_worker.py | POSIX/Windows worker process limits, bounded JSON result transport, timeout/resource-exhaustion reporting, and explicit peak-RSS telemetry where platform units are known |
 | reverse_forge/whole_binary_function_indexer.py | Binary mappings, function indexing, disassembly and per-function analysis |
 | reverse_forge/control_flow_recovery.py | Evidence-aware call graph, CFG summaries, tail calls and recursive SCCs |
 | reverse_forge/interprocedural_dataflow.py | ABI-aware caller argument provenance over verified call edges |

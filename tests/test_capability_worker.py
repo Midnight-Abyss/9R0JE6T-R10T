@@ -100,6 +100,17 @@ class TestCapabilityWorker(unittest.TestCase):
         self.assertEqual(metrics["worker_exit_code"], 0)
         self.assertEqual(metrics["worker_start_method"], "spawn")
         self.assertGreater(metrics["worker_pid"], 0)
+        self.assertIn("worker_peak_rss_bytes", metrics)
+        self.assertIn("worker_peak_rss_source", metrics)
+        if metrics["worker_peak_rss_bytes"] is not None:
+            self.assertGreater(metrics["worker_peak_rss_bytes"], 0)
+            self.assertIn(metrics["worker_peak_rss_source"], {
+                "getrusage_ru_maxrss_kib", "getrusage_ru_maxrss_bytes",
+            })
+        else:
+            self.assertIn(metrics["worker_peak_rss_source"], {
+                "unavailable", "unsupported_platform_units",
+            })
         self.assertIn(metrics["containment_mode"], {
             "cgroup_v2_memory_pids", "cgroup_v2_memory_only", "rlimit_as_only",
             "windows_job_object",

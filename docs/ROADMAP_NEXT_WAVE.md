@@ -363,3 +363,13 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - The reader rejects oversized inputs before allocation, caps the read at ceiling plus one byte, and rejects file identity/size/mtime changes during materialization.
 - Added boundary tests for accepted files, oversized files, invalid negative budgets and boolean budgets.
 - Limitation: commands still require whole-file materialization below the ceiling; parser allocations can exceed input size. This is a fail-closed safety boundary, not a streaming migration.
+
+
+### 2026-12-13 implementation checkpoint — worker peak-RSS observability
+
+- Successful isolated worker results now include process peak RSS in bytes where the platform exposes a known ru_maxrss unit: Linux KiB is normalized to bytes; macOS/BSD byte values remain bytes.
+- Every reported value carries a source label. Unknown platform units and unavailable resource APIs produce an explicit unavailable state rather than a guessed conversion.
+- The parent validates the metric type and non-negative range before exposing it in command resource metrics.
+- Existing cgroup memory.peak, pids.peak, and event counters remain authoritative for worker-group containment when a delegated cgroup is available; process ru_maxrss is a per-process high-water mark, not an allocation total or a hard limit.
+- Focused worker, containment, and orchestrator regression: **52 passed, 3 skipped, 20 subtests passed**.
+- Remaining limitation: killed/OOM workers may not return process-level peak RSS. Cgroup event counters can identify OOM kills only where those counters are available. Windows Job Object peak-memory metrics still require Windows-host qualification.

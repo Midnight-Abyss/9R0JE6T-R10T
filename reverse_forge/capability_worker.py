@@ -1,6 +1,6 @@
 """POSIX/Windows capability worker with parent-controlled publication."""
 from __future__ import annotations
-import json, math, multiprocessing, os, pickle, signal, threading, time
+import json, math, multiprocessing, os, pickle, signal, sys, threading, time
 from dataclasses import dataclass
 from typing import Any, Callable
 try:
@@ -53,6 +53,22 @@ def _vms():
             return int(handle.read().split()[0]) * os.sysconf("SC_PAGE_SIZE")
     except Exception:
         return 0
+
+def _peak_rss_bytes():
+    """Return process peak RSS with explicit platform units; never guess units."""
+    if resource is None:
+        return None, "unavailable"
+    try:
+        value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return None, "unavailable"
+        if sys.platform.startswith("linux"):
+            return int(value * 1024), "getrusage_ru_maxrss_kib"
+        if sys.platform == "darwin" or "bsd" in sys.platform:
+            return int(value), "getrusage_ru_maxrss_bytes"
+        return None, "unsupported_platform_units"
+    except Exception:
+        return None, "unavailable"
 
 def _watch_parent(parent_pid, cgroup_path=None):
     while True:
@@ -125,11 +141,14 @@ def _entry(conn, start_gate, hard_memory_enforced, parent_pid, cgroup_path, runn
             }
         else:
             times = os.times()
+            peak_rss_bytes, peak_rss_source = _peak_rss_bytes()
             envelope = {
                 "status": "completed",
                 "payload": payload.decode(),
                 "worker_wall_seconds": time.monotonic() - started,
                 "worker_cpu_seconds": times.user + times.system,
+                "worker_peak_rss_bytes": peak_rss_bytes,
+                "worker_peak_rss_source": peak_rss_source,
             }
         conn.send_bytes(json.dumps(envelope).encode())
     except MemoryError:
@@ -265,8 +284,17 @@ def run_isolated_callable(
             "worker_pid": proc.pid,
             "worker_start_method": "spawn",
             "worker_input_bytes": input_size,
+            "worker_peak_rss_bytes": envelope.get("worker_peak_rss_bytes"),
+            "worker_peak_rss_source": envelope.get("worker_peak_rss_source", "unavailable"),
             "containment_mode": containment.mode if containment is not None else "rlimit_as_only",
         }
+        peak_rss = metrics["worker_peak_rss_bytes"]
+        if peak_rss is not None and (
+            isinstance(peak_rss, bool) or not isinstance(peak_rss, int) or peak_rss < 0
+        ):
+            raise WorkerExecutionError("worker_peak_rss_metric_invalid")
+        if not isinstance(metrics["worker_peak_rss_source"], str):
+            raise WorkerExecutionError("worker_peak_rss_source_invalid")
         if containment is not None:
             metrics.update(containment.snapshot())
         if envelope.get("status") == "resource_exceeded":

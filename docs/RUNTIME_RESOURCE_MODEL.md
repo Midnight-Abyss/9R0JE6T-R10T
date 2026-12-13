@@ -93,3 +93,8 @@ streaming workflow. This is an explicit compatibility boundary, not a claim
 that all 256 MiB inputs fit within a 256 MiB process RSS budget: parser and
 analysis allocations can multiply the input footprint. The unified
 orchestrator retains its separate per-command budgets and mmap/range APIs.
+
+
+## Process peak-RSS telemetry
+
+The parent collects memory.peak, pids.peak, and memory/pids event counters. On supported POSIX platforms, the worker also reports process ru_maxrss as worker_peak_rss_bytes, with an explicit source/unit label (KiB on Linux; bytes on macOS/BSD). Platforms whose ru_maxrss units are not established report the metric as unavailable rather than guessing. This is a process high-water mark, not a per-command allocation total; cgroup memory.peak remains the stronger worker-group metric when available. OOM-killed workers may not return process-level telemetry; cgroup event counters identify an OOM only when those counters are available.
