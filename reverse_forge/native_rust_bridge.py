@@ -170,6 +170,12 @@ class NativeRustAccelerator:
         """Execute native FFI in a disposable, resource-limited worker process."""
         if cls._native_isolation_quarantined:
             return None
+        input_size = sum(
+            len(value.encode("utf-8")) if isinstance(value, str) else len(value)
+            for value in args if isinstance(value, (str, bytes, bytearray))
+        )
+        if input_size > 64 * 1024 * 1024:
+            return None
         if os.environ.get("MORROW_NATIVE_ISOLATION", "1").strip().lower() in {"0", "false", "off"}:
             try:
                 result = cls._execute_native_operation(
@@ -194,13 +200,13 @@ class NativeRustAccelerator:
                     args,
                     cls._forced_backend.value if cls._forced_backend is not None else None,
                     limits=WorkerLimits(
-                        cpu_seconds=5,
-                        wall_seconds=8.0,
-                        memory_bytes=512 * 1024 * 1024,
-                        input_bytes=2 * 1024 * 1024,
+                        cpu_seconds=15,
+                        wall_seconds=20.0,
+                        memory_bytes=1024 * 1024 * 1024,
+                        input_bytes=64 * 1024 * 1024,
                         output_bytes=64 * 1024,
-                        file_bytes=2 * 1024 * 1024,
-                        max_processes=8,
+                        file_bytes=64 * 1024 * 1024,
+                        max_processes=16,
                     ),
                 )
             except Exception as exc:
