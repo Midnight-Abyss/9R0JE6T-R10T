@@ -99,6 +99,7 @@ class NativeRustAccelerator:
 
     _native_isolation_quarantined: bool = False
     _last_native_worker_backend: str = "unknown"
+    _last_native_worker_metrics: Dict[str, Any] = {}
 
     @classmethod
     def _execute_native_operation(cls, operation: str, args: tuple, forced_backend=None) -> Dict[str, Any]:
@@ -194,7 +195,7 @@ class NativeRustAccelerator:
                 from reverse_forge.capability_worker import (
                     WorkerLimits, run_isolated_callable,
                 )
-                result = run_isolated_callable(
+                result, worker_metrics = run_isolated_callable(
                     _native_worker_dispatch,
                     operation,
                     args,
@@ -209,7 +210,10 @@ class NativeRustAccelerator:
                         max_processes=16,
                     ),
                 )
+                cls._last_native_worker_metrics = worker_metrics if isinstance(worker_metrics, dict) else {}
             except Exception as exc:
+                resource_metrics = getattr(exc, "resource_metrics", None)
+                cls._last_native_worker_metrics = resource_metrics if isinstance(resource_metrics, dict) else {}
                 cls._native_isolation_quarantined = True
                 cls._last_build_diagnostics.append(
                     "Native adapter quarantined after isolated worker failure: "
@@ -231,6 +235,11 @@ class NativeRustAccelerator:
             cls._native_isolation_quarantined = True
             cls._last_build_diagnostics.append("Native adapter quarantined after invalid backend identity")
             return BackendExecutionMode.PURE_PYTHON
+
+    @classmethod
+    def get_last_native_worker_metrics(cls) -> Dict[str, Any]:
+        """Return a copy of the most recent isolated native worker metrics."""
+        return dict(cls._last_native_worker_metrics)
 
     @classmethod
     def get_build_diagnostics(cls) -> List[str]:
