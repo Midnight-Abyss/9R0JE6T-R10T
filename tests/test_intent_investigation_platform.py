@@ -384,6 +384,46 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
             self.assertEqual(data["status"], "ok")
             self.assertEqual(data["spec"]["objective_type"], "VULNERABILITY_RESEARCH")
 
+    def test_investigation_status_is_owner_only_within_tenant(self) -> None:
+        import urllib.request
+        from reverse_forge.firebase_sync import firebase_sync, jwt
+
+        start_req = urllib.request.Request(
+            f"{self.base_url}/api/investigate/start",
+            data=json.dumps({"intent": "map architecture", "path": "/bin/ls"}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "http://127.0.0.1",
+                "Authorization": f"Bearer {self.auth_token}",
+            },
+        )
+        with urllib.request.urlopen(start_req) as response:
+            investigation_id = json.loads(response.read().decode("utf-8"))["investigation_id"]
+
+        other_token = jwt.encode(
+            {
+                "sub": "different-analyst",
+                "email": "different-analyst@local.test",
+                "role": "ANALYST",
+                "tenant_id": "default_tenant",
+                "iss": firebase_sync.auth.expected_issuer,
+                "aud": firebase_sync.auth.expected_audience,
+                "exp": time.time() + 3600,
+            },
+            self.jwt_secret,
+            algorithm="HS256",
+        )
+        status_req = urllib.request.Request(
+            f"{self.base_url}/api/investigate/status?id={investigation_id}",
+            headers={
+                "Origin": "http://127.0.0.1",
+                "Authorization": f"Bearer {other_token}",
+            },
+        )
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(status_req)
+        self.assertEqual(error.exception.code, 404)
+
     def test_post_investigate_start_and_status_api(self) -> None:
         import urllib.request
         req = urllib.request.Request(
