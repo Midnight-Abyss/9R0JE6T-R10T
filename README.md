@@ -204,7 +204,7 @@ Whole-binary function discovery is constrained to 64 MiB of disassembly input, 1
 
 ### VSA memory-image resource boundary
 
-The unified VSA memory-image path accepts ELF targets up to 1 GiB and uses the
+The unified VSA memory-image path accepts ELF targets up to 512 MiB and uses the
 verified read-only mmap snapshot path for large inputs, avoiding a second
 target-sized Python byte-string allocation. ELF metadata parsing and immutable
 pointer-table extraction retain independent parser and table budgets. This is

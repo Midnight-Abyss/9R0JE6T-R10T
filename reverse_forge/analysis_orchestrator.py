@@ -2744,7 +2744,7 @@ class AnalysisCommandRegistry:
             from pathlib import Path
             target_file = Path(state.target_path).expanduser()
             if target_file.is_file():
-                max_vsa_target_bytes = 1024 * 1024 * 1024
+                max_vsa_target_bytes = 512 * 1024 * 1024
                 if target_file.stat().st_size > max_vsa_target_bytes:
                     memory_table_metadata = {
                         "status": "unavailable",
@@ -2770,7 +2770,9 @@ class AnalysisCommandRegistry:
                             "status": "not_applicable",
                             "reason": "immutable_table_extraction_currently_elf64_x86_64_only",
                         }
-        except AnalysisCancelled:
+        except (AnalysisCancelled, ResourceBudgetExceeded):
+            # Cancellation and resource exhaustion are command-level terminal
+            # states. Do not disguise them as an optional memory-image failure.
             raise
         except Exception as exc:
             memory_table = {}

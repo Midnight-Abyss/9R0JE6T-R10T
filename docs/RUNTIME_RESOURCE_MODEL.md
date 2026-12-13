@@ -8,7 +8,7 @@ Built-in analysis capabilities run in fresh multiprocessing `spawn` workers on s
 
 The parent is the only publisher of analysis facts. Worker output is bounded JSON; the parent validates the envelope, declared facts, resource-budget consumption, and permitted state updates before publishing anything. Incomplete results are discarded. Worker timeout, cancellation, resource exhaustion, abnormal exit, and execution failure remain distinct outcomes. Non-importable or non-serializable callables fail closed; there is no fallback to `fork`.
 
-Defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
+Defaults are 120 seconds of CPU time, 150 seconds of wall time, 512 MiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
 
 ## Linux cgroup v2 containment
 
@@ -47,7 +47,7 @@ For target I/O, Morrow creates a private, SHA-256-verified snapshot. Small targe
 ## VSA immutable-image input (2026-12-13)
 
 The unified VSA command now obtains its ELF input through
-AnalysisState.read_target_buffer() with a 1 GiB input ceiling. Targets above
+AnalysisState.read_target_buffer() with a 512 MiB input ceiling. Targets above
 the in-memory cache threshold use the existing SHA-256-verified private
 snapshot and read-only mmap rather than allocating a second target-sized
 Python bytes object. The ELF parser continues to enforce its independent
@@ -57,6 +57,6 @@ pointer-table extraction remains capped at 1 MiB and 65,536 entries by default.
 This is mmap-backed whole-file addressability, not a claim that the parser is
 fully range-native: the virtual mapping spans the file, snapshot creation still
 copies the source to temporary storage, and parser metadata/table reads remain
-bounded by their existing structural ceilings. Targets above 1 GiB are
+bounded by their existing structural ceilings. Targets above 512 MiB are
 reported unavailable for this VSA memory-image path. No target process is
 executed and no loader state is inferred.

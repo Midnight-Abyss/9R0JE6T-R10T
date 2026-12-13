@@ -338,8 +338,8 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 
 ### 2026-12-13 implementation checkpoint — mmap-backed VSA image input
 
-- Replaced the VSA command's 256 MiB read_target_bytes() ceiling with a 1 GiB read_target_buffer() ceiling.
+- Replaced the VSA command's 256 MiB read_target_bytes() ceiling with a 512 MiB read_target_buffer() ceiling.
 - Large targets now reuse the SHA-256-verified private snapshot and read-only mmap path, avoiding a second target-sized Python bytes allocation before ELF metadata parsing and immutable pointer-table construction.
 - Preserved the existing ELF structural budgets and the 1 MiB / 65,536-entry default immutable table limits. The memory table is still published only after the builder completes; budget exhaustion continues to discard partial entries.
 - Updated the RELRO jump-table integration test to force the mmap path with a small fixture, validating that the ELF parser and memory-table builder accept the buffer protocol without requiring a 257 MiB test artifact.
-- Scope limitation: the mapping is still whole-file addressable and snapshot creation still copies the source into temporary storage. This reduces duplicate resident allocation, but does not complete the range-native ELF parser migration. Targets above 1 GiB remain unavailable to this VSA memory-image path.
+- Scope limitation: the mapping is still whole-file addressable and snapshot creation still copies the source into temporary storage. This reduces duplicate resident allocation, but does not complete the range-native ELF parser migration. Targets above 512 MiB remain unavailable to this VSA memory-image path.

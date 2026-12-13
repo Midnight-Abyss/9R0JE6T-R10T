@@ -7,7 +7,9 @@ import unittest
 import pytest
 from pathlib import Path
 
-from reverse_forge.analysis_orchestrator import AnalysisCommandRegistry, AnalysisState
+from reverse_forge.analysis_orchestrator import (
+    AnalysisCommandRegistry, AnalysisState, ResourceBudgetExceeded,
+)
 from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
 
 
@@ -651,3 +653,20 @@ def test_runtime_vsa_uses_elf_relro_relocations_for_indirect_jump_table(monkeypa
     }
     assert all(row["flow_kind"] == "indirect_jump_candidate" for row in result["candidates"])
     assert all(row["authoritative_cfg_edge"] is False for row in result["candidates"])
+
+
+def test_vsa_propagates_resource_budget_exhaustion(tmp_path, monkeypatch):
+    target = tmp_path / "budget-exhausted.bin"
+    target.write_bytes(b"not-an-elf")
+    state = AnalysisState(
+        target_path=str(target),
+        sha256="0" * 64,
+        size=target.stat().st_size,
+    )
+
+    def exhaust_budget(**_kwargs):
+        raise ResourceBudgetExceeded("target_read_bytes budget exceeded")
+
+    monkeypatch.setattr(state, "read_target_buffer", exhaust_budget)
+    with pytest.raises(ResourceBudgetExceeded):
+        AnalysisCommandRegistry._analyze_value_sets(state)
