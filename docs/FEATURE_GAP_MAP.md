@@ -327,3 +327,9 @@ Still open:
 - Hosted Rust/Python/platform regression on the final commit.
 
 The standalone Rust server is unauthenticated and loopback-only. Do not expose it to LAN/public networks. The new server's hardening does not establish security of the legacy GUI API.
+
+## Legacy GUI P0 security update
+
+Implemented: verified authentication on investigation compile/start; analyst/lead authorization for start; tenant-bound investigations; owner/tenant-bound background jobs; authenticated owner-only job reads; tenant-protected investigation status; POST-only pipeline, cloud sync, force-exec and debugger controls; 405 on legacy side-effecting GET routes; in-memory-only UI token prompt.
+
+Still open: full route-by-route authorization of the remaining GUI read surface, request/concurrency budgets, cancellation, error redaction and full regression proof. The 42-path audit is not closed.
