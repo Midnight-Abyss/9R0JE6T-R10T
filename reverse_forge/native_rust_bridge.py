@@ -78,6 +78,12 @@ def native_library_asset_filename(system: str | None = None, machine: str | None
     return f"libreverse_forge_core-{os_name}-{arch}{suffix}"
 
 
+def _native_worker_dispatch(operation: str, args: tuple) -> Dict[str, Any]:
+    """Spawn target for native FFI; intentionally returns JSON-safe values only."""
+    return NativeRustAccelerator._execute_native_operation(operation, args)
+
+
+
 class NativeRustAccelerator:
     """
     Manages compilation, ABI verification, and zero-copy FFI execution across
@@ -90,6 +96,97 @@ class NativeRustAccelerator:
     _forced_backend: Optional[BackendExecutionMode] = None
     _last_build_diagnostics: List[str] = []
     _compile_lock = threading.Lock()
+
+    _native_isolation_quarantined: bool = False
+
+    @classmethod
+    def _execute_native_operation(cls, operation: str, args: tuple) -> Dict[str, Any]:
+        """Child-process-only native dispatch. Never return ctypes objects across IPC."""
+        lib = cls.ensure_compiled()
+        if lib is None:
+            return {"available": False, "backend": cls._current_backend.value}
+        if operation == "entropy":
+            value = float(lib.rf_rust_entropy(args[0], len(args[0])))
+        elif operation == "crc16":
+            value = int(lib.rf_rust_flirt_crc16(args[0], len(args[0])))
+        elif operation == "fnv1a64":
+            value = int(lib.rf_rust_fnv1a_64(args[0], len(args[0])))
+        elif operation == "visor":
+            code, base_va, max_steps = args
+            steps, faults = ctypes.c_size_t(0), ctypes.c_size_t(0)
+            rax = int(lib.rf_rust_visor_exec(
+                code, len(code), base_va, max_steps,
+                ctypes.byref(steps), ctypes.byref(faults),
+            ))
+            value = {
+                "backend": cls._compiler_used,
+                "steps_executed": int(steps.value),
+                "auto_paged_faults": int(faults.value),
+                "final_rax": hex(rax),
+            }
+        elif operation == "pcode":
+            code, base_va = args
+            capacity = 4096
+            output = ctypes.create_string_buffer(capacity)
+            written = int(lib.rf_rust_pcode_decompile(
+                code, len(code), base_va, output, capacity,
+            ))
+            if written <= 0 or written >= capacity:
+                return {"available": False, "backend": cls._current_backend.value}
+            value = output.raw[:written].decode("utf-8", errors="replace")
+        else:
+            raise ValueError("native_operation_unknown")
+        return {
+            "available": True,
+            "backend": cls._current_backend.value,
+            "value": value,
+        }
+
+    @classmethod
+    def _run_native_isolated(cls, operation: str, *args):
+        """Execute native FFI in a disposable, resource-limited worker process."""
+        if cls._native_isolation_quarantined:
+            return None
+        if os.environ.get("MORROW_NATIVE_ISOLATION", "1").strip().lower() in {"0", "false", "off"}:
+            try:
+                result = cls._execute_native_operation(operation, args)
+            except Exception as exc:
+                cls._native_isolation_quarantined = True
+                cls._last_build_diagnostics.append(
+                    "Native adapter quarantined after in-process failure: "
+                    + type(exc).__name__
+                )
+                return None
+        else:
+            try:
+                from reverse_forge.capability_worker import (
+                    WorkerLimits, run_isolated_callable,
+                )
+                result = run_isolated_callable(
+                    _native_worker_dispatch,
+                    operation,
+                    args,
+                    limits=WorkerLimits(
+                        cpu_seconds=5,
+                        wall_seconds=8.0,
+                        memory_bytes=512 * 1024 * 1024,
+                        input_bytes=2 * 1024 * 1024,
+                        output_bytes=64 * 1024,
+                        file_bytes=2 * 1024 * 1024,
+                        max_processes=8,
+                    ),
+                )
+            except Exception as exc:
+                cls._native_isolation_quarantined = True
+                cls._last_build_diagnostics.append(
+                    "Native adapter quarantined after isolated worker failure: "
+                    + type(exc).__name__ + ": " + str(exc)[:180]
+                )
+                return None
+        if not isinstance(result, dict) or result.get("available") is not True:
+            return None
+        cls._last_native_worker_backend = result.get("backend", "unknown")
+        return result.get("value")
 
     @classmethod
     def get_active_backend(cls) -> BackendExecutionMode:
@@ -461,25 +558,34 @@ class NativeRustAccelerator:
 
     @classmethod
     def native_entropy(cls, data: bytes) -> float:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return float(lib.rf_rust_entropy(data, len(data)))
+        if not isinstance(data, bytes):
+            raise TypeError("native_entropy_requires_bytes")
+        if data:
+            value = cls._run_native_isolated("entropy", data)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0.0 <= value <= 8.0:
+                return float(value)
         from reverse_forge.pe_analyzer import PEAnalyzer
         return PEAnalyzer.calculate_entropy(data)
 
     @classmethod
     def native_flirt_crc16(cls, data: bytes) -> int:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return int(lib.rf_rust_flirt_crc16(data, len(data)))
+        if not isinstance(data, bytes):
+            raise TypeError("native_crc16_requires_bytes")
+        if data:
+            value = cls._run_native_isolated("crc16", data)
+            if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFF:
+                return value
         from reverse_forge.flirt_runtime_engine import FLIRTRuntimeEngine
         return FLIRTRuntimeEngine.compute_flirt_crc16(data)
 
     @classmethod
     def native_fnv1a_64(cls, data: bytes) -> int:
-        lib = cls.ensure_compiled()
-        if lib is not None and data:
-            return int(lib.rf_rust_fnv1a_64(data, len(data)))
+        if not isinstance(data, bytes):
+            raise TypeError("native_fnv1a64_requires_bytes")
+        if data:
+            value = cls._run_native_isolated("fnv1a64", data)
+            if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFFFFFFFFFFFFFF:
+                return value
         h = 0xCBF29CE484222325
         for b in data:
             h ^= b
@@ -488,17 +594,22 @@ class NativeRustAccelerator:
 
     @classmethod
     def native_visor_exec(cls, code: bytes, base_va: int = 0x401000, max_steps: int = 128) -> Dict[str, Any]:
-        lib = cls.ensure_compiled()
-        if lib is not None and code:
-            steps = ctypes.c_size_t(0)
-            faults = ctypes.c_size_t(0)
-            rax = int(lib.rf_rust_visor_exec(code, len(code), base_va, max_steps, ctypes.byref(steps), ctypes.byref(faults)))
-            return {
-                "backend": cls._compiler_used,
-                "steps_executed": int(steps.value),
-                "auto_paged_faults": int(faults.value),
-                "final_rax": hex(rax),
-            }
+        if not isinstance(code, bytes):
+            raise TypeError("native_visor_requires_bytes")
+        if not isinstance(base_va, int) or isinstance(base_va, bool) or not 0 <= base_va <= 0xFFFFFFFFFFFFFFFF:
+            raise ValueError("native_visor_base_va_invalid")
+        if not isinstance(max_steps, int) or isinstance(max_steps, bool) or not 1 <= max_steps <= 1000000:
+            raise ValueError("native_visor_max_steps_invalid")
+        if code:
+            value = cls._run_native_isolated("visor", code, base_va, max_steps)
+            if (
+                isinstance(value, dict)
+                and isinstance(value.get("steps_executed"), int)
+                and isinstance(value.get("auto_paged_faults"), int)
+                and isinstance(value.get("final_rax"), str)
+                and value["final_rax"].startswith("0x")
+            ):
+                return value
         from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
         rep = UnderConstrainedMicroVisor(base_va=base_va).force_execute_function(code, max_steps_per_path=max_steps, max_paths=1)
         return {
@@ -510,13 +621,14 @@ class NativeRustAccelerator:
 
     @classmethod
     def native_ghidra_pcode_decompile(cls, code: bytes, base_va: int = 0x401000) -> str:
-        lib = cls.ensure_compiled()
-        if lib is not None and code:
-            buf_cap = 4096
-            out_buf = ctypes.create_string_buffer(buf_cap)
-            written = int(lib.rf_rust_pcode_decompile(code, len(code), base_va, out_buf, buf_cap))
-            if written > 0:
-                return out_buf.value.decode("utf-8", errors="replace")
+        if not isinstance(code, bytes):
+            raise TypeError("native_pcode_requires_bytes")
+        if not isinstance(base_va, int) or isinstance(base_va, bool) or not 0 <= base_va <= 0xFFFFFFFFFFFFFFFF:
+            raise ValueError("native_pcode_base_va_invalid")
+        if code:
+            value = cls._run_native_isolated("pcode", code, base_va)
+            if isinstance(value, str) and len(value.encode("utf-8")) < 4096:
+                return value
         from reverse_forge.unified_decompiler_pipeline import UnifiedDecompilerPipeline
         return UnifiedDecompilerPipeline().decompile_function_bytes(code, base_va=base_va).final_c_code
 
