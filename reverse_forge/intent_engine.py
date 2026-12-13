@@ -192,24 +192,48 @@ class IntentCompiler:
             objective_name = objective_names[0] if objective_names else InvestigationObjectiveType.GENERAL_RECON.value
             obj_type = InvestigationObjectiveType(objective_name)
             questions, evidence, deliverables = self._derive_questions_and_evidence(obj_type, cleaned)
+            resource_budget = native_plan.get("resource_budget")
+            if not isinstance(resource_budget, dict):
+                resource_budget = {}
+            effective_format = format_hint or native_plan.get("target_format")
+            effective_arch = arch_hint or native_plan.get("target_architecture")
             selected = []
             for tool_id in native_plan.get("capability_nodes", []):
                 capability = self.registry.get_tool(tool_id)
                 if capability is None:
                     continue
                 format_ok = (
-                    not format_hint
+                    not effective_format
                     or "*" in capability.supported_formats
-                    or format_hint.upper() in [value.upper() for value in capability.supported_formats]
+                    or effective_format.upper() in [value.upper() for value in capability.supported_formats]
                 )
                 arch_ok = (
-                    not arch_hint
+                    not effective_arch
                     or "*" in capability.supported_architectures
-                    or arch_hint.upper() in [value.upper() for value in capability.supported_architectures]
+                    or effective_arch.upper() in [value.upper() for value in capability.supported_architectures]
                 )
                 if format_ok and arch_ok:
                     selected.append(tool_id)
+            max_nodes = resource_budget.get("max_capability_nodes", 32)
+            if isinstance(max_nodes, int) and not isinstance(max_nodes, bool):
+                if len(selected) > max_nodes:
+                    selected = selected[:max_nodes]
             unresolved = list(native_plan.get("unresolved", []))
+            requested_evidence = native_plan.get("requested_evidence", [])
+            if isinstance(requested_evidence, list):
+                for evidence_type in requested_evidence:
+                    if isinstance(evidence_type, str) and evidence_type not in evidence:
+                        evidence.append(evidence_type)
+            if format_hint and native_plan.get("target_format") and format_hint.upper() != native_plan["target_format"].upper():
+                unresolved.append("The explicit format hint conflicts with the format inferred from the natural-language target; operator clarification is required.")
+                native_plan = dict(native_plan)
+                native_plan["ambiguous"] = True
+                native_plan["requires_clarification"] = True
+            if arch_hint and native_plan.get("target_architecture") and arch_hint.upper() != native_plan["target_architecture"].upper():
+                unresolved.append("The explicit architecture hint conflicts with the architecture inferred from the natural-language request; operator clarification is required.")
+                native_plan = dict(native_plan)
+                native_plan["ambiguous"] = True
+                native_plan["requires_clarification"] = True
             if len(objective_names) > 1:
                 unresolved.append("Multiple objectives were compiled; review the typed intent before dispatch.")
             if native_plan.get("ambiguous") and not unresolved:
@@ -243,8 +267,8 @@ class IntentCompiler:
                 requires_dynamic_execution=bool(native_plan.get("requires_hil")),
                 requires_hil_approval=bool(native_plan.get("requires_hil")),
                 safety_constraints=safety,
-                budget_seconds=60.0,
-                max_iterations=25,
+                budget_seconds=float(resource_budget.get("wall_time_seconds", 60)),
+                max_iterations=int(resource_budget.get("max_iterations", 25)),
                 remaining_uncertainties=unresolved,
                 inferred_assumptions=assumptions,
                 compiled_intent=native_plan,
