@@ -607,3 +607,15 @@ The initial implementation increment is committed. Details and exact limitations
 
 ### Language policy
 Rust is the authoritative implementation for new production capabilities and the primary intent compiler whenever the native library is available. Python is limited to compatibility/orchestration glue during migration. Assembly/SIMD is reserved for measured hot paths, not assumed faster by default. No experimental feature work is admitted.
+
+### Legacy GUI P0 security implementation update
+
+The following legacy Python ingress paths now have verified-principal and ownership controls:
+- Investigation compile/start require verified authentication; start also requires analyst/lead role and binds the investigation to the authenticated tenant.
+- Job status requires verified authentication plus exact owner UID and tenant match.
+- Investigation status requires verified authentication and tenant match.
+- Pipeline, cloud sync, force-exec and debugger mutations now use POST; old side-effecting GET routes return 405.
+- Pipeline jobs carry owner/tenant metadata. Force-exec preserves signed target-bound HIL authorization.
+- The workbench prompts for a bearer token and keeps it in page memory only.
+
+The complete 42-route GUI audit remains open for read-route authorization, request budgets, cancellation, path ownership, output redaction and contract parity. See [the execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md). Do not mark the API phase closed until the full route matrix and hosted regression pass.
