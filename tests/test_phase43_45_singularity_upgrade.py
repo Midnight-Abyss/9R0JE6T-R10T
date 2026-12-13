@@ -89,6 +89,7 @@ class TestPhase43BinaryIntelEngine(unittest.TestCase):
             data[:64], filepath="range-backed-sample.exe",
             read_range=read_range, binary_size=len(data), extract_strings=False,
         )
+        reads.clear()
         dossier = intel.get_range_backed_dossier(
             target_sha256="a" * 64, max_string_bytes=256,
         )
