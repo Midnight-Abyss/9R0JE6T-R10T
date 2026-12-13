@@ -1003,14 +1003,32 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
                 urllib.request.urlopen(req_patch)
             self.assertEqual(e1.exception.code, 401)
 
-            # 2. Unauthenticated /api/force-exec -> 401
-            with self.assertRaises(urllib.error.HTTPError) as e2:
+            # 2. State-changing GET is rejected; unauthenticated POST is 401.
+            with self.assertRaises(urllib.error.HTTPError) as e2_get:
                 urllib.request.urlopen(f"{base}/api/force-exec?path={enc_path}")
+            self.assertEqual(e2_get.exception.code, 405)
+            req_force_post = urllib.request.Request(
+                f"{base}/api/force-exec",
+                data=json.dumps({"path": self.target_elf}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as e2:
+                urllib.request.urlopen(req_force_post)
             self.assertEqual(e2.exception.code, 401)
 
-            # 3. Unauthenticated /api/cloud/sync -> 401
-            with self.assertRaises(urllib.error.HTTPError) as e3:
+            # 3. Cloud synchronization also rejects GET and requires auth on POST.
+            with self.assertRaises(urllib.error.HTTPError) as e3_get:
                 urllib.request.urlopen(f"{base}/api/cloud/sync?path={enc_path}")
+            self.assertEqual(e3_get.exception.code, 405)
+            req_cloud_post = urllib.request.Request(
+                f"{base}/api/cloud/sync",
+                data=json.dumps({"path": self.target_elf}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as e3:
+                urllib.request.urlopen(req_cloud_post)
             self.assertEqual(e3.exception.code, 401)
 
             # 4. Authenticated analyst WITHOUT HIL grant on /api/patch -> 403 DENIED_HIL_APPROVAL_REQUIRED
