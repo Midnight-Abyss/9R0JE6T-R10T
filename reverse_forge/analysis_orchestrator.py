@@ -5658,10 +5658,18 @@ class AnalysisCommandRegistry:
 
         scan_names = ("string_scan", "function_scan", "xref_scan", "capability_scan")
         scans = {
-            name: dict(facts[name])
+            name: (
+                dict(facts[name]) if isinstance(facts.get(name), dict)
+                else {"status": "unknown"}
+            )
             for name in scan_names
-            if isinstance(facts.get(name), dict)
         }
+        imported_symbols = metadata.get("imported_symbols", [])
+        if not isinstance(imported_symbols, list):
+            imported_symbols = []
+        exported_symbols = metadata.get("exported_symbols", [])
+        if not isinstance(exported_symbols, list):
+            exported_symbols = []
         incomplete_scans = [
             name for name, scan in scans.items()
             if scan.get("status") not in {
@@ -5737,9 +5745,9 @@ class AnalysisCommandRegistry:
             "entropy": metadata.get("entropy"),
             "mitigations": metadata.get("mitigations", {}),
             "sections": bounded_list(metadata.get("sections"), 8192),
-            "imported_symbols_count": len(metadata.get("imported_symbols", [])),
-            "imported_symbols": bounded_list(metadata.get("imported_symbols"), 1000),
-            "exported_symbols": bounded_list(metadata.get("exported_symbols"), 1000),
+            "imported_symbols_count": len(imported_symbols),
+            "imported_symbols": bounded_list(imported_symbols, 1000),
+            "exported_symbols": bounded_list(exported_symbols, 1000),
             "capabilities_count": len(facts.get("capabilities", [])) if isinstance(facts.get("capabilities"), list) else 0,
             "capabilities": capabilities,
             "vulnerabilities_count": vulnerability_summary.get(
