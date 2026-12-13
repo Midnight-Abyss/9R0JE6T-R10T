@@ -115,6 +115,7 @@ class InvestigationState:
     deliverables: Dict[str, Any] = field(default_factory=dict)
     iteration_count: int = 0
     started_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    execution_started_at: Optional[str] = None
     finished_at: Optional[str] = None
     error: Optional[str] = None
 
@@ -137,6 +138,7 @@ class InvestigationState:
             "deliverables": self.deliverables,
             "iteration_count": self.iteration_count,
             "started_at": self.started_at,
+            "execution_started_at": self.execution_started_at,
             "finished_at": self.finished_at,
             "error": self.error,
         }
@@ -221,13 +223,16 @@ class InvestigationWorkflowEngine:
             return "invalid_iteration_budget"
         if check_iterations and state.iteration_count >= max_iterations:
             return "iteration_budget_exhausted"
+        execution_started_at = getattr(state, "execution_started_at", None)
+        if execution_started_at is None:
+            return None
         try:
-            started = datetime.fromisoformat(state.started_at)
+            started = datetime.fromisoformat(execution_started_at)
             if started.tzinfo is None:
                 started = started.replace(tzinfo=timezone.utc)
             elapsed = max(0.0, (datetime.now(timezone.utc) - started).total_seconds())
         except (TypeError, ValueError, OverflowError):
-            return "invalid_investigation_start_timestamp"
+            return "invalid_execution_start_timestamp"
         if elapsed >= float(budget_seconds):
             return "wall_time_budget_exhausted"
         return None
@@ -241,6 +246,8 @@ class InvestigationWorkflowEngine:
         if state.status in ("COMPLETED", "FAILED", "BLOCKED_HIL"):
             return state
 
+        if state.execution_started_at is None:
+            state.execution_started_at = datetime.now(timezone.utc).isoformat()
         budget_failure = self._resource_budget_failure(state)
         if budget_failure:
             state.status = "FAILED"
