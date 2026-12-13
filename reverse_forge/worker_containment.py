@@ -337,6 +337,9 @@ class WindowsJobObject:
     def close(self) -> str | None:
         if self._handle:
             handle = self._handle
+            # Explicit termination is the primary descendant-cleanup guarantee;
+            # KILL_ON_JOB_CLOSE remains a second kernel-enforced safety net.
+            self.terminate()
             self._handle = None
             if not self._kernel.CloseHandle(handle):
                 return f"CloseHandle_job_failed:{self._ctypes.get_last_error()}"
