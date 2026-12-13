@@ -124,6 +124,226 @@ class MachOAnalyzer:
                 sig_info["entitlements_xml"] = xml_bytes.decode("utf-8", errors="replace").strip()
         return sig_info
 
+
+    @staticmethod
+    def _read_uleb(stream: bytes, cursor: int):
+        value = 0
+        shift = 0
+        start = cursor
+        while cursor < len(stream) and shift <= 63:
+            byte = stream[cursor]
+            cursor += 1
+            payload = byte & 0x7f
+            if shift == 63 and payload > 1:
+                raise ValueError(f"uleb128_overflow_at_{start}")
+            value |= payload << shift
+            if not byte & 0x80:
+                return value, cursor
+            shift += 7
+        raise ValueError(f"invalid_uleb128_at_{start}")
+
+    @staticmethod
+    def _read_sleb(stream: bytes, cursor: int):
+        value = 0
+        shift = 0
+        start = cursor
+        while cursor < len(stream) and shift <= 63:
+            byte = stream[cursor]
+            cursor += 1
+            payload = byte & 0x7f
+            if shift == 63 and payload not in (0, 0x7f):
+                raise ValueError(f"sleb128_overflow_at_{start}")
+            value |= payload << shift
+            shift += 7
+            if not byte & 0x80:
+                if shift < 64 and byte & 0x40:
+                    value |= -(1 << shift)
+                return value, cursor
+        raise ValueError(f"invalid_sleb128_at_{start}")
+
+    def _bounded_dyld_stream(self, dataoff: int, datasize: int, label: str):
+        if dataoff < 0 or datasize < 0 or dataoff > self.length or datasize > self.length - dataoff:
+            raise ValueError(f"{label}_range_out_of_bounds")
+        if datasize > 4 * 1024 * 1024:
+            raise ValueError(f"{label}_exceeds_4MiB_limit")
+        return self.data[dataoff:dataoff + datasize]
+
+    def _parse_dyld_rebase_stream(self, stream: bytes, segments: List[Dict[str, Any]], pointer_size: int):
+        records = []
+        warnings = []
+        cursor = 0
+        rebase_type = 1
+        segment_index = None
+        segment_offset = 0
+        max_records = 100000
+
+        def emit(count=1, skip=0):
+            nonlocal segment_offset
+            if segment_index is None or segment_index >= len(segments):
+                raise ValueError("rebase_segment_index_unset_or_invalid")
+            segment = segments[segment_index]
+            file_size = int(segment.get("file_size", 0))
+            vm_size = int(segment.get("virtual_size", file_size))
+            for _ in range(count):
+                if len(records) >= max_records:
+                    raise ValueError("rebase_record_limit_exceeded")
+                slot_size = pointer_size if rebase_type == 1 else 4
+                if segment_offset < 0 or slot_size > vm_size - segment_offset:
+                    raise ValueError("rebase_location_outside_segment_vm_range")
+                fileoff = int(str(segment.get("file_offset", "0")), 0)
+                records.append({
+                    "segment_index": segment_index,
+                    "segment": segment.get("name"),
+                    "segment_offset": hex(segment_offset),
+                    "virtual_address": hex(int(str(segment.get("virtual_address", "0")), 0) + segment_offset),
+                    "file_offset": (hex(fileoff + segment_offset) if segment_offset + slot_size <= file_size and fileoff + segment_offset <= self.length and slot_size <= self.length - (fileoff + segment_offset) else None),
+                    "type": rebase_type,
+                    "pointer_size": slot_size,
+                    "evidence": "dyld rebase opcode stream",
+                })
+                segment_offset += slot_size + skip
+
+        try:
+            while cursor < len(stream):
+                self._checkpoint()
+                byte = stream[cursor]
+                cursor += 1
+                opcode, imm = byte & 0xf0, byte & 0x0f
+                if opcode == 0x00:  # DONE
+                    break
+                if opcode == 0x10:  # SET_TYPE_IMM
+                    rebase_type = imm
+                elif opcode == 0x20:  # SET_SEGMENT_AND_OFFSET_ULEB
+                    segment_index = imm
+                    segment_offset, cursor = self._read_uleb(stream, cursor)
+                    if segment_index >= len(segments):
+                        raise ValueError("rebase_segment_index_out_of_range")
+                elif opcode == 0x30:  # ADD_ADDR_ULEB
+                    value, cursor = self._read_uleb(stream, cursor)
+                    segment_offset += value
+                elif opcode == 0x40:  # ADD_ADDR_IMM_SCALED
+                    segment_offset += imm * pointer_size
+                elif opcode == 0x50:  # DO_REBASE_IMM_TIMES
+                    emit(imm)
+                elif opcode == 0x60:  # DO_REBASE_ULEB_TIMES
+                    count, cursor = self._read_uleb(stream, cursor)
+                    if count > max_records - len(records):
+                        raise ValueError("rebase_record_limit_exceeded")
+                    emit(count)
+                elif opcode == 0x70:  # DO_REBASE_ADD_ADDR_ULEB
+                    skip, cursor = self._read_uleb(stream, cursor)
+                    emit(1, skip)
+                elif opcode == 0x80:  # DO_REBASE_ULEB_TIMES_SKIPPING_ULEB
+                    count, cursor = self._read_uleb(stream, cursor)
+                    skip, cursor = self._read_uleb(stream, cursor)
+                    if count > max_records - len(records):
+                        raise ValueError("rebase_record_limit_exceeded")
+                    emit(count, skip)
+                else:
+                    raise ValueError(f"unsupported_rebase_opcode_0x{opcode:02x}")
+        except (ValueError, IndexError) as exc:
+            warnings.append(str(exc))
+        return records, warnings
+
+    def _parse_dyld_bind_stream(self, stream: bytes, segments: List[Dict[str, Any]], label: str, pointer_size: int):
+        records = []
+        warnings = []
+        cursor = 0
+        ordinal = 0
+        symbol = None
+        symbol_flags = 0
+        bind_type = 1
+        addend = 0
+        segment_index = None
+        segment_offset = 0
+        max_records = 100000
+
+        def emit(skip=0):
+            nonlocal segment_offset
+            if segment_index is None or segment_index >= len(segments):
+                raise ValueError("bind_segment_index_unset_or_invalid")
+            if not symbol:
+                raise ValueError("bind_symbol_unset")
+            if len(records) >= max_records:
+                raise ValueError("bind_record_limit_exceeded")
+            segment = segments[segment_index]
+            vm_size = int(segment.get("virtual_size", segment.get("file_size", 0)))
+            file_size = int(segment.get("file_size", 0))
+            slot_size = pointer_size if bind_type == 1 else 4
+            if segment_offset < 0 or slot_size > vm_size - segment_offset:
+                raise ValueError("bind_location_outside_segment_vm_range")
+            fileoff = int(str(segment.get("file_offset", "0")), 0)
+            records.append({
+                "segment_index": segment_index,
+                "segment": segment.get("name"),
+                "segment_offset": hex(segment_offset),
+                "virtual_address": hex(int(str(segment.get("virtual_address", "0")), 0) + segment_offset),
+                "file_offset": (hex(fileoff + segment_offset) if segment_offset + slot_size <= file_size and fileoff + segment_offset <= self.length and slot_size <= self.length - (fileoff + segment_offset) else None),
+                "symbol": symbol,
+                "symbol_flags": symbol_flags,
+                "library_ordinal": ordinal,
+                "type": bind_type,
+                "addend": addend,
+                "pointer_size": slot_size,
+                "evidence": f"{label} dyld bind opcode stream",
+            })
+            segment_offset += slot_size + skip
+
+        try:
+            while cursor < len(stream):
+                self._checkpoint()
+                byte = stream[cursor]
+                cursor += 1
+                opcode, imm = byte & 0xf0, byte & 0x0f
+                if opcode == 0x00:  # DONE
+                    break
+                if opcode == 0x10:  # SET_DYLIB_ORDINAL_IMM
+                    ordinal = imm
+                elif opcode == 0x20:  # SET_DYLIB_ORDINAL_ULEB
+                    ordinal, cursor = self._read_uleb(stream, cursor)
+                elif opcode == 0x30:  # SET_DYLIB_SPECIAL_IMM
+                    ordinal = imm if imm == 0 else imm - 16
+                elif opcode == 0x40:  # SET_SYMBOL_TRAILING_FLAGS_IMM
+                    symbol_flags = imm
+                    end = stream.find(b"\x00", cursor, min(len(stream), cursor + 4096))
+                    if end < 0:
+                        raise ValueError("unterminated_bind_symbol")
+                    symbol = stream[cursor:end].decode("utf-8", errors="replace")
+                    cursor = end + 1
+                elif opcode == 0x50:  # SET_TYPE_IMM
+                    bind_type = imm
+                elif opcode == 0x60:  # SET_ADDEND_SLEB
+                    addend, cursor = self._read_sleb(stream, cursor)
+                elif opcode == 0x70:  # SET_SEGMENT_AND_OFFSET_ULEB
+                    segment_index = imm
+                    segment_offset, cursor = self._read_uleb(stream, cursor)
+                    if segment_index >= len(segments):
+                        raise ValueError("bind_segment_index_out_of_range")
+                elif opcode == 0x80:  # ADD_ADDR_ULEB
+                    value, cursor = self._read_uleb(stream, cursor)
+                    segment_offset += value
+                elif opcode == 0x90:  # DO_BIND
+                    emit()
+                elif opcode == 0xa0:  # DO_BIND_ADD_ADDR_ULEB
+                    skip, cursor = self._read_uleb(stream, cursor)
+                    emit(skip)
+                elif opcode == 0xb0:  # DO_BIND_ADD_ADDR_IMM_SCALED
+                    emit(imm * pointer_size)
+                elif opcode == 0xc0:  # DO_BIND_ULEB_TIMES_SKIPPING_ULEB
+                    count, cursor = self._read_uleb(stream, cursor)
+                    skip, cursor = self._read_uleb(stream, cursor)
+                    if count > max_records - len(records):
+                        raise ValueError("bind_record_limit_exceeded")
+                    for _ in range(count):
+                        emit(skip)
+                elif opcode == 0xd0:
+                    raise ValueError("threaded_bind_opcode_not_supported")
+                else:
+                    raise ValueError(f"unsupported_bind_opcode_0x{opcode:02x}")
+        except (ValueError, IndexError) as exc:
+            warnings.append(str(exc))
+        return records, warnings
+
     def analyze(self) -> Dict[str, Any]:
         self._checkpoint()
         result: Dict[str, Any] = {
@@ -140,6 +360,9 @@ class MachOAnalyzer:
             "rpaths": [],
             "imported_symbols": [],
             "exported_symbols": [],
+            "dyld_rebases": [],
+            "dyld_bindings": [],
+            "dyld_fixup_summary": {"rebase_count": 0, "bind_count": 0, "status": "not_present"},
             "suspicious_capabilities": {},
             "code_signature": {"present": False, "entitlements_xml": None},
             "mitigations": {},
@@ -212,6 +435,9 @@ class MachOAnalyzer:
                     "imported_symbols": parsed.get("imported_symbols", []),
                     "exported_symbols": parsed.get("exported_symbols", []),
                     "warnings": parsed.get("warnings", []),
+                    "dyld_rebases": parsed.get("dyld_rebases", []),
+                    "dyld_bindings": parsed.get("dyld_bindings", []),
+                    "dyld_fixup_summary": parsed.get("dyld_fixup_summary", {}),
                 }
                 result["slices"].append(slice_record)
 
@@ -258,6 +484,16 @@ class MachOAnalyzer:
                     name for name in slice_record["exported_symbols"]
                     if name not in result["exported_symbols"]
                 )
+                for fixup in slice_record["dyld_rebases"]:
+                    item = dict(fixup)
+                    item["slice_index"] = index
+                    item["slice_architecture"] = slice_record["architecture"]
+                    result["dyld_rebases"].append(item)
+                for fixup in slice_record["dyld_bindings"]:
+                    item = dict(fixup)
+                    item["slice_index"] = index
+                    item["slice_architecture"] = slice_record["architecture"]
+                    result["dyld_bindings"].append(item)
                 if result["entry_file_offset"] is None and slice_record["entry_file_offset"] is not None:
                     result["entry_file_offset"] = hex(
                         slice_offset + int(str(slice_record["entry_file_offset"]), 0)
@@ -275,6 +511,16 @@ class MachOAnalyzer:
                 result["warnings"].append(
                     f"Parsed {len(result['slices'])} of {nfat_arch} declared Fat Mach-O slices"
                 )
+            result["dyld_fixup_summary"]["rebase_count"] = len(result["dyld_rebases"])
+            result["dyld_fixup_summary"]["bind_count"] = len(result["dyld_bindings"])
+            slice_fixup_states = [
+                item.get("dyld_fixup_summary", {}).get("status", "not_present")
+                for item in result["slices"]
+            ]
+            if any(state == "partial" for state in slice_fixup_states):
+                result["dyld_fixup_summary"]["status"] = "partial"
+            elif any(state in {"decoded", "present"} for state in slice_fixup_states):
+                result["dyld_fixup_summary"]["status"] = "decoded"
             return result
 
         is_64 = magic in (self.MH_MAGIC_64, self.MH_CIGAM_64)
@@ -317,6 +563,7 @@ class MachOAnalyzer:
         allow_stack_exec = bool(flags & 0x20000)              # MH_ALLOW_STACK_EXECUTION
         no_heap_exec = bool(flags & 0x1000000)                # MH_NO_HEAP_EXECUTION
         has_restrict_segment = False
+        dyld_info = None
 
         offset = hdr_size
         for _ in range(min(ncmds, 4096)):
@@ -343,6 +590,7 @@ class MachOAnalyzer:
                     "virtual_address": hex(vmaddr),
                     "file_offset": hex(fileoff),
                     "file_size": filesize,
+                    "virtual_size": vmsize,
                     "executable": is_exec
                 })
                 if is_exec and filesize > 0:
@@ -368,6 +616,7 @@ class MachOAnalyzer:
                     "virtual_address": hex(vmaddr),
                     "file_offset": hex(fileoff),
                     "file_size": filesize,
+                    "virtual_size": vmsize,
                     "executable": is_exec
                 })
                 if is_exec and filesize > 0:
@@ -420,8 +669,51 @@ class MachOAnalyzer:
             elif cmd == 0x1D and cmdsize >= 16:  # LC_CODE_SIGNATURE
                 dataoff, datasize = struct.unpack_from(endian + "II", self.data, offset + 8)
                 result["code_signature"] = self._parse_code_signature(dataoff, datasize)
+            elif cmd in (0x22, 0x80000022) and cmdsize >= 48:  # LC_DYLD_INFO(_ONLY)
+                dyld_info = struct.unpack_from(endian + "IIIIIIIIII", self.data, offset + 8)
 
             offset += cmdsize
+
+        if dyld_info is not None:
+            rebase_off, rebase_size, bind_off, bind_size, weak_off, weak_size, lazy_off, lazy_size, export_off, export_size = dyld_info
+            result["dyld_fixup_summary"]["status"] = "present"
+            for label, dataoff, datasize in (
+                ("rebase", rebase_off, rebase_size),
+                ("bind", bind_off, bind_size),
+                ("weak_bind", weak_off, weak_size),
+            ):
+                if not datasize:
+                    continue
+                try:
+                    stream = self._bounded_dyld_stream(dataoff, datasize, label)
+                    pointer_size = 8 if is_64 else 4
+                    if label == "rebase":
+                        records, warnings = self._parse_dyld_rebase_stream(
+                            stream, result["segments"], pointer_size
+                        )
+                        result["dyld_rebases"].extend(records)
+                    else:
+                        records, warnings = self._parse_dyld_bind_stream(
+                            stream, result["segments"], label, pointer_size
+                        )
+                        result["dyld_bindings"].extend(records)
+                    result["warnings"].extend(f"{label}: {warning}" for warning in warnings)
+                except ValueError as exc:
+                    result["warnings"].append(f"{label}: {exc}")
+            if lazy_size:
+                result["warnings"].append("lazy_bind: stream present but multi-sequence lazy-bind decoding is not yet implemented")
+            if export_size:
+                result["warnings"].append("dyld_export: export trie present but not decoded by this fixup pass")
+            result["dyld_fixup_summary"]["rebase_count"] = len(result["dyld_rebases"])
+            result["dyld_fixup_summary"]["bind_count"] = len(result["dyld_bindings"])
+            fixup_warning_prefixes = ("rebase:", "bind:", "weak_bind:", "lazy_bind:", "dyld_export:")
+            result["dyld_fixup_summary"]["status"] = (
+                "partial" if any(
+                    warning.startswith(fixup_warning_prefixes)
+                    for warning in result["warnings"]
+                ) else "decoded"
+            )
+
 
         imports_dedup = list(dict.fromkeys(result["imported_symbols"]))
         exports_dedup = list(dict.fromkeys(result["exported_symbols"]))
@@ -512,6 +804,9 @@ class MachOAnalyzer:
             "mitigations": mitigations,
             "dylibs": analysis.get("dylibs", []),
             "rpaths": analysis.get("rpaths", []),
+            "dyld_rebases": analysis.get("dyld_rebases", []),
+            "dyld_bindings": analysis.get("dyld_bindings", []),
+            "dyld_fixup_summary": analysis.get("dyld_fixup_summary", {}),
             "code_signature": sig,
             "imported_symbols_count": len(analysis.get("imported_symbols", [])),
             "exported_symbols_count": len(analysis.get("exported_symbols", [])),

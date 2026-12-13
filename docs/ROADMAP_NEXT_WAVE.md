@@ -55,7 +55,7 @@ This group has the largest effect on actual reverse-engineering quality.
 
 | Order | Missing capability | Difficulty | Current maturity | Completion evidence |
 |---:|---|---|---|---|
-| 1 | Mach-O dyld rebase/bind/chained-fixup parsing and symbol binding evidence | Medium–Hard | Open / partial format support | Synthetic and compiler-produced Mach-O fixtures; malformed chains; loader-dependent values remain unresolved |
+| 1 | Mach-O dyld rebase/bind/chained-fixup parsing and symbol binding evidence | Medium–Hard | Partial: classic LC_DYLD_INFO rebase, regular bind and weak-bind opcode streams are decoded with segment/VM/file offsets, symbol names, ordinals, addends, explicit record caps and bounded stream reads. Fat slices retain per-slice fixup evidence. | Compiler-produced fixtures, lazy-bind and threaded-bind support, chained-fixup formats, malformed chains and loader-dependent values remain unresolved |
 | 2 | PE base-relocation correlation to instruction operands and pointer tables | Hard | Partial: relocation blocks and fixup sites exist | PE32/PE32+ fixtures that correlate exact file-backed relocation sites to decoded operands |
 | 3 | Cross-format immutable pointer/jump-table recovery | Hard | Partial: narrow ELF64 x86-64 implementation | ELF, PE and Mach-O table fixtures; relative-offset tables; target-set oracle |
 | 4 | Tail-call, indirect call/jump and unwind/exception-edge recovery | Hard | Partial | Compiler fixtures for tail calls, exception metadata, indirect targets and unresolved edges |
@@ -373,3 +373,15 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Existing cgroup memory.peak, pids.peak, and event counters remain authoritative for worker-group containment when a delegated cgroup is available; process ru_maxrss is a per-process high-water mark, not an allocation total or a hard limit.
 - Focused worker, containment, and orchestrator regression: **52 passed, 3 skipped, 20 subtests passed**.
 - Remaining limitation: killed/OOM workers may not return process-level peak RSS. Cgroup event counters can identify OOM kills only where those counters are available. Windows Job Object peak-memory metrics still require Windows-host qualification.
+
+
+### 2026-12-13 implementation checkpoint — classic Mach-O dyld fixup evidence
+
+- Added bounded decoding for LC_DYLD_INFO and LC_DYLD_INFO_ONLY classic rebase, regular-bind and weak-bind opcode streams.
+- Rebase evidence includes segment index/name, segment-relative offset, VM address, file offset when file-backed, rebase type and slot width. Bind evidence additionally includes symbol, symbol flags, library ordinal, bind type and addend.
+- Stream ranges are checked against the input before access and capped at 4 MiB each. Decoded fixup records are capped at 100,000 per stream. ULEB/SLEB decoding rejects truncated and overflowing encodings.
+- Segment VM/file ranges are checked before publishing fixup locations. Malformed or unsupported opcodes produce explicit partial-analysis warnings; they do not become authoritative relocation results.
+- Fat Mach-O slices preserve their own fixup evidence and the container aggregates the counts/status while retaining slice identity.
+- Synthetic regressions cover successful rebase/bind decoding, out-of-segment locations, out-of-file stream ranges, unsupported threaded bind opcodes and absent dyld metadata.
+- Explicitly unsupported in this increment: chained fixups, lazy-bind multi-sequence decoding, threaded bind opcodes, export-trie decoding and runtime-resolved pointer values. No runtime loader values are inferred.
+- Focused validation: **17 passed**, including parser fuzz harness regression.
