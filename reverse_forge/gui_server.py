@@ -4622,7 +4622,6 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 "version": "32.0.0-rust-bicentennial",
                 "active_engines": 118,
                 "rust_modules": 55,
-                "default_binary": self.default_binary_path,
                 "firebase_sync_enabled": True,
                 "concurrency": "threaded_worker_pool",
             })
