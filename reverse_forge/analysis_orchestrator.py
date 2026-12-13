@@ -38,10 +38,18 @@ def _execute_capability_in_worker(runner, state):
     facts = runner(state)
     if not isinstance(facts, dict):
         raise TypeError("Analysis command must return a facts dictionary")
+    state.check_memory_budget()
     budget = state._resource_budget.snapshot() if state._resource_budget is not None else None
+    memory_observation = (
+        state._resource_budget.memory_snapshot(
+            observed_limit_bytes=state._max_observed_rss_bytes
+        )
+        if state._resource_budget is not None else {}
+    )
     return {
         "facts": facts,
         "resource_budget": budget,
+        "memory_observation": memory_observation,
         "state_updates": {
             "format": state.format,
             "architecture": state.architecture,
@@ -74,6 +82,10 @@ class AnalysisResourceBudget:
     })
     consumed: Dict[str, int] = field(default_factory=dict)
     _depth: int = 0
+    _rss_sample_count: int = 0
+    _rss_peak_observed_bytes: int = 0
+    _rss_last_observed_bytes: int = 0
+    _rss_sampling_method: str = "unavailable"
 
     def __post_init__(self) -> None:
         allowed = {"work_units", "target_read_bytes", "allocation_bytes", "recursion_depth"}
@@ -83,6 +95,50 @@ class AnalysisResourceBudget:
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"resource_budget_limit_invalid:{name}")
         self.consumed = {name: 0 for name in allowed}
+        self.sample_process_rss()
+
+    @staticmethod
+    def rss_sampling_supported() -> bool:
+        return os.name == "posix" and os.path.isfile("/proc/self/statm")
+
+    def sample_process_rss(self) -> Optional[int]:
+        """Sample current RSS at cooperative checkpoints, not continuously."""
+        if not self.rss_sampling_supported():
+            self._rss_sampling_method = "unavailable"
+            return None
+        try:
+            with open("/proc/self/statm", "r", encoding="ascii") as source:
+                fields = source.read(256).split()
+            if len(fields) < 2:
+                return None
+            page_size = int(os.sysconf("SC_PAGE_SIZE"))
+            resident = int(fields[1]) * page_size
+            if resident < 0 or page_size <= 0:
+                return None
+        except (OSError, ValueError, TypeError):
+            self._rss_sampling_method = "proc_statm_unavailable"
+            return None
+        self._rss_sampling_method = "linux_proc_statm_current_rss"
+        self._rss_sample_count += 1
+        self._rss_last_observed_bytes = resident
+        self._rss_peak_observed_bytes = max(self._rss_peak_observed_bytes, resident)
+        return resident
+
+    def memory_snapshot(self, observed_limit_bytes: Optional[int] = None) -> Dict[str, Any]:
+        return {
+            "scope": "current_process_sampled_during_command",
+            "sampling_method": self._rss_sampling_method,
+            "sample_count": self._rss_sample_count,
+            "last_rss_bytes": self._rss_last_observed_bytes or None,
+            "peak_rss_bytes_observed": self._rss_peak_observed_bytes or None,
+            "observed_limit_bytes": observed_limit_bytes,
+            "limit_enforcement": (
+                "cooperative_checkpoint_observation"
+                if observed_limit_bytes is not None else "telemetry_only"
+            ),
+            "continuous_peak_guaranteed": False,
+            "os_hard_limit": False,
+        }
 
     def consume(self, resource: str, amount: int = 1) -> int:
         if resource not in self.limits or resource == "recursion_depth":
@@ -384,9 +440,25 @@ class AnalysisState:
     _target_data: Optional[bytes] = field(default=None, repr=False, compare=False)
     _target_snapshot_file: Optional[Any] = field(default=None, repr=False, compare=False)
     _target_mmap: Optional[mmap.mmap] = field(default=None, repr=False, compare=False)
+    _max_observed_rss_bytes: Optional[int] = field(default=None, repr=False, compare=False)
+
+    def check_memory_budget(self) -> None:
+        budget = self._resource_budget
+        limit = self._max_observed_rss_bytes
+        if budget is None:
+            return
+        current = budget.sample_process_rss()
+        if limit is not None:
+            if current is None:
+                raise ResourceBudgetExceeded("resource_budget_unavailable:observed_rss_bytes")
+            if current > limit:
+                raise ResourceBudgetExceeded(
+                    f"resource_budget_exhausted:observed_rss_bytes:{current}>{limit}"
+                )
 
     def check_cancelled(self) -> None:
         self.consume_resource("work_units", 1)
+        self.check_memory_budget()
         check = self._cancellation_check
         if check is not None and check():
             raise AnalysisCancelled("cancelled_at_cooperative_checkpoint")
@@ -1399,7 +1471,8 @@ class AnalysisCommandRegistry:
         corr = CorrelationEngine()
         fmt = corr.identify_format(data)
         engine = BinaryIntelEngine(
-            data, filepath=state.target_path, cancel_check=state.check_cancelled
+            data, filepath=state.target_path,
+            cancel_check=state.check_cancelled, extract_strings=False,
         )
         metadata = dict(engine.metadata)
         metadata["detected_format"] = fmt
@@ -5713,6 +5786,7 @@ class AnalysisOrchestrator:
             cancel_check: Optional[Callable[[], bool]] = None,
             max_command_output_bytes: int = 16 * 1024 * 1024,
             max_command_cpu_seconds: float = 120.0,
+            max_command_rss_bytes: Optional[int] = None,
             resource_budget_limits: Optional[Dict[str, Dict[str, int]]] = None) -> AnalysisState:
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= 1000:
             raise ValueError("max_steps must be an integer between 1 and 1000")
@@ -5738,6 +5812,15 @@ class AnalysisOrchestrator:
                 or not math.isfinite(float(max_command_cpu_seconds))
                 or not 0.1 <= float(max_command_cpu_seconds) <= 600.0):
             raise ValueError("max_command_cpu_seconds must be between 0.1 and 600 seconds")
+        if max_command_rss_bytes is not None:
+            if (
+                isinstance(max_command_rss_bytes, bool)
+                or not isinstance(max_command_rss_bytes, int)
+                or not 16 * 1024 * 1024 <= max_command_rss_bytes <= 64 * 1024 * 1024 * 1024
+            ):
+                raise ValueError("max_command_rss_bytes must be between 16 MiB and 64 GiB")
+            if not AnalysisResourceBudget.rss_sampling_supported():
+                raise ValueError("max_command_rss_bytes_requires_linux_proc_statm")
         if resource_budget_limits is None:
             budget_policies: Dict[str, Dict[str, int]] = {}
         else:
@@ -5845,6 +5928,8 @@ class AnalysisOrchestrator:
                 limits=dict(budget_policies.get(command.command_id, default_budget_limits))
             )
             self.state._resource_budget = command_budget
+            self.state._max_observed_rss_bytes = max_command_rss_bytes
+            command_budget.sample_process_rss()
             resource_metrics: Dict[str, Any] = {
                 "wall_time_ms": None,
                 "cpu_time_ms": None,
@@ -5914,10 +5999,25 @@ class AnalysisOrchestrator:
                     ):
                         raise WorkerExecutionError("worker_state_update_value_invalid")
                     resource_metrics["worker"] = worker_metrics
+                    worker_memory = worker_payload.get("memory_observation")
+                    if not isinstance(worker_memory, dict):
+                        raise WorkerExecutionError("worker_memory_observation_invalid")
+                    if (
+                        worker_memory.get("sampling_method") not in {
+                            "linux_proc_statm_current_rss", "unavailable",
+                            "proc_statm_unavailable",
+                        }
+                        or isinstance(worker_memory.get("sample_count"), bool)
+                        or not isinstance(worker_memory.get("sample_count"), int)
+                        or worker_memory.get("sample_count") < 0
+                    ):
+                        raise WorkerExecutionError("worker_memory_observation_value_invalid")
+                    resource_metrics["memory_observation"] = worker_memory
                 else:
                     facts = command.runner(self.state)  # type: ignore[misc]
                     if not isinstance(facts, dict):
                         raise TypeError("Analysis command must return a facts dictionary")
+                self.state.check_memory_budget()
                 encoded_facts = json.dumps(
                     facts, sort_keys=True, separators=(",", ":"),
                     ensure_ascii=False, allow_nan=False,
@@ -6022,9 +6122,15 @@ class AnalysisOrchestrator:
             resource_metrics["cpu_time_ms"] = round(
                 max(0.0, time.process_time() - active_command_cpu_started) * 1000.0, 3
             )
+            command_budget.sample_process_rss()
             resource_metrics["resource_budget"] = command_budget.snapshot()
+            if "memory_observation" not in resource_metrics:
+                resource_metrics["memory_observation"] = command_budget.memory_snapshot(
+                    observed_limit_bytes=max_command_rss_bytes
+                )
             active_command_cpu_started = None
             self.state._resource_budget = None
+            self.state._max_observed_rss_bytes = None
             self.state.results.append(CommandResult(
                 command_id=command.command_id,
                 status=status,

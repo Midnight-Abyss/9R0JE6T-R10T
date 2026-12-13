@@ -250,3 +250,25 @@ between sections and every 256 slots; its existing byte and entry ceilings
 remain in force. VSA reports expose instruction, relation and iteration
 counters, and a budget-exhausted function is skipped rather than yielding a
 partial authoritative target set.
+
+
+### In-process memory observations
+
+On Linux, each analysis command samples current process RSS at command entry,
+cooperative cancellation checkpoints and command exit. Results expose the
+largest observed sample, sample count and method. An optional
+max_command_rss_bytes run setting (16 MiB–64 GiB) applies to in-process
+commands and aborts fact publication when a sampled value exceeds the threshold.
+Isolated workers report their own peak-RSS/containment metrics and use the
+separate WorkerLimits memory policy. This is a cooperative observed
+ceiling, not a continuous peak monitor or an OS-enforced memory limit; brief
+spikes between checkpoints may be missed. Other platforms report RSS sampling
+as unavailable rather than substituting an incomparable process high-water
+counter. Use isolated workers with OS-level limits for hard containment.
+
+
+The unified metadata-identification command disables the legacy 2 MiB eager
+string pass. Its dedicated section-aware chunk scanner is the single source of
+string facts in that workflow, avoiding duplicate materialization and keeping
+string-scan scope explicit. Standalone BinaryIntelEngine callers retain the
+legacy eager-string behavior by default.

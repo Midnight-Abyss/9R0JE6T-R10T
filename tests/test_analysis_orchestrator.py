@@ -687,3 +687,75 @@ class TestAnalysisOrchestrator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    @unittest.skipUnless(
+        AnalysisResourceBudget.rss_sampling_supported(),
+        "Linux /proc RSS sampling is unavailable",
+    )
+    def test_command_records_sampled_peak_rss_without_claiming_hard_limit(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"rss-observation-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {}
+        registry.register(AnalysisCommand(
+            command_id="rss_fixture",
+            description="RSS sampling fixture",
+            produces={"rss_fact"},
+            runner=lambda state: (
+                state.check_cancelled(),
+                {"rss_fact": True},
+            )[1],
+        ))
+        state = AnalysisOrchestrator(target_path, registry=registry).run()
+        observation = state.results[-1].resource_metrics["memory_observation"]
+        self.assertEqual(state.results[-1].status, "COMPLETED")
+        self.assertEqual(
+            observation["sampling_method"], "linux_proc_statm_current_rss"
+        )
+        self.assertGreaterEqual(observation["sample_count"], 2)
+        self.assertGreater(observation["peak_rss_bytes_observed"], 0)
+        self.assertFalse(observation["continuous_peak_guaranteed"])
+        self.assertFalse(observation["os_hard_limit"])
+
+    @unittest.skipUnless(
+        AnalysisResourceBudget.rss_sampling_supported(),
+        "Linux /proc RSS sampling is unavailable",
+    )
+    def test_observed_rss_ceiling_discards_facts_before_publication(self):
+        with tempfile.NamedTemporaryFile(delete=False) as target:
+            target.write(b"rss-budget-fixture")
+            target_path = target.name
+        self.addCleanup(lambda: os.path.exists(target_path) and os.unlink(target_path))
+
+        registry = AnalysisCommandRegistry()
+        registry._commands = {}
+        registry.register(AnalysisCommand(
+            command_id="rss_budget_fixture",
+            description="Observed RSS budget fixture",
+            produces={"must_not_publish_rss"},
+            runner=lambda state: {"must_not_publish_rss": True},
+        ))
+        state = AnalysisOrchestrator(target_path, registry=registry).run(
+            max_command_rss_bytes=16 * 1024 * 1024
+        )
+        self.assertEqual(state.results[-1].status, "BUDGET_EXHAUSTED")
+        self.assertIn("observed_rss_bytes", state.results[-1].error)
+        self.assertNotIn("must_not_publish_rss", state.facts)
+
+
+    def test_metadata_identification_can_skip_duplicate_string_materialization(self):
+        from reverse_forge.binary_intel_engine import BinaryIntelEngine
+
+        with unittest.mock.patch.object(
+            BinaryIntelEngine, "extract_strings_from_bytes",
+            side_effect=AssertionError("duplicate string extraction must be skipped"),
+        ):
+            engine = BinaryIntelEngine(b"not-a-binary", extract_strings=False)
+        self.assertEqual(
+            engine.extracted_strings,
+            {"urls": [], "ips": [], "paths": [], "registry": [], "general": []},
+        )

@@ -234,6 +234,7 @@ class BinaryIntelEngine:
         binary_bytes: bytes,
         filepath: str = "<memory>",
         cancel_check: Optional[Callable[[], None]] = None,
+        extract_strings: bool = True,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
@@ -260,7 +261,12 @@ class BinaryIntelEngine:
             }
         if cancel_check is not None:
             cancel_check()
-        self.extracted_strings = self.extract_strings_from_bytes(binary_bytes, min_len=4)
+        self.extracted_strings = (
+            self.extract_strings_from_bytes(binary_bytes, min_len=4)
+            if extract_strings else {
+                "urls": [], "ips": [], "paths": [], "registry": [], "general": []
+            }
+        )
         if cancel_check is not None:
             cancel_check()
 
