@@ -333,3 +333,8 @@ The standalone Rust server is unauthenticated and loopback-only. Do not expose i
 Implemented: verified authentication on investigation compile/start; analyst/lead authorization for start; tenant-bound investigations; owner/tenant-bound background jobs; authenticated owner-only job reads; tenant-protected investigation status; POST-only pipeline, cloud sync, force-exec and debugger controls; 405 on legacy side-effecting GET routes; in-memory-only UI token prompt.
 
 Still open: full route-by-route authorization of the remaining GUI read surface, request/concurrency budgets, cancellation, error redaction and full regression proof. The 42-path audit is not closed.
+
+
+### API inventory reconciliation after method migration
+
+The original assessment recorded the baseline distribution before the remediation. Current source contains **41 unique API paths plus the root page**: **11 POST branches and 34 GET branches**. Four GET branches (pipeline, cloud sync, force-exec and debugger) are retained only as 405 rejection stubs; their functional operations are POST-only.
