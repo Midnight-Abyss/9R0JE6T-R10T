@@ -221,3 +221,28 @@ Windows cleanup is deliberately two-layered: the adapter explicitly invokes `Ter
 On Windows, each isolated capability worker receives a private temporary directory, and the parent polls regular-file sizes while the worker is active. The worker is terminated through its Job Object after the observed total exceeds `WorkerLimits.file_bytes`; the parent also checks the directory after the worker exits to catch fast writes. Telemetry reports `worker_file_growth_enforcement=windows_temp_scratch_polling`, the configured ceiling, and the largest observed total.
 
 This is best-effort containment for writes routed through the worker's redirected temporary directory. Polling can observe an overrun after it occurs, and explicit writes to arbitrary absolute paths are outside this guard. It must not be described as a hard Windows filesystem quota. POSIX workers continue to use `RLIMIT_FSIZE`, which limits individual file sizes rather than aggregate directory usage.
+
+## Native adapter process isolation (2026-12-14)
+
+Built-in native FFI operations are dispatched through the existing isolated
+capability-worker runtime by default. The parent sends a small operation name
+and bounded byte/scalar arguments; the worker loads and validates the selected
+native backend, invokes the ABI, and returns only JSON-safe values. The parent
+checks type and domain bounds before returning a native result to callers.
+Raw pointers, `ctypes` objects, and library handles never cross the IPC
+boundary.
+
+The isolated operation set is entropy, FLIRT CRC-16, FNV-1a-64, micro-visor,
+P-Code decompilation, and the optional Rust intent classifier. Worker CPU,
+wall, memory, input, output, process and platform containment settings are
+bounded. If the process exits without a result, times out, is cancelled, or
+otherwise fails, native execution is quarantined for the remainder of the
+parent process and the API uses its Python fallback where available. This
+avoids repeatedly invoking a potentially unstable native library.
+
+`MORROW_NATIVE_ISOLATION=0` disables the process boundary for development and
+tests only; it is unsafe for hostile or untrusted native artifacts. The worker
+shares the parent's OS identity and is not a filesystem, network, token, or
+kernel sandbox. Windows temporary-scratch polling remains best-effort rather
+than a hard filesystem quota, and non-cgroup POSIX memory enforcement remains
+an address-space limit rather than an RSS guarantee.
