@@ -19,6 +19,7 @@ import tempfile
 import threading
 import urllib.request
 import unittest
+from unittest.mock import patch
 
 from reverse_forge.bytecode_clr_dex_wasm_engine import BytecodeManagedEngine
 from reverse_forge.cpu_emulator_engine import DeterministicCPUEmulator
@@ -171,8 +172,19 @@ class TestPhase75WebEndpointsAndApexOmniCLI(unittest.TestCase):
                 wasm_path = tf.name
 
             base_url = f"http://127.0.0.1:{port}"
-            with urllib.request.urlopen(f"{base_url}/api/bytecode?path={wasm_path}") as r_bc:
-                bc_doc = json.loads(r_bc.read().decode("utf-8"))
+
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                with urllib.request.urlopen(f"{base_url}/api/bytecode?path={wasm_path}") as r_bc:
+                    bc_doc = json.loads(r_bc.read().decode("utf-8"))
             self.assertEqual(bc_doc["status"], "ok")
             self.assertEqual(bc_doc["bytecode"]["runtime_format"], "WEBASSEMBLY")
             self.assertIn("return 42;", bc_doc["bytecode"]["decompiled_pseudocode"])
