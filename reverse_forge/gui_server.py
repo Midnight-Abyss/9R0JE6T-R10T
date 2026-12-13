@@ -4550,7 +4550,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                     self._json_response({"status": "error", "error": target_path or "Target file is unavailable"}, status=400)
                     return
                 state = investigation_engine.create_investigation(
-                    intent_text, target_path, fmt_hint, arch_hint, tenant_id=auth_user.tenant_id
+                    intent_text, target_path, fmt_hint, arch_hint, tenant_id=auth_user.tenant_id, owner_uid=auth_user.uid
                 )
 
                 def _run_inv(inv_id: str) -> Dict[str, Any]:
@@ -4693,7 +4693,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": "Missing id parameter"}, status=400)
                 return
             state = investigation_engine.get_investigation(inv_id)
-            if not state or state.tenant_id != user.tenant_id:
+            if not state or state.tenant_id != user.tenant_id or state.owner_uid != user.uid:
                 self._json_response({"status": "error", "error": "Investigation not found"}, status=404)
                 return
             self._json_response({"status": "ok", "state": state.to_dict()})
