@@ -10,7 +10,7 @@ Provides:
 
 from dataclasses import dataclass, field
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from reverse_forge.unified_il_lifter import UILInstruction, UnifiedILLifter
 
 
@@ -87,6 +87,10 @@ class StridedInterval:
         return StridedInterval(stride=new_stride, lower=lo, upper=hi)
 
 
+class VSABudgetExceeded(RuntimeError):
+    """VSA work exceeded an explicit instruction, relation, or iteration ceiling."""
+
+
 @dataclass
 class DatalogVSAReport:
     discovered_functions: List[int]
@@ -97,6 +101,7 @@ class DatalogVSAReport:
     datalog_iterations: int
     unresolved_indirect_targets: Dict[int, List[Dict[str, Any]]] = field(default_factory=dict)
     cfg_analysis: Dict[str, Any] = field(default_factory=dict)
+    resource_metrics: Dict[str, int] = field(default_factory=dict)
 
 
 class DatalogVSAEngine:
@@ -178,11 +183,29 @@ class DatalogVSAEngine:
         memory_table: Optional[Dict[int, int]] = None,
         initial_value_sets: Optional[Dict[str, StridedInterval]] = None,
         discover_entry: bool = True,
+        *,
+        cancel_check: Optional[Callable[[], None]] = None,
+        max_instructions: int = 50000,
+        max_relation_facts: int = 200000,
+        max_datalog_iterations: int = 128,
     ) -> DatalogVSAReport:
         """
         Populate initial Datalog base facts from an instruction stream, run Value-Set Analysis
         over strided intervals, and iterate fixed-point Datalog rules until saturation.
         """
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check_must_be_callable")
+        for name, value in (
+            ("max_instructions", max_instructions),
+            ("max_relation_facts", max_relation_facts),
+            ("max_datalog_iterations", max_datalog_iterations),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name}_must_be_positive_integer")
+        if len(instructions) > max_instructions:
+            raise VSABudgetExceeded(
+                f"vsa_instruction_budget_exceeded:{len(instructions)}>{max_instructions}"
+            )
         vsa_state: Dict[str, StridedInterval] = {}
         if initial_bounds:
             for reg, (lo, hi) in initial_bounds.items():
@@ -231,7 +254,9 @@ class DatalogVSAEngine:
                 vsa_state.pop(destination, None)
                 points_to.pop(destination, None)
 
-        for addr, mnem, op_str in instructions:
+        for instruction_index, (addr, mnem, op_str) in enumerate(instructions):
+            if cancel_check is not None and instruction_index % 64 == 0:
+                cancel_check()
             m = mnem.strip().lower()
             ops = [p.strip() for p in op_str.split(",") if p.strip()]
 
@@ -558,10 +583,22 @@ class DatalogVSAEngine:
                         vsa_state.pop(destination, None)
                         points_to.pop(destination, None)
 
-        # Stratified Fixed-Point Datalog Saturation for Transitive PointsTo(X, Obj) :- Assign(X, Y), PointsTo(Y, Obj)
+        relation_fact_count = len(assign_edges) + sum(len(items) for items in points_to.values())
+        if relation_fact_count > max_relation_facts:
+            raise VSABudgetExceeded(
+                f"vsa_relation_budget_exceeded:{relation_fact_count}>{max_relation_facts}"
+            )
+
+        # Stratified Fixed-Point Datalog Saturation for transitive PointsTo facts.
         iterations = 0
         changed = True
         while changed:
+            if iterations >= max_datalog_iterations:
+                raise VSABudgetExceeded(
+                    f"vsa_fixed_point_budget_exceeded:{iterations}>={max_datalog_iterations}"
+                )
+            if cancel_check is not None:
+                cancel_check()
             changed = False
             iterations += 1
             for dst, src in assign_edges:
@@ -571,6 +608,11 @@ class DatalogVSAEngine:
                 dst_objs.update(src_objs)
                 if len(dst_objs) > before:
                     changed = True
+            relation_fact_count = len(assign_edges) + sum(len(items) for items in points_to.values())
+            if relation_fact_count > max_relation_facts:
+                raise VSABudgetExceeded(
+                    f"vsa_relation_budget_exceeded:{relation_fact_count}>{max_relation_facts}"
+                )
 
         return DatalogVSAReport(
             discovered_functions=sorted(functions),
@@ -584,6 +626,11 @@ class DatalogVSAEngine:
             datalog_iterations=iterations,
             unresolved_indirect_targets={
                 address: rows for address, rows in sorted(unresolved_indirect.items())
+            },
+            resource_metrics={
+                "instructions_processed": len(instructions),
+                "relation_facts": relation_fact_count,
+                "datalog_iterations": iterations,
             },
         )
 
@@ -599,6 +646,9 @@ class DatalogVSAEngine:
         max_blocks: int = 512,
         max_total_instructions: int = 50000,
         widen_after: int = 2,
+        cancel_check: Optional[Callable[[], None]] = None,
+        max_relation_facts: int = 200000,
+        max_datalog_iterations: int = 128,
     ) -> DatalogVSAReport:
         """Run bounded forward VSA over recovered basic blocks and successor edges.
 
@@ -641,7 +691,9 @@ class DatalogVSAEngine:
         instruction_owners: Dict[int, int] = {}
         invalid_edges = []
         total_instructions = 0
-        for raw in cfg_blocks:
+        for block_index, raw in enumerate(cfg_blocks):
+            if cancel_check is not None and block_index % 32 == 0:
+                cancel_check()
             if not isinstance(raw, dict):
                 raise ValueError("CFG block must be an object")
             address = parse_address(raw.get("addr", raw.get("start")))
@@ -651,7 +703,9 @@ class DatalogVSAEngine:
             if not isinstance(raw_insns, list) or not raw_insns:
                 raise ValueError("CFG block must contain recovered instructions")
             instructions: List[Tuple[int, str, str]] = []
-            for row in raw_insns:
+            for row_index, row in enumerate(raw_insns):
+                if cancel_check is not None and row_index % 128 == 0:
+                    cancel_check()
                 if not isinstance(row, dict):
                     continue
                 va = parse_address(row.get("va", row.get("address")))
@@ -705,6 +759,8 @@ class DatalogVSAEngine:
         reachable: Set[int] = set()
         queue = deque([entry])
         while queue:
+            if cancel_check is not None:
+                cancel_check()
             current = queue.popleft()
             if current in reachable:
                 continue
@@ -726,6 +782,8 @@ class DatalogVSAEngine:
 
         def visit(node: int) -> None:
             nonlocal index
+            if cancel_check is not None:
+                cancel_check()
             indices[node] = index
             lowlinks[node] = index
             index += 1
@@ -751,6 +809,8 @@ class DatalogVSAEngine:
                     loop_nodes.update(component)
 
         for address in sorted(reachable):
+            if cancel_check is not None:
+                cancel_check()
             if address not in indices:
                 visit(address)
 
@@ -799,6 +859,8 @@ class DatalogVSAEngine:
 
         converged = True
         while worklist:
+            if cancel_check is not None:
+                cancel_check()
             if evaluations >= budget:
                 converged = False
                 break
@@ -825,6 +887,10 @@ class DatalogVSAEngine:
                 memory_table=memory_table,
                 initial_value_sets=new_in,
                 discover_entry=False,
+                cancel_check=cancel_check,
+                max_instructions=max_total_instructions,
+                max_relation_facts=max_relation_facts,
+                max_datalog_iterations=max_datalog_iterations,
             )
             block_reports[address] = block_report
             new_out = {

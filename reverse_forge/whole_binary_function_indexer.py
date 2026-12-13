@@ -597,6 +597,7 @@ class WholeBinaryFunctionIndexer:
         *,
         max_bytes: int = 1024 * 1024,
         max_entries: int = 65536,
+        cancel_check: Optional[Callable[[], None]] = None,
     ) -> Tuple[Dict[int, int], Dict[str, Any]]:
         """Build a bounded image-only table of pointers to executable ELF addresses.
 
@@ -604,6 +605,8 @@ class WholeBinaryFunctionIndexer:
         Relocation expressions are accepted only when their target can be resolved
         from static ELF symbol/addend metadata. No loader or process memory is read.
         """
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check_must_be_callable")
         if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or not 8 <= max_bytes <= 16 * 1024 * 1024:
             raise ValueError("max_bytes must be between 8 and 16777216")
         if isinstance(max_entries, bool) or not isinstance(max_entries, int) or not 1 <= max_entries <= 262144:
@@ -656,7 +659,9 @@ class WholeBinaryFunctionIndexer:
                 for _, size, start in self.executable_ranges
             )
 
-        for section in self.elf_sections:
+        for section_index, section in enumerate(self.elf_sections):
+            if cancel_check is not None:
+                cancel_check()
             flags = int(section["flags"])
             name = str(section["name"])
             section_type = int(section["type"])
@@ -696,7 +701,9 @@ class WholeBinaryFunctionIndexer:
             if available < size:
                 budget_exhausted = True
             available -= available % 8
-            for local_offset in range(0, available, 8):
+            for slot_index, local_offset in enumerate(range(0, available, 8)):
+                if cancel_check is not None and slot_index % 256 == 0:
+                    cancel_check()
                 if slots >= max_entries:
                     budget_exhausted = True
                     break

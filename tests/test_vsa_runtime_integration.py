@@ -670,3 +670,64 @@ def test_vsa_propagates_resource_budget_exhaustion(tmp_path, monkeypatch):
     monkeypatch.setattr(state, "read_target_buffer", exhaust_budget)
     with pytest.raises(ResourceBudgetExceeded):
         AnalysisCommandRegistry._analyze_value_sets(state)
+
+
+def test_vsa_instruction_budget_rejects_oversized_instruction_stream():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine, VSABudgetExceeded
+
+    with pytest.raises(VSABudgetExceeded, match="instruction_budget_exceeded"):
+        DatalogVSAEngine().analyze_instruction_facts(
+            [(0x1000 + i, "nop", "") for i in range(5)],
+            max_instructions=4,
+        )
+
+
+def test_vsa_instruction_analysis_checks_cooperative_cancellation():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    calls = {"count": 0}
+
+    def cancel():
+        calls["count"] += 1
+        if calls["count"] >= 2:
+            raise RuntimeError("cancelled_for_test")
+
+    instructions = [(0x1000 + i, "nop", "") for i in range(130)]
+    with pytest.raises(RuntimeError, match="cancelled_for_test"):
+        DatalogVSAEngine().analyze_instruction_facts(
+            instructions, cancel_check=cancel
+        )
+
+
+def test_vsa_cfg_analysis_checks_cooperative_cancellation():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    calls = {"count": 0}
+
+    def cancel():
+        calls["count"] += 1
+        if calls["count"] >= 2:
+            raise RuntimeError("cfg_cancelled_for_test")
+
+    blocks = [
+        {"addr": hex(0x1000 + i * 0x10), "insns": [
+            {"va": hex(0x1000 + i * 0x10), "mnem": "nop", "ops": ""}
+        ], "successors": [hex(0x1010 + i * 0x10)] if i < 9 else []}
+        for i in range(10)
+    ]
+    with pytest.raises(RuntimeError, match="cfg_cancelled_for_test"):
+        DatalogVSAEngine().analyze_cfg_facts(
+            blocks, entry_va=0x1000, cancel_check=cancel
+        )
+
+
+def test_vsa_reports_explicit_resource_metrics():
+    from reverse_forge.datalog_vsa_engine import DatalogVSAEngine
+
+    report = DatalogVSAEngine().analyze_instruction_facts([
+        (0x1000, "mov", "rax, 0x2000"),
+        (0x1005, "call", "rax"),
+    ])
+    assert report.resource_metrics["instructions_processed"] == 2
+    assert report.resource_metrics["relation_facts"] >= 0
+    assert report.resource_metrics["datalog_iterations"] >= 1

@@ -238,3 +238,15 @@ cgroup-v2/Windows Job Object memory limit from a POSIX RLIMIT_AS virtual-address
 space limit; the requested byte ceiling is not presented as an RSS guarantee.
 Peak-memory values unavailable after forced termination remain explicitly
 unavailable. Failed workers never publish partial facts.
+
+
+### VSA and immutable-image scan controls
+
+The unified x64 VSA path propagates cancellation through CFG normalization,
+reachability, SCC discovery and the dataflow worklist. Each function is limited
+to 10,000 instructions, 50,000 relation facts and 128 Datalog fixed-point
+iterations. The immutable ELF pointer-table scan also checks cancellation
+between sections and every 256 slots; its existing byte and entry ceilings
+remain in force. VSA reports expose instruction, relation and iteration
+counters, and a budget-exhausted function is skipped rather than yielding a
+partial authoritative target set.

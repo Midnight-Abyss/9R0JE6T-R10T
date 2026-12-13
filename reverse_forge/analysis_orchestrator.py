@@ -2764,7 +2764,7 @@ class AnalysisCommandRegistry:
                             binary_data, state.facts.get("metadata", {}) or {},
                             cancel_check=state.check_cancelled,
                         )
-                        memory_table, memory_table_metadata = indexer.build_immutable_memory_table()
+                        memory_table, memory_table_metadata = indexer.build_immutable_memory_table(cancel_check=state.check_cancelled)
                     else:
                         memory_table_metadata = {
                             "status": "not_applicable",
@@ -2850,13 +2850,22 @@ class AnalysisCommandRegistry:
                         entry_va=parse_va(analysis.get("va")),
                         initial_bounds=None,
                         memory_table=memory_table,
+                        cancel_check=state.check_cancelled,
+                        max_relation_facts=50000,
+                        max_datalog_iterations=128,
                     )
                 else:
                     report = engine.analyze_instruction_facts(
                         instructions,
                         initial_bounds=None,
                         memory_table=memory_table,
+                        cancel_check=state.check_cancelled,
+                        max_instructions=max_per_function,
+                        max_relation_facts=50000,
+                        max_datalog_iterations=128,
                     )
+            except (AnalysisCancelled, ResourceBudgetExceeded):
+                raise
             except Exception as exc:
                 skipped.append({
                     "function": name,
@@ -2937,6 +2946,7 @@ class AnalysisCommandRegistry:
                 "register_value_set_count": len(report.register_value_sets),
                 "points_to_register_count": len(report.points_to_facts),
                 "datalog_iterations": report.datalog_iterations,
+                "resource_metrics": dict(report.resource_metrics or {}),
                 "cfg_analysis": dict(report.cfg_analysis or {}),
             })
 
@@ -2969,6 +2979,8 @@ class AnalysisCommandRegistry:
                 "max_cfg_block_evaluations": 8192,
                 "loop_widen_after_expanding_joins": 2,
                 "max_targets_per_transfer": 64,
+                "max_vsa_relation_facts_per_function": 50000,
+                "max_vsa_datalog_iterations_per_function": 128,
                 "max_candidates": 1000,
                 "memory_table_supplied": bool(memory_table),
                 "memory_table_entries": len(memory_table),

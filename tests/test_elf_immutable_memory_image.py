@@ -109,3 +109,17 @@ def test_immutable_table_requires_real_pt_load_mapping(tmp_path):
     table, metadata = indexer.build_immutable_memory_table()
     assert table == {}
     assert metadata["reason"] == "loadable_executable_segments_unavailable"
+
+
+def test_immutable_memory_table_checks_cooperative_cancellation(tmp_path):
+    binary = _compile_fixture(tmp_path)
+    indexer = WholeBinaryFunctionIndexer(binary.read_bytes(), {})
+    calls = {"count": 0}
+
+    def cancel():
+        calls["count"] += 1
+        if calls["count"] >= 1:
+            raise RuntimeError("memory_table_cancelled_for_test")
+
+    with pytest.raises(RuntimeError, match="memory_table_cancelled_for_test"):
+        indexer.build_immutable_memory_table(cancel_check=cancel)
