@@ -40,7 +40,7 @@ class TestNativeAdapterIsolation(unittest.TestCase):
         NativeRustAccelerator._last_build_diagnostics = self.saved[2]
 
     def test_real_native_dispatch_runs_in_a_contained_worker(self):
-        result = run_isolated_callable(
+        result, metrics = run_isolated_callable(
             _native_worker_dispatch,
             "backend",
             (),
@@ -59,6 +59,7 @@ class TestNativeAdapterIsolation(unittest.TestCase):
             result,
             {"available": False, "backend": BackendExecutionMode.PURE_PYTHON.value},
         )
+        self.assertEqual(metrics["worker_status"], "completed")
 
     def test_abnormal_native_worker_exit_is_reported_as_typed_failure(self):
         with self.assertRaisesRegex(WorkerExecutionError, "worker_exited_without_result"):
@@ -76,11 +77,14 @@ class TestNativeAdapterIsolation(unittest.TestCase):
 
     @mock.patch("reverse_forge.capability_worker.run_isolated_callable")
     def test_scalar_native_result_comes_from_worker(self, run_worker):
-        run_worker.return_value = {
-            "available": True,
-            "backend": BackendExecutionMode.RUST_NATIVE.value,
-            "value": 3.25,
-        }
+        run_worker.return_value = (
+            {
+                "available": True,
+                "backend": BackendExecutionMode.RUST_NATIVE.value,
+                "value": 3.25,
+            },
+            {"worker_status": "completed"},
+        )
         result = NativeRustAccelerator.native_entropy(b"sample")
         self.assertEqual(result, 3.25)
         run_worker.assert_called_once()
@@ -106,11 +110,14 @@ class TestNativeAdapterIsolation(unittest.TestCase):
 
     @mock.patch("reverse_forge.capability_worker.run_isolated_callable")
     def test_out_of_range_native_result_is_not_published(self, run_worker):
-        run_worker.return_value = {
-            "available": True,
-            "backend": BackendExecutionMode.RUST_NATIVE.value,
-            "value": 9.0,
-        }
+        run_worker.return_value = (
+            {
+                "available": True,
+                "backend": BackendExecutionMode.RUST_NATIVE.value,
+                "value": 9.0,
+            },
+            {"worker_status": "completed"},
+        )
         from reverse_forge.pe_analyzer import PEAnalyzer
         with mock.patch.object(PEAnalyzer, "calculate_entropy", return_value=1.5):
             self.assertEqual(NativeRustAccelerator.native_entropy(b"sample"), 1.5)
