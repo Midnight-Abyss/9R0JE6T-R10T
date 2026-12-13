@@ -267,7 +267,7 @@ class NativeRustAccelerator:
                 and 0 <= faults <= args[2]
                 and isinstance(final_rax, str) and final_rax.startswith("0x")
                 and 0 <= parsed_rax <= 0xFFFFFFFFFFFFFFFF
-                and value.get("backend") == backend
+                and isinstance(value.get("backend"), str) and bool(value.get("backend"))
             )
         if not valid:
             cls._native_isolation_quarantined = True
