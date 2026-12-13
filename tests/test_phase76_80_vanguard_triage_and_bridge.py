@@ -121,6 +121,43 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
             report.members[0].triage_notes,
         )
 
+    def test_zip_symlink_and_special_file_metadata_are_flagged(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            symlink = zipfile.ZipInfo("link-to-payload")
+            symlink.create_system = 3
+            symlink.external_attr = (0o120777 << 16)
+            zf.writestr(symlink, b"../payload")
+            special = zipfile.ZipInfo("device-node")
+            special.create_system = 3
+            special.external_attr = (0o020600 << 16)
+            zf.writestr(special, b"device metadata")
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.bundler_metadata["symlink_members_count"], 1)
+        self.assertEqual(report.bundler_metadata["special_file_members_count"], 1)
+        by_name = {member.member_path: member for member in report.members}
+        self.assertIn("symlink_member", by_name["link-to-payload"].triage_notes)
+        self.assertIn("special_or_reparse_member", by_name["device-node"].triage_notes)
+
+    def test_zip_duplicate_and_casefold_collision_paths_are_flagged(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("same.bin", b"first")
+            zf.writestr("same.bin", b"second")
+            zf.writestr("Config/Settings.ini", b"upper")
+            zf.writestr("config/settings.ini", b"lower")
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.bundler_metadata["duplicate_member_paths_count"], 1)
+        self.assertEqual(report.bundler_metadata["case_insensitive_path_collisions_count"], 1)
+        by_name = {member.member_path: member for member in report.members}
+        self.assertIn("duplicate_member_path", by_name["same.bin"].triage_notes)
+        self.assertIn(
+            "case_insensitive_path_collision",
+            by_name["config/settings.ini"].triage_notes,
+        )
+
     def test_zip_compression_ratio_budget_blocks_bomb_member(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:

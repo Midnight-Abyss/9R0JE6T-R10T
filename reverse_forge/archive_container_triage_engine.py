@@ -17,7 +17,9 @@ from dataclasses import asdict, dataclass, field
 import hashlib
 import io
 import ntpath
+import posixpath
 import re
+import stat
 import struct
 from typing import Any, Callable, Dict, List, Optional
 import zipfile
@@ -190,6 +192,12 @@ class ArchiveContainerTriageEngine:
         exec_count = 0
         total_uncompressed = 0
         unsafe_member_paths = 0
+        symlink_members = 0
+        special_file_members = 0
+        duplicate_member_paths = 0
+        casefold_collisions = 0
+        seen_member_paths: Dict[str, int] = {}
+        seen_casefold_paths: Dict[str, int] = {}
         bomb_blocked = False
         ce = CorrelationEngine()
 
@@ -234,6 +242,57 @@ class ArchiveContainerTriageEngine:
                     if not info.filename:
                         indicators.append("Skipped ZIP member with an empty filename")
                         continue
+
+                    original_name = info.filename
+                    normalized_name = original_name.replace("\\", "/")
+                    canonical_name = posixpath.normpath(normalized_name)
+                    path_key = canonical_name
+                    casefold_key = canonical_name.casefold()
+                    member_notes: List[str] = self._member_path_warnings(original_name)
+                    if member_notes:
+                        unsafe_member_paths += 1
+                        indicators.append(
+                            f"Archive member path risk in '{original_name[:1024]}': "
+                            + ", ".join(member_notes)
+                        )
+                    if path_key in seen_member_paths:
+                        duplicate_member_paths += 1
+                        member_notes.append("duplicate_member_path")
+                        prior_index = seen_member_paths[path_key]
+                        if prior_index < len(members_out):
+                            members_out[prior_index].triage_notes.append("duplicate_member_path")
+                        indicators.append(
+                            f"Duplicate archive member path: '{original_name[:1024]}'"
+                        )
+                    else:
+                        seen_member_paths[path_key] = len(members_out)
+                    if casefold_key in seen_casefold_paths and path_key != seen_casefold_paths[casefold_key]:
+                        casefold_collisions += 1
+                        member_notes.append("case_insensitive_path_collision")
+                        prior_index = seen_member_paths.get(seen_casefold_paths[casefold_key], -1)
+                        if 0 <= prior_index < len(members_out):
+                            members_out[prior_index].triage_notes.append("case_insensitive_path_collision")
+                        indicators.append(
+                            f"Case-insensitive archive path collision: '{original_name[:1024]}'"
+                        )
+                    else:
+                        seen_casefold_paths.setdefault(casefold_key, path_key)
+
+                    unix_mode = (info.external_attr >> 16) & 0xFFFF
+                    unix_type = stat.S_IFMT(unix_mode)
+                    is_symlink = unix_type == stat.S_IFLNK
+                    is_special = unix_type not in (0, stat.S_IFREG, stat.S_IFDIR, stat.S_IFLNK)
+                    is_reparse_point = bool(info.external_attr & 0x400)
+                    if is_symlink:
+                        symlink_members += 1
+                        member_notes.append("symlink_member")
+                        indicators.append(f"Archive contains symlink member: '{original_name[:1024]}'")
+                    if is_special or is_reparse_point:
+                        special_file_members += 1
+                        member_notes.append("special_or_reparse_member")
+                        indicators.append(
+                            f"Archive contains special/reparse member: '{original_name[:1024]}'"
+                        )
                     if info.is_dir():
                         continue
                     comp_sz = max(1, info.compress_size)
@@ -298,15 +357,7 @@ class ArchiveContainerTriageEngine:
                     ent = PEAnalyzer.calculate_entropy(raw_member)
                     fmt = ce.identify_format(raw_member)
 
-                    notes: List[str] = []
-                    path_warnings = self._member_path_warnings(info.filename)
-                    if path_warnings:
-                        unsafe_member_paths += 1
-                        notes.extend(path_warnings)
-                        indicators.append(
-                            f"Archive member path risk in '{member_name}': "
-                            + ", ".join(path_warnings)
-                        )
+                    notes: List[str] = list(member_notes)
                     fname_lower = info.filename.lower()
                     if fname_lower == "androidmanifest.xml":
                         has_manifest = True
@@ -359,6 +410,10 @@ class ArchiveContainerTriageEngine:
                 "archive_entries_declared": self._declared_zip_entry_count(data),
                 "archive_entries_inspected": len(members_out),
                 "unsafe_member_paths_count": unsafe_member_paths,
+                "symlink_members_count": symlink_members,
+                "special_file_members_count": special_file_members,
+                "duplicate_member_paths_count": duplicate_member_paths,
+                "case_insensitive_path_collisions_count": casefold_collisions,
                 "total_uncompressed_bytes": total_uncompressed,
             },
             suspicious_indicators=indicators,
