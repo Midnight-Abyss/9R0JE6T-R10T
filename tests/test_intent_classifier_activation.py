@@ -1,158 +1,117 @@
 import unittest
 from unittest.mock import patch
 
-from reverse_forge.intent_engine import (
-    IntentCompiler,
-    InvestigationObjectiveType,
-    shadow_classifier_telemetry,
-)
+from reverse_forge.intent_engine import IntentCompiler, InvestigationObjectiveType
 
 
-class IntentClassifierActivationTests(unittest.TestCase):
-    def setUp(self):
-        shadow_classifier_telemetry.reset()
+def rust_plan(objectives, *, static_only=True, dynamic_requested=False,
+              blocked=False, requires_hil=False, ambiguous=False,
+              alternatives=False, unresolved=None):
+    return {
+        "status": "ok",
+        "normalized_intent": "test request",
+        "objectives": objectives,
+        "static_only": static_only,
+        "dynamic_requested": dynamic_requested,
+        "dynamic_blocked_by_static_only": blocked,
+        "requires_hil": requires_hil,
+        "ambiguous": ambiguous,
+        "alternatives_present": alternatives,
+        "target": None,
+        "capability_nodes": [
+            "rust_zero_copy_parser", "whole_binary_indexer",
+            "ghidra_pcode_ssa", "datalog_vsa_taint",
+        ],
+        "unresolved": unresolved or [],
+        "assumptions": ["Rust grammar compiler test fixture"],
+        "execution_performed": False,
+    }
 
-    def test_default_is_python_only_and_does_not_query_bridge(self):
+
+class IntentCompilerRustAuthorityTests(unittest.TestCase):
+    def test_rust_compiler_is_consulted_before_legacy_classifier(self):
         compiler = IntentCompiler()
-        self.assertFalse(compiler.shadow_enabled)
-        self.assertFalse(compiler.native_authoritative)
-
         with patch(
-            "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier"
-        ) as available:
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=rust_plan(["VULNERABILITY_RESEARCH"]),
+        ) as native, patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent"
+        ) as legacy:
             result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-        available.assert_not_called()
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
+        native.assert_called_once_with("buffer overflow analysis")
+        legacy.assert_not_called()
+        self.assertEqual(result.objective_type, InvestigationObjectiveType.VULNERABILITY_RESEARCH)
+        self.assertIn("rust_zero_copy_parser", result.candidate_tools)
+        self.assertEqual(result.compiled_intent["status"], "ok")
+
+    def test_rust_plan_preserves_multi_objective_ambiguity(self):
+        plan = rust_plan(
+            ["ARCHITECTURE_MAPPING", "BINARY_DIFFING"],
+            ambiguous=True,
+            alternatives=True,
+            unresolved=["Choose one alternative before dispatch."],
         )
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            result = IntentCompiler().compile("map architecture or compare binaries", "/tmp/sample")
+        self.assertEqual(result.objective_type, InvestigationObjectiveType.ARCHITECTURE_MAPPING)
+        self.assertIn("Choose one alternative before dispatch.", result.remaining_uncertainties)
+        self.assertEqual(result.compiled_intent["alternatives_present"], True)
 
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=True,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent",
-        return_value={"objective": "CONFIG_EXTRACTION", "confidence": 0.95},
-    )
-    def test_shadow_mode_keeps_python_authority(self, native, available):
-        compiler = IntentCompiler(shadow_enabled=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
+    def test_explicit_dynamic_intent_requires_hil(self):
+        plan = rust_plan(
+            ["SUSPICIOUS_BEHAVIOR"],
+            static_only=False,
+            dynamic_requested=True,
+            requires_hil=True,
         )
-        native.assert_called_once()
-        self.assertEqual(
-            shadow_classifier_telemetry.snapshot()["outcomes"]["disagreement"], 1
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            result = IntentCompiler().compile("run in sandbox and inspect malware", "/tmp/sample")
+        self.assertTrue(result.requires_dynamic_execution)
+        self.assertTrue(result.requires_hil_approval)
+
+    def test_static_only_constraint_blocks_dynamic_execution(self):
+        plan = rust_plan(
+            ["DATA_FLOW_TRACING"],
+            static_only=True,
+            dynamic_requested=True,
+            blocked=True,
+            requires_hil=False,
+            ambiguous=True,
+            unresolved=["Dynamic execution blocked by static-only constraint."],
         )
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            result = IntentCompiler().compile("trace data flow static only", "/tmp/sample")
+        self.assertFalse(result.requires_dynamic_execution)
+        self.assertFalse(result.requires_hil_approval)
+        self.assertTrue(any("blocked" in item.lower() for item in result.remaining_uncertainties))
 
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=True,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent",
-        return_value={"objective": "CONFIG_EXTRACTION", "confidence": 0.95},
-    )
-    def test_native_authoritative_uses_valid_rust_objective(self, native, available):
-        compiler = IntentCompiler(native_authoritative=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
+    def test_unavailable_rust_compiler_uses_compatibility_fallback(self):
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=None,
+        ):
+            result = IntentCompiler().compile("buffer overflow analysis", "/tmp/sample")
+        self.assertEqual(result.objective_type, InvestigationObjectiveType.VULNERABILITY_RESEARCH)
+        self.assertFalse(result.compiled_intent)
 
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.CONFIG_EXTRACTION,
-        )
-        native.assert_called_once()
-
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=False,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent"
-    )
-    def test_unavailable_backend_falls_back_to_python(self, native, available):
-        compiler = IntentCompiler(native_authoritative=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
-        )
-        native.assert_not_called()
-
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=True,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent",
-        return_value={"objective": "NOT_A_REAL_OBJECTIVE", "confidence": 0.99},
-    )
-    def test_invalid_objective_falls_back_to_python(self, native, available):
-        compiler = IntentCompiler(native_authoritative=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
-        )
-
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=True,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent",
-        side_effect=RuntimeError("simulated native failure"),
-    )
-    def test_native_exception_falls_back_to_python(self, native, available):
-        compiler = IntentCompiler(native_authoritative=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
-        )
-
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.has_native_intent_classifier",
-        return_value=True,
-    )
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_classify_intent",
-        return_value={"objective": "CONFIG_EXTRACTION", "confidence": 0.95},
-    )
-    def test_both_modes_share_one_native_call(self, native, available):
-        compiler = IntentCompiler(
-            shadow_enabled=True,
-            native_authoritative=True,
-        )
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.CONFIG_EXTRACTION,
-        )
-        native.assert_called_once()
-        self.assertEqual(
-            shadow_classifier_telemetry.snapshot()["outcomes"]["disagreement"], 1
-        )
-
-    @patch(
-        "reverse_forge.native_rust_bridge.NativeRustAccelerator.ensure_compiled",
-        side_effect=AssertionError("implicit compilation is forbidden"),
-    )
-    def test_classifier_path_never_calls_ensure_compiled(self, ensure_compiled):
-        compiler = IntentCompiler(native_authoritative=True)
-        result = compiler.compile("buffer overflow analysis", "/tmp/sample")
-        self.assertEqual(
-            result.objective_type,
-            InvestigationObjectiveType.VULNERABILITY_RESEARCH,
-        )
-        ensure_compiled.assert_not_called()
+    def test_static_data_flow_trace_does_not_request_dynamic_execution(self):
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=None,
+        ):
+            result = IntentCompiler().compile("trace data flow from socket to memcpy", "/tmp/sample")
+        self.assertEqual(result.objective_type, InvestigationObjectiveType.DATA_FLOW_TRACING)
+        self.assertFalse(result.requires_dynamic_execution)
+        self.assertFalse(result.requires_hil_approval)
 
 
 if __name__ == "__main__":
