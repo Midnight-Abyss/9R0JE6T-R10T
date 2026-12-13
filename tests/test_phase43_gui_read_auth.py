@@ -1,0 +1,110 @@
+"""Regression tests for the Morrow GUI API's default-deny read boundary."""
+
+from __future__ import annotations
+
+import json
+import socketserver
+import threading
+import time
+import urllib.error
+import urllib.request
+import unittest
+from unittest.mock import patch
+
+from reverse_forge.gui_server import GUIWorkbenchHandler
+
+
+class _VerifiedPrincipal:
+    uid = "read-api-test-user"
+    tenant_id = "read-api-test-tenant"
+
+    @staticmethod
+    def is_cryptographically_verified() -> bool:
+        return True
+
+
+class _TestServer(socketserver.TCPServer):
+    allow_reuse_address = True
+
+
+class TestGuiReadApiAuthentication(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = None
+        for port in range(18150, 18220):
+            try:
+                cls.server = _TestServer(("127.0.0.1", port), GUIWorkbenchHandler)
+                break
+            except OSError:
+                continue
+        if cls.server is None:
+            raise RuntimeError("Unable to bind GUI API test server")
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        time.sleep(0.05)
+        cls.base_url = f"http://127.0.0.1:{cls.port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def _get(self, path: str, headers: dict | None = None):
+        request = urllib.request.Request(self.base_url + path, headers=headers or {})
+        try:
+            with urllib.request.urlopen(request, timeout=3) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            body = error.read().decode("utf-8")
+            try:
+                payload = json.loads(body)
+            except ValueError:
+                payload = {"body": body}
+            return error.code, payload
+
+    def test_target_and_project_read_routes_require_verified_identity(self):
+        protected_paths = (
+            "/api/load",
+            "/api/analyze",
+            "/api/function",
+            "/api/hex",
+            "/api/inspect",
+            "/api/query",
+            "/api/pcap",
+            "/api/memory-dump",
+            "/api/project/state",
+            "/api/project/export",
+            "/api/native-rust",
+        )
+        for path in protected_paths:
+            with self.subTest(path=path):
+                status, payload = self._get(path)
+                self.assertEqual(status, 401)
+                self.assertEqual(payload.get("status"), "error")
+
+    def test_public_metadata_routes_remain_available(self):
+        for path in ("/api/status", "/api/capabilities"):
+            with self.subTest(path=path):
+                status, payload = self._get(path)
+                self.assertEqual(status, 200)
+                self.assertEqual(payload.get("status"), "ok" if path.endswith("capabilities") else "ready")
+
+    def test_cross_origin_request_is_rejected_before_authentication(self):
+        status, payload = self._get(
+            "/api/analyze",
+            headers={"Origin": "https://attacker.example"},
+        )
+        self.assertEqual(status, 403)
+        self.assertIn("cross-origin", payload.get("error", "").lower())
+
+    def test_verified_principal_can_read_safe_target_metadata(self):
+        with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+            status, payload = self._get("/api/status")
+            self.assertEqual(status, 200)
+            self.assertEqual(payload.get("status"), "ready")
+
+
+if __name__ == "__main__":
+    unittest.main()
