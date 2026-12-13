@@ -627,3 +627,16 @@ The original assessment recorded the baseline distribution before the remediatio
 
 
 **Owner isolation refinement:** investigation records now store both `owner_uid` and `tenant_id`. Status reads require exact owner and tenant matches, and HIL decisions for API-created investigations require the same verified owner principal. Same-tenant cross-user status access returns 404.
+
+
+## Reliability closure phase (active)
+
+- [x] Replace blocking browser dialogs for bearer credentials and HIL grants with the in-app modal; preserve cancellation semantics.
+- [x] Require an explicit runtime request before suspicious-behavior investigations enter the HIL dynamic-execution stage.
+- [x] Add a paired regression proving suspicious-behavior analysis remains static by default.
+- [x] Add UI regression assertions for in-app authentication and target-bound grant entry.
+- [ ] Re-run all Python-version regression suites and close any new failures.
+- [ ] Complete the remaining API read-route authorization, owner/tenant isolation, and resource-budget review.
+- [ ] Extend typed Rust intent fields only after the current grammar/adapter contract is stable and covered by held-out corpus tests.
+
+Engineering language policy: Rust is the default for new core capabilities; Python remains a visible migration/compatibility layer; assembly requires measured evidence. See [ENGINEERING_LANGUAGE_POLICY.md](ENGINEERING_LANGUAGE_POLICY.md).
