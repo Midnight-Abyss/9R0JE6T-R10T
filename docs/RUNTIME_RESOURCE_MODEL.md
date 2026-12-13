@@ -241,8 +241,11 @@ parent process and the API uses its Python fallback where available. This
 avoids repeatedly invoking a potentially unstable native library.
 
 `MORROW_NATIVE_ISOLATION=0` disables the process boundary for development and
-tests only; it is unsafe for hostile or untrusted native artifacts. The worker
-shares the parent's OS identity and is not a filesystem, network, token, or
-kernel sandbox. Windows temporary-scratch polling remains best-effort rather
+tests only; it is unsafe for hostile or untrusted native artifacts. Direct
+calls to the low-level `ensure_compiled()` and `_validate_abi()` developer
+interfaces still load/invoke the library in the calling process; production
+runtime paths and release C-fallback validation use the isolated worker. The
+worker shares the parent's OS identity and is not a filesystem, network, token,
+or kernel sandbox. Windows temporary-scratch polling remains best-effort rather
 than a hard filesystem quota, and non-cgroup POSIX memory enforcement remains
 an address-space limit rather than an RSS guarantee.
