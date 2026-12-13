@@ -440,6 +440,15 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - [ ] Continue migrating legacy BinaryIntelEngine consumers that still require full-image bytes; this increment does not claim end-to-end range-native analysis.
 
 
+## 2026-12-13 implementation increment — fact-composed dossier
+
+- [x] Stop the orchestrator's final dossier command from rematerializing the complete target and rerunning the legacy monolithic dossier pipeline.
+- [x] Compose the dossier from facts already produced by dependency-ordered commands.
+- [x] Include target identity, command/scan coverage, fact provenance, bounded evidence lists, and explicit limitations.
+- [x] Preserve compatibility-oriented summary keys for artifact identity, format, architecture, sections, imports/exports, capabilities, vulnerabilities, strings, and xrefs.
+- [x] Add regressions proving no full-buffer read, deterministic output, explicit partial coverage, provenance, and collection ceilings.
+- [ ] Continue range/stream migration in the standalone rich dossier, xref/deep-analysis consumers, and specialist engines; this increment does not make the full analysis pipeline range-native.
+
 ## 2026-12-13 implementation increment — range-backed pattern search
 
 - [x] Add exact-length bounded reads for pattern evidence and context.

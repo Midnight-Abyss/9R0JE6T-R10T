@@ -5619,11 +5619,160 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _build_dossier(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
-        dossier = BinaryIntelEngine(
-            data, filepath=state.target_path, cancel_check=state.check_cancelled,
-            read_range=state.read_target_range,
-        ).get_full_dossier()
+        """Build a deterministic dossier from published facts without rematerializing the target.
+
+        The orchestrator has already produced bounded, target-bound evidence. Re-running
+        the legacy monolithic BinaryIntelEngine dossier here would repeat whole-image
+        extraction and invoke specialist engines outside the command dependency graph.
+        This dossier therefore reports only recorded facts and labels incomplete scopes.
+        """
+        state.check_cancelled()
+        facts = state.facts
+        metadata = facts.get("metadata", {})
+        strings = facts.get("strings", {})
+        if not isinstance(metadata, dict) or not isinstance(strings, dict):
+            raise ValueError("dossier_metadata_and_strings_must_be_mappings")
+
+        def bounded_list(value: Any, limit: int) -> List[Any]:
+            if not isinstance(value, list):
+                return []
+            result: List[Any] = []
+            for item in value[:limit]:
+                state.check_cancelled()
+                result.append(item)
+            return result
+
+        capabilities = bounded_list(facts.get("capabilities"), 500)
+        functions = bounded_list(facts.get("functions"), 10000)
+        xrefs = bounded_list(facts.get("xrefs"), 5000)
+        analyses = bounded_list(facts.get("function_analyses"), 2000)
+        vulnerability_intelligence = facts.get("vulnerability_intelligence", {})
+        if not isinstance(vulnerability_intelligence, dict):
+            vulnerability_intelligence = {}
+        vulnerability_summary = vulnerability_intelligence.get("summary", {})
+        if not isinstance(vulnerability_summary, dict):
+            vulnerability_summary = {}
+        vulnerabilities = bounded_list(
+            vulnerability_intelligence.get("findings", facts.get("vulnerabilities", [])), 1000
+        )
+
+        scan_names = ("string_scan", "function_scan", "xref_scan", "capability_scan")
+        scans = {
+            name: dict(facts[name])
+            for name in scan_names
+            if isinstance(facts.get(name), dict)
+        }
+        incomplete_scans = [
+            name for name, scan in scans.items()
+            if scan.get("status") not in {
+                "complete", "complete_for_selected_ranges", "complete_for_target"
+            }
+        ]
+        failed_commands = list(state.failed_commands)
+        blocked_commands = [
+            result.command_id for result in state.results
+            if result.status in {"FAILED", "BUDGET_EXHAUSTED", "CANCELLED", "BLOCKED"}
+        ]
+        coverage_status = (
+            "partial" if failed_commands or blocked_commands or incomplete_scans
+            else "complete_for_recorded_scopes"
+        )
+
+        producer_by_fact: Dict[str, str] = {}
+        for result in state.results:
+            state.check_cancelled()
+            for fact_name in result.produced:
+                producer_by_fact.setdefault(fact_name, result.command_id)
+        evidence_facts = (
+            "metadata", "strings", "capabilities", "functions", "xrefs",
+            "function_analyses", "evidence_graph", "function_relationships",
+            "vulnerability_intelligence", "source_sink_paths", "memory_dataflow",
+            "type_recovery",
+        )
+        provenance = {
+            name: {
+                "source_command": producer_by_fact.get(name, "initial_or_external_state"),
+                "present": name in facts,
+            }
+            for name in evidence_facts
+            if name in facts
+        }
+
+        graph = facts.get("evidence_graph", {})
+        if not isinstance(graph, dict):
+            graph = {}
+        graph_nodes = graph.get("nodes", [])
+        graph_edges = graph.get("edges", [])
+        if not isinstance(graph_nodes, list):
+            graph_nodes = []
+        if not isinstance(graph_edges, list):
+            graph_edges = []
+
+        categorized_strings = {
+            category: bounded_list(strings.get(category), 1000 if category != "general" else 200)
+            for category in ("urls", "ips", "paths", "registry", "general")
+        }
+        limitations = [
+            "This dossier summarizes facts published by the orchestrator; it does not rerun legacy whole-image specialist engines.",
+            "Absence of a finding is not evidence that the corresponding behavior or vulnerability is absent.",
+        ]
+        for name in incomplete_scans:
+            limitations.append(
+                f"{name} is incomplete or has an unknown status ({scans[name].get('status', 'unknown')})."
+            )
+        if failed_commands:
+            limitations.append(
+                "One or more analysis commands failed; dependent or unavailable evidence may be missing."
+            )
+
+        dossier = {
+            "schema_version": "2.0",
+            "artifact": state.target_path,
+            "size_bytes": state.size,
+            "sha256": state.sha256,
+            "format": metadata.get("detected_format", metadata.get("format", state.format)),
+            "architecture": metadata.get("architecture", state.architecture),
+            "entry_point": metadata.get("entry_point", state.entry_point),
+            "image_base": metadata.get("image_base"),
+            "entropy": metadata.get("entropy"),
+            "mitigations": metadata.get("mitigations", {}),
+            "sections": bounded_list(metadata.get("sections"), 8192),
+            "imported_symbols_count": len(metadata.get("imported_symbols", [])),
+            "imported_symbols": bounded_list(metadata.get("imported_symbols"), 1000),
+            "exported_symbols": bounded_list(metadata.get("exported_symbols"), 1000),
+            "capabilities_count": len(facts.get("capabilities", [])) if isinstance(facts.get("capabilities"), list) else 0,
+            "capabilities": capabilities,
+            "vulnerabilities_count": vulnerability_summary.get(
+                "finding_count", len(vulnerabilities)
+            ),
+            "vulnerability_risk_rating": vulnerability_summary.get("overall_risk_rating", "NOT_ASSESSED"),
+            "vulnerabilities": vulnerabilities,
+            "categorized_strings": categorized_strings,
+            "top_xrefs": xrefs[:32],
+            "functions": functions,
+            "function_analyses": analyses,
+            "function_relationships": bounded_list(facts.get("function_relationships"), 5000),
+            "source_sink_paths": bounded_list(facts.get("source_sink_paths"), 2000),
+            "memory_dataflow": facts.get("memory_dataflow", {}),
+            "type_recovery": facts.get("type_recovery", {}),
+            "evidence_graph": {
+                "nodes": bounded_list(graph_nodes, 20000),
+                "edges": bounded_list(graph_edges, 40000),
+                "node_count": len(graph_nodes),
+                "edge_count": len(graph_edges),
+            },
+            "analysis_coverage": {
+                "status": coverage_status,
+                "completed_commands": list(state.completed_commands),
+                "failed_commands": failed_commands,
+                "blocked_or_interrupted_commands": blocked_commands,
+                "scans": scans,
+                "incomplete_scans": incomplete_scans,
+            },
+            "provenance": provenance,
+            "limitations": limitations,
+        }
+        state.check_cancelled()
         return {"dossier": dossier}
 
 

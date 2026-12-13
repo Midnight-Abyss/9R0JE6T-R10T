@@ -759,3 +759,63 @@ if __name__ == "__main__":
             engine.extracted_strings,
             {"urls": [], "ips": [], "paths": [], "registry": [], "general": []},
         )
+
+    def test_dossier_uses_published_facts_without_materializing_target(self):
+        state = AnalysisState(
+            target_path="not-materialized",
+            sha256="a" * 64,
+            size=4096,
+            format="ELF",
+            architecture="x64",
+            entry_point="0x401000",
+            facts={
+                "metadata": {
+                    "detected_format": "ELF",
+                    "architecture": "x64",
+                    "entry_point": "0x401000",
+                    "sections": [{"name": ".text"}],
+                    "imported_symbols": ["open", "read"],
+                    "exported_symbols": ["main"],
+                    "mitigations": {"nx": True},
+                },
+                "strings": {"urls": ["https://example.invalid"], "general": ["marker"]},
+                "string_scan": {"status": "complete_for_selected_ranges", "bytes_scanned": 128},
+                "function_scan": {"status": "bounded_partial", "bytes_scanned": 64},
+                "capability_scan": {"status": "complete_for_selected_ranges"},
+                "capabilities": [{"capability_id": "CAP-FS-001"}],
+                "functions": [{"name": "main", "va": "0x401000"}],
+                "xrefs": [{"source": "0x401000", "target": "0x401010"}],
+                "function_analyses": [],
+                "evidence_graph": {"nodes": [{"id": "function:main"}], "edges": []},
+            },
+        )
+        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target read")):
+            first = AnalysisCommandRegistry._build_dossier(state)["dossier"]
+            second = AnalysisCommandRegistry._build_dossier(state)["dossier"]
+        self.assertEqual(first, second)
+        self.assertEqual(first["schema_version"], "2.0")
+        self.assertEqual(first["sha256"], "a" * 64)
+        self.assertEqual(first["capabilities_count"], 1)
+        self.assertEqual(first["top_xrefs"][0]["target"], "0x401010")
+        self.assertEqual(first["analysis_coverage"]["status"], "partial")
+        self.assertIn("function_scan", first["analysis_coverage"]["incomplete_scans"])
+        self.assertEqual(first["provenance"]["functions"]["source_command"], "initial_or_external_state")
+        self.assertTrue(any("incomplete" in item for item in first["limitations"]))
+
+    def test_dossier_reports_failed_commands_and_caps_large_collections(self):
+        state = AnalysisState(
+            target_path="not-materialized", sha256="b" * 64, size=1,
+            facts={
+                "metadata": {"sections": [], "imported_symbols": [], "exported_symbols": []},
+                "strings": {},
+                "functions": [{"name": f"fn_{i}"} for i in range(10005)],
+                "capabilities": [],
+                "xrefs": [],
+            },
+        )
+        state.failed_commands.append("deep_analyze_functions")
+        dossier = AnalysisCommandRegistry._build_dossier(state)["dossier"]
+        self.assertEqual(len(dossier["functions"]), 10000)
+        self.assertEqual(dossier["analysis_coverage"]["status"], "partial")
+        self.assertIn("deep_analyze_functions", dossier["analysis_coverage"]["failed_commands"])
+        self.assertTrue(any("failed" in item for item in dossier["limitations"]))
