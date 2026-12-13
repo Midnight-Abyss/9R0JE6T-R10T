@@ -4959,6 +4959,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/debug":
+            user = self._get_auth_user()
+            if not user or not user.is_cryptographically_verified():
+                self._json_response({"status": "error", "error": "Verified authentication required for debugger control"}, status=401)
+                return
+            if not user.can_modify():
+                self._json_response({"status": "error", "error": "Analyst or lead role required for debugger control"}, status=403)
+                return
             from reverse_forge.gdb_rsp_debugger import GDBRSPClient
             action = query.get("action", ["status"])[0]
             addr_s = query.get("addr", ["0x401000"])[0]
