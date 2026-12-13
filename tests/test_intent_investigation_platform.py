@@ -139,6 +139,47 @@ class TestIntentCompiler(unittest.TestCase):
         self.assertIsInstance(d["candidate_tools"], list)
         self.assertIsInstance(d["questions_to_answer"], list)
 
+    def test_rust_typed_slots_propagate_to_investigation_specification(self) -> None:
+        plan = {
+            "status": "ok",
+            "schema_version": 2,
+            "normalized_intent": "map call graph for target ./samples/app.elf within 15 seconds and 8 iterations",
+            "objectives": ["ARCHITECTURE_MAPPING"],
+            "static_only": True,
+            "dynamic_requested": False,
+            "dynamic_blocked_by_static_only": False,
+            "requires_hil": False,
+            "ambiguous": False,
+            "alternatives_present": False,
+            "requires_clarification": False,
+            "target": "./samples/app.elf",
+            "target_format": "ELF",
+            "target_architecture": "x86_64",
+            "requested_evidence": ["CALL_GRAPH", "IMPORTS"],
+            "resource_budget": {
+                "wall_time_seconds": 15,
+                "max_iterations": 8,
+                "max_input_bytes": 4096,
+                "max_output_bytes": 2048,
+                "max_capability_nodes": 1,
+            },
+            "capability_nodes": ["rust_zero_copy_parser", "whole_binary_indexer"],
+            "unresolved": [],
+            "assumptions": [],
+            "execution_performed": False,
+        }
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            spec = self.compiler.compile("Map call graph for target ./samples/app.elf", self.target)
+        self.assertEqual(spec.budget_seconds, 15.0)
+        self.assertEqual(spec.max_iterations, 8)
+        self.assertLessEqual(len(spec.candidate_tools), 1)
+        self.assertIn("CALL_GRAPH", spec.required_evidence_types)
+        self.assertIn("IMPORTS", spec.required_evidence_types)
+        self.assertEqual(spec.compiled_intent["target_format"], "ELF")
+
 
 class TestInvestigationWorkflowEngine(unittest.TestCase):
     """Test suite for 9-Stage Adaptive Investigation Lifecycle and HIL Gating."""
@@ -211,6 +252,31 @@ class TestInvestigationWorkflowEngine(unittest.TestCase):
         self.assertGreater(len(final_state.hypotheses), 0)
         self.assertIn("yara_rule", final_state.deliverables)
         self.assertIn("sigma_yaml", final_state.deliverables)
+
+    def test_iteration_budget_stops_before_an_extra_stage(self) -> None:
+        state = self.engine.create_investigation("Map the architecture", self.target)
+        state.spec.max_iterations = 1
+        result = self.engine.run_to_completion_or_hil(state.investigation_id, max_steps=12)
+        self.assertEqual(result.status, "FAILED")
+        self.assertEqual(result.iteration_count, 1)
+        self.assertEqual(result.error, "iteration_budget_exhausted")
+
+    def test_expired_wall_time_budget_blocks_stage_before_side_effects(self) -> None:
+        state = self.engine.create_investigation("Map the architecture", self.target)
+        state.started_at = "2000-01-01T00:00:00+00:00"
+        result = self.engine.execute_next_stage(state.investigation_id)
+        self.assertEqual(result.status, "FAILED")
+        self.assertEqual(result.iteration_count, 0)
+        self.assertEqual(result.error, "wall_time_budget_exhausted")
+
+    def test_compiled_input_budget_caps_stage_prefix_reads(self) -> None:
+        state = self.engine.create_investigation("Map the architecture", self.target)
+        state.spec.compiled_intent = {
+            "resource_budget": {"max_input_bytes": 32}
+        }
+        data, scope = self.engine._read_stage_prefix(state, "budget_test", 4096)
+        self.assertEqual(len(data), 32)
+        self.assertEqual(scope["limit_bytes"], 32)
 
     def test_hil_safety_gate_blocking_and_approval(self) -> None:
         from reverse_forge.authorization import AuthorizationDeniedError, OperationType
