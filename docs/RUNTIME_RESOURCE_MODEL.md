@@ -80,3 +80,16 @@ read and fails if the opened file changes during that operation. This is a
 scope-integrity improvement, not a replacement for the complete immutable
 snapshot binding used by the unified orchestrator. Full-file, range-native
 investigation analysis remains future work.
+
+
+## Legacy CLI materialization ceiling (2026-12-13)
+
+Legacy CLI commands that require a whole-file bytes object now share a
+256 MiB input ceiling. The reader checks the opened file size before
+materialization, reads at most the configured ceiling plus one byte, and
+compares device/inode/size/mtime before and after the read. Oversized or
+mutating inputs fail closed with a message directing users to a range-aware or
+streaming workflow. This is an explicit compatibility boundary, not a claim
+that all 256 MiB inputs fit within a 256 MiB process RSS budget: parser and
+analysis allocations can multiply the input footprint. The unified
+orchestrator retains its separate per-command budgets and mmap/range APIs.

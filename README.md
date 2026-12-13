@@ -220,3 +220,11 @@ are identified as partial, carry reduced confidence where appropriate, and
 must not be interpreted as proof that unscanned portions contain no findings.
 The original target digest is kept separate from the digest of a prefix passed
 to a legacy analysis component.
+
+
+### CLI input safety
+
+Legacy whole-file CLI commands enforce a 256 MiB materialization ceiling and
+reject files that change during the read. Larger artifacts should use the
+streaming/range-aware workflows or unified orchestrator; the ceiling is not a
+peak-RSS guarantee.

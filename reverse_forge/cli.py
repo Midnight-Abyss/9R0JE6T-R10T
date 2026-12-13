@@ -17,6 +17,7 @@ from reverse_forge.windows_sandbox import WindowsSandbox
 from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
 
 MAX_STRING_SCAN_BYTES = 64 * 1024 * 1024
+MAX_CLI_INPUT_BYTES = 256 * 1024 * 1024
 
 
 def hash_file(filepath: str) -> Dict[str, str]:
@@ -71,6 +72,31 @@ def extract_strings(filepath: str, min_len: int = 5, max_bytes: int = MAX_STRING
 def _require_existing_file(filepath: str) -> None:
     if not os.path.exists(filepath):
         sys.exit(f"Error: Artifact not found: {filepath}")
+
+
+def _read_cli_input(
+    filepath: str, *, max_bytes: int = MAX_CLI_INPUT_BYTES
+) -> bytes:
+    # Bounded whole-file read for legacy CLI consumers.
+    if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 0:
+        raise ValueError("cli_input_budget_must_be_non_negative_integer")
+    with open(filepath, "rb") as handle:
+        before = os.fstat(handle.fileno())
+        if before.st_size > max_bytes:
+            sys.exit(
+                f"Error: Input exceeds CLI materialization limit "
+                f"({before.st_size} > {max_bytes} bytes): {filepath}. "
+                "Use a range-aware/streaming command or the unified orchestrator."
+            )
+        data = handle.read(max_bytes + 1)
+        after = os.fstat(handle.fileno())
+    identity_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+    identity_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+    if identity_before != identity_after or len(data) != after.st_size:
+        sys.exit(f"Error: Input changed during bounded read: {filepath}")
+    if len(data) > max_bytes:
+        sys.exit(f"Error: Input grew beyond CLI materialization limit: {filepath}")
+    return data
 
 
 def _write_or_print(res: Dict[str, Any], output_path: str | None, label: str) -> None:
@@ -633,8 +659,7 @@ def main():
 
     elif args.command == "triage":
         _require_existing_file(args.input)
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
 
         engine = CorrelationEngine()
         fmt = engine.identify_format(data)
@@ -678,16 +703,14 @@ def main():
 
     elif args.command == "elf-audit":
         _require_existing_file(args.input)
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         res = ELFAnalyzer(data).full_audit()
         res["artifact"] = os.path.abspath(args.input)
         _write_or_print(res, args.output, "ELF audit")
 
     elif args.command == "macho-audit":
         _require_existing_file(args.input)
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         res = MachOAnalyzer(data).full_audit()
         res["artifact"] = os.path.abspath(args.input)
         _write_or_print(res, args.output, "Mach-O audit")
@@ -810,8 +833,7 @@ def main():
     elif args.command == "unpack":
         _require_existing_file(args.input)
         from reverse_forge.layer_unpacker import LayerUnpacker
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
 
         containers = LayerUnpacker.identify_embedded_containers(data)
         dotnet_info = LayerUnpacker.inspect_dotnet_metadata(data)
@@ -868,8 +890,7 @@ def main():
     elif args.command == "crypto-audit":
         _require_existing_file(args.input)
         from reverse_forge.crypto_engine import CryptoSecretEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
 
         c_engine = CryptoSecretEngine()
         audit = c_engine.full_crypto_audit(data)
@@ -953,8 +974,7 @@ def main():
     elif args.command == "sig-scan":
         _require_existing_file(args.input)
         from reverse_forge.signature_engine import SignatureEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         sig_engine = SignatureEngine()
         if args.rules:
             sig_engine.load_rules_from_json(args.rules)
@@ -1087,8 +1107,7 @@ def main():
     elif args.command == "decompile":
         _require_existing_file(args.input)
         from reverse_forge.decompiler_engine import MicroDecompilerEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1110,8 +1129,7 @@ def main():
     elif args.command == "alias-trace":
         _require_existing_file(args.input)
         from reverse_forge.pointer_alias_engine import PointerAliasEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1189,8 +1207,7 @@ def main():
         from dataclasses import asdict
         from reverse_forge.zeroday_cluster_engine import ZeroDayClusterEngine
         from reverse_forge.decompiler_engine import MicroDecompilerEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1255,8 +1272,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.decompiler_engine import MicroDecompilerEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1299,8 +1315,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.cpp_rtti_engine import CppRTTIEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = CppRTTIEngine().analyze_binary_rtti(data)
         _write_or_print(asdict(rep), args.output, "C++ RTTI & VTable Reconstruction")
 
@@ -1308,8 +1323,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.firmware_base_engine import FirmwareBaseEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = FirmwareBaseEngine().scan_firmware_base(data)
         _write_or_print(asdict(rep), args.output, "Bare-Metal Firmware Base-Address Scan")
 
@@ -1317,8 +1331,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.unwind_frame_engine import UnwindFrameEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = UnwindFrameEngine().parse_eh_frame_bytes(data)
         _write_or_print(asdict(rep), args.output, "DWARF .eh_frame Unwind Recovery")
 
@@ -1373,8 +1386,7 @@ def main():
     elif args.command == "dossier":
         _require_existing_file(args.input)
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         dossier = BinaryIntelEngine(data, filepath=args.input).get_full_dossier()
         _write_or_print(dossier, args.output, "Binary Executive & Technical Dossier")
 
@@ -1382,8 +1394,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         caps = [asdict(c) for c in intel.detect_capabilities()]
         _write_or_print({"artifact": os.path.abspath(args.input), "capabilities_count": len(caps), "capabilities": caps}, args.output, "CAPA Behavioral Capabilities")
@@ -1392,8 +1403,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         xrefs = [asdict(x) for x in intel.extract_all_xrefs()]
         _write_or_print({"artifact": os.path.abspath(args.input), "xrefs_count": len(xrefs), "xrefs": xrefs}, args.output, "Cross-References Report")
@@ -1402,8 +1412,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         insp = intel.inspect_offset(args.offset)
         _write_or_print(asdict(insp), args.output, "14-Format Data Inspector")
@@ -1412,8 +1421,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         ans = intel.smart_query(args.query)
         _write_or_print(asdict(ans), args.output, "Smart Binary Query")
@@ -1434,8 +1442,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.string_deobfuscator import ObfuscatedStringSolver
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = ObfuscatedStringSolver().deobfuscate_all_strings(data, min_len=args.min_len)
         _write_or_print(asdict(rep), args.output, "FLOSS Obfuscated & Stack String Recovery")
 
@@ -1444,8 +1451,7 @@ def main():
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
         from reverse_forge.compiler_packer_profiler import CompilerPackerProfiler
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         prof = CompilerPackerProfiler().profile_binary(
             data,
@@ -1458,8 +1464,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.syscall_struct_engine import SyscallAndStructEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         sites = SyscallAndStructEngine().resolve_direct_syscalls(data, platform_hint=args.platform)
         _write_or_print({"artifact": os.path.abspath(args.input), "syscalls_count": len(sites), "syscalls": [asdict(s) for s in sites]}, args.output, "Direct Syscall ABI Scan")
 
@@ -1467,8 +1472,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.syscall_struct_engine import SyscallAndStructEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         off_int = int(args.offset, 16) if args.offset.strip().lower().startswith("0x") else int(args.offset, 10)
         res = SyscallAndStructEngine().apply_c_struct_template(data, args.struct_def, base_offset=off_int)
         _write_or_print(asdict(res), args.output, "Kaitai/ImHex C-Struct Template Parse")
@@ -1477,8 +1481,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.binary_patcher import BinaryPatcherEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         patcher = BinaryPatcherEngine(data)
         off_int = int(args.offset, 16) if args.offset.strip().lower().startswith("0x") else int(args.offset, 10)
         if args.action == "nop":
@@ -1538,8 +1541,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.pdb_symbol_engine import PDBSymbolEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         eng = PDBSymbolEngine()
         if data.startswith(eng.MSF7_MAGIC):
             rep = asdict(eng.parse_pdb_bytes(data))
@@ -1558,8 +1560,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.flirt_runtime_engine import FLIRTRuntimeEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         matches = FLIRTRuntimeEngine().scan_and_destrip(data)
         _write_or_print({"matches_count": len(matches), "matches": [asdict(m) for m in matches]}, args.output, "FLIRT Runtime Signature Scan")
 
@@ -1587,8 +1588,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.recursive_disassembler import RecursiveDescentDisassembler
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1605,8 +1605,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.go_rust_reconstructor import GoRustReconstructor
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rec = GoRustReconstructor()
         go_rep = rec.parse_go_pclntab(data)
         rust_rep = rec.reconstruct_rust_metadata(data)
@@ -1616,8 +1615,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.unified_decompiler_pipeline import UnifiedDecompilerPipeline
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1632,8 +1630,7 @@ def main():
     elif args.command == "vuln-scan":
         _require_existing_file(args.input)
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         dos = BinaryIntelEngine(data, filepath=args.input).get_full_dossier()
         _write_or_print({
             "vulnerabilities_count": dos.get("vulnerabilities_count", 0),
@@ -1645,8 +1642,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.bytecode_clr_dex_wasm_engine import BytecodeManagedEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = BytecodeManagedEngine().analyze_binary(data)
         _write_or_print(asdict(rep), args.output, "Multi-Runtime Bytecode & Managed Assembly Audit")
 
@@ -1654,8 +1650,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.cpu_emulator_engine import DeterministicCPUEmulator
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1672,8 +1667,7 @@ def main():
         from dataclasses import asdict
         from reverse_forge.abi_frame_recovery_engine import ABIAndStackFrameEngine
         from reverse_forge.recursive_disassembler import RecursiveDescentDisassembler
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1692,8 +1686,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.config_crypto_extractor import ConfigAndCryptoExtractorEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = ConfigAndCryptoExtractorEngine().extract_all(data)
         _write_or_print(asdict(rep), args.output, "C2 Configuration, Custom Base64 & RC4 Extractor")
 
@@ -1701,8 +1694,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.archive_container_triage_engine import ArchiveContainerTriageEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = ArchiveContainerTriageEngine().triage_container(data)
         _write_or_print(asdict(rep), args.output, "Multi-Container & Dropper Recursive Triage")
 
@@ -1711,8 +1703,7 @@ def main():
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
         from reverse_forge.yara_sigma_ioc_generator import YaraSigmaIOCGenerator
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         code_slice, _ = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
         bundle = YaraSigmaIOCGenerator().generate_all(data, intel.get_full_dossier(), code_slice=code_slice)
@@ -1723,8 +1714,7 @@ def main():
         from dataclasses import asdict
         from reverse_forge.binary_intel_engine import BinaryIntelEngine
         from reverse_forge.tier2_bridge_exporter import Tier2BridgeExporter
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         intel = BinaryIntelEngine(data, filepath=args.input)
         pkg = Tier2BridgeExporter().export_bridge_package(intel.get_full_dossier())
         _write_or_print(asdict(pkg), args.output, "Layer-1 to Layer-2 Bridge Package (IDA/Ghidra/Binja/x64dbg)")
@@ -1733,8 +1723,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1750,8 +1739,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.multi_decompiler_fusion_engine import MultiDecompilerFusionEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1767,8 +1755,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.live_memory_dump_engine import LiveMemoryAndDumpEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = LiveMemoryAndDumpEngine().analyze_dump(data)
         _write_or_print(asdict(rep), args.output, "Memory Dump & In-Memory PE Forensics")
 
@@ -1781,8 +1768,7 @@ def main():
     elif args.command == "rust-decompile":
         _require_existing_file(args.input)
         from reverse_forge.native_rust_bridge import NativeRustAccelerator
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         ce = CorrelationEngine()
         fmt = ce.identify_format(data)
         meta = (
@@ -1799,8 +1785,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.omni_toolkit_16cat import OmniToolkit16CatEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = OmniToolkit16CatEngine().dissect_pcap_and_infer_protocol(data)
         _write_or_print(asdict(rep), args.output, "PCAP Dissection & Netzob Protocol Grammar")
 
@@ -1808,8 +1793,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.omni_toolkit_16cat import OmniToolkit16CatEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         fields = OmniToolkit16CatEngine().evaluate_imhex_pattern(data, args.pattern, args.offset)
         _write_or_print({"fields_count": len(fields), "fields": [asdict(x) for x in fields]}, args.output, "ImHex Struct Pattern Evaluation")
 
@@ -1817,8 +1801,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.omni_toolkit_16cat import OmniToolkit16CatEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         rep = OmniToolkit16CatEngine().decompile_jvm_class(data)
         _write_or_print(asdict(rep), args.output, "JVM .class Constant-Pool Decompilation")
 
@@ -1826,8 +1809,7 @@ def main():
         _require_existing_file(args.input)
         from dataclasses import asdict
         from reverse_forge.omni_toolkit_16cat import OmniToolkit16CatEngine
-        with open(args.input, "rb") as f:
-            data = f.read()
+        data = _read_cli_input(args.input)
         hits = OmniToolkit16CatEngine().carve_firmware_partitions(data)
         _write_or_print({"partitions_count": len(hits), "partitions": [asdict(x) for x in hits]}, args.output, "Binwalk Firmware Partition Carving")
 

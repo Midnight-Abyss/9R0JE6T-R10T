@@ -355,3 +355,11 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Deliverables now preserve the original target SHA-256 separately from the analyzed-prefix digest and export all stage scopes plus aggregate completeness.
 - Limitation: these legacy consumers still analyze bounded prefixes rather than all target sections. The change makes scope honest and auditable; range-native full-target investigation remains open.
 - Focused evidence-integrity, investigation-platform, HIL and authorization regression: 77 passed, 5 subtests passed.
+
+
+### 2026-12-13 implementation checkpoint — legacy CLI input bounds
+
+- Centralized 44 legacy CLI whole-file reads through a bounded reader with a 256 MiB materialization ceiling.
+- The reader rejects oversized inputs before allocation, caps the read at ceiling plus one byte, and rejects file identity/size/mtime changes during materialization.
+- Added boundary tests for accepted files, oversized files, invalid negative budgets and boolean budgets.
+- Limitation: commands still require whole-file materialization below the ceiling; parser allocations can exceed input size. This is a fail-closed safety boundary, not a streaming migration.
