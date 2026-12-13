@@ -736,7 +736,18 @@ class NativeRustAccelerator:
         if not isinstance(text, str) or not text or len(text.encode("utf-8")) > 4096:
             return None
         payload = cls._run_native_isolated("intent_compile", text)
-        return cls._validate_compiled_intent_payload(payload) if isinstance(payload, str) else None
+        if isinstance(payload, str):
+            validated = cls._validate_compiled_intent_payload(payload)
+            if validated is None:
+                raise NativeIntentCompilerError("Rust intent compiler returned an invalid plan")
+            return validated
+        if (
+            cls._current_backend == BackendExecutionMode.RUST_NATIVE
+            and cls._lib is not None
+            and hasattr(cls._lib, "rf_rust_intent_compile")
+        ):
+            raise NativeIntentCompilerError("Rust intent compiler is available but failed; Python fallback is blocked")
+        return None
 
     @classmethod
     def native_classify_intent(cls, text: str) -> Optional[Dict[str, Any]]:
