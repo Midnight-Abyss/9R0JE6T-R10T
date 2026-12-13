@@ -468,6 +468,28 @@ class TestGuiEndpointAuthBypassClosure(unittest.TestCase):
                 handler.do_GET()
         return handler._responses
 
+    def test_pipeline_cloud_sync_force_exec_and_debug_post_require_auth(self):
+        body = json.dumps({"path": "/tmp/sample.bin", "action": "step"}).encode()
+        for endpoint in ("/api/pipeline", "/api/cloud/sync", "/api/force-exec", "/api/debug"):
+            with self.subTest(endpoint=endpoint):
+                responses = self._run_post_unauthenticated(endpoint, body, strict_auth=False)
+                self.assertIn(401, [status for status, _ in responses])
+
+    def test_job_manager_enforces_owner_and_tenant_binding(self):
+        from reverse_forge.gui_server import BackgroundJobManager
+
+        manager = BackgroundJobManager(max_workers=1)
+        try:
+            job_id = manager.submit_job(
+                "ownership-test", lambda: {"ok": True},
+                owner_uid="analyst-a", tenant_id="tenant-a",
+            )
+            self.assertIsNotNone(manager.get_job(job_id, owner_uid="analyst-a", tenant_id="tenant-a"))
+            self.assertIsNone(manager.get_job(job_id, owner_uid="analyst-b", tenant_id="tenant-a"))
+            self.assertIsNone(manager.get_job(job_id, owner_uid="analyst-a", tenant_id="tenant-b"))
+        finally:
+            manager.executor.shutdown(wait=True)
+
     def test_investigation_compile_and_start_require_verified_auth(self):
         body = json.dumps({"intent": "map architecture", "path": "/tmp/sample.bin"}).encode()
         for endpoint in ("/api/investigate/compile", "/api/investigate/start"):
