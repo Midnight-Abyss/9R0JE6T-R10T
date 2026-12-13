@@ -344,6 +344,16 @@ def run_isolated_callable(
         start_gate.set()
         deadline = started + float(limits.wall_seconds)
         while not recv.poll(0.02):
+            if started_process and not proc.is_alive():
+                proc.join(timeout=0)
+                if not recv.poll():
+                    metrics = _failure_metrics(
+                        proc, containment, started, input_size, limits,
+                        "failed", "worker_exited_without_result",
+                    )
+                    raise WorkerExecutionError(
+                        "worker_exited_without_result", resource_metrics=metrics
+                    )
             if scratch_path is not None:
                 scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
                 if scratch_bytes_observed > limits.file_bytes:
