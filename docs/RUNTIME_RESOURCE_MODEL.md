@@ -172,3 +172,18 @@ The unified binary-identification command passes the verified snapshot range rea
 ## Range-backed pattern search
 
 AnalysisOrchestrator.smart_query passes the session's verified snapshot range reader into BinaryIntelEngine. ASCII, UTF-16LE and wildcard-hex searches operate over 64 KiB windows and retain only the pattern-sized overlap needed to detect matches spanning a window boundary. The scanner fetches exact-length match and context ranges and checks cancellation between windows; malformed or short callback results fail closed. This reduces additional whole-image scan materialization, while BinaryIntelEngine still retains the target's addressable bytes/mmap view and other dossier engines may still consume full buffers. Per-command target-read and returned-allocation accounting remains enforced by AnalysisState.read_target_range.
+
+
+## Range-only function-index consumers (2026-12-13)
+
+The unified function-index and deep-function commands now construct
+WholeBinaryFunctionIndexer with an empty backing buffer, the verified logical
+target size, and AnalysisState.read_target_range. The indexer validates all
+offsets against the logical size and copies only requested exact-length ranges.
+The VSA immutable pointer-table path follows the same model and no longer asks
+for a whole-file mmap; deep call-site pointer previews are bounded 8-byte
+reads. Legacy callers that supply bytes or mmap remain supported. The 512 MiB
+VSA eligibility limit, 64 MiB function-discovery budget, and existing per-
+function ceilings remain unchanged. This does not eliminate the initial
+source-to-snapshot copy or the full-buffer dependency in binary identification
+and other legacy engines.

@@ -1587,10 +1587,9 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _index_functions(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
-            data, state.facts["metadata"], cancel_check=state.check_cancelled,
-            read_range=state.read_target_range,
+            b"", state.facts["metadata"], cancel_check=state.check_cancelled,
+            read_range=state.read_target_range, target_size=state.size,
         )
         functions = [
             asdict(fn) for fn in indexer.discover_all_functions(
@@ -2389,6 +2388,8 @@ class AnalysisCommandRegistry:
         binary_data: Optional[bytes] = None,
         load_segments: Optional[List[Tuple[int, int, int]]] = None,
         relocation_info: Optional[Dict[int, Dict[str, Any]]] = None,
+        read_range: Optional[Callable[[int, int], bytes]] = None,
+        binary_size: Optional[int] = None,
     ) -> Dict[str, Any]:
         rows = [r for r in disassembly_lines if isinstance(r, dict)]
         def va(value):
@@ -2572,7 +2573,8 @@ class AnalysisCommandRegistry:
                     got_symbol = None
             pointer_target = None
             if ((relocation is None or relocation_supported) and got_symbol is None
-                    and got_slot_va is not None and binary_data is not None
+                    and got_slot_va is not None
+                    and (binary_data is not None or read_range is not None)
                     and load_segments is not None):
                 for segment in load_segments:
                     if not isinstance(segment, (tuple, list)) or len(segment) != 3:
@@ -2580,12 +2582,19 @@ class AnalysisCommandRegistry:
                     seg_va, seg_end, seg_offset = (int(segment[0]), int(segment[1]), int(segment[2]))
                     if seg_va <= got_slot_va and got_slot_va + 8 <= seg_end:
                         file_offset = seg_offset + (got_slot_va - seg_va)
-                        if 0 <= file_offset and file_offset + 8 <= len(binary_data):
-                            pointer_value = int.from_bytes(
-                                binary_data[file_offset:file_offset + 8], "little", signed=False
+                        image_size = (
+                            binary_size if binary_size is not None
+                            else len(binary_data) if binary_data is not None else None
+                        )
+                        if image_size is not None and 0 <= file_offset and file_offset + 8 <= image_size:
+                            pointer_bytes = (
+                                read_range(file_offset, 8) if read_range is not None
+                                else binary_data[file_offset:file_offset + 8]
                             )
-                            if pointer_value:
-                                pointer_target = pointer_value
+                            if isinstance(pointer_bytes, (bytes, bytearray, memoryview)) and len(pointer_bytes) == 8:
+                                pointer_value = int.from_bytes(pointer_bytes, "little", signed=False)
+                                if pointer_value:
+                                    pointer_target = pointer_value
                         break
             if direct and "[" not in operand and "*" not in operand:
                 try:
@@ -2660,10 +2669,9 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _deep_analyze_functions(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
         indexer = WholeBinaryFunctionIndexer(
-            data, state.facts["metadata"], cancel_check=state.check_cancelled,
-            read_range=state.read_target_range,
+            b"", state.facts["metadata"], cancel_check=state.check_cancelled,
+            read_range=state.read_target_range, target_size=state.size,
         )
         got_slot_metadata = indexer.build_got_slot_metadata()
         analyses = []
@@ -2749,9 +2757,11 @@ class AnalysisCommandRegistry:
                             | set(indexer.discovered_function_starts)
                         ),
                         got_symbols=indexer.got_symbols,
-                        binary_data=indexer.data,
+                        binary_data=None,
                         load_segments=indexer.segments,
                         relocation_info=indexer.relocations,
+                        read_range=state.read_target_range,
+                        binary_size=state.size,
                     ),
                     "called_functions": bundle.called_functions,
                     "referenced_strings": bundle.referenced_strings,
@@ -2837,18 +2847,16 @@ class AnalysisCommandRegistry:
                         "max_target_bytes": max_vsa_target_bytes,
                     }
                 else:
-                    # Large targets use the verified read-only mmap path. The
-                    # ELF parser touches bounded headers/tables and the memory
-                    # image builder reads only eligible immutable sections;
-                    # avoid an additional target-sized Python bytes allocation.
-                    binary_data = state.read_target_buffer(
-                        max_bytes=max_vsa_target_bytes
-                    )
-                    if state.read_target_range(0, min(4, len(binary_data))) == bytes((127, 69, 76, 70)):
+                    # The indexer parses ELF structures and eligible immutable
+                    # pointer slots through the verified snapshot range reader.
+                    # It needs the target address-space size, not a whole-file mmap.
+                    magic = state.read_target_range(0, min(4, state.size))
+                    if magic == bytes((127, 69, 76, 70)):
                         indexer = WholeBinaryFunctionIndexer(
-                            binary_data, state.facts.get("metadata", {}) or {},
+                            b"", state.facts.get("metadata", {}) or {},
                             cancel_check=state.check_cancelled,
                             read_range=state.read_target_range,
+                            target_size=state.size,
                         )
                         memory_table, memory_table_metadata = indexer.build_immutable_memory_table(cancel_check=state.check_cancelled)
                     else:

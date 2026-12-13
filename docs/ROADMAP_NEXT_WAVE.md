@@ -457,3 +457,14 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - [x] Expose the range-backed scanner through AnalysisOrchestrator.smart_query, bound to the session's verified snapshot.
 - [x] Add boundary, equivalence, short-read and invalid-query regressions.
 - [ ] Migrate remaining dossier generators and specialist analysis engines to range/stream contracts; ship independent slices whenever their contracts are testable.
+
+
+## 2026-12-13 implementation increment — range-only indexer consumers
+
+- [x] Separate the function indexer's logical target size from its optional backing bytes/mmap object.
+- [x] Keep the existing bytes/mmap API compatible; require a range reader when target size is not addressable by the supplied buffer.
+- [x] Remove full-buffer requests from unified function indexing and deep-function analysis.
+- [x] Remove the whole-file mmap request from the VSA immutable pointer-table path; retain its 512 MiB eligibility ceiling and bounded pointer-table budget.
+- [x] Route deep call-site file-backed pointer reads through exact 8-byte snapshot ranges.
+- [x] Add regressions for range-only function discovery, size-contract rejection, bounded read totals and absence of a full mapping.
+- [ ] Continue migrating binary identification, standalone rich dossier, and specialist engines; initial snapshot creation still copies the source into private temporary storage.

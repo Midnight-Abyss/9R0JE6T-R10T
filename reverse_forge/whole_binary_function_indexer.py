@@ -95,6 +95,7 @@ class WholeBinaryFunctionIndexer:
         metadata: Optional[Dict[str, Any]] = None,
         cancel_check: Optional[Callable[[], None]] = None,
         read_range: Optional[Callable[[int, int], bytes]] = None,
+        target_size: Optional[int] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
@@ -105,7 +106,14 @@ class WholeBinaryFunctionIndexer:
         self.metadata_parse_status = "not_applicable"
         self.metadata_parse_error: Optional[str] = None
         self._checkpoint()
+        if target_size is None:
+            target_size = len(data)
+        if isinstance(target_size, bool) or not isinstance(target_size, int) or target_size < 0:
+            raise ValueError("target_size_must_be_non_negative_integer")
+        if read_range is None and target_size != len(data):
+            raise ValueError("target_size_requires_range_reader_when_data_is_not_addressable")
         self.data = data
+        self.target_size = target_size
         self.metadata = metadata or {}
         self.arch = self._detect_arch()
         self.elf_metadata: Dict[str, Any] = {"is_elf": False, "parse_status": "not_elf"}
@@ -126,7 +134,7 @@ class WholeBinaryFunctionIndexer:
             "bytes_scanned": 0, "max_functions": self.MAX_FUNCTION_DISCOVERY_FUNCTIONS,
             "max_bytes": self.MAX_FUNCTION_DISCOVERY_BYTES,
         }
-        self.text_range: Tuple[int, int, int] = (0, min(len(data), 65536), 0x401000)  # legacy primary text range
+        self.text_range: Tuple[int, int, int] = (0, min(self.target_size, 65536), 0x401000)  # legacy primary text range
         self.executable_ranges: List[Tuple[int, int, int]] = []  # (file_off, size, base_va)
         self.main_va: Optional[int] = None
         self.entry_va: int = 0x401000
@@ -142,8 +150,8 @@ class WholeBinaryFunctionIndexer:
         if (
             isinstance(offset, bool) or not isinstance(offset, int)
             or isinstance(length, bool) or not isinstance(length, int)
-            or offset < 0 or length < 0 or offset > len(self.data)
-            or length > len(self.data) - offset
+            or offset < 0 or length < 0 or offset > self.target_size
+            or length > self.target_size - offset
         ):
             raise ValueError("function_index_range_out_of_bounds")
         self._checkpoint()
@@ -185,9 +193,9 @@ class WholeBinaryFunctionIndexer:
         self.entry_va = self._parse_hex_or_int(self.metadata.get("entry_point"), 0x401000)
 
         # Identify ELF class, byte order and machine before parsing its tables.
-        is_elf = len(self.data) >= 4 and self._read_range(0, 4) == bytes((127, 69, 76, 70))
+        is_elf = self.target_size >= 4 and self._read_range(0, 4) == bytes((127, 69, 76, 70))
         if is_elf:
-            if len(self.data) < 16:
+            if self.target_size < 16:
                 self.elf_metadata = {
                     "is_elf": True,
                     "parse_status": "malformed",
@@ -196,8 +204,8 @@ class WholeBinaryFunctionIndexer:
                 return
             ident_class, ident_data, ident_version = self._read_range(4, 3)
             endian = "<" if ident_data == 1 else ">" if ident_data == 2 else None
-            elf_type = self._unpack_range(endian + "H", 16)[0] if endian and len(self.data) >= 18 else None
-            machine = self._unpack_range(endian + "H", 18)[0] if endian and len(self.data) >= 20 else None
+            elf_type = self._unpack_range(endian + "H", 16)[0] if endian and self.target_size >= 18 else None
+            machine = self._unpack_range(endian + "H", 18)[0] if endian and self.target_size >= 20 else None
             machine_names = {3: "x86", 40: "arm", 62: "x86_64", 183: "aarch64", 243: "riscv"}
             self.elf_metadata = {
                 "is_elf": True,
@@ -214,7 +222,7 @@ class WholeBinaryFunctionIndexer:
                 self.elf_metadata["parse_status"] = "malformed"
                 self.elf_metadata["parse_error"] = "unsupported ELF identification version"
                 return
-            if ident_class == 2 and ident_data == 1 and machine == 62 and len(self.data) >= 64:
+            if ident_class == 2 and ident_data == 1 and machine == 62 and self.target_size >= 64:
                 self.arch = "x64"
                 self.elf_metadata["parse_status"] = "supported_elf64_little_x86_64"
                 self._parse_elf64_tables()
@@ -240,10 +248,10 @@ class WholeBinaryFunctionIndexer:
                 if img_base and vaddr < img_base:
                     vaddr += img_base
                 sz = self._parse_hex_or_int(sec.get("raw_size") or sec.get("size"), 0)
-                if sz > 0 and 0 <= foff < len(self.data):
+                if sz > 0 and 0 <= foff < self.target_size:
                     self.segments.append((vaddr, vaddr + sz, foff))
                     if sec.get("executable") or str(sec.get("name", "")).startswith(".text"):
-                        exec_size = min(sz, len(self.data) - foff)
+                        exec_size = min(sz, self.target_size - foff)
                         self.executable_ranges.append((foff, exec_size, vaddr))
                         if str(sec.get("name", "")) == ".text":
                             self.text_range = (foff, exec_size, vaddr)
@@ -253,7 +261,7 @@ class WholeBinaryFunctionIndexer:
         if self.metadata_parse_status == "bounded_incomplete":
             return
         if not self.segments:
-            self.segments.append((self.entry_va, self.entry_va + len(self.data), 0))
+            self.segments.append((self.entry_va, self.entry_va + self.target_size, 0))
         if not self.executable_ranges:
             self.executable_ranges.append((self.text_range[0], self.text_range[1], self.text_range[2]))
 
@@ -266,7 +274,7 @@ class WholeBinaryFunctionIndexer:
         d = self.data
         meta = self.elf_metadata
         try:
-            if len(d) < 64 or self._read_range(0, 6) != bytes((127, 69, 76, 70, 2, 1)):
+            if self.target_size < 64 or self._read_range(0, 6) != bytes((127, 69, 76, 70, 2, 1)):
                 raise ValueError("invalid ELF64 little-endian identification")
             e_type, e_machine = self._unpack_range("<HH", 16)
             e_version = self._unpack_range("<I", 20)[0]
@@ -292,7 +300,7 @@ class WholeBinaryFunctionIndexer:
             if e_phnum:
                 if e_phnum > self.MAX_ELF_PROGRAM_HEADERS:
                     raise _ParserBudgetExceeded("ELF program-header count exceeds parser budget")
-                if e_phentsize < 56 or e_phoff > len(d) or e_phnum > (len(d) - e_phoff) // e_phentsize:
+                if e_phentsize < 56 or e_phoff > self.target_size or e_phnum > (self.target_size - e_phoff) // e_phentsize:
                     raise ValueError("program-header table is truncated or has invalid entry size")
                 for i in range(e_phnum):
                     self._checkpoint()
@@ -304,8 +312,8 @@ class WholeBinaryFunctionIndexer:
                         self.relro_ranges.append((int(p_vaddr), int(p_vaddr + p_memsz)))
                     if p_type == 2 and p_filesz:
                         if (
-                            p_offset > len(d)
-                            or p_filesz > len(d) - p_offset
+                            p_offset > self.target_size
+                            or p_filesz > self.target_size - p_offset
                             or p_filesz % 16 != 0
                         ):
                             raise ValueError(f"invalid PT_DYNAMIC bounds at program header {i}")
@@ -314,8 +322,8 @@ class WholeBinaryFunctionIndexer:
                         continue
                     if (
                         p_filesz > p_memsz
-                        or p_offset > len(d)
-                        or p_filesz > len(d) - p_offset
+                        or p_offset > self.target_size
+                        or p_filesz > self.target_size - p_offset
                         or p_filesz > 0xFFFFFFFFFFFFFFFF - p_vaddr
                     ):
                         raise ValueError(f"invalid PT_LOAD bounds at program header {i}")
@@ -353,9 +361,9 @@ class WholeBinaryFunctionIndexer:
                 meta["relocation_metadata_status"] = "unavailable_no_section_headers"
                 meta["parse_status"] = "supported_elf64_little_x86_64_no_sections"
                 return
-            if e_shoff == 0 or e_shentsize < 64 or e_shoff > len(d):
+            if e_shoff == 0 or e_shentsize < 64 or e_shoff > self.target_size:
                 raise ValueError("section-header table has invalid offset or entry size")
-            sh0 = self._unpack_range("<IIQQQQIIQQ", e_shoff) if e_shoff + 64 <= len(d) else None
+            sh0 = self._unpack_range("<IIQQQQIIQQ", e_shoff) if e_shoff + 64 <= self.target_size else None
             if e_shnum == 0:
                 if sh0 is None:
                     raise ValueError("extended section count has no section zero")
@@ -366,7 +374,7 @@ class WholeBinaryFunctionIndexer:
                 e_shstrndx = int(sh0[6])
             if e_shnum > self.MAX_ELF_SECTIONS:
                 raise _ParserBudgetExceeded("ELF section-header count exceeds parser budget")
-            if e_shnum <= 0 or e_shnum > (len(d) - e_shoff) // e_shentsize:
+            if e_shnum <= 0 or e_shnum > (self.target_size - e_shoff) // e_shentsize:
                 raise ValueError("section-header table is truncated or has invalid count")
             if e_shstrndx >= e_shnum:
                 raise ValueError("section-name string-table index is out of range")
@@ -375,11 +383,11 @@ class WholeBinaryFunctionIndexer:
             for i in range(e_shnum):
                 self._checkpoint()
                 base = e_shoff + i * e_shentsize
-                if base + 64 > len(d):
+                if base + 64 > self.target_size:
                     raise ValueError(f"section header {i} is truncated")
                 fields = self._unpack_range("<IIQQQQIIQQ", base)
                 sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, _, sh_entsize = fields
-                if sh_type != 8 and (sh_offset > len(d) or sh_size > len(d) - sh_offset):
+                if sh_type != 8 and (sh_offset > self.target_size or sh_size > self.target_size - sh_offset):
                     raise ValueError(f"section {i} exceeds file bounds")
                 raw_sections.append({
                     "index": i, "name_offset": sh_name, "type": sh_type,
@@ -553,7 +561,7 @@ class WholeBinaryFunctionIndexer:
             for pname in (".plt", ".plt.got", ".plt.sec"):
                 self._checkpoint()
                 psec = sections.get(pname)
-                if not psec or psec["offset"] + psec["size"] > len(d):
+                if not psec or psec["offset"] + psec["size"] > self.target_size:
                     continue
                 p_data = self._read_range(int(psec["offset"]), int(psec["size"]))
                 for i in range(max(0, len(p_data) - 5)):
@@ -595,7 +603,7 @@ class WholeBinaryFunctionIndexer:
             self.discovered_function_starts.clear()
             self.executable_ranges.clear()
             self.main_va = None
-            self.text_range = (0, min(len(self.data), 65536), 0x401000)
+            self.text_range = (0, min(self.target_size, 65536), 0x401000)
             meta["parse_status"] = "bounded_incomplete"
             meta["parse_error"] = str(exc)
             meta["parser_budget"] = {"status": "exhausted", "reason": str(exc)}
@@ -611,9 +619,9 @@ class WholeBinaryFunctionIndexer:
         for vlo, vhi, foff in self.segments:
             if vlo <= va < vhi:
                 mapped = foff + (va - vlo)
-                if 0 <= mapped < len(self.data):
+                if 0 <= mapped < self.target_size:
                     return mapped
-        if 0 <= va < len(self.data):
+        if 0 <= va < self.target_size:
             return va
         return None
 
@@ -709,8 +717,8 @@ class WholeBinaryFunctionIndexer:
                 or address < 0
                 or address + size > 0xFFFFFFFFFFFFFFFF
                 or offset < 0
-                or offset > len(self.data)
-                or size > len(self.data) - offset
+                or offset > self.target_size
+                or size > self.target_size - offset
             ):
                 continue
             mapped_by_load_segment = any(
@@ -809,9 +817,9 @@ class WholeBinaryFunctionIndexer:
 
     def read_cstring_at_va(self, va: int, max_len: int = 96) -> Optional[str]:
         foff = self.va_to_file_offset(va)
-        if foff is None or foff >= len(self.data):
+        if foff is None or foff >= self.target_size:
             return None
-        raw_window = self._read_range(foff, min(max_len, len(self.data) - foff))
+        raw_window = self._read_range(foff, min(max_len, self.target_size - foff))
         end = raw_window.find(b"\x00")
         if end == -1:
             return None
@@ -837,7 +845,7 @@ class WholeBinaryFunctionIndexer:
         entry_off = self.va_to_file_offset(self.entry_va)
         if entry_off is None:
             return
-        stub = self._read_range(entry_off, min(64, len(self.data) - entry_off))
+        stub = self._read_range(entry_off, min(64, self.target_size - entry_off))
         # Look for `48 8d 3d <disp32>` (`lea rdi, [rip + disp32]`) inside `_start`
         for i in range(len(stub) - 7):
             if stub[i] == 0x48 and stub[i + 1] == 0x8D and stub[i + 2] == 0x3D:
@@ -861,14 +869,14 @@ class WholeBinaryFunctionIndexer:
 
         symbol_size = self.symbol_sizes.get(va, 0)
         if symbol_size > 0:
-            size = min(symbol_size, text_end - va, len(self.data) - foff)
+            size = min(symbol_size, text_end - va, self.target_size - foff)
             if size > 0:
                 return size, "elf_st_size", "high"
 
         starts = set(known_starts or ())
         later = [candidate for candidate in starts if va < candidate < text_end]
         next_va = min(later) if later else text_end
-        size = min(next_va - va, len(self.data) - foff)
+        size = min(next_va - va, self.target_size - foff)
         if size <= 0:
             raise ValueError(f"No file-backed function bytes are available at {hex(va)}")
         return size, "next_function_or_text_end", "low"
@@ -985,7 +993,7 @@ class WholeBinaryFunctionIndexer:
                 continue
             top_entries.append(DiscoveredFunctionEntry(
                 name=f"{plt_name}@plt", addr=hex(plt_va), va=plt_va,
-                file_offset=foff, size=min(16, len(self.data) - foff),
+                file_offset=foff, size=min(16, self.target_size - foff),
                 kind="plt_import", call_count=0,
                 boundary_source="plt_stub_limit", confidence="low",
             ))
@@ -1285,12 +1293,12 @@ class WholeBinaryFunctionIndexer:
             raise ValueError("Function address is outside the supported 64-bit range")
 
         foff = self.va_to_file_offset(target_va)
-        if foff is None or not 0 <= foff < len(self.data):
+        if foff is None or not 0 <= foff < self.target_size:
             raise ValueError(f"Function address {hex(target_va)} is not mapped in the loaded binary")
 
         func_name = self.resolve_symbol_at_va(target_va, custom_renames) or f"sub_{target_va:x}"
         if target_va in self.plt_symbols:
-            slice_len = min(16, len(self.data) - foff)
+            slice_len = min(16, self.target_size - foff)
             boundary_source, boundary_confidence = "plt_stub_limit", "low"
             stop_points: Set[int] = set()
         else:

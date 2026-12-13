@@ -276,6 +276,43 @@ class LargeTargetMmapTests(unittest.TestCase):
         finally:
             state.close_target_snapshot()
 
+    def test_function_indexer_operates_from_range_reader_without_full_mapping(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        fixture = repo_root / "tests" / "fixtures" / "known_control_flow_unstripped.elf"
+        payload = fixture.read_bytes()
+        state = AnalysisState(
+            target_path=str(fixture),
+            sha256=hashlib.sha256(payload).hexdigest(),
+            size=len(payload),
+        )
+        reads = []
+        def read_range(offset, length):
+            reads.append((offset, length))
+            return state.read_target_range(offset, length)
+
+        indexer = WholeBinaryFunctionIndexer(
+            b"", {}, cancel_check=state.check_cancelled,
+            read_range=read_range, target_size=state.size,
+        )
+        entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
+        self.assertEqual(indexer.elf_metadata["parse_status"], "supported_elf64_little_x86_64")
+        self.assertGreater(len(entries), 0)
+        self.assertTrue(reads)
+        self.assertIsNone(state._target_mmap)
+        self.assertIsNone(state._target_data)
+        self.assertIsNotNone(state._target_snapshot_file)
+        self.assertTrue(all(length > 0 for _, length in reads))
+        self.assertLessEqual(
+            sum(length for _, length in reads),
+            indexer.MAX_FUNCTION_DISCOVERY_BYTES + 64 * len(entries) + 8192,
+        )
+        state.close_target_snapshot()
+
+    def test_function_indexer_rejects_size_mismatch_without_range_reader(self):
+        with self.assertRaisesRegex(ValueError, "target_size_requires_range_reader"):
+            WholeBinaryFunctionIndexer(b"small", {}, target_size=100)
+
+
 
 if __name__ == "__main__":
     unittest.main()
