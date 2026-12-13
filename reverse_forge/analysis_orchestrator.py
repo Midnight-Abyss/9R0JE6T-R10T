@@ -2744,15 +2744,20 @@ class AnalysisCommandRegistry:
             from pathlib import Path
             target_file = Path(state.target_path).expanduser()
             if target_file.is_file():
-                if target_file.stat().st_size > 256 * 1024 * 1024:
+                max_vsa_target_bytes = 1024 * 1024 * 1024
+                if target_file.stat().st_size > max_vsa_target_bytes:
                     memory_table_metadata = {
                         "status": "unavailable",
                         "reason": "target_exceeds_memory_image_input_budget",
-                        "max_target_bytes": 256 * 1024 * 1024,
+                        "max_target_bytes": max_vsa_target_bytes,
                     }
                 else:
-                    binary_data = state.read_target_bytes(
-                        max_bytes=256 * 1024 * 1024
+                    # Large targets use the verified read-only mmap path. The
+                    # ELF parser touches bounded headers/tables and the memory
+                    # image builder reads only eligible immutable sections;
+                    # avoid an additional target-sized Python bytes allocation.
+                    binary_data = state.read_target_buffer(
+                        max_bytes=max_vsa_target_bytes
                     )
                     if binary_data[:4] == bytes((127, 69, 76, 70)):
                         indexer = WholeBinaryFunctionIndexer(

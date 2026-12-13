@@ -200,3 +200,13 @@ Morrow is currently version **0.0.1**. The repository is under active developmen
 ### Bounded function discovery
 
 Whole-binary function discovery is constrained to 64 MiB of disassembly input, 1 MiB per candidate function, and 10,000 processed candidates per run. Its function_scan result reports whether discovery completed or was bounded-partial, along with bytes scanned and candidate counts. Large targets are read through the verified read-only target mapping; this is demand-paged virtual mapping, not a promise that every parser allocation is range-backed.
+
+
+### VSA memory-image resource boundary
+
+The unified VSA memory-image path accepts ELF targets up to 1 GiB and uses the
+verified read-only mmap snapshot path for large inputs, avoiding a second
+target-sized Python byte-string allocation. ELF metadata parsing and immutable
+pointer-table extraction retain independent parser and table budgets. This is
+not yet a fully range-native ELF parser; see
+docs/RUNTIME_RESOURCE_MODEL.md for the exact limitations.

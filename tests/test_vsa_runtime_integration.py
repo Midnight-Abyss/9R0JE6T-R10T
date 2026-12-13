@@ -571,8 +571,14 @@ def test_indirect_jump_table_does_not_emit_partial_targets_when_slot_missing():
     platform.system() != "Linux" or not shutil.which("gcc"),
     reason="requires Linux GCC to compile deterministic ELF relocation fixture",
 )
-def test_runtime_vsa_uses_elf_relro_relocations_for_indirect_jump_table():
+def test_runtime_vsa_uses_elf_relro_relocations_for_indirect_jump_table(monkeypatch):
     import hashlib
+    import reverse_forge.analysis_orchestrator as orchestrator_module
+
+    # Force the verified mmap path even for this small fixture so the runtime
+    # integration exercises buffer-protocol compatibility without a 257 MiB
+    # allocation-heavy fixture.
+    monkeypatch.setattr(orchestrator_module, "MAX_TARGET_CACHE_BYTES", 0)
 
     from reverse_forge.whole_binary_function_indexer import WholeBinaryFunctionIndexer
 
