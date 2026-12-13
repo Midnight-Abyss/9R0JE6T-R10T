@@ -200,7 +200,9 @@ class ArchiveContainerTriageEngine:
         member_read_errors = 0
         inspection_truncated = False
         seen_member_paths: Dict[str, int] = {}
+        seen_member_records: Dict[str, Optional[ContainerMemberTriage]] = {}
         seen_casefold_paths: Dict[str, int] = {}
+        archive_structure_errors = False
         bomb_blocked = False
         ce = CorrelationEngine()
 
@@ -262,20 +264,21 @@ class ArchiveContainerTriageEngine:
                     if path_key in seen_member_paths:
                         duplicate_member_paths += 1
                         member_notes.append("duplicate_member_path")
-                        prior_index = seen_member_paths[path_key]
-                        if prior_index < len(members_out):
-                            members_out[prior_index].triage_notes.append("duplicate_member_path")
+                        prior_record = seen_member_records.get(path_key)
+                        if prior_record is not None:
+                            prior_record.triage_notes.append("duplicate_member_path")
                         indicators.append(
                             f"Duplicate archive member path: '{original_name[:1024]}'"
                         )
                     else:
                         seen_member_paths[path_key] = len(members_out)
+                        seen_member_records[path_key] = None
                     if casefold_key in seen_casefold_paths and path_key != seen_casefold_paths[casefold_key]:
                         casefold_collisions += 1
                         member_notes.append("case_insensitive_path_collision")
-                        prior_index = seen_member_paths.get(seen_casefold_paths[casefold_key], -1)
-                        if 0 <= prior_index < len(members_out):
-                            members_out[prior_index].triage_notes.append("case_insensitive_path_collision")
+                        prior_record = seen_member_records.get(seen_casefold_paths[casefold_key])
+                        if prior_record is not None:
+                            prior_record.triage_notes.append("case_insensitive_path_collision")
                         indicators.append(
                             f"Case-insensitive archive path collision: '{original_name[:1024]}'"
                         )
@@ -397,20 +400,22 @@ class ArchiveContainerTriageEngine:
                     if is_exec:
                         exec_count += 1
 
-                    members_out.append(
-                        ContainerMemberTriage(
-                            member_path=member_name,
-                            compressed_size=info.compress_size,
-                            uncompressed_size=actual_size,
-                            sha256=sha,
-                            detected_format=fmt,
-                            entropy=ent,
-                            is_executable_or_bytecode=is_exec,
-                            triage_notes=notes,
-                        )
+                    member_record = ContainerMemberTriage(
+                        member_path=member_name,
+                        compressed_size=info.compress_size,
+                        uncompressed_size=actual_size,
+                        sha256=sha,
+                        detected_format=fmt,
+                        entropy=ent,
+                        is_executable_or_bytecode=is_exec,
+                        triage_notes=notes,
                     )
+                    members_out.append(member_record)
+                    if path_key in seen_member_records and seen_member_records[path_key] is None:
+                        seen_member_records[path_key] = member_record
         except (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError, OSError, ValueError, RuntimeError, struct.error, zlib.error) as exc:
-            indicators.append(f"Malformed ZIP structure: {exc}")
+            archive_structure_errors = True
+            indicators.append(f"Malformed ZIP structure: {type(exc).__name__}: {str(exc)[:240]}")
 
         c_type = "ANDROID_APK" if is_apk else "ZIP_ARCHIVE"
         if is_apk and jni_libs:
@@ -436,8 +441,9 @@ class ArchiveContainerTriageEngine:
                 "encrypted_members_count": encrypted_members,
                 "member_read_errors_count": member_read_errors,
                 "inspection_truncated": inspection_truncated,
+                "archive_structure_errors": archive_structure_errors,
                 "analysis_complete": not (
-                    bomb_blocked or encrypted_members or member_read_errors or inspection_truncated
+                    bomb_blocked or encrypted_members or member_read_errors or inspection_truncated or archive_structure_errors
                 ),
                 "total_uncompressed_bytes": total_uncompressed,
             },
