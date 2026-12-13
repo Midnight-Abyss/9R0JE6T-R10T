@@ -298,3 +298,8 @@ The ELF64 x86-64 indexer now reads structural records and bounded PLT evidence t
 ### Bounded ELF snapshot parsing
 
 The unified binary-identification path now supplies the verified snapshot range reader to the ELF analyzer. ELF headers, program/section records, dynamic entries, symbol records, interpreter strings, and entropy samples use validated exact-length reads; section entropy is sampled in 64 KiB windows. Section-name tables are capped at 4 MiB, dynamic/symbol string tables at 16 MiB, and interpreter strings at 4 KiB. Bytes-only callers remain supported. This reduces secondary parser materialization but does not remove the unified engine's existing whole-target addressability or the initial verified snapshot copy.
+
+
+### Range-backed pattern search
+
+The unified dossier path now supplies the verified snapshot range reader to binary pattern search. ASCII, UTF-16LE and wildcard-hex searches scan in 64 KiB windows with bounded overlap, preserving matches across chunk boundaries and reading only the match/context bytes needed for evidence. Exact-length range results are validated and cancellation is checked between chunks. Existing bytes-only callers remain supported. This does not make every dossier generator or BinaryIntelEngine consumer range-native.

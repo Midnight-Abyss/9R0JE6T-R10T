@@ -244,6 +244,10 @@ class BinaryIntelEngine:
         self.binary_bytes = binary_bytes
         self.filepath = filepath
         self.cancel_check = cancel_check
+        if read_range is not None and not callable(read_range):
+            raise ValueError("read_range must be callable")
+        self.read_range = read_range
+        self.pattern_chunk_bytes = 64 * 1024
         self.corr = CorrelationEngine()
         self.format_name = self.corr.identify_format(binary_bytes)
         if self.format_name == "PE":
@@ -554,82 +558,119 @@ class BinaryIntelEngine:
             disassembly_preview=disasm_preview,
         )
 
+    def _read_pattern_range(self, offset: int, length: int) -> bytes:
+        """Read an exact, validated range for pattern evidence and context."""
+        size = len(self.binary_bytes)
+        if (
+            not isinstance(offset, int) or isinstance(offset, bool)
+            or not isinstance(length, int) or isinstance(length, bool)
+            or offset < 0 or length < 0 or offset > size
+            or length > size - offset
+        ):
+            raise ValueError("pattern_range_out_of_bounds")
+        if self.cancel_check is not None:
+            self.cancel_check()
+        raw = (
+            self.binary_bytes[offset:offset + length]
+            if self.read_range is None
+            else self.read_range(offset, length)
+        )
+        if not isinstance(raw, (bytes, bytearray, memoryview)) or len(raw) != length:
+            raise ValueError("range_reader_returned_incorrect_length")
+        return bytes(raw)
+
+    def _iter_pattern_matches(self, pattern: re.Pattern, pattern_length: int):
+        """Yield absolute offsets with bounded overlap across chunk boundaries."""
+        if pattern_length <= 0:
+            return
+        size = len(self.binary_bytes)
+        offset = 0
+        carry = b""
+        while offset < size:
+            if self.cancel_check is not None:
+                self.cancel_check()
+            take = min(self.pattern_chunk_bytes, size - offset)
+            chunk = self._read_pattern_range(offset, take)
+            combined = carry + chunk
+            boundary = len(carry)
+            base_offset = offset - boundary
+            for match in pattern.finditer(combined):
+                if match.end() > boundary:
+                    absolute = base_offset + match.start()
+                    if 0 <= absolute < size:
+                        yield absolute
+            overlap = min(pattern_length - 1, len(combined))
+            carry = combined[-overlap:] if overlap else b""
+            offset += take
+
     def find_patterns(self, query_pattern: str, max_hits: int = 50) -> List[PatternHit]:
-        """
-        Phase 43.4: Search binary for ASCII strings, UTF-16LE wide strings, or hex byte patterns
-        (including `??` wildcards like `48 89 E5 ??`) and resolve every match to its VA and section.
-        """
+        """Search ASCII, UTF-16LE and wildcard-hex patterns in bounded windows."""
+        if not isinstance(query_pattern, str):
+            raise ValueError("query_pattern_must_be_string")
+        if not isinstance(max_hits, int) or isinstance(max_hits, bool) or max_hits <= 0:
+            return []
         q = query_pattern.strip()
         hits: List[PatternHit] = []
         if not q:
             return hits
 
-        # Check if query is a hex byte pattern (e.g. "48 89 e5" or "48 89 ??")
         tokens = q.split()
         is_hex_pat = len(tokens) >= 2 and all(
-            t == "??" or (len(t) == 2 and all(c in "0123456789abcdefABCDEF" for c in t))
-            for t in tokens
+            token == "??" or (
+                len(token) == 2 and all(c in "0123456789abcdefABCDEF" for c in token)
+            )
+            for token in tokens
         )
-
         if is_hex_pat:
-            regex_bytes = b"".join(b"." if t == "??" else re.escape(bytes.fromhex(t)) for t in tokens)
-            for m in re.finditer(regex_bytes, self.binary_bytes, re.DOTALL):
-                off = m.start()
+            pattern_bytes = b"".join(
+                b"." if token == "??" else re.escape(bytes.fromhex(token))
+                for token in tokens
+            )
+            pattern = re.compile(pattern_bytes, re.DOTALL)
+            for off in self._iter_pattern_matches(pattern, len(tokens)):
+                matched = self._read_pattern_range(off, len(tokens))
+                context = self._read_pattern_range(off, min(16, len(self.binary_bytes) - off))
                 va, sec = self._file_offset_to_va(off)
-                hits.append(
-                    PatternHit(
-                        file_offset=hex(off),
-                        virtual_address=hex(va),
-                        section_name=sec,
-                        match_type="HEX_PATTERN",
-                        matched_value=self.binary_bytes[off : off + len(tokens)].hex(" ").upper(),
-                        context_hex=self.binary_bytes[off : off + 16].hex(" ").upper(),
-                    )
-                )
+                hits.append(PatternHit(
+                    file_offset=hex(off), virtual_address=hex(va), section_name=sec,
+                    match_type="HEX_PATTERN", matched_value=matched.hex(" ").upper(),
+                    context_hex=context.hex(" ").upper(),
+                ))
                 if len(hits) >= max_hits:
                     break
             return hits
 
-        # Otherwise search case-insensitive ASCII and UTF-16LE
-        try:
-            pat_ascii = re.compile(re.escape(q.encode("ascii", errors="ignore")), re.IGNORECASE)
-            for m in pat_ascii.finditer(self.binary_bytes):
-                off = m.start()
+        ascii_query = q.encode("ascii", errors="ignore")
+        if ascii_query:
+            pat_ascii = re.compile(re.escape(ascii_query), re.IGNORECASE)
+            for off in self._iter_pattern_matches(pat_ascii, len(ascii_query)):
+                snippet_raw = self._read_pattern_range(off, min(48, len(self.binary_bytes) - off))
+                context = self._read_pattern_range(off, min(16, len(self.binary_bytes) - off))
+                snippet = snippet_raw.split(b"\\x00", 1)[0].decode("ascii", errors="replace")
                 va, sec = self._file_offset_to_va(off)
-                snippet = self.binary_bytes[off : off + 48].split(b"\x00", 1)[0].decode("ascii", errors="replace")
-                hits.append(
-                    PatternHit(
-                        file_offset=hex(off),
-                        virtual_address=hex(va),
-                        section_name=sec,
-                        match_type="ASCII_STRING",
-                        matched_value=snippet,
-                        context_hex=self.binary_bytes[off : off + 16].hex(" ").upper(),
-                    )
-                )
+                hits.append(PatternHit(
+                    file_offset=hex(off), virtual_address=hex(va), section_name=sec,
+                    match_type="ASCII_STRING", matched_value=snippet,
+                    context_hex=context.hex(" ").upper(),
+                ))
                 if len(hits) >= max_hits:
                     return hits
 
-            pat_u16 = re.compile(re.escape(q.encode("utf-16le", errors="ignore")), re.IGNORECASE)
-            for m in pat_u16.finditer(self.binary_bytes):
-                off = m.start()
+        utf16_query = q.encode("utf-16le", errors="ignore")
+        if utf16_query:
+            pat_u16 = re.compile(re.escape(utf16_query), re.IGNORECASE)
+            for off in self._iter_pattern_matches(pat_u16, len(utf16_query)):
+                snippet_raw = self._read_pattern_range(off, min(64, len(self.binary_bytes) - off))
+                context = self._read_pattern_range(off, min(16, len(self.binary_bytes) - off))
+                snippet = snippet_raw.decode("utf-16le", errors="ignore").split("\\x00", 1)[0]
                 va, sec = self._file_offset_to_va(off)
-                snippet = self.binary_bytes[off : off + 64].decode("utf-16le", errors="ignore").split("\x00", 1)[0]
-                hits.append(
-                    PatternHit(
-                        file_offset=hex(off),
-                        virtual_address=hex(va),
-                        section_name=sec,
-                        match_type="UTF16LE_STRING",
-                        matched_value=snippet,
-                        context_hex=self.binary_bytes[off : off + 16].hex(" ").upper(),
-                    )
-                )
+                hits.append(PatternHit(
+                    file_offset=hex(off), virtual_address=hex(va), section_name=sec,
+                    match_type="UTF16LE_STRING", matched_value=snippet,
+                    context_hex=context.hex(" ").upper(),
+                ))
                 if len(hits) >= max_hits:
                     break
-        except Exception:
-            pass
-
         return hits
 
     def get_full_dossier(self) -> Dict[str, Any]:

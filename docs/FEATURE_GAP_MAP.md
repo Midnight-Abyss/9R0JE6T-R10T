@@ -252,3 +252,8 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 ### ELF analyzer range migration — implemented increment (2026-12-13)
 
 The unified binary-identification path now passes the verified snapshot range reader and cancellation callback into ELFAnalyzer. Header and table records are decoded through exact-length bounded reads; interpreter data is capped at 4 KiB; section-name tables at 4 MiB; dynamic/symbol string tables at 16 MiB; and file/section entropy is accumulated from 64 KiB windows over at most 16 MiB. Bytes-only callers remain compatible. Remaining gap: BinaryIntelEngine and several dossier, pattern, disassembly, and downstream analysis methods still retain or consume the whole image. This is parser-level range migration, not complete range-native orchestration.
+
+
+### 2026-12-13 — range-backed pattern search
+
+The unified dossier path now supplies the immutable snapshot range reader to BinaryIntelEngine.find_patterns. ASCII, UTF-16LE and wildcard-hex patterns scan in 64 KiB windows with overlap sized to the pattern, so cross-window matches are retained without materializing another whole-image buffer. Match/context bytes are fetched as small exact-length ranges; cancellation is checked between windows. Regression tests cover ASCII/hex/UTF-16LE boundary matches, byte-path equivalence and short-read rejection. Remaining whole-image consumers include portions of dossier generation, disassembly previews, bytecode/config/crypto/archive analysis, memory-dump analysis, PCAP/firmware routines and some cross-correlation helpers. This increment does not eliminate the initial full snapshot or make the dossier globally range-native.

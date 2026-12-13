@@ -167,3 +167,8 @@ The unified binary-identification command passes `AnalysisState.read_target_rang
 ## ELF analyzer range reads
 
 The unified binary-identification command passes the verified snapshot range reader and cooperative cancellation callback into ELFAnalyzer. ELF identification/header fields, program and section records, dynamic entries, and symbol records are read as exact-length ranges. Interpreter strings are capped at 4 KiB, section-name tables at 4 MiB, and dynamic/symbol string tables at 16 MiB. File and section entropy are accumulated in 64 KiB windows over at most the first 16 MiB of each requested region, avoiding section-sized byte-string materialization. Bytes-only standalone construction remains supported. The analyzer still receives a length/addressable target object, and other BinaryIntelEngine operations remain whole-image consumers; snapshot creation still copies the complete source to temporary storage.
+
+
+## Range-backed pattern search
+
+The unified dossier command passes the verified snapshot range reader into BinaryIntelEngine. ASCII, UTF-16LE and wildcard-hex searches operate over 64 KiB windows and retain only the pattern-sized overlap needed to detect matches spanning a window boundary. The scanner fetches exact-length match and context ranges and checks cancellation between windows; malformed or short callback results fail closed. This reduces additional whole-image scan materialization, while BinaryIntelEngine still retains the target's addressable bytes/mmap view and other dossier engines may still consume full buffers. Per-command target-read and returned-allocation accounting remains enforced by AnalysisState.read_target_range.

@@ -5621,7 +5621,8 @@ class AnalysisCommandRegistry:
     def _build_dossier(state: AnalysisState) -> Dict[str, Any]:
         data = state.read_target_buffer()
         dossier = BinaryIntelEngine(
-            data, filepath=state.target_path, cancel_check=state.check_cancelled
+            data, filepath=state.target_path, cancel_check=state.check_cancelled,
+            read_range=state.read_target_range,
         ).get_full_dossier()
         return {"dossier": dossier}
 

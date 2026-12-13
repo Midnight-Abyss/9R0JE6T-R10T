@@ -438,3 +438,13 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - [x] Bound section-name strings to 4 MiB, dynamic/symbol strings to 16 MiB, and interpreter strings to 4 KiB.
 - [x] Preserve bytes-only construction and add short-read, bounds, callback-equivalence, and cancellation regression coverage.
 - [ ] Continue migrating legacy BinaryIntelEngine consumers that still require full-image bytes; this increment does not claim end-to-end range-native analysis.
+
+
+## 2026-12-13 implementation increment — range-backed pattern search
+
+- [x] Add exact-length bounded reads for pattern evidence and context.
+- [x] Scan ASCII, UTF-16LE and wildcard-hex patterns in 64 KiB windows with cross-window overlap.
+- [x] Preserve match offsets and virtual-address/section resolution while avoiding a second whole-image regex scan buffer.
+- [x] Wire the verified snapshot range reader into unified dossier generation.
+- [x] Add boundary, equivalence, short-read and invalid-query regressions.
+- [ ] Migrate remaining dossier generators and specialist analysis engines to range/stream contracts; ship independent slices whenever their contracts are testable.
