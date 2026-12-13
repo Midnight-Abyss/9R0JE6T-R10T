@@ -98,6 +98,7 @@ class NativeRustAccelerator:
     _compile_lock = threading.Lock()
 
     _native_isolation_quarantined: bool = False
+    _last_native_worker_backend: str = "unknown"
 
     @classmethod
     def _execute_native_operation(cls, operation: str, args: tuple) -> Dict[str, Any]:
