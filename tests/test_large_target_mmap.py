@@ -101,6 +101,27 @@ class LargeTargetMmapTests(unittest.TestCase):
                 self.assertEqual(consumed["allocation_bytes"], len(payload) + 24)
                 self.assertIsNotNone(state._target_data)
 
+    def test_small_range_rejects_budget_that_cannot_cover_cache_materialization(self):
+        payload = b"T" * 8192
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "small-range-budget-exhaustion.bin"
+            state = self._state(path, payload)
+            from reverse_forge.analysis_orchestrator import AnalysisResourceBudget
+            state._resource_budget = AnalysisResourceBudget(limits={
+                "work_units": 100,
+                "target_read_bytes": len(payload),
+                "allocation_bytes": len(payload),
+                "recursion_depth": 8,
+            })
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16384):
+                with self.assertRaisesRegex(
+                    RuntimeError, "resource_budget_exhausted:target_read_bytes"
+                ):
+                    state.read_target_range(0, 16)
+            # The command fails before publishing a partial cache.
+            self.assertIsNone(state._target_data)
+            self.assertIsNone(state._target_snapshot_file)
+
     def test_large_range_reads_use_aligned_short_lived_windows(self):
         payload = bytes(range(251)) * 8192
         with tempfile.TemporaryDirectory() as temp:
