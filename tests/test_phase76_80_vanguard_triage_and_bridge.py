@@ -11,6 +11,7 @@ Verifies the Strategic Layer-1 Triage & Layer-2 Bridge Architecture:
 import io
 import json
 import os
+import random
 import socketserver
 import struct
 import subprocess
@@ -49,7 +50,7 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
     def test_range_backed_zip_triage_uses_bounded_reads_without_archive_materialization(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("payload.exe", b"MZ" + bytes(range(256)) * 512)
+            zf.writestr("payload.exe", b"MZ" + random.Random(0x4D4F5252).randbytes(128 * 1024))
             zf.writestr("notes.txt", b"safe notes")
         archive = buf.getvalue()
         self.assertGreater(len(archive), 65577)  # Keep ZIP EOCD tail reads smaller than the archive.
