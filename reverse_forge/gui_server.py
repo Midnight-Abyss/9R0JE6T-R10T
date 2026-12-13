@@ -2273,6 +2273,13 @@ async function requestWorkbenchToken() {
 }
 
 async function fetchWorkbenchJson(url, options = {}) {
+  const pathname = new URL(url, window.location.href).pathname;
+  const publicApiRoutes = new Set(['/api/status', '/api/capabilities']);
+  if (pathname.startsWith('/api/') && !publicApiRoutes.has(pathname)) {
+    if (!(await requestWorkbenchToken())) {
+      throw new Error('Verified Morrow bearer token is required');
+    }
+  }
   const headers = new Headers(options.headers || {});
   if (activeWorkbenchToken && !headers.has('Authorization')) {
     headers.set('Authorization', 'Bearer ' + activeWorkbenchToken);
@@ -4659,6 +4666,25 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
+
+        # Default-deny API reads. Only non-sensitive service metadata remains public;
+        # every target, project, job, or analysis endpoint requires a verified principal.
+        public_api_routes = {"/api/status", "/api/capabilities"}
+        legacy_method_rejection_routes = {
+            "/api/cloud/sync", "/api/pipeline", "/api/debug", "/api/force-exec",
+        }
+        if (
+            path.startswith("/api/")
+            and path not in public_api_routes
+            and path not in legacy_method_rejection_routes
+        ):
+            api_user = self._get_auth_user()
+            if not api_user or not api_user.is_cryptographically_verified():
+                self._json_response(
+                    {"status": "error", "error": "Verified authentication required for API access"},
+                    status=401,
+                )
+                return
 
         if path in ("/", "/index.html"):
             self.send_response(200)
