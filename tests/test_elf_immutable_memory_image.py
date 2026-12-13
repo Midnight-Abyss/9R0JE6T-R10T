@@ -61,6 +61,31 @@ def test_elf_relro_relative_relocations_build_immutable_pointer_table(tmp_path):
     assert all(row["section"] == ".data.rel.ro" for row in metadata["records"])
 
 
+def test_elf_metadata_and_memory_table_use_bounded_snapshot_ranges(tmp_path):
+    binary = _compile_fixture(tmp_path)
+    data = binary.read_bytes()
+    ranges = []
+
+    def read_range(offset, length):
+        ranges.append((offset, length))
+        return data[offset:offset + length]
+
+    indexer = WholeBinaryFunctionIndexer(data, {}, read_range=read_range)
+    table, metadata = indexer.build_immutable_memory_table()
+
+    assert indexer.elf_metadata["parse_status"] == "supported_elf64_little_x86_64"
+    assert metadata["status"] == "parsed"
+    assert len(table) == 2
+    assert ranges
+    assert all(offset >= 0 and length > 0 and offset + length <= len(data)
+               for offset, length in ranges)
+    # The ELF header and table entries are read as small structures, not by
+    # slicing the complete image through the callback.
+    assert (0, 6) in ranges
+    assert any(length == 56 for _, length in ranges)
+    assert all(length <= indexer.MAX_PLT_SCAN_BYTES for _, length in ranges)
+
+
 def test_elf_memory_table_budget_discards_partial_table(tmp_path):
     binary = _compile_fixture(tmp_path)
     indexer = WholeBinaryFunctionIndexer(binary.read_bytes(), {})

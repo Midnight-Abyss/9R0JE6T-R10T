@@ -140,3 +140,8 @@ Cached mmap access is charged against each requesting command's target-read
 budget. It is not charged as a Python byte allocation because the mapped view
 is file-backed; OS page residency remains governed by the worker's platform
 containment mode rather than this logical counter.
+
+
+### ELF parser range reads and VSA pointer-table evidence
+
+The ELF64 x86-64 parser now obtains identification/header fields, program and section headers, dynamic entries, symbol/relocation entries, and PLT scan windows through the validated snapshot range reader. Section-name and symbol string tables remain explicitly bounded materializations under existing parser budgets. The immutable pointer-table builder continues to read only bounded aligned slots and inherits snapshot identity, cancellation, and per-command byte accounting through that same reader. The VSA engine consumes the resulting bounded evidence table; it does not receive a raw image buffer. This does not yet make every ELF consumer or every binary-format parser range-native.

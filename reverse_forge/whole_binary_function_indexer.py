@@ -155,6 +155,10 @@ class WholeBinaryFunctionIndexer:
             raise RuntimeError("function_index_range_reader_returned_invalid_length")
         return bytes(result)
 
+    def _unpack_range(self, fmt: str, offset: int) -> tuple:
+        """Unpack a fixed-size structure from the verified snapshot without slicing its mmap."""
+        return struct.unpack(fmt, self._read_range(offset, struct.calcsize(fmt)))
+
     def _detect_arch(self) -> str:
         arch_str = str(self.metadata.get("architecture", "x64")).lower()
         if "arm64" in arch_str or "aarch64" in arch_str:
@@ -181,7 +185,7 @@ class WholeBinaryFunctionIndexer:
         self.entry_va = self._parse_hex_or_int(self.metadata.get("entry_point"), 0x401000)
 
         # Identify ELF class, byte order and machine before parsing its tables.
-        is_elf = len(self.data) >= 4 and self.data[:4] == bytes((127, 69, 76, 70))
+        is_elf = len(self.data) >= 4 and self._read_range(0, 4) == bytes((127, 69, 76, 70))
         if is_elf:
             if len(self.data) < 16:
                 self.elf_metadata = {
@@ -190,11 +194,10 @@ class WholeBinaryFunctionIndexer:
                     "parse_error": "ELF identification header is truncated",
                 }
                 return
-            ident_class, ident_data = self.data[4], self.data[5]
-            ident_version = self.data[6]
+            ident_class, ident_data, ident_version = self._read_range(4, 3)
             endian = "<" if ident_data == 1 else ">" if ident_data == 2 else None
-            elf_type = struct.unpack_from(endian + "H", self.data, 16)[0] if endian and len(self.data) >= 18 else None
-            machine = struct.unpack_from(endian + "H", self.data, 18)[0] if endian and len(self.data) >= 20 else None
+            elf_type = self._unpack_range(endian + "H", 16)[0] if endian and len(self.data) >= 18 else None
+            machine = self._unpack_range(endian + "H", 18)[0] if endian and len(self.data) >= 20 else None
             machine_names = {3: "x86", 40: "arm", 62: "x86_64", 183: "aarch64", 243: "riscv"}
             self.elf_metadata = {
                 "is_elf": True,
@@ -263,10 +266,10 @@ class WholeBinaryFunctionIndexer:
         d = self.data
         meta = self.elf_metadata
         try:
-            if len(d) < 64 or d[:4] != bytes((127, 69, 76, 70)) or d[4:6] != bytes((2, 1)):
+            if len(d) < 64 or self._read_range(0, 6) != bytes((127, 69, 76, 70, 2, 1)):
                 raise ValueError("invalid ELF64 little-endian identification")
-            e_type, e_machine = struct.unpack_from("<HH", d, 16)
-            e_version = struct.unpack_from("<I", d, 20)[0]
+            e_type, e_machine = self._unpack_range("<HH", 16)
+            e_version = self._unpack_range("<I", 20)[0]
             if e_version != 1:
                 raise ValueError("invalid ELF header version")
             if e_type not in (1, 2, 3):
@@ -275,9 +278,9 @@ class WholeBinaryFunctionIndexer:
                 return
             if e_machine != 62:
                 raise ValueError(f"unsupported ELF machine: {e_machine}")
-            e_entry = struct.unpack_from("<Q", d, 24)[0]
-            e_phoff, e_shoff = struct.unpack_from("<QQ", d, 32)
-            e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHHHHH", d, 52)
+            e_entry = self._unpack_range("<Q", 24)[0]
+            e_phoff, e_shoff = self._unpack_range("<QQ", 32)
+            e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = self._unpack_range("<HHHHHH", 52)
             if e_ehsize < 64:
                 raise ValueError("ELF header entry size is smaller than ELF64 header")
             self.entry_va = e_entry or self.entry_va
@@ -294,7 +297,7 @@ class WholeBinaryFunctionIndexer:
                 for i in range(e_phnum):
                     self._checkpoint()
                     base = e_phoff + i * e_phentsize
-                    p_type, p_flags, p_offset, p_vaddr, _, p_filesz, p_memsz, _ = struct.unpack_from("<IIQQQQQQ", d, base)
+                    p_type, p_flags, p_offset, p_vaddr, _, p_filesz, p_memsz, _ = self._unpack_range("<IIQQQQQQ", base)
                     if p_type == 0x6474E552 and p_memsz:
                         if p_memsz > 0xFFFFFFFFFFFFFFFF - p_vaddr:
                             raise ValueError("GNU_RELRO program-header range overflows ELF64 address space")
@@ -333,7 +336,7 @@ class WholeBinaryFunctionIndexer:
                             self.dynamic_metadata_status = "bounded_incomplete"
                             parsed_tags = {}
                             break
-                        tag, value = struct.unpack_from("<qQ", d, dynamic_pos)
+                        tag, value = self._unpack_range("<qQ", dynamic_pos)
                         if tag == 0:
                             break
                         parsed_tags.setdefault(int(tag), []).append(int(value))
@@ -352,7 +355,7 @@ class WholeBinaryFunctionIndexer:
                 return
             if e_shoff == 0 or e_shentsize < 64 or e_shoff > len(d):
                 raise ValueError("section-header table has invalid offset or entry size")
-            sh0 = struct.unpack_from("<IIQQQQIIQQ", d, e_shoff) if e_shoff + 64 <= len(d) else None
+            sh0 = self._unpack_range("<IIQQQQIIQQ", e_shoff) if e_shoff + 64 <= len(d) else None
             if e_shnum == 0:
                 if sh0 is None:
                     raise ValueError("extended section count has no section zero")
@@ -374,7 +377,7 @@ class WholeBinaryFunctionIndexer:
                 base = e_shoff + i * e_shentsize
                 if base + 64 > len(d):
                     raise ValueError(f"section header {i} is truncated")
-                fields = struct.unpack_from("<IIQQQQIIQQ", d, base)
+                fields = self._unpack_range("<IIQQQQIIQQ", base)
                 sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, _, sh_entsize = fields
                 if sh_type != 8 and (sh_offset > len(d) or sh_size > len(d) - sh_offset):
                     raise ValueError(f"section {i} exceeds file bounds")
@@ -394,7 +397,7 @@ class WholeBinaryFunctionIndexer:
             if shstr_size > self.MAX_ELF_TOTAL_STRING_TABLE_BYTES:
                 raise _ParserBudgetExceeded("ELF aggregate string-table bytes exceed parser budget")
             total_string_table_bytes = shstr_size
-            shstr = d[shstr_section["offset"]:shstr_section["offset"] + shstr_size]
+            shstr = self._read_range(int(shstr_section["offset"]), shstr_size)
             sections: Dict[str, Dict[str, Any]] = {}
             for sec in raw_sections:
                 self._checkpoint()
@@ -450,7 +453,7 @@ class WholeBinaryFunctionIndexer:
                         raise _ParserBudgetExceeded("ELF symbol string table exceeds byte budget")
                     if strtab_size > self.MAX_ELF_TOTAL_STRING_TABLE_BYTES - total_string_table_bytes:
                         raise _ParserBudgetExceeded("ELF aggregate string-table bytes exceed parser budget")
-                    strings = d[str_sec["offset"]:str_sec["offset"] + strtab_size]
+                    strings = self._read_range(int(str_sec["offset"]), strtab_size)
                     string_table_cache[strtab_index] = strings
                     total_string_table_bytes += strtab_size
                 entsize = sec["entsize"] or 24
@@ -464,7 +467,7 @@ class WholeBinaryFunctionIndexer:
                 symbol_defined: List[bool] = []
                 for off in range(0, sec["size"], entsize):
                     self._checkpoint()
-                    st_name, st_info, _, st_shndx, st_value, st_size = struct.unpack_from("<IBBHQQ", d, sec["offset"] + off)
+                    st_name, st_info, _, st_shndx, st_value, st_size = self._unpack_range("<IBBHQQ", int(sec["offset"]) + off)
                     if st_name >= len(strings) and st_name != 0:
                         raise ValueError(f"symbol table {sec['index']} has invalid name offset")
                     end_symbol = strings.find(bytes((0,)), st_name)
@@ -513,9 +516,9 @@ class WholeBinaryFunctionIndexer:
                     self._checkpoint()
                     pos = sec["offset"] + off
                     if is_rela:
-                        r_offset, r_info, r_addend = struct.unpack_from("<QQq", d, pos)
+                        r_offset, r_info, r_addend = self._unpack_range("<QQq", pos)
                     else:
-                        r_offset, r_info = struct.unpack_from("<QQ", d, pos)
+                        r_offset, r_info = self._unpack_range("<QQ", pos)
                         r_addend = None
                     sym_idx = r_info >> 32
                     reloc_type = r_info & 0xFFFFFFFF
@@ -552,7 +555,7 @@ class WholeBinaryFunctionIndexer:
                 psec = sections.get(pname)
                 if not psec or psec["offset"] + psec["size"] > len(d):
                     continue
-                p_data = d[psec["offset"]:psec["offset"] + psec["size"]]
+                p_data = self._read_range(int(psec["offset"]), int(psec["size"]))
                 for i in range(max(0, len(p_data) - 5)):
                     if (i & 0xFFF) == 0:
                         self._checkpoint()

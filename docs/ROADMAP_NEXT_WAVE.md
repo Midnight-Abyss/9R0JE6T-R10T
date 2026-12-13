@@ -405,3 +405,8 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Cached full-buffer requests now charge the requesting command's target-read budget even when the immutable mmap was created by an earlier command. This closes a per-command accounting bypass; mmap-backed access is counted as target bytes read, not as a Python allocation.
 - Regression coverage verifies range-reader use during compiled ELF function discovery, bounded aggregate code reads, and budget enforcement on a cached mmap.
 - Snapshot creation still copies the complete source into a private temporary file. Eliminating that copy requires a platform-qualified immutable snapshot primitive or a stronger source-file locking/version contract and remains open.
+
+
+### ELF parser range reads and VSA pointer-table evidence
+
+The ELF64 x86-64 parser now obtains identification/header fields, program and section headers, dynamic entries, symbol/relocation entries, and PLT scan windows through the validated snapshot range reader. Section-name and symbol string tables remain explicitly bounded materializations under existing parser budgets. The immutable pointer-table builder continues to read only bounded aligned slots and inherits snapshot identity, cancellation, and per-command byte accounting through that same reader. The VSA engine consumes the resulting bounded evidence table; it does not receive a raw image buffer. This does not yet make every ELF consumer or every binary-format parser range-native.

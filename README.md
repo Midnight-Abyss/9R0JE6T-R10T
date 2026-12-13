@@ -288,3 +288,8 @@ range reads retain cancellation and per-command byte accounting. ELF metadata
 header/table parsing still uses the read-only buffer interface, and creating
 the immutable snapshot still copies the source to temporary storage. This is a
 bounded migration, not a claim that every parser is fully streaming.
+
+
+### ELF and VSA range-backed evidence
+
+The ELF64 x86-64 indexer now reads structural records and bounded PLT evidence through the verified snapshot range reader. String tables remain capped materializations. Immutable pointer-table construction reads bounded slots, and VSA receives only the resulting evidence map—not the target image. Other parser paths still require range-native migration.
