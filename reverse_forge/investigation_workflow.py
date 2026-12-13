@@ -205,12 +205,13 @@ class InvestigationWorkflowEngine:
     def _resource_budget_failure(state: InvestigationState, *, check_iterations: bool = True) -> Optional[str]:
         budget_seconds = state.spec.budget_seconds
         max_iterations = state.spec.max_iterations
-        if (
-            isinstance(budget_seconds, bool)
-            or not isinstance(budget_seconds, (int, float))
-            or not math.isfinite(float(budget_seconds))
-            or budget_seconds <= 0
-        ):
+        if isinstance(budget_seconds, bool) or not isinstance(budget_seconds, (int, float)):
+            return "invalid_wall_time_budget"
+        try:
+            budget_value = float(budget_seconds)
+        except (TypeError, ValueError, OverflowError):
+            return "invalid_wall_time_budget"
+        if not math.isfinite(budget_value) or budget_value <= 0:
             return "invalid_wall_time_budget"
         if (
             isinstance(max_iterations, bool)
@@ -464,7 +465,8 @@ class InvestigationWorkflowEngine:
         # Read a bounded prefix and persist its exact scope; never imply full-file coverage.
         if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
             raise ValueError("investigation_prefix_limit_must_be_positive")
-        resource_budget = state.spec.compiled_intent.get("resource_budget", {})
+        compiled_intent = state.spec.compiled_intent
+        resource_budget = compiled_intent.get("resource_budget", {}) if isinstance(compiled_intent, dict) else {}
         configured_input_limit = resource_budget.get("max_input_bytes") if isinstance(resource_budget, dict) else None
         if type(configured_input_limit) is int and 1 <= configured_input_limit <= 64 * 1024 * 1024:
             max_bytes = min(max_bytes, configured_input_limit)
@@ -788,7 +790,8 @@ class InvestigationWorkflowEngine:
 
         code_slice, _ = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
         detection = YaraSigmaIOCGenerator().generate_all(data, dossier, code_slice=code_slice)
-        resource_budget = state.spec.compiled_intent.get("resource_budget", {})
+        compiled_intent = state.spec.compiled_intent
+        resource_budget = compiled_intent.get("resource_budget", {}) if isinstance(compiled_intent, dict) else {}
         output_limit = resource_budget.get("max_output_bytes") if isinstance(resource_budget, dict) else None
         generated_outputs = (
             detection.yara_rule_source,
