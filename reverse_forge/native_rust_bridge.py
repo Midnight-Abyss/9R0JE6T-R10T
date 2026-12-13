@@ -84,6 +84,10 @@ def _native_worker_dispatch(operation: str, args: tuple, forced_backend=None) ->
 
 
 
+class NativeIntentCompilerError(RuntimeError):
+    """Raised when an available Rust intent compiler fails closed."""
+
+
 class NativeRustAccelerator:
     """
     Manages compilation, ABI verification, and zero-copy FFI execution across
