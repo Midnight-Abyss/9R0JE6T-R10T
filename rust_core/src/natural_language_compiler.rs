@@ -9,6 +9,7 @@ use std::fmt::{self, Write as _};
 pub const MAX_INTENT_BYTES: usize = 4096;
 pub const MAX_TOKENS: usize = 512;
 pub const MAX_CLAUSES: usize = 32;
+pub const INTENT_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Objective {
@@ -460,8 +461,8 @@ impl IntentPlan {
         let target_architecture = self.target_architecture.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
         let evidence = self.requested_evidence.iter().map(|value| format!("\"{}\"", json_escape(value))).collect::<Vec<_>>().join(",");
         format!(
-            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"requires_clarification\":{},\"target\":{},\"target_format\":{},\"target_architecture\":{},\"requested_evidence\":[{}],\"resource_budget\":{{\"wall_time_seconds\":{},\"max_iterations\":{},\"max_input_bytes\":{},\"max_output_bytes\":{},\"max_capability_nodes\":{}}},\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
-            json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
+            "{{\"status\":\"ok\",\"schema_version\":{},\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"requires_clarification\":{},\"target\":{},\"target_format\":{},\"target_architecture\":{},\"requested_evidence\":[{}],\"resource_budget\":{{\"wall_time_seconds\":{},\"max_iterations\":{},\"max_input_bytes\":{},\"max_output_bytes\":{},\"max_capability_nodes\":{}}},\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
+            INTENT_SCHEMA_VERSION, json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
             self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present,
             self.requires_clarification, target, target_format, target_architecture, evidence,
             self.resource_budget.wall_time_seconds, self.resource_budget.max_iterations,
