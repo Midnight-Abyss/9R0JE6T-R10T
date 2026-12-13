@@ -76,6 +76,31 @@ class LargeTargetMmapTests(unittest.TestCase):
             self.assertIsNotNone(state._target_snapshot_file)
             state.close_target_snapshot()
 
+    def test_first_small_range_read_accounts_for_full_cache_materialization(self):
+        payload = b"S" * 8192
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "small-range-budget-target.bin"
+            state = self._state(path, payload)
+            from reverse_forge.analysis_orchestrator import AnalysisResourceBudget
+            state._resource_budget = AnalysisResourceBudget(limits={
+                "work_units": 100,
+                "target_read_bytes": 9000,
+                "allocation_bytes": 9000,
+                "recursion_depth": 8,
+            })
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 16384):
+                self.assertEqual(state.read_target_range(100, 16), payload[100:116])
+                consumed = state._resource_budget.snapshot()["consumed"]
+                self.assertEqual(consumed["target_read_bytes"], len(payload) + 16)
+                self.assertEqual(consumed["allocation_bytes"], len(payload) + 16)
+                # The bytes cache is now populated: a later range charges only
+                # its returned copy, not another complete source read/allocation.
+                self.assertEqual(state.read_target_range(200, 8), payload[200:208])
+                consumed = state._resource_budget.snapshot()["consumed"]
+                self.assertEqual(consumed["target_read_bytes"], len(payload) + 24)
+                self.assertEqual(consumed["allocation_bytes"], len(payload) + 24)
+                self.assertIsNotNone(state._target_data)
+
     def test_large_range_reads_use_aligned_short_lived_windows(self):
         payload = bytes(range(251)) * 8192
         with tempfile.TemporaryDirectory() as temp:

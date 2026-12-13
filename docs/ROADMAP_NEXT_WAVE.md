@@ -410,3 +410,11 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 ### ELF parser range reads and VSA pointer-table evidence
 
 The ELF64 x86-64 parser now obtains identification/header fields, program and section headers, dynamic entries, symbol/relocation entries, and PLT scan windows through the validated snapshot range reader. Section-name and symbol string tables remain explicitly bounded materializations under existing parser budgets. The immutable pointer-table builder continues to read only bounded aligned slots and inherits snapshot identity, cancellation, and per-command byte accounting through that same reader. The VSA engine consumes the resulting bounded evidence table; it does not receive a raw image buffer. This does not yet make every ELF consumer or every binary-format parser range-native.
+
+
+### 2026-12-13 implementation checkpoint — small-target range accounting
+
+- Corrected the first small-target range read: when it materializes the complete in-memory cache, the command now charges the full source read and retained cache allocation in addition to the requested range copy.
+- Later reads served from the populated cache charge only the requested range and returned allocation; they do not charge the source read again.
+- Added a regression that checks both the first materialization and subsequent cache-hit accounting.
+- This is logical per-command resource accounting. It does not claim that cache allocation is incremental or that RSS is continuously measured.

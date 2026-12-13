@@ -145,3 +145,15 @@ containment mode rather than this logical counter.
 ### ELF parser range reads and VSA pointer-table evidence
 
 The ELF64 x86-64 parser now obtains identification/header fields, program and section headers, dynamic entries, symbol/relocation entries, and PLT scan windows through the validated snapshot range reader. Section-name and symbol string tables remain explicitly bounded materializations under existing parser budgets. The immutable pointer-table builder continues to read only bounded aligned slots and inherits snapshot identity, cancellation, and per-command byte accounting through that same reader. The VSA engine consumes the resulting bounded evidence table; it does not receive a raw image buffer. This does not yet make every ELF consumer or every binary-format parser range-native.
+
+
+## Small-target range-read accounting
+
+A first bounded range read against a small target may populate the complete in-memory
+bytes cache (up to the configured cache threshold). The resource budget therefore
+charges the full source read and full retained cache allocation, in addition to the
+requested range copy. Subsequent range reads served from that cache charge only the
+requested range and its returned allocation. Large-target range reads continue to
+charge the initial verified snapshot copy once and each returned window separately.
+This keeps accounting aligned with actual materialization rather than treating a
+small range request as proof that only that many source bytes were read.

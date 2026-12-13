@@ -599,6 +599,13 @@ class AnalysisState:
         # Small targets retain the simple bytes cache. Large targets are copied
         # once into a hash-verified private snapshot, then accessed through
         # short-lived, allocation-granularity-aligned mmap windows.
+        if self._target_data is None and self.size <= MAX_TARGET_CACHE_BYTES:
+            # The first bounded read materializes the complete small-target
+            # bytes cache. Account for that physical read and retained allocation
+            # in addition to the requested range copy; later cache hits charge
+            # only the requested range above.
+            self.consume_resource("target_read_bytes", self.size)
+            self.consume_resource("allocation_bytes", self.size)
         if self._target_data is not None or self.size <= MAX_TARGET_CACHE_BYTES:
             data = self.read_target_bytes(_account_read=False)
             self.check_cancelled()
