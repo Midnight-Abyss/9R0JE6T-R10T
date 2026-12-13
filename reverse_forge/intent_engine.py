@@ -193,7 +193,19 @@ class IntentCompiler:
             selected = []
             for tool_id in native_plan.get("capability_nodes", []):
                 capability = self.registry.get_tool(tool_id)
-                if capability is not None and capability.matches_target(format_hint or "*", arch_hint or "*"):
+                if capability is None:
+                    continue
+                format_ok = (
+                    not format_hint
+                    or "*" in capability.supported_formats
+                    or format_hint.upper() in [value.upper() for value in capability.supported_formats]
+                )
+                arch_ok = (
+                    not arch_hint
+                    or "*" in capability.supported_architectures
+                    or arch_hint.upper() in [value.upper() for value in capability.supported_architectures]
+                )
+                if format_ok and arch_ok:
                     selected.append(tool_id)
             unresolved = list(native_plan.get("unresolved", []))
             if len(objective_names) > 1:
