@@ -1476,13 +1476,17 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _identify_binary(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
+        # Format probing needs only a bounded prefix; parser structures and
+        # file-backed tables are fetched through the verified snapshot range API.
+        prefix = state.read_target_range(0, min(state.size, 64))
         corr = CorrelationEngine()
-        fmt = corr.identify_format(data)
+        fmt = corr.identify_format(
+            prefix, read_range=state.read_target_range, target_size=state.size
+        )
         engine = BinaryIntelEngine(
-            data, filepath=state.target_path,
+            prefix, filepath=state.target_path,
             cancel_check=state.check_cancelled, extract_strings=False,
-            read_range=state.read_target_range,
+            read_range=state.read_target_range, binary_size=state.size,
         )
         metadata = dict(engine.metadata)
         metadata["detected_format"] = fmt

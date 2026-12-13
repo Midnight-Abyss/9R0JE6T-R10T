@@ -187,3 +187,8 @@ VSA eligibility limit, 64 MiB function-discovery budget, and existing per-
 function ceilings remain unchanged. This does not eliminate the initial
 source-to-snapshot copy or the full-buffer dependency in binary identification
 and other legacy engines.
+
+
+### Range-backed binary identification
+
+The unified `identify_binary` command now probes a bounded 64-byte prefix and passes the verified snapshot range reader plus the logical target size into ELF, PE, and Mach-O metadata parsers. Parser address-space bounds use the complete target size while fixed headers, tables, strings, and entropy samples are fetched through exact-length bounded reads. Fat Mach-O slice validation and PE extended-header probing use the same logical-size/range contract. Bytes-based standalone APIs remain compatible. This removes the orchestrator's unconditional whole-target buffer request for metadata identification; it does not remove the initial verified source-to-snapshot copy, nor does it make non-ELF/PE/Mach-O legacy format handlers range-native.

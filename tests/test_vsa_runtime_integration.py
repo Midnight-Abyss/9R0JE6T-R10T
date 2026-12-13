@@ -667,7 +667,7 @@ def test_vsa_propagates_resource_budget_exhaustion(tmp_path, monkeypatch):
     def exhaust_budget(**_kwargs):
         raise ResourceBudgetExceeded("target_read_bytes budget exceeded")
 
-    monkeypatch.setattr(state, "read_target_buffer", exhaust_budget)
+    monkeypatch.setattr(state, "read_target_range", exhaust_budget)
     with pytest.raises(ResourceBudgetExceeded):
         AnalysisCommandRegistry._analyze_value_sets(state)
 

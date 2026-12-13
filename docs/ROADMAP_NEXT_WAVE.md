@@ -468,3 +468,8 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - [x] Route deep call-site file-backed pointer reads through exact 8-byte snapshot ranges.
 - [x] Add regressions for range-only function discovery, size-contract rejection, bounded read totals and absence of a full mapping.
 - [ ] Continue migrating binary identification, standalone rich dossier, and specialist engines; initial snapshot creation still copies the source into private temporary storage.
+
+
+### Range-backed binary identification
+
+The unified `identify_binary` command now probes a bounded 64-byte prefix and passes the verified snapshot range reader plus the logical target size into ELF, PE, and Mach-O metadata parsers. Parser address-space bounds use the complete target size while fixed headers, tables, strings, and entropy samples are fetched through exact-length bounded reads. Fat Mach-O slice validation and PE extended-header probing use the same logical-size/range contract. Bytes-based standalone APIs remain compatible. This removes the orchestrator's unconditional whole-target buffer request for metadata identification; it does not remove the initial verified source-to-snapshot copy, nor does it make non-ELF/PE/Mach-O legacy format handlers range-native.

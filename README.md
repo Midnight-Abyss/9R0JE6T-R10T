@@ -303,3 +303,8 @@ The unified binary-identification path now supplies the verified snapshot range 
 ### Range-backed pattern search
 
 The orchestrator's read-only smart-query API now supplies the verified snapshot range reader to binary pattern search. ASCII, UTF-16LE and wildcard-hex searches scan in 64 KiB windows with bounded overlap, preserving matches across chunk boundaries and reading only the match/context bytes needed for evidence. Exact-length range results are validated and cancellation is checked between chunks. Existing bytes-only callers remain supported. This does not make every dossier generator or BinaryIntelEngine consumer range-native.
+
+
+### Range-backed binary identification
+
+The unified `identify_binary` command now probes a bounded 64-byte prefix and passes the verified snapshot range reader plus the logical target size into ELF, PE, and Mach-O metadata parsers. Parser address-space bounds use the complete target size while fixed headers, tables, strings, and entropy samples are fetched through exact-length bounded reads. Fat Mach-O slice validation and PE extended-header probing use the same logical-size/range contract. Bytes-based standalone APIs remain compatible. This removes the orchestrator's unconditional whole-target buffer request for metadata identification; it does not remove the initial verified source-to-snapshot copy, nor does it make non-ELF/PE/Mach-O legacy format handlers range-native.

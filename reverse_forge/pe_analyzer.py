@@ -32,11 +32,13 @@ class PEAnalyzer:
         "RESERVED",
     ]
 
-    def __init__(self, data: bytes, cancel_check: Optional[Callable[[], None]] = None, read_range: Optional[Callable[[int, int], bytes]] = None):
+    def __init__(self, data: bytes, cancel_check: Optional[Callable[[], None]] = None, read_range: Optional[Callable[[int, int], bytes]] = None, file_size: Optional[int] = None):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         self.data = data
-        self.length = len(data)
+        if file_size is not None and (isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < len(data)):
+            raise ValueError("file_size_must_be_integer_at_least_prefix_length")
+        self.length = len(data) if file_size is None else file_size
         if read_range is not None and not callable(read_range):
             raise ValueError("read_range must be callable")
         self.cancel_check = cancel_check

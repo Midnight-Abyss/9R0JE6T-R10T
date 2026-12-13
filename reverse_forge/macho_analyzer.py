@@ -43,11 +43,14 @@ class MachOAnalyzer:
         data: bytes,
         cancel_check: Optional[Callable[[], None]] = None,
         read_range: Optional[Callable[[int, int], bytes]] = None,
+        file_size: Optional[int] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         self.data = data
-        self.length = len(data)
+        if file_size is not None and (isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < len(data)):
+            raise ValueError("file_size_must_be_integer_at_least_prefix_length")
+        self.length = len(data) if file_size is None else file_size
         if read_range is not None and not callable(read_range):
             raise ValueError("read_range must be callable")
         self.cancel_check = cancel_check
@@ -110,11 +113,15 @@ class MachOAnalyzer:
         data: bytes,
         cancel_check: Optional[Callable[[], None]] = None,
         read_range: Optional[Callable[[int, int], bytes]] = None,
+        file_size: Optional[int] = None,
     ) -> bool:
         """Distinguish Universal/Fat Mach-O binaries from JVM .class files sharing 0xCAFEBABE."""
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
-        if len(data) < 28:
+        logical_size = len(data) if file_size is None else file_size
+        if isinstance(logical_size, bool) or not isinstance(logical_size, int) or logical_size < len(data):
+            raise ValueError("file_size_must_be_integer_at_least_prefix_length")
+        if logical_size < 8:
             return False
         def read(offset: int, length: int) -> bytes:
             if read_range is None:
@@ -132,7 +139,7 @@ class MachOAnalyzer:
         if not (1 <= nfat_arch <= 20):
             return False
         header_end = 8 + nfat_arch * 20
-        if len(data) < header_end:
+        if logical_size < header_end:
             return False
         for index in range(nfat_arch):
             if cancel_check is not None:
@@ -144,7 +151,7 @@ class MachOAnalyzer:
                 return False
             if slice_offset < header_end or slice_size == 0:
                 return False
-            if slice_offset > len(data) or slice_size > len(data) - slice_offset:
+            if slice_offset > logical_size or slice_size > logical_size - slice_offset:
                 return False
         return True
 
@@ -438,7 +445,7 @@ class MachOAnalyzer:
             if self.length < 8:
                 result["warnings"].append("Truncated Universal/Fat header (< 8 bytes)")
                 return result
-            if not self.is_fat_macho(self.data, cancel_check=self.cancel_check, read_range=self._read_range):
+            if not self.is_fat_macho(self.data, cancel_check=self.cancel_check, read_range=self._read_range, file_size=self.length):
                 result["warnings"].append(
                     "0xCAFEBABE header is a JVM .class file or malformed Fat header, not a Universal Mach-O binary"
                 )

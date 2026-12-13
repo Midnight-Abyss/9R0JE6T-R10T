@@ -29,13 +29,16 @@ class ELFAnalyzer:
     def __init__(
         self, data: bytes, read_range: Optional[Callable[[int, int], bytes]] = None,
         cancel_check: Optional[Callable[[], None]] = None,
+        file_size: Optional[int] = None,
     ):
         if read_range is not None and not callable(read_range):
             raise ValueError("read_range_must_be_callable")
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check_must_be_callable")
         self.data = data
-        self.length = len(data)
+        if file_size is not None and (isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < len(data)):
+            raise ValueError("file_size_must_be_integer_at_least_prefix_length")
+        self.length = len(data) if file_size is None else file_size
         self.read_range = read_range
         self.cancel_check = cancel_check
 

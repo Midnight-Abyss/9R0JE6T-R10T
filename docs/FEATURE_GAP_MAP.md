@@ -279,3 +279,8 @@ The orchestrator smart-query API now supplies the immutable snapshot range reade
 ### 2026-12-13 — range-only function indexing, deep analysis and VSA
 
 The unified function indexer now accepts the target's logical size independently of an addressable whole-file buffer. Function indexing and deep-function analysis instantiate it with an empty buffer plus the verified snapshot range reader. The VSA immutable pointer-table path uses the same contract, reading only the ELF magic, bounded structural records and eligible pointer slots. Deep call-site pointer previews now use exact 8-byte range reads rather than slicing an image buffer. Bytes/mmap-based standalone callers remain compatible. This removes whole-file mapping requests from these three orchestrator paths; it does not remove the initial source-to-private-snapshot copy or the whole-buffer dependency in binary identification and legacy standalone engines.
+
+
+### Range-backed binary identification
+
+The unified `identify_binary` command now probes a bounded 64-byte prefix and passes the verified snapshot range reader plus the logical target size into ELF, PE, and Mach-O metadata parsers. Parser address-space bounds use the complete target size while fixed headers, tables, strings, and entropy samples are fetched through exact-length bounded reads. Fat Mach-O slice validation and PE extended-header probing use the same logical-size/range contract. Bytes-based standalone APIs remain compatible. This removes the orchestrator's unconditional whole-target buffer request for metadata identification; it does not remove the initial verified source-to-snapshot copy, nor does it make non-ELF/PE/Mach-O legacy format handlers range-native.

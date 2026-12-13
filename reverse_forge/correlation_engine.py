@@ -18,12 +18,32 @@ class CorrelationEngine:
         self.installer = ToolchainInstaller()
         self.ghidra = GhidraHeadlessAnalyzer()
 
-    def identify_format(self, data: bytes) -> str:
-        if len(data) >= 2 and data[:2] in (b"MZ", b"ZM"):
-            if len(data) >= 0x40:
-                pe_off = struct.unpack_from("<I", data, 0x3C)[0]
-                if 0 < pe_off + 2 <= len(data):
-                    sig2 = data[pe_off : pe_off + 2]
+    def identify_format(
+        self, data: bytes, *, read_range=None, target_size: Optional[int] = None
+    ) -> str:
+        """Identify from a bounded prefix; optional range reads resolve out-of-prefix headers."""
+        logical_size = len(data) if target_size is None else target_size
+        if isinstance(logical_size, bool) or not isinstance(logical_size, int) or logical_size < len(data):
+            raise ValueError("target_size_must_be_integer_at_least_prefix_length")
+
+        def read(offset: int, length: int) -> bytes:
+            if offset < 0 or length < 0 or offset > logical_size or length > logical_size - offset:
+                raise ValueError("format_probe_range_out_of_bounds")
+            if offset + length <= len(data):
+                return bytes(data[offset:offset + length])
+            if read_range is None:
+                return b""
+            raw = read_range(offset, length)
+            if not isinstance(raw, (bytes, bytearray, memoryview)) or len(raw) != length:
+                raise ValueError("format_probe_range_reader_returned_invalid_length")
+            return bytes(raw)
+
+        prefix = bytes(data[:64])
+        if len(prefix) >= 2 and prefix[:2] in (b"MZ", b"ZM"):
+            if len(prefix) >= 0x40:
+                pe_off = struct.unpack_from("<I", prefix, 0x3C)[0]
+                if 0 < pe_off + 2 <= logical_size:
+                    sig2 = read(pe_off, 2)
                     if sig2 == b"NE":
                         return "NE (16-bit)"
                     if sig2 in (b"LE", b"LX"):
@@ -40,7 +60,7 @@ class CorrelationEngine:
             if magic in (0xFEEDFACE, 0xCEFAEDFE, 0xFEEDFACF, 0xCFFAEDFE):
                 return "Mach-O"
             if magic in (0xCAFEBABE, 0xBEBAFECA):
-                if MachOAnalyzer.is_fat_macho(data):
+                if MachOAnalyzer.is_fat_macho(data, read_range=read_range, file_size=logical_size):
                     return "Mach-O"
                 if magic == 0xCAFEBABE and len(data) >= 8:
                     _, major_ver = struct.unpack_from(">HH", data, 4)

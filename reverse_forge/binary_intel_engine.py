@@ -236,12 +236,16 @@ class BinaryIntelEngine:
         cancel_check: Optional[Callable[[], None]] = None,
         extract_strings: bool = True,
         read_range: Optional[Callable[[int, int], bytes]] = None,
+        binary_size: Optional[int] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         if cancel_check is not None:
             cancel_check()
+        if binary_size is not None and (isinstance(binary_size, bool) or not isinstance(binary_size, int) or binary_size < len(binary_bytes)):
+            raise ValueError("binary_size_must_be_integer_at_least_prefix_length")
         self.binary_bytes = binary_bytes
+        self.binary_size = len(binary_bytes) if binary_size is None else binary_size
         self.filepath = filepath
         self.cancel_check = cancel_check
         if read_range is not None and not callable(read_range):
@@ -249,17 +253,22 @@ class BinaryIntelEngine:
         self.read_range = read_range
         self.pattern_chunk_bytes = 64 * 1024
         self.corr = CorrelationEngine()
-        self.format_name = self.corr.identify_format(binary_bytes)
+        self.format_name = self.corr.identify_format(
+            binary_bytes, read_range=read_range, target_size=self.binary_size
+        )
         if self.format_name == "PE":
-            self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
+            self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range, file_size=self.binary_size).analyze()
         elif self.format_name == "ELF":
-            self.metadata = ELFAnalyzer(binary_bytes, read_range=read_range, cancel_check=cancel_check).analyze()
+            self.metadata = ELFAnalyzer(binary_bytes, read_range=read_range, cancel_check=cancel_check, file_size=self.binary_size).analyze()
         elif self.format_name == "Mach-O":
-            self.metadata = MachOAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
+            self.metadata = MachOAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range, file_size=self.binary_size).analyze()
         else:
             self.metadata = {
                 "format": self.format_name,
-                "entropy": PEAnalyzer.calculate_entropy(binary_bytes),
+                "entropy": (
+                    PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range, file_size=self.binary_size)._calculate_entropy_range(0, self.binary_size)
+                    if read_range is not None else PEAnalyzer.calculate_entropy(binary_bytes)
+                ),
                 "sections": [],
                 "imported_symbols": [],
                 "exported_symbols": [],

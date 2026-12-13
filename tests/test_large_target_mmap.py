@@ -266,6 +266,7 @@ class LargeTargetMmapTests(unittest.TestCase):
                 mapped, intel.metadata, cancel_check=state.check_cancelled,
                 read_range=read_range,
             )
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 0):
             entries = indexer.discover_all_functions(cancel_check=state.check_cancelled)
             self.assertGreater(len(entries), 0)
             self.assertTrue(range_reads)
@@ -309,6 +310,29 @@ class LargeTargetMmapTests(unittest.TestCase):
         )
         state.close_target_snapshot()
 
+    def test_identify_binary_uses_bounded_range_reads_without_full_buffer(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        fixture = repo_root / "tests" / "fixtures" / "known_control_flow_unstripped.elf"
+        payload = fixture.read_bytes()
+        state = AnalysisState(
+            target_path=str(fixture),
+            sha256=hashlib.sha256(payload).hexdigest(),
+            size=len(payload),
+        )
+        try:
+            with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 0), patch.object(
+                state, "read_target_buffer", side_effect=AssertionError("whole target buffer requested")
+            ):
+                result = AnalysisCommandRegistry._identify_binary(state)
+            self.assertEqual(result["metadata"]["detected_format"], "ELF")
+            self.assertEqual(state.format, "ELF")
+            self.assertTrue(result["metadata"].get("sections"))
+            self.assertIsNone(state._target_data)
+            self.assertIsNone(state._target_mmap)
+            self.assertIsNotNone(state._target_snapshot_file)
+        finally:
+            state.close_target_snapshot()
+
     def test_function_indexer_rejects_size_mismatch_without_range_reader(self):
         with self.assertRaisesRegex(ValueError, "target_size_requires_range_reader"):
             WholeBinaryFunctionIndexer(b"small", {}, target_size=100)
@@ -324,7 +348,7 @@ class LargeTargetMmapTests(unittest.TestCase):
             size=len(payload),
             facts={"metadata": {}, "analysis_targets": [], "function_analyses": []},
         )
-        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target buffer requested")):
+        with patch("reverse_forge.analysis_orchestrator.MAX_TARGET_CACHE_BYTES", 0), patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target buffer requested")):
             indexed = AnalysisCommandRegistry._index_functions(state)
             self.assertGreater(len(indexed["functions"]), 0)
             self.assertEqual(indexed["function_scan"]["status"], "complete")
