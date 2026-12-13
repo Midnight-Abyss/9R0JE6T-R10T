@@ -82,3 +82,23 @@ def test_cfg_unconditional_jump_has_no_fallthrough_edge():
     assert len(bundle.cfg_blocks) == 2
     first = bundle.cfg_blocks[0]
     assert first["successors"] == [hex(BASE + 4)]
+
+
+def test_function_discovery_reports_bounded_partial_when_scan_budget_is_exhausted(monkeypatch):
+    indexer = make_indexer(bytes.fromhex("55 48 89 E5 90 90 90 C3"))
+    monkeypatch.setattr(WholeBinaryFunctionIndexer, "MAX_FUNCTION_DISCOVERY_BYTES", 2)
+    monkeypatch.setattr(WholeBinaryFunctionIndexer, "MAX_FUNCTION_DISCOVERY_BYTES_PER_FUNCTION", 2)
+    entries = indexer.discover_all_functions()
+    assert entries
+    assert indexer.function_discovery_metadata["status"] == "bounded_partial"
+    assert indexer.function_discovery_metadata["bytes_scanned"] == 2
+    assert indexer.function_discovery_metadata["max_bytes"] == 2
+
+
+def test_function_discovery_caps_single_function_materialization(monkeypatch):
+    indexer = make_indexer(bytes.fromhex("55 48 89 E5 90 90 90 C3"))
+    monkeypatch.setattr(WholeBinaryFunctionIndexer, "MAX_FUNCTION_DISCOVERY_BYTES_PER_FUNCTION", 3)
+    indexer.discover_all_functions()
+    assert indexer.function_discovery_metadata["status"] == "bounded_partial"
+    assert indexer.function_discovery_metadata["bytes_scanned"] == 3
+    assert indexer.function_discovery_metadata["max_bytes_per_function"] == 3

@@ -32,6 +32,11 @@ class TestAnalysisOrchestrator(unittest.TestCase):
             if command.command_id == "extract_strings"
         )
         self.assertEqual(extract_command.produces, {"strings", "string_scan"})
+        index_command = next(
+            command for command in registry.list()
+            if command.command_id == "index_functions"
+        )
+        self.assertEqual(index_command.produces, {"functions", "function_scan"})
 
     def test_planner_orders_reconnaissance_before_correlation(self):
         registry = AnalysisCommandRegistry()

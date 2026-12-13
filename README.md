@@ -194,3 +194,8 @@ The CI workflows additionally qualify clean Python distributions, native artifac
 ## Project status
 
 Morrow is currently version **0.0.1**. The repository is under active development; capability depth varies by binary format, architecture, ABI, and host platform. Treat findings as evidence-backed static-analysis results, not proof of runtime behavior or exploitability. Use the capability matrix and validation records to check the maturity and limitations of a specific analysis path. CI and platform qualification workflows provide the current verification state; historical local test counts are intentionally kept out of this overview.
+
+
+### Bounded function discovery
+
+Whole-binary function discovery is constrained to 64 MiB of disassembly input, 1 MiB per candidate function, and 10,000 processed candidates per run. Its function_scan result reports whether discovery completed or was bounded-partial, along with bytes scanned and candidate counts. Large targets are read through the verified read-only target mapping; this is demand-paged virtual mapping, not a promise that every parser allocation is range-backed.

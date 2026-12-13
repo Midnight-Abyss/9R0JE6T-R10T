@@ -80,6 +80,9 @@ class WholeBinaryFunctionIndexer:
     MAX_ELF_RELOCATION_ENTRIES = 1_000_000
     MAX_PLT_SCAN_BYTES = 32 * 1024 * 1024
     MAX_NORMALIZED_SECTIONS = 8192
+    MAX_FUNCTION_DISCOVERY_FUNCTIONS = 10000
+    MAX_FUNCTION_DISCOVERY_BYTES = 64 * 1024 * 1024
+    MAX_FUNCTION_DISCOVERY_BYTES_PER_FUNCTION = 1024 * 1024
 
     def __init__(
         self,
@@ -109,6 +112,11 @@ class WholeBinaryFunctionIndexer:
         self.symbol_sizes: Dict[int, int] = {}
         self.function_symbol_vas: Set[int] = set()
         self.discovered_function_starts: Set[int] = set()
+        self.function_discovery_metadata: Dict[str, Any] = {
+            "status": "not_started", "functions_processed": 0,
+            "bytes_scanned": 0, "max_functions": self.MAX_FUNCTION_DISCOVERY_FUNCTIONS,
+            "max_bytes": self.MAX_FUNCTION_DISCOVERY_BYTES,
+        }
         self.text_range: Tuple[int, int, int] = (0, min(len(data), 65536), 0x401000)  # legacy primary text range
         self.executable_ranges: List[Tuple[int, int, int]] = []  # (file_off, size, base_va)
         self.main_va: Optional[int] = None
@@ -822,10 +830,16 @@ class WholeBinaryFunctionIndexer:
         pending = list(sorted(seeds))
         disassembler = RecursiveDescentDisassembler(arch=self.arch)
         call_counts: Dict[int, int] = {}
+        bytes_scanned = 0
+        truncated = False
+        max_functions = self.MAX_FUNCTION_DISCOVERY_FUNCTIONS
 
         while pending:
             if cancel_check is not None:
                 cancel_check()
+            if len(processed) >= max_functions or bytes_scanned >= self.MAX_FUNCTION_DISCOVERY_BYTES:
+                truncated = True
+                break
             va = pending.pop(0)
             if va in processed:
                 continue
@@ -837,7 +851,15 @@ class WholeBinaryFunctionIndexer:
             foff = self.va_to_file_offset(va)
             if foff is None:
                 continue
-            code = self.data[foff : foff + extent]
+            remaining = self.MAX_FUNCTION_DISCOVERY_BYTES - bytes_scanned
+            scan_size = min(extent, self.MAX_FUNCTION_DISCOVERY_BYTES_PER_FUNCTION, remaining)
+            if scan_size < extent:
+                truncated = True
+            if scan_size <= 0:
+                truncated = True
+                break
+            code = self.data[foff : foff + scan_size]
+            bytes_scanned += len(code)
             decoded = disassembler.disassemble_recursive(
                 code,
                 base_va=va,
@@ -857,6 +879,16 @@ class WholeBinaryFunctionIndexer:
                     pending.append(target)
 
         self.discovered_function_starts = set(seeds)
+        self.function_discovery_metadata = {
+            "status": "bounded_partial" if truncated or pending else "complete",
+            "functions_processed": len(processed),
+            "bytes_scanned": bytes_scanned,
+            "max_functions": max_functions,
+            "max_bytes": self.MAX_FUNCTION_DISCOVERY_BYTES,
+            "max_bytes_per_function": self.MAX_FUNCTION_DISCOVERY_BYTES_PER_FUNCTION,
+            "pending_function_count": len(pending),
+            "candidate_function_count": len(seeds),
+        }
         entries: List[DiscoveredFunctionEntry] = []
         for va in sorted(seeds):
             foff = self.va_to_file_offset(va)

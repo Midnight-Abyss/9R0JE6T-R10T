@@ -1237,7 +1237,7 @@ class AnalysisCommandRegistry:
             "index_functions",
             "Recover whole-binary functions and boundaries.",
             requires={"metadata"},
-            produces={"functions"},
+            produces={"functions", "function_scan"},
             runner=self._index_functions,
             replay_policy="safe_repeat_read_only",
         ))
@@ -1513,8 +1513,13 @@ class AnalysisCommandRegistry:
                 cancel_check=state.check_cancelled
             )
         ]
-        state.observations.append(f"Indexed {len(functions)} functions.")
-        return {"functions": functions}
+        scan_metadata = dict(indexer.function_discovery_metadata)
+        state.observations.append(
+            f"Indexed {len(functions)} function candidates "
+            f"({scan_metadata.get('status', 'unknown')}; "
+            f"{scan_metadata.get('bytes_scanned', 0)} code bytes scanned)."
+        )
+        return {"functions": functions, "function_scan": scan_metadata}
 
     @staticmethod
     def _detect_capabilities(state: AnalysisState) -> Dict[str, Any]:
