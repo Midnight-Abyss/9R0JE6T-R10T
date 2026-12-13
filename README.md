@@ -92,7 +92,7 @@ Python 3.10 or newer is recommended.
 
 ~~~bash
 git clone https://github.com/Midnight-Abyss/Morrow.git
-cd 9R0JE6T-R10T
+cd Morrow
 
 python -m venv .venv
 # Linux/macOS
