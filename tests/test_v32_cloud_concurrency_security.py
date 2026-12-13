@@ -248,8 +248,12 @@ class TestHardenedThreadedGUIWorkbenchServer(unittest.TestCase):
 
     def test_security_path_traversal_blocked(self):
         url = f"http://127.0.0.1:{self.port}/api/hex?path=/etc/shadow"
+        req = urllib.request.Request(
+            url,
+            headers={"Authorization": f"Bearer {self._verified_token()}"},
+        )
         try:
-            with urllib.request.urlopen(url) as resp:
+            with urllib.request.urlopen(req) as resp:
                 self.fail("Expected HTTPError 400 for sensitive file access")
         except urllib.error.HTTPError as e:
             self.assertEqual(e.code, 400)
