@@ -281,7 +281,7 @@ jobs:
           PYTHONUTF8: "1"
         run: |
           set -euo pipefail
-          python -m pytest -q tests/test_worker_containment.py
+          python -m pytest -q tests/test_worker_containment.py tests/test_native_adapter_isolation.py
 
 # ---------------------------------------------------------------------------
 # Job 4: Reproducible release evidence (Phase K/L)
