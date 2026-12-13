@@ -151,14 +151,22 @@ class TestPhase63To65WebUploadAnnotateAndZenithCLI(unittest.TestCase):
             enc_path = urllib.parse.quote(uploaded_path)
 
             # 3. Test GET /api/hex & GET /api/cfg (ARCH-01)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/hex?path={enc_path}&rows=4") as r:
+            hex_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/hex?path={enc_path}&rows=4",
+                headers={"Authorization": f"Bearer {auth_token}"},
+            )
+            with urllib.request.urlopen(hex_req) as r:
                 hex_data = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(hex_data["status"], "ok")
                 self.assertEqual(len(hex_data["hex_rows"]), 4)
                 self.assertEqual(hex_data["hex_rows"][0]["bytes"][0], "4D")  # 'M'
                 self.assertEqual(hex_data["hex_rows"][0]["bytes"][1], "5A")  # 'Z'
 
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/cfg?path={enc_path}") as r:
+            cfg_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/cfg?path={enc_path}",
+                headers={"Authorization": f"Bearer {auth_token}"},
+            )
+            with urllib.request.urlopen(cfg_req) as r:
                 cfg_data = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(cfg_data["status"], "ok")
                 self.assertGreaterEqual(len(cfg_data["cfg_blocks"]), 1)
@@ -180,7 +188,11 @@ class TestPhase63To65WebUploadAnnotateAndZenithCLI(unittest.TestCase):
                 ann_resp = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(ann_resp["symbol"], "verified_entry_point")
 
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/export-header") as r:
+            header_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/export-header",
+                headers={"Authorization": f"Bearer {auth_token}"},
+            )
+            with urllib.request.urlopen(header_req) as r:
                 hdr_txt = r.read().decode("utf-8")
                 self.assertIn("verified_entry_point", hdr_txt)
 
