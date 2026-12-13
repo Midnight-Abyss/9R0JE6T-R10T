@@ -638,14 +638,25 @@ class NativeRustAccelerator:
             raise ValueError("native_visor_max_steps_invalid")
         if code:
             value = cls._run_native_isolated("visor", code, base_va, max_steps)
-            if (
-                isinstance(value, dict)
-                and isinstance(value.get("steps_executed"), int)
-                and isinstance(value.get("auto_paged_faults"), int)
-                and isinstance(value.get("final_rax"), str)
-                and value["final_rax"].startswith("0x")
-            ):
-                return value
+            if isinstance(value, dict):
+                steps = value.get("steps_executed")
+                faults = value.get("auto_paged_faults")
+                final_rax = value.get("final_rax")
+                backend = value.get("backend")
+                try:
+                    parsed_rax = int(final_rax, 16) if isinstance(final_rax, str) else -1
+                except ValueError:
+                    parsed_rax = -1
+                if (
+                    isinstance(steps, int) and not isinstance(steps, bool)
+                    and 0 <= steps <= max_steps
+                    and isinstance(faults, int) and not isinstance(faults, bool)
+                    and 0 <= faults <= max_steps
+                    and isinstance(final_rax, str) and final_rax.startswith("0x")
+                    and 0 <= parsed_rax <= 0xFFFFFFFFFFFFFFFF
+                    and isinstance(backend, str) and backend
+                ):
+                    return value
         from reverse_forge.underconstrained_visor_engine import UnderConstrainedMicroVisor
         rep = UnderConstrainedMicroVisor(base_va=base_va).force_execute_function(code, max_steps_per_path=max_steps, max_paths=1)
         return {
