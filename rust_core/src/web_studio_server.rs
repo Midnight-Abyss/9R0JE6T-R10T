@@ -195,7 +195,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         return (
             200,
             "application/json",
-            "{\"status\":\"ready\",\"engine\":\"morrow-rs\",\"version\":\"32.0.0-rust-bicentennial\",\"rust_modules\":55,\"cloud_integration\":\"firebase_firestore_storage_ready\"}".to_string(),
+            "{\"status\":\"ready\",\"engine\":\"morrow-rs\",\"version\":\"32.0.0-rust-bicentennial\",\"rust_modules\":55,\"cloud_integration\":false}".to_string(),
         );
     }
 
@@ -216,24 +216,26 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         );
     }
 
-    let metadata = match fs::metadata(target_file) {
-        Ok(value) => value,
-        Err(_) => return (400, "application/json", "{\\"status\\":\\"error\\",\\"error\\":\\"Target file is unavailable\\"}".to_string()),
-    };
     const MAX_TARGET_BYTES: u64 = 16 * 1024 * 1024;
-    if !metadata.is_file() || metadata.len() > MAX_TARGET_BYTES {
-        return (413, "application/json", "{\\"status\\":\\"error\\",\\"error\\":\\"Target must be a regular file no larger than 16 MiB\\"}".to_string());
-    }
-    let data = match fs::read(target_file) {
-        Ok(b) => b,
-        Err(_) => {
-            return (
-                400,
-                "application/json",
-                format!("{{\"status\":\"error\",\"error\":\"File not found: {}\"}}", esc_html(target_file)),
-            )
-        }
+    let file = match fs::File::open(target_file) {
+        Ok(value) => value,
+        Err(_) => return (400, "application/json", r#"{"status":"error","error":"Target file is unavailable"}"#.to_string()),
     };
+    let metadata = match file.metadata() {
+        Ok(value) => value,
+        Err(_) => return (400, "application/json", r#"{"status":"error","error":"Target metadata is unavailable"}"#.to_string()),
+    };
+    if !metadata.is_file() || metadata.len() > MAX_TARGET_BYTES {
+        return (413, "application/json", r#"{"status":"error","error":"Target must be a regular file no larger than 16 MiB"}"#.to_string());
+    }
+    let mut data = Vec::with_capacity(metadata.len() as usize);
+    let mut limited = file.take(MAX_TARGET_BYTES + 1);
+    if limited.read_to_end(&mut data).is_err() {
+        return (400, "application/json", r#"{"status":"error","error":"Target read failed"}"#.to_string());
+    }
+    if data.len() as u64 > MAX_TARGET_BYTES {
+        return (413, "application/json", r#"{"status":"error","error":"Target exceeds the 16 MiB read limit"}"#.to_string());
+    }
 
     let summary = parse_binary_zero_copy(&data);
     let cfi = audit_binary_checksec_and_cfi(&data);
