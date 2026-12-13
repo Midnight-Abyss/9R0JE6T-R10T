@@ -13,6 +13,10 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
     def test_gui_template_has_zero_window_prompts_and_4pane_split_ide(self):
         self.assertNotIn("prompt(", HTML_TEMPLATE)
         self.assertNotIn("alert(", HTML_TEMPLATE)
+        self.assertIn("openTextEntryModal", HTML_TEMPLATE)
+        self.assertIn("Workbench Authentication", HTML_TEMPLATE)
+        self.assertIn("Dynamic Execution Authorization", HTML_TEMPLATE)
+        self.assertIn("type=\\'password\\'", HTML_TEMPLATE)
         self.assertIn("left-center-pane", HTML_TEMPLATE)
         self.assertIn("right-center-pane", HTML_TEMPLATE)
         self.assertIn("bottom-dock", HTML_TEMPLATE)
