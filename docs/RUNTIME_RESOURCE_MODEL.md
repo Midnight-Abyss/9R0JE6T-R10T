@@ -8,7 +8,7 @@ Built-in analysis capabilities run in fresh multiprocessing `spawn` workers on s
 
 The parent is the only publisher of analysis facts. Worker output is bounded JSON; the parent validates the envelope, declared facts, resource-budget consumption, and permitted state updates before publishing anything. Incomplete results are discarded. Worker timeout, cancellation, resource exhaustion, abnormal exit, and execution failure remain distinct outcomes. Non-importable or non-serializable callables fail closed; there is no fallback to `fork`.
 
-Defaults are 120 seconds of CPU time, 150 seconds of wall time, 512 MiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
+Defaults are 120 seconds of CPU time, 150 seconds of wall time, 1 GiB of worker memory allowance, 64 MiB of serialized input, 16 MiB of serialized output, 64 MiB of file growth, and 64 processes. The orchestrator tightens CPU, wall, and output ceilings from the active command budget.
 
 ## Linux cgroup v2 containment
 
