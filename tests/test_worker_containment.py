@@ -2,12 +2,24 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from reverse_forge.worker_containment import CgroupV2Lease, ContainmentUnavailable, WindowsJobObject, create_platform_containment
 from reverse_forge.capability_worker import WorkerLimits, WorkerResourceExceeded, run_isolated_callable
+
+
+def _write_temp_until_growth_limit():
+    import tempfile
+    target = Path(tempfile.gettempdir()) / "morrow-growth-qualification.bin"
+    with target.open("wb") as handle:
+        for _ in range(512):
+            handle.write(b"M" * (64 * 1024))
+            handle.flush()
+            time.sleep(0.002)
+    return {"written": target.stat().st_size}
 
 
 def _allocate_past_cgroup_limit():
@@ -146,6 +158,16 @@ class TestWindowsJobObjectHost(unittest.TestCase):
                 child.kill()
                 child.wait(timeout=5)
             self.assertIsNone(cleanup_error)
+
+    def test_worker_temp_file_growth_is_detected_and_worker_is_terminated(self):
+        limit = 512 * 1024
+        with self.assertRaises(WorkerResourceExceeded) as caught:
+            run_isolated_callable(_write_temp_until_growth_limit, limits=WorkerLimits(file_bytes=limit, wall_seconds=10))
+        metrics = caught.exception.resource_metrics
+        self.assertEqual(metrics["worker_failure_reason"], "worker_file_growth_limit")
+        self.assertEqual(metrics["worker_file_growth_enforcement"], "windows_temp_scratch_polling")
+        self.assertGreater(metrics["worker_scratch_bytes_observed"], limit)
+        self.assertEqual(metrics["worker_status"], "resource_exceeded")
 
     def test_closing_job_handle_terminates_attached_process(self):
         job = WindowsJobObject(256 * 1024 * 1024, 30, 2)
