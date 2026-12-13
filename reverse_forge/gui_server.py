@@ -3310,8 +3310,25 @@ async function runForceExecVisor() {
     setStatus('Load a binary before running this operation.', 'var(--warning)');
     return;
   }
+  if (!requestWorkbenchToken()) {
+    setStatus('A verified bearer token is required.', 'var(--warning)');
+    return;
+  }
+  let approvalGrant;
   try {
-    const data = await fetchWorkbenchJson(`/api/force-exec?path=${encodeURIComponent(path)}`);
+    const rawGrant = window.prompt('Paste the signed, target-bound HIL approval grant JSON.');
+    if (!rawGrant) return;
+    approvalGrant = JSON.parse(rawGrant);
+  } catch (error) {
+    setStatus('A valid signed HIL approval grant is required.', 'var(--warning)');
+    return;
+  }
+  try {
+    const data = await fetchWorkbenchJson('/api/force-exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, approval_grant: approvalGrant })
+    });
     if (!data.visor_report) throw new Error('The server returned no micro-visor report');
     logConsole('UNDER-CONSTRAINED MICRO-VISOR', JSON.stringify(data.visor_report, null, 2));
     setStatus('MICRO-VISOR ANALYSIS COMPLETE', 'var(--success)');
@@ -3426,8 +3443,11 @@ function runFullPipeline() {
     return;
   }
   setStatus('QUEUING 12-STAGE PIPELINE...', 'var(--warning)');
-  fetchWorkbenchJson('/api/pipeline?async=1&path=' + encodeURIComponent(path))
-    .then(data => {
+  fetchWorkbenchJson('/api/pipeline', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path })
+  }).then(data => {
       if (data.status !== 'accepted' || !data.job_id) {
         throw new Error(data.error || 'Pipeline job was not accepted');
       }
@@ -3474,8 +3494,11 @@ function triggerCloudSync() {
     return;
   }
   setStatus('SYNCING TO FIREBASE FIRESTORE & STORAGE...', 'var(--warning)');
-  fetchWorkbenchJson('/api/cloud/sync?path=' + encodeURIComponent(path))
-    .then(d => {
+  fetchWorkbenchJson('/api/cloud/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path })
+  }).then(d => {
       if (d.status === 'ok') {
         const info = d.cloud_sync;
         const summary = [
