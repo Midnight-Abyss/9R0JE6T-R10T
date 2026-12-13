@@ -703,25 +703,84 @@ class NativeRustAccelerator:
     def _validate_compiled_intent_payload(payload: str) -> Optional[Dict[str, Any]]:
         try:
             result = json.loads(payload)
-            allowed = {
+            if not isinstance(result, dict) or result.get("status") != "ok":
+                return None
+            if result.get("schema_version") != 2:
+                return None
+
+            allowed_objectives = {
                 "CONFIG_EXTRACTION", "CRASH_ROOT_CAUSE", "INPUT_VALIDATION",
                 "DATA_FLOW_TRACING", "SUSPICIOUS_BEHAVIOR", "BINARY_DIFFING",
                 "VULNERABILITY_RESEARCH", "ARCHITECTURE_MAPPING", "GENERAL_RECON",
             }
-            objectives = result.get("objectives") if isinstance(result, dict) else None
-            string_lists = ("capability_nodes", "unresolved", "assumptions")
-            if result.get("status") != "ok" or not isinstance(objectives, list) or not objectives:
+            objectives = result.get("objectives")
+            if not isinstance(objectives, list) or not objectives or len(objectives) > 9:
                 return None
-            if any(item not in allowed for item in objectives):
+            if any(not isinstance(item, str) or item not in allowed_objectives for item in objectives):
                 return None
-            for key in ("static_only", "dynamic_requested", "dynamic_blocked_by_static_only", "requires_hil", "ambiguous", "alternatives_present", "requires_clarification"):
+
+            for key in (
+                "static_only", "dynamic_requested", "dynamic_blocked_by_static_only",
+                "requires_hil", "ambiguous", "alternatives_present", "requires_clarification",
+            ):
                 if not isinstance(result.get(key), bool):
                     return None
-            if result.get("execution_performed") is not False or result.get("target") is not None:
+            if result.get("execution_performed") is not False:
                 return None
-            for key in string_lists:
+
+            target = result.get("target")
+            if target is not None and (
+                not isinstance(target, str)
+                or not target
+                or len(target.encode("utf-8")) > 4096
+                or any(ord(char) < 32 or ord(char) == 127 for char in target)
+            ):
+                return None
+
+            allowed_formats = {"PE", "ELF", "Mach-O", "WASM"}
+            target_format = result.get("target_format")
+            if target_format is not None and target_format not in allowed_formats:
+                return None
+            allowed_architectures = {"x86_64", "x86", "ARM64", "MIPS"}
+            target_architecture = result.get("target_architecture")
+            if target_architecture is not None and target_architecture not in allowed_architectures:
+                return None
+
+            allowed_evidence = {
+                "CFG", "CALL_GRAPH", "IMPORTS", "EXPORTS", "STRINGS", "DISASSEMBLY",
+                "DECOMPILED_CODE", "TAINT_PATH", "MITIGATIONS", "DETECTION_RULES",
+                "ENTROPY", "SYMBOLS",
+            }
+            evidence = result.get("requested_evidence")
+            if (
+                not isinstance(evidence, list)
+                or len(evidence) > len(allowed_evidence)
+                or any(not isinstance(item, str) or item not in allowed_evidence for item in evidence)
+            ):
+                return None
+
+            budget = result.get("resource_budget")
+            budget_limits = {
+                "wall_time_seconds": (1, 300),
+                "max_iterations": (1, 100),
+                "max_input_bytes": (1, 64 * 1024 * 1024),
+                "max_output_bytes": (1, 16 * 1024 * 1024),
+                "max_capability_nodes": (1, 32),
+            }
+            if not isinstance(budget, dict) or set(budget) != set(budget_limits):
+                return None
+            for key, (minimum, maximum) in budget_limits.items():
+                value = budget.get(key)
+                if type(value) is not int or not minimum <= value <= maximum:
+                    return None
+
+            for key in ("capability_nodes", "unresolved", "assumptions"):
                 value = result.get(key)
-                if not isinstance(value, list) or len(value) > 128 or any(not isinstance(item, str) or len(item) > 512 for item in value):
+                if (
+                    not isinstance(value, list)
+                    or len(value) > 128
+                    or any(not isinstance(item, str) or len(item) > 512 for item in value)
+                ):
                     return None
             normalized = result.get("normalized_intent")
             if not isinstance(normalized, str) or len(normalized.encode("utf-8")) > 4096:
