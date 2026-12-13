@@ -17,6 +17,7 @@ import time
 import unittest
 import urllib.parse
 import urllib.request
+from unittest.mock import patch
 
 from reverse_forge.binary_intel_engine import BinaryIntelEngine
 from reverse_forge.desktop_app import build_desktop_workspace_model
@@ -142,30 +143,40 @@ class TestPhase44LiveWebAPIAndStatefulREPL(unittest.TestCase):
             create_minimal_pe_binary(tmp_path)
             enc = urllib.parse.quote(tmp_path)
 
-            # 1. /api/analyze
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/analyze?path={enc}") as r:
-                body = json.loads(r.read().decode("utf-8"))
-                self.assertEqual(body["status"], "ok")
-                self.assertEqual(body["dossier"]["format"], "PE")
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
 
-            # 2. /api/inspect
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/inspect?path={enc}&offset=0x200") as r:
-                body = json.loads(r.read().decode("utf-8"))
-                self.assertEqual(body["status"], "ok")
-                self.assertIn("uint32_le", body["inspection"])
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                # 1. /api/analyze
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/analyze?path={enc}") as r:
+                    body = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(body["status"], "ok")
+                    self.assertEqual(body["dossier"]["format"], "PE")
 
-            # 3. /api/query
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/query?path={enc}&q=Hello") as r:
-                body = json.loads(r.read().decode("utf-8"))
-                self.assertEqual(body["status"], "ok")
-                self.assertGreaterEqual(body["answer"]["total_matches"], 1)
+                # 2. /api/inspect
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/inspect?path={enc}&offset=0x200") as r:
+                    body = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(body["status"], "ok")
+                    self.assertIn("uint32_le", body["inspection"])
 
-            # 4. /api/decompile (regression test for previous AttributeError crash)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/decompile?path={enc}") as r:
-                body = json.loads(r.read().decode("utf-8"))
-                self.assertEqual(body["status"], "ok")
-                self.assertIn("c_source", body)
-                self.assertGreaterEqual(body["blocks_count"], 1)
+                # 3. /api/query
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/query?path={enc}&q=Hello") as r:
+                    body = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(body["status"], "ok")
+                    self.assertGreaterEqual(body["answer"]["total_matches"], 1)
+
+                # 4. /api/decompile (regression test for previous AttributeError crash)
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/decompile?path={enc}") as r:
+                    body = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(body["status"], "ok")
+                    self.assertIn("c_source", body)
+                    self.assertGreaterEqual(body["blocks_count"], 1)
         finally:
             server.shutdown()
             server.server_close()
