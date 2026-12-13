@@ -6,10 +6,10 @@ Validates:
 2. BackgroundJobManager: async multi-threaded worker pool, job state lifecycle (QUEUED -> RUNNING -> COMPLETED / FAILED).
 3. GUIWorkbenchHandler Threaded HTTP REST API:
    - GET /api/status (v32.0.0, 55 Rust modules, threaded concurrency, Firebase enabled)
-   - GET /api/cloud/status (Firebase project and collection status)
-   - GET /api/cloud/sync (Firestore & Storage synchronization with RBAC)
-   - GET /api/pipeline?async=1 (202 Accepted async job creation)
-   - GET /api/jobs?id=... (job status polling and result delivery)
+   - GET /api/cloud/status (verified principal required)
+   - POST /api/cloud/sync (verified RBAC and target binding)
+   - POST /api/pipeline (owner-bound async job creation)
+   - GET /api/jobs?id=... (verified owner/tenant-only status polling)
    - SEC-01 Path Traversal / Sensitive File Block (400 Bad Request on /etc/shadow)
    - SEC-03 Cross-Origin Request Block (403 Forbidden on external origin)
 """
