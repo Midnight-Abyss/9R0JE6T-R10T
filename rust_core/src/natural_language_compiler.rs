@@ -56,6 +56,7 @@ pub struct IntentPlan {
     pub requires_hil: bool,
     pub ambiguous: bool,
     pub alternatives_present: bool,
+    pub requires_clarification: bool,
     pub unresolved: Vec<String>,
     pub assumptions: Vec<String>,
     pub capability_nodes: Vec<String>,
@@ -224,6 +225,9 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         if objectives.is_empty() { objectives.push(Objective::GeneralRecon); }
     }
 
+    let requires_clarification = alternatives_present
+        || (negated_objective && objectives == [Objective::GeneralRecon]);
+
     let mut unresolved = Vec::new();
     if objectives == [Objective::GeneralRecon] {
         unresolved.push("No supported objective phrase was recognized; general reconnaissance is a conservative fallback.".to_string());
@@ -251,6 +255,7 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         requires_hil,
         ambiguous: !unresolved.is_empty(),
         alternatives_present,
+        requires_clarification,
         unresolved,
         assumptions: vec![
             "The request is interpreted as static analysis unless explicit dynamic execution is requested.".to_string(),
@@ -283,9 +288,9 @@ impl IntentPlan {
         let unresolved = self.unresolved.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
         let assumptions = self.assumptions.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
         format!(
-            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"target\":null,\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
+            "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"requires_clarification\":{},\"target\":null,\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
             json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
-            self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present, nodes, unresolved, assumptions
+            self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present, self.requires_clarification, nodes, unresolved, assumptions
         )
     }
 }
