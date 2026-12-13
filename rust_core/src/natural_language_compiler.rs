@@ -55,6 +55,7 @@ pub struct IntentPlan {
     pub dynamic_blocked_by_static_only: bool,
     pub requires_hil: bool,
     pub ambiguous: bool,
+    pub alternatives_present: bool,
     pub unresolved: Vec<String>,
     pub assumptions: Vec<String>,
     pub capability_nodes: Vec<String>,
@@ -116,7 +117,7 @@ fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
     let mut clauses = Vec::new();
     let mut start = 0;
     for (index, token) in tokens.iter().enumerate() {
-        if matches!(token.as_str(), "and" | "then" | "also" | "plus" | "afterwards" | "§") {
+        if matches!(token.as_str(), "and" | "then" | "also" | "plus" | "afterwards" | "or" | "§") {
             if index > start {
                 clauses.push(&tokens[start..index]);
             }
@@ -183,6 +184,7 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     let normalized_text = normalize(input);
     let tokens = tokenize(&normalized_text);
     if tokens.len() > MAX_TOKENS { return Err(CompileError::TooManyTokens); }
+    let alternatives_present = tokens.iter().any(|token| token == "or");
     let clauses = clause_tokens(&tokens);
     if clauses.len() > MAX_CLAUSES { return Err(CompileError::TooManyClauses); }
 
@@ -226,6 +228,9 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     if objectives == [Objective::GeneralRecon] {
         unresolved.push("No supported objective phrase was recognized; general reconnaissance is a conservative fallback.".to_string());
     }
+    if alternatives_present {
+        unresolved.push("The request contains alternative objectives; an operator must select an alternative before dispatch.".to_string());
+    }
     if dynamic_blocked_by_static_only {
         unresolved.push("The request contains both dynamic-execution language and a static-only constraint; dynamic execution is blocked.".to_string());
     }
@@ -244,7 +249,8 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         dynamic_requested,
         dynamic_blocked_by_static_only,
         requires_hil,
-        ambiguous: unresolved.len() > 0,
+        ambiguous: !unresolved.is_empty(),
+        alternatives_present,
         unresolved,
         assumptions: vec![
             "The request is interpreted as static analysis unless explicit dynamic execution is requested.".to_string(),
@@ -279,7 +285,7 @@ impl IntentPlan {
         format!(
             "{{\"status\":\"ok\",\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"target\":null,\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
             json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
-            self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, nodes, unresolved, assumptions
+            self.dynamic_blocked_by_static_only, self.requires_hil, self.ambiguous, self.alternatives_present, nodes, unresolved, assumptions
         )
     }
 }
@@ -323,6 +329,14 @@ mod tests {
     fn conjunction_compiles_multiple_objectives() {
         let plan = compile_intent("Map the call graph and compare binaries then trace data flow").unwrap();
         assert_eq!(plan.objectives, vec![Objective::ArchitectureMapping, Objective::BinaryDiffing, Objective::DataFlowTracing]);
+    }
+
+    #[test]
+    fn alternatives_are_reported_for_operator_resolution() {
+        let plan = compile_intent("Map the architecture or compare binaries").unwrap();
+        assert!(plan.alternatives_present);
+        assert!(plan.ambiguous);
+        assert!(plan.unresolved.iter().any(|item| item.contains("alternative")));
     }
 
     #[test]
