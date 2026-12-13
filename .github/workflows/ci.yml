@@ -255,6 +255,35 @@ jobs:
           python -m reverse_forge.cli remediate --cwe CWE-120 --symbol parse_input
 
 # ---------------------------------------------------------------------------
+# Windows worker containment qualification. This runs real Job Object attach,
+# resource-limit query, termination, and kill-on-close checks on a Windows host.
+# ---------------------------------------------------------------------------
+  windows-worker-containment:
+    name: "Windows Worker Containment Qualification"
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install test runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip pytest
+      - name: Qualify Windows Job Object enforcement and lifecycle
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          python -m pytest -q tests/test_worker_containment.py
+
+# ---------------------------------------------------------------------------
 # Job 4: Reproducible release evidence (Phase K/L)
 # ---------------------------------------------------------------------------
   release-evidence:
