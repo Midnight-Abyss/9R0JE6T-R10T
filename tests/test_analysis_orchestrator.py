@@ -59,6 +59,47 @@ class TestAnalysisOrchestrator(unittest.TestCase):
         )
 
 
+    def test_capability_detection_uses_bounded_evidence_without_reading_target(self):
+        state = AnalysisState(
+            target_path="not-materialized", sha256="abc", size=999999,
+            facts={
+                "metadata": {"imported_symbols": ["socket", "connect"]},
+                "strings": {"urls": ["https://bounded.example/path"], "general": []},
+                "string_scan": {"status": "complete_for_selected_ranges"},
+            },
+        )
+        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target read")):
+            result = AnalysisCommandRegistry._detect_capabilities(state)
+        ids = {item["capability_id"] for item in result["capabilities"]}
+        self.assertIn("CAP-NET-001", ids)
+        self.assertEqual(result["capability_scan"]["status"], "complete_for_selected_ranges")
+        self.assertEqual(result["capability_scan"]["scope"], "parsed_imports_and_bounded_string_facts")
+        self.assertEqual(result["capability_scan"]["matches"], len(result["capabilities"]))
+
+    def test_capability_detection_marks_truncated_string_evidence_partial(self):
+        state = AnalysisState(
+            target_path="not-materialized", sha256="abc", size=999999,
+            facts={
+                "metadata": {"imported_symbols": []},
+                "strings": {"urls": [], "general": []},
+                "string_scan": {"status": "bounded_partial"},
+            },
+        )
+        with patch.object(state, "read_target_buffer", side_effect=AssertionError("whole target read")):
+            result = AnalysisCommandRegistry._detect_capabilities(state)
+        self.assertEqual(result["capabilities"], [])
+        self.assertEqual(result["capability_scan"]["status"], "bounded_partial")
+        self.assertEqual(result["capability_scan"]["string_scan_status"], "bounded_partial")
+
+    def test_capability_detection_unknown_string_scan_is_not_complete(self):
+        state = AnalysisState(
+            target_path="not-materialized", sha256="abc", size=10,
+            facts={"metadata": {"imported_symbols": ["socket"]}, "strings": {}},
+        )
+        result = AnalysisCommandRegistry._detect_capabilities(state)
+        self.assertEqual(result["capability_scan"]["status"], "bounded_partial")
+        self.assertEqual(result["capability_scan"]["string_scan_status"], "unknown")
+
     def test_section_reads_and_chunk_iteration_are_range_bounded(self):
         original = b"HEADER" + b"A" * 32 + b"SECTION-DATA" + b"Z" * 32
         with tempfile.NamedTemporaryFile(delete=False) as target:

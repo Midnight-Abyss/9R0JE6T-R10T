@@ -1245,7 +1245,7 @@ class AnalysisCommandRegistry:
             "detect_capabilities",
             "Correlate imports and strings into behavioral capabilities.",
             requires={"metadata", "strings"},
-            produces={"capabilities"},
+            produces={"capabilities", "capability_scan"},
             runner=self._detect_capabilities,
             replay_policy="safe_repeat_read_only",
         ))
@@ -1523,16 +1523,41 @@ class AnalysisCommandRegistry:
 
     @staticmethod
     def _detect_capabilities(state: AnalysisState) -> Dict[str, Any]:
-        data = state.read_target_buffer()
-        caps = [asdict(x) for x in BinaryIntelEngine(
-            data, filepath=state.target_path, cancel_check=state.check_cancelled
-        ).detect_capabilities()]
+        """Correlate parsed imports with bounded string facts; do not rematerialize the target."""
+        state.check_cancelled()
+        metadata = state.facts.get("metadata", {})
+        strings = state.facts.get("strings", {})
+        if not isinstance(metadata, dict) or not isinstance(strings, dict):
+            raise ValueError("capability_evidence_must_be_mappings")
+        caps = [asdict(item) for item in BinaryIntelEngine.detect_capabilities_from_evidence(
+            metadata, strings
+        )]
+        string_scan = state.facts.get("string_scan", {})
+        scan_status = (
+            string_scan.get("status", "unknown")
+            if isinstance(string_scan, dict) else "unknown"
+        )
+        complete = scan_status == "complete_for_selected_ranges"
+        status = "complete_for_selected_ranges" if complete else "bounded_partial"
         for cap in caps:
             state.observations.append(
                 f"Capability: {cap.get('name', cap.get('capability_id'))} "
                 f"({cap.get('severity', 'INFO')})."
             )
-        return {"capabilities": caps}
+        state.observations.append(
+            f"Capability correlation produced {len(caps)} positive matches ({status})."
+        )
+        return {"capabilities": caps, "capability_scan": {
+            "status": status,
+            "string_scan_status": scan_status,
+            "imports_considered": len(metadata.get("imported_symbols", []))
+                if isinstance(metadata.get("imported_symbols", []), list) else 0,
+            "strings_considered": sum(
+                len(values) for values in strings.values() if isinstance(values, list)
+            ),
+            "matches": len(caps),
+            "scope": "parsed_imports_and_bounded_string_facts",
+        }}
 
     @staticmethod
     def _extract_xrefs(state: AnalysisState) -> Dict[str, Any]:

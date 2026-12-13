@@ -329,45 +329,42 @@ class BinaryIntelEngine:
                 continue
         return max(0, min(len(self.binary_bytes) - 1, rva))
 
-    def detect_capabilities(self) -> List[CapabilityMatch]:
-        """
-        Phase 43.1: Detect CAPA-style behavioral capabilities across imported APIs
-        and embedded strings, returning MITRE ATT&CK and Malware Behavior Catalog (MBC) mappings.
-        """
-        imports_raw = [str(s).lstrip("_") for s in self.metadata.get("imported_symbols", [])]
-        imports_lower = {s.lower(): s for s in imports_raw}
-
-        all_strs: List[str] = []
-        for cat_list in self.extracted_strings.values():
-            if isinstance(cat_list, list):
-                all_strs.extend(str(x) for x in cat_list)
-
+    @classmethod
+    def detect_capabilities_from_evidence(
+        cls, metadata: Dict[str, Any], extracted_strings: Dict[str, List[str]],
+    ) -> List[CapabilityMatch]:
+        """Match capability rules against parsed imports and bounded strings."""
+        imports_raw = [str(item).lstrip("_") for item in metadata.get("imported_symbols", [])]
+        imports_lower = {item.lower(): item for item in imports_raw}
+        all_strs = [
+            str(value)
+            for values in extracted_strings.values() if isinstance(values, list)
+            for value in values
+        ]
         matches: List[CapabilityMatch] = []
-        for rule in self.CAPABILITY_RULES:
+        for rule in cls.CAPABILITY_RULES:
             hits: List[str] = []
             for api in rule["apis"]:
                 if api.lower() in imports_lower:
                     hits.append(f"import:{imports_lower[api.lower()]}")
-            for pat in rule["strings"]:
-                regex = re.compile(pat, re.IGNORECASE)
-                for s in all_strs:
-                    if regex.search(s):
-                        hits.append(f"string:{s[:48]}")
+            for pattern in rule["strings"]:
+                regex = re.compile(pattern, re.IGNORECASE)
+                for value in all_strs:
+                    if regex.search(value):
+                        hits.append(f"string:{value[:48]}")
                         break
             if hits:
-                matches.append(
-                    CapabilityMatch(
-                        capability_id=rule["id"],
-                        name=rule["name"],
-                        namespace=rule["namespace"],
-                        mitre_attack=rule["mitre"],
-                        mbc_id=rule["mbc"],
-                        severity=rule["severity"],
-                        matched_indicators=sorted(set(hits)),
-                        description=rule["desc"],
-                    )
-                )
+                matches.append(CapabilityMatch(
+                    capability_id=rule["id"], name=rule["name"],
+                    namespace=rule["namespace"], mitre_attack=rule["mitre"],
+                    mbc_id=rule["mbc"], severity=rule["severity"],
+                    matched_indicators=sorted(set(hits)), description=rule["desc"],
+                ))
         return matches
+
+    def detect_capabilities(self) -> List[CapabilityMatch]:
+        """Detect capabilities from this engine's parsed metadata and strings."""
+        return self.detect_capabilities_from_evidence(self.metadata, self.extracted_strings)
 
     def extract_all_xrefs(self, max_xrefs: int = 128) -> List[CrossReferenceItem]:
         """
