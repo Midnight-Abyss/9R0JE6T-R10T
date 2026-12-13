@@ -134,6 +134,24 @@ class NativeRustAccelerator:
             if written <= 0 or written >= capacity:
                 return {"available": False, "backend": cls._current_backend.value}
             value = output.raw[:written].decode("utf-8", errors="replace")
+        elif operation == "intent":
+            if not cls.has_native_intent_classifier():
+                return {"available": False, "backend": cls._current_backend.value}
+            encoded = args[0].encode("utf-8")
+            if not encoded or len(encoded) > 16 * 1024:
+                return {"available": False, "backend": cls._current_backend.value}
+            input_buf = (ctypes.c_uint8 * len(encoded)).from_buffer_copy(encoded)
+            capacity = 4096
+            output_buf = (ctypes.c_uint8 * capacity)()
+            written = int(lib.rf_rust_intent_classify(
+                ctypes.cast(input_buf, ctypes.POINTER(ctypes.c_uint8)),
+                len(encoded),
+                ctypes.cast(output_buf, ctypes.POINTER(ctypes.c_uint8)),
+                capacity,
+            ))
+            if written <= 0 or written >= capacity - 1:
+                return {"available": False, "backend": cls._current_backend.value}
+            value = bytes(output_buf[:written]).decode("utf-8")
         else:
             raise ValueError("native_operation_unknown")
         return {
@@ -485,6 +503,29 @@ class NativeRustAccelerator:
             and hasattr(cls._lib, "rf_rust_intent_classify")
         )
 
+    @staticmethod
+    def _validate_intent_payload(payload: str) -> Optional[Dict[str, Any]]:
+        try:
+            result = json.loads(payload)
+            if not isinstance(result, dict):
+                return None
+            allowed_objectives = {
+                "CONFIG_EXTRACTION", "CRASH_ROOT_CAUSE", "INPUT_VALIDATION",
+                "DATA_FLOW_TRACING", "SUSPICIOUS_BEHAVIOR", "BINARY_DIFFING",
+                "VULNERABILITY_RESEARCH", "ARCHITECTURE_MAPPING", "GENERAL_RECON",
+            }
+            objective = result.get("objective")
+            confidence = result.get("confidence")
+            if objective not in allowed_objectives:
+                return None
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+                return None
+            if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+                return None
+            return {"objective": objective, "confidence": float(confidence)}
+        except (UnicodeError, ValueError, TypeError):
+            return None
+
     @classmethod
     def native_classify_intent(cls, text: str) -> Optional[Dict[str, Any]]:
         """
@@ -495,6 +536,9 @@ class NativeRustAccelerator:
         """
         if not isinstance(text, str) or not text:
             return None
+        if os.environ.get("MORROW_NATIVE_ISOLATION", "1").strip().lower() not in {"0", "false", "off"}:
+            payload = cls._run_native_isolated("intent", text)
+            return cls._validate_intent_payload(payload) if isinstance(payload, str) else None
 
         try:
             encoded = text.encode("utf-8")
@@ -521,35 +565,7 @@ class NativeRustAccelerator:
                 return None
 
             payload = bytes(output_buf[:written]).decode("utf-8")
-            result = json.loads(payload)
-            if not isinstance(result, dict):
-                return None
-
-            allowed_objectives = {
-                "CONFIG_EXTRACTION",
-                "CRASH_ROOT_CAUSE",
-                "INPUT_VALIDATION",
-                "DATA_FLOW_TRACING",
-                "SUSPICIOUS_BEHAVIOR",
-                "BINARY_DIFFING",
-                "VULNERABILITY_RESEARCH",
-                "ARCHITECTURE_MAPPING",
-                "GENERAL_RECON",
-            }
-            objective = result.get("objective")
-            confidence = result.get("confidence")
-
-            if objective not in allowed_objectives:
-                return None
-            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
-                return None
-            if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
-                return None
-
-            return {
-                "objective": objective,
-                "confidence": float(confidence),
-            }
+            return cls._validate_intent_payload(payload)
         except (UnicodeError, ValueError, TypeError, ctypes.ArgumentError, OSError):
             return None
         except Exception as exc:
