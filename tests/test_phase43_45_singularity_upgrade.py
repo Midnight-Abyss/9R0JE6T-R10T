@@ -77,6 +77,32 @@ class TestPhase43BinaryIntelEngine(unittest.TestCase):
         self.assertEqual(insp.containing_section, ".text")
         self.assertIsNotNone(insp.guid_uuid)
 
+    def test_range_backed_dossier_is_bounded_and_marks_partial_coverage(self):
+        data = self._build_rich_pe_sample()
+        reads = []
+
+        def read_range(offset, length):
+            reads.append((offset, length))
+            return data[offset:offset + length]
+
+        intel = BinaryIntelEngine(
+            data[:64], filepath="range-backed-sample.exe",
+            read_range=read_range, binary_size=len(data), extract_strings=False,
+        )
+        dossier = intel.get_range_backed_dossier(
+            target_sha256="a" * 64, max_string_bytes=256,
+        )
+        self.assertEqual(dossier["dossier_kind"], "bounded_range_evidence")
+        self.assertEqual(dossier["size_bytes"], len(data))
+        self.assertEqual(dossier["sha256"], "a" * 64)
+        self.assertEqual(dossier["coverage"]["string_scan_bytes"], 256)
+        self.assertTrue(dossier["coverage"]["string_scan_truncated"])
+        self.assertFalse(dossier["coverage"]["specialist_engines_executed"])
+        self.assertTrue(reads)
+        self.assertTrue(all(length <= 256 for _, length in reads))
+        with self.assertRaisesRegex(ValueError, "full_dossier_requires_complete_binary_bytes"):
+            intel.get_full_dossier()
+
     def test_find_wildcard_hex_and_string_patterns(self):
         """Verify wildcard hex pattern ('E8 10 ?? 00 00') and ASCII string search."""
         data = self._build_rich_pe_sample()

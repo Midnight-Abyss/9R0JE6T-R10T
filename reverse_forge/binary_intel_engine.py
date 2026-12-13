@@ -682,10 +682,82 @@ class BinaryIntelEngine:
                     break
         return hits
 
+    def get_range_backed_dossier(
+        self,
+        *,
+        target_sha256: Optional[str] = None,
+        max_string_bytes: int = 2 * 1024 * 1024,
+        max_strings_per_category: int = 200,
+    ) -> Dict[str, Any]:
+        """Build an explicitly scoped dossier without materializing the complete target."""
+        if self.read_range is None and self.binary_size > len(self.binary_bytes):
+            raise ValueError("range_backed_dossier_requires_range_reader")
+        if isinstance(max_string_bytes, bool) or not isinstance(max_string_bytes, int) or not 0 <= max_string_bytes <= 16 * 1024 * 1024:
+            raise ValueError("max_string_bytes_must_be_between_0_and_16_mib")
+        if isinstance(max_strings_per_category, bool) or not isinstance(max_strings_per_category, int) or not 1 <= max_strings_per_category <= 1000:
+            raise ValueError("max_strings_per_category_must_be_between_1_and_1000")
+        scan_size = min(self.binary_size, max_string_bytes)
+        if scan_size <= len(self.binary_bytes):
+            scan_data = bytes(self.binary_bytes[:scan_size])
+        elif scan_size:
+            if self.cancel_check is not None:
+                self.cancel_check()
+            scan_data = self.read_range(0, scan_size)
+            if not isinstance(scan_data, (bytes, bytearray, memoryview)) or len(scan_data) != scan_size:
+                raise ValueError("range_reader_returned_incorrect_length")
+            scan_data = bytes(scan_data)
+        else:
+            scan_data = b""
+        strings = self.extract_strings_from_bytes(scan_data, min_len=4)
+        strings = {key: values[:max_strings_per_category] for key, values in strings.items()}
+        caps = self.detect_capabilities_from_evidence(self.metadata, strings)
+        if target_sha256 is None and self.binary_size == len(self.binary_bytes):
+            target_sha256 = hashlib.sha256(self.binary_bytes).hexdigest()
+        if target_sha256 is not None and not re.fullmatch(r"[0-9a-fA-F]{64}", target_sha256):
+            raise ValueError("target_sha256_must_be_64_hex_characters")
+        return {
+            "schema_version": "morrow.range-dossier.v1",
+            "dossier_kind": "bounded_range_evidence",
+            "artifact": self.filepath,
+            "size_bytes": self.binary_size,
+            "sha256": target_sha256.lower() if target_sha256 else None,
+            "format": self.format_name,
+            "architecture": self.metadata.get("architecture", "unknown"),
+            "entry_point": self.metadata.get("entry_point"),
+            "image_base": self.metadata.get("image_base"),
+            "entropy": self.metadata.get("entropy"),
+            "mitigations": self.metadata.get("mitigations", {}),
+            "sections": self.metadata.get("sections", []),
+            "imported_symbols_count": len(self.metadata.get("imported_symbols", [])),
+            "imported_symbols": self.metadata.get("imported_symbols", [])[:100],
+            "exported_symbols": self.metadata.get("exported_symbols", [])[:100],
+            "capabilities_count": len(caps),
+            "capabilities": [asdict(item) for item in caps],
+            "categorized_strings": strings,
+            "coverage": {
+                "target_bytes": self.binary_size,
+                "string_scan_bytes": scan_size,
+                "string_scan_complete": scan_size == self.binary_size,
+                "string_scan_truncated": scan_size < self.binary_size,
+                "string_category_limit": max_strings_per_category,
+                "specialist_engines_executed": False,
+            },
+            "limitations": [
+                "This bounded dossier does not execute whole-image specialist engines.",
+                "No negative conclusion may be inferred from evidence outside the scanned byte range.",
+                "Use the legacy full dossier only with a complete in-memory byte image.",
+            ],
+        }
+
     def get_full_dossier(self) -> Dict[str, Any]:
         """
         Phase 43.5: Produce a unified one-stop executive & technical dossier for the binary.
         """
+        if self.binary_size != len(self.binary_bytes):
+            raise ValueError(
+                "full_dossier_requires_complete_binary_bytes; "
+                "use get_range_backed_dossier() for bounded range evidence"
+            )
         caps = self.detect_capabilities()
         xrefs = self.extract_all_xrefs(max_xrefs=32)
         rtti = CppRTTIEngine().analyze_binary_rtti(
