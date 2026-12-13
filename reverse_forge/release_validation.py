@@ -164,16 +164,23 @@ def inspect_native_backends(repo_root: str | os.PathLike[str]) -> dict[str, Any]
         "_current_backend": NativeRustAccelerator._current_backend,
         "_compiler_used": NativeRustAccelerator._compiler_used,
         "_last_build_diagnostics": list(NativeRustAccelerator._last_build_diagnostics),
+        "_native_isolation_quarantined": NativeRustAccelerator._native_isolation_quarantined,
+        "_last_native_worker_backend": NativeRustAccelerator._last_native_worker_backend,
+        "_last_native_worker_metrics": dict(NativeRustAccelerator._last_native_worker_metrics),
     }
     c_fallback = {"available": False, "abi_valid": False, "diagnostics": []}
     try:
+        # Backend discovery performs loading and ABI validation inside the
+        # disposable worker; no ctypes library handle enters this process.
         NativeRustAccelerator._lib = None
-        NativeRustAccelerator._forced_backend = None
+        NativeRustAccelerator._forced_backend = BackendExecutionMode.C_FALLBACK
+        NativeRustAccelerator._native_isolation_quarantined = False
         NativeRustAccelerator._last_build_diagnostics = []
-        lib = NativeRustAccelerator.ensure_compiled(force_backend=BackendExecutionMode.C_FALLBACK)
-        c_fallback["available"] = lib is not None and NativeRustAccelerator._current_backend == BackendExecutionMode.C_FALLBACK
-        c_fallback["abi_valid"] = bool(lib is not None and NativeRustAccelerator._validate_abi(lib))
+        backend = NativeRustAccelerator.get_active_backend()
+        c_fallback["available"] = backend == BackendExecutionMode.C_FALLBACK
+        c_fallback["abi_valid"] = c_fallback["available"]
         c_fallback["diagnostics"] = list(NativeRustAccelerator._last_build_diagnostics)
+        c_fallback["worker_metrics"] = NativeRustAccelerator.get_last_native_worker_metrics()
     except Exception as exc:
         c_fallback["diagnostics"] = [f"{type(exc).__name__}: {str(exc)[:240]}"]
     finally:
@@ -182,6 +189,9 @@ def inspect_native_backends(repo_root: str | os.PathLike[str]) -> dict[str, Any]
         NativeRustAccelerator._current_backend = saved["_current_backend"]
         NativeRustAccelerator._compiler_used = saved["_compiler_used"]
         NativeRustAccelerator._last_build_diagnostics = saved["_last_build_diagnostics"]
+        NativeRustAccelerator._native_isolation_quarantined = saved["_native_isolation_quarantined"]
+        NativeRustAccelerator._last_native_worker_backend = saved["_last_native_worker_backend"]
+        NativeRustAccelerator._last_native_worker_metrics = saved["_last_native_worker_metrics"]
     return {
         "rust_native": {"verified": rust_verified, "artifacts": artifacts},
         "c_fallback": c_fallback,
