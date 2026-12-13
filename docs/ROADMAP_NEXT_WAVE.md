@@ -490,11 +490,11 @@ Archive triage now exposes `triage_container_range(read_range, target_size)` for
 - Extended Windows Job Object snapshots to report the effective per-process memory ceiling, aggregate job memory ceiling, active-process ceiling, and configured limit flags alongside peak-memory telemetry.
 - Added Windows-host integration tests that create a real child process, assign it to a Job Object, query the effective limits, explicitly terminate it, and separately verify kill-on-close cleanup.
 - Added a dedicated `windows-latest` GitHub Actions job so Windows Job Object lifecycle checks execute on Windows rather than relying on Linux mocks or cross-compilation.
-- Qualification remains pending until the new hosted Windows job passes on the pushed commit. The tests do not claim that Windows file-growth containment or every native-adapter path is qualified.
+- Qualification passed on commit `591b17b84625caabbb6b616b1feb18652995af8a` in [Hardened CI run 49150616453](https://github.com/Midnight-Abyss/9R0JE6T-R10T/actions/runs/49150616453): the dedicated Windows Job Object job passed (4 passed, 5 Linux-only skips). Windows file-growth containment and every native-adapter path remain outside this qualification.
 
 
 ### 2026-12-14 Windows-host regression correction
 
 - The first hosted Windows qualification exposed three Linux cgroup-discovery tests that lacked platform guards; they are now explicitly Linux-only instead of asserting Linux behavior on Windows.
 - The hosted runner also demonstrated that closing the Job Object handle alone did not provide the expected child-process exit in the integration test. Job Object cleanup now explicitly calls `TerminateJobObject` before closing the handle; kill-on-close remains configured as a secondary kernel cleanup guarantee.
-- The corrected behavior must pass a fresh Windows-host run before the qualification is marked complete.
+- The corrected behavior passed in the same Windows-host CI run recorded above.
