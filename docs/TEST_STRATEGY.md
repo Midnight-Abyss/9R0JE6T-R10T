@@ -6,7 +6,7 @@
 
 1. **Unit and property-level tests:** Python and Rust parsing, instruction decoding, data-flow analysis, authorization boundaries, resource limits, malformed inputs, and cancellation.
 2. **Subsystem integration:** Indexer/decompiler handoffs, workflow orchestration, immutable evidence snapshots, API boundaries, and native ABI integration.
-3. **Adversarial validation:** Truncated and malformed PE/ELF/Mach-O inputs, archive expansion limits, path traversal, hostile tokens, and resource-exhaustion cases.
+3. **Adversarial validation:** Truncated and malformed PE/ELF/Mach-O inputs, archive expansion limits, path traversal, hostile tokens, resource-exhaustion cases, and native worker abnormal-exit/fallback/quarantine behavior.
 4. **Differential and ground-truth corpus:** Compiled PE, ELF, and Mach-O fixtures with machine-readable evidence retained as workflow artifacts.
 5. **Platform qualification:** Host executable analysis on Linux, Windows, and macOS; Rust native builds for Linux x86_64, Windows x86_64, macOS x86_64/arm64; iOS device and simulator ARM64.
 6. **Release integrity:** Isolated wheel/sdist verification, native artifact checks, release validation, deterministic manifest, and GitHub OIDC-backed provenance.
@@ -26,6 +26,7 @@
 - No test step may silently ignore a failure or use `|| true` as a test substitute.
 - Every workflow has bounded job timeouts and explicit least-privilege token permissions.
 - Windows Job Object enforcement is tested on a Windows host; Linux cgroup behavior is not used as a substitute for Windows qualification.
+- Built-in native FFI calls use bounded worker IPC by default; abnormal process exit, invalid results, timeout, fallback and quarantine have dedicated regression coverage. The worker boundary is not described as a full OS sandbox.
 - Concurrent runs for the same ref are cancelled for validation workflows; release publication is never cancelled mid-publication.
 - Push release-evidence generation depends on Rust/C checks, clean package verification, and the complete Python regression matrix.
 - Release assembly does not rerun the same full regression suite redundantly.
