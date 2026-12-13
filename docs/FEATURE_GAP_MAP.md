@@ -309,3 +309,21 @@ See [the full execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md) 
 - **P0 — API trust-boundary closure:** assess all 42 explicit GUI API paths, with first priority on unauthenticated investigation compilation/start, job and investigation status ownership, side-effecting GET handlers, and resource admission controls. A missing route-local auth check is a review lead until class-wide middleware and deployment context are verified.
 - **P2 — Natural-language grammar compiler:** the existing intent engine is a keyword-scoring classifier, not a full grammar parser. Build deterministic normalization, tokenization, compositional grammar, typed intent IR, slot validation, ambiguity/negation handling, and bounded capability-DAG lowering. Python remains authoritative; Rust stays shadow-only until held-out parity and safety gates pass.
 - **Implementation exclusion:** no experimental features or speculative prototypes are admitted to this execution phase. Only capabilities with contracts, regression coverage, resource bounds, and reproducible proof are eligible.
+
+
+## Rust-first implementation checkpoint — 2026-12-14
+
+Implemented and committed:
+- Deterministic bounded Rust natural-language compiler and typed intent plan.
+- C ABI plus isolated-worker bridge; Rust is consulted before the legacy Python classifier.
+- Static tracing is separated from explicit runtime execution; static-only constraints block dynamic requests.
+- Alternative intent requires operator clarification before investigation start.
+- Standalone Rust HTTP API gains bounded POST compilation, strict localhost Origin parsing, path traversal checks and bounded target reads.
+
+Still open:
+- Full trust-boundary audit of the 42 legacy Python GUI API paths, especially investigation/job ownership and resource exhaustion.
+- Complete typed dependency DAG, target selector and evidence/budget slots.
+- Held-out NLP accuracy and safety false-allow qualification.
+- Hosted Rust/Python/platform regression on the final commit.
+
+The standalone Rust server is unauthenticated and loopback-only. Do not expose it to LAN/public networks. The new server's hardening does not establish security of the legacy GUI API.
