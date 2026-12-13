@@ -46,10 +46,36 @@ impl fmt::Display for Objective {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResourceBudget {
+    pub wall_time_seconds: u32,
+    pub max_iterations: u32,
+    pub max_input_bytes: u64,
+    pub max_output_bytes: u64,
+    pub max_capability_nodes: u32,
+}
+
+impl Default for ResourceBudget {
+    fn default() -> Self {
+        Self {
+            wall_time_seconds: 60,
+            max_iterations: 25,
+            max_input_bytes: 16 * 1024 * 1024,
+            max_output_bytes: 4 * 1024 * 1024,
+            max_capability_nodes: 32,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IntentPlan {
     pub normalized_text: String,
     pub objectives: Vec<Objective>,
+    /// Advisory path extracted from operator prose. Dispatch must canonicalize and authorize it.
     pub target: Option<String>,
+    pub target_format: Option<String>,
+    pub target_architecture: Option<String>,
+    pub requested_evidence: Vec<String>,
+    pub resource_budget: ResourceBudget,
     pub static_only: bool,
     pub dynamic_requested: bool,
     pub dynamic_blocked_by_static_only: bool,
@@ -129,6 +155,138 @@ fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
         clauses.push(&tokens[start..]);
     }
     clauses
+}
+
+fn extract_target(input: &str) -> Option<String> {
+    let lower = input.to_lowercase();
+    let markers = [
+        "target file:", "target file ", "target:", "target ",
+        "file:", "file ", "binary:", "binary ", "artifact:", "artifact ",
+    ];
+    for marker in markers {
+        if let Some(index) = lower.find(marker) {
+            let rest = input[index + marker.len()..].trim_start();
+            if rest.is_empty() { continue; }
+            let candidate = if let Some(quote) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') {
+                let after_quote = &rest[quote.len_utf8()..];
+                match after_quote.find(quote) {
+                    Some(end) => &after_quote[..end],
+                    None => continue,
+                }
+            } else {
+                rest.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')'))
+                    .next()
+                    .unwrap_or("")
+            };
+            let candidate = candidate.trim();
+            let looks_like_path = candidate.starts_with('/')
+                || candidate.starts_with("./")
+                || candidate.starts_with("../")
+                || candidate.starts_with("~/")
+                || candidate.contains('/')
+                || candidate.contains('\\')
+                || candidate.rsplit('/').next().unwrap_or(candidate).contains('.');
+            if !candidate.is_empty() && candidate.len() <= 4096 && looks_like_path
+                && !candidate.chars().any(|c| c.is_control()) {
+                return Some(candidate.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn extract_format(tokens: &[String]) -> Option<String> {
+    if has_any(tokens, &["pe", "portable executable"]) { Some("PE".to_string()) }
+    else if has_any(tokens, &["elf"]) { Some("ELF".to_string()) }
+    else if has_any(tokens, &["mach o", "macho", "mach-o"]) { Some("Mach-O".to_string()) }
+    else if has_any(tokens, &["wasm", "webassembly"]) { Some("WASM".to_string()) }
+    else { None }
+}
+
+fn extract_architecture(tokens: &[String]) -> Option<String> {
+    if has_any(tokens, &["x86 64", "x86_64", "amd64", "x64"]) { Some("x86_64".to_string()) }
+    else if has_any(tokens, &["aarch64", "arm64"]) { Some("ARM64".to_string()) }
+    else if has_any(tokens, &["i386", "i686", "x86"]) { Some("x86".to_string()) }
+    else if has_any(tokens, &["mips", "mips64"]) { Some("MIPS".to_string()) }
+    else { None }
+}
+
+fn requested_evidence(tokens: &[String]) -> Vec<String> {
+    let evidence: &[(&str, &[&str])] = &[
+        ("CFG", &["cfg", "control flow graph", "basic blocks"]),
+        ("CALL_GRAPH", &["call graph", "callgraph"]),
+        ("IMPORTS", &["imports", "import table"]),
+        ("EXPORTS", &["exports", "export table"]),
+        ("STRINGS", &["strings", "string references"]),
+        ("DISASSEMBLY", &["disassembly", "disassemble", "assembly"]),
+        ("DECOMPILED_CODE", &["decompiled code", "decompilation", "pseudocode"]),
+        ("TAINT_PATH", &["taint path", "source to sink", "data flow"]),
+        ("MITIGATIONS", &["mitigations", "checksec", "security protections"]),
+        ("DETECTION_RULES", &["yara", "sigma", "detection rules"]),
+        ("ENTROPY", &["entropy", "section entropy"]),
+        ("SYMBOLS", &["symbols", "symbol table"]),
+    ];
+    let mut result = Vec::new();
+    for (label, phrases) in evidence {
+        if has_any(tokens, phrases) { push_unique(&mut result, label); }
+    }
+    result
+}
+
+fn numeric_prefix(token: &str) -> Option<u64> {
+    let digits: String = token.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() { None } else { digits.parse().ok() }
+}
+
+fn budget_number_before_unit(tokens: &[String], units: &[&str]) -> Option<u64> {
+    for index in 1..tokens.len() {
+        if units.contains(&tokens[index].as_str()) {
+            if let Some(value) = numeric_prefix(&tokens[index - 1]) { return Some(value); }
+        }
+    }
+    None
+}
+
+fn budget_number_after_label(tokens: &[String], labels: &[&str]) -> Option<u64> {
+    for index in 0..tokens.len().saturating_sub(1) {
+        if labels.contains(&tokens[index].as_str()) {
+            if let Some(value) = numeric_prefix(&tokens[index + 1]) { return Some(value); }
+        }
+    }
+    None
+}
+
+fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> ResourceBudget {
+    let mut budget = ResourceBudget::default();
+    if let Some(seconds) = budget_number_before_unit(tokens, &["second", "seconds", "sec", "secs", "s"]) {
+        if seconds == 0 {
+            unresolved.push("A zero-second time budget is invalid; the safe default was retained.".to_string());
+        } else {
+            budget.wall_time_seconds = seconds.min(300) as u32;
+            if seconds > 300 {
+                unresolved.push("Requested wall-time budget exceeded the 300-second compiler ceiling and was clamped.".to_string());
+            }
+        }
+    } else if let Some(minutes) = budget_number_before_unit(tokens, &["minute", "minutes", "min", "mins", "m"]) {
+        let seconds = minutes.saturating_mul(60);
+        budget.wall_time_seconds = seconds.clamp(1, 300) as u32;
+        if seconds > 300 {
+            unresolved.push("Requested wall-time budget exceeded the 300-second compiler ceiling and was clamped.".to_string());
+        }
+    }
+    if let Some(iterations) = budget_number_before_unit(tokens, &["iteration", "iterations", "iter", "iters"])
+        .or_else(|| budget_number_after_label(tokens, &["iterations", "iteration", "iter"]))
+    {
+        if iterations == 0 {
+            unresolved.push("A zero-iteration budget is invalid; the safe default was retained.".to_string());
+        } else {
+            budget.max_iterations = iterations.min(100) as u32;
+            if iterations > 100 {
+                unresolved.push("Requested iteration budget exceeded the 100-iteration compiler ceiling and was clamped.".to_string());
+            }
+        }
+    }
+    budget
 }
 
 fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
@@ -229,6 +387,11 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         || (negated_objective && objectives.len() == 1 && objectives[0] == Objective::GeneralRecon);
 
     let mut unresolved = Vec::new();
+    let target = extract_target(input);
+    let target_format = extract_format(&tokens);
+    let target_architecture = extract_architecture(&tokens);
+    let evidence = requested_evidence(&tokens);
+    let resource_budget = parse_resource_budget(&tokens, &mut unresolved);
     if objectives.len() == 1 && objectives[0] == Objective::GeneralRecon {
         unresolved.push("No supported objective phrase was recognized; general reconnaissance is a conservative fallback.".to_string());
     }
@@ -248,7 +411,11 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     Ok(IntentPlan {
         normalized_text,
         objectives,
-        target: None,
+        target,
+        target_format,
+        target_architecture,
+        requested_evidence: evidence,
+        resource_budget,
         static_only,
         dynamic_requested,
         dynamic_blocked_by_static_only,
@@ -360,6 +527,48 @@ mod tests {
     #[test]
     fn bounded_input_rejected() {
         assert_eq!(compile_intent(&"x".repeat(MAX_INTENT_BYTES + 1)), Err(CompileError::TooLong));
+    }
+
+    #[test]
+    fn extracts_target_format_architecture_and_requested_evidence() {
+        let plan = compile_intent("Map the call graph for target: ./samples/Widget.exe on x86_64 PE and include imports, CFG and symbols").unwrap();
+        assert_eq!(plan.target.as_deref(), Some("./samples/Widget.exe"));
+        assert_eq!(plan.target_format.as_deref(), Some("PE"));
+        assert_eq!(plan.target_architecture.as_deref(), Some("x86_64"));
+        assert!(plan.requested_evidence.contains(&"CALL_GRAPH".to_string()));
+        assert!(plan.requested_evidence.contains(&"IMPORTS".to_string()));
+        assert!(plan.requested_evidence.contains(&"CFG".to_string()));
+        assert!(plan.requested_evidence.contains(&"SYMBOLS".to_string()));
+    }
+
+    #[test]
+    fn extracts_quoted_target_with_spaces_without_lowercasing_it() {
+        let plan = compile_intent("Inspect file: \"./Samples/My App.EXE\" and list imports").unwrap();
+        assert_eq!(plan.target.as_deref(), Some("./Samples/My App.EXE"));
+    }
+
+    #[test]
+    fn parses_and_clamps_explicit_resource_budgets() {
+        let plan = compile_intent("Map architecture within 15 seconds and at most 8 iterations").unwrap();
+        assert_eq!(plan.resource_budget.wall_time_seconds, 15);
+        assert_eq!(plan.resource_budget.max_iterations, 8);
+
+        let clamped = compile_intent("Map architecture within 900 seconds and 200 iterations").unwrap();
+        assert_eq!(clamped.resource_budget.wall_time_seconds, 300);
+        assert_eq!(clamped.resource_budget.max_iterations, 100);
+        assert!(clamped.unresolved.iter().any(|item| item.contains("300-second")));
+        assert!(clamped.unresolved.iter().any(|item| item.contains("100-iteration")));
+    }
+
+    #[test]
+    fn output_contains_typed_slots_and_never_executes() {
+        let plan = compile_intent("Map target: ./bin/sample.elf and inspect imports within 20 seconds").unwrap();
+        let json = plan.to_json();
+        assert!(json.contains("\\\"target\\\":\\\"./bin/sample.elf\\\""));
+        assert!(json.contains("\\\"target_format\\\":null"));
+        assert!(json.contains("\\\"requested_evidence\\\":[\\\"IMPORTS\\\"]"));
+        assert!(json.contains("\\\"wall_time_seconds\\\":20"));
+        assert!(json.contains("\\\"execution_performed\\\":false"));
     }
 
     #[test]
