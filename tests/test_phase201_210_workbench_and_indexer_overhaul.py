@@ -16,7 +16,7 @@ class TestPhase201To210WorkbenchAndIndexerOverhaul(unittest.TestCase):
         self.assertIn("openTextEntryModal", HTML_TEMPLATE)
         self.assertIn("Workbench Authentication", HTML_TEMPLATE)
         self.assertIn("Dynamic Execution Authorization", HTML_TEMPLATE)
-        self.assertIn("type=\\'password\\'", HTML_TEMPLATE)
+        self.assertIn("mode === 'password'", HTML_TEMPLATE)
         self.assertIn("left-center-pane", HTML_TEMPLATE)
         self.assertIn("right-center-pane", HTML_TEMPLATE)
         self.assertIn("bottom-dock", HTML_TEMPLATE)
