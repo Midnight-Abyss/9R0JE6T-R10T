@@ -9,6 +9,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from typing import Any, Dict
 
 from reverse_forge.capability_registry import (
@@ -141,6 +142,33 @@ class TestIntentCompiler(unittest.TestCase):
 
 class TestInvestigationWorkflowEngine(unittest.TestCase):
     """Test suite for 9-Stage Adaptive Investigation Lifecycle and HIL Gating."""
+
+    def test_ambiguous_alternative_intent_cannot_start(self) -> None:
+        plan = {
+            "status": "ok",
+            "normalized_intent": "map architecture or compare binaries",
+            "objectives": ["ARCHITECTURE_MAPPING", "BINARY_DIFFING"],
+            "static_only": True,
+            "dynamic_requested": False,
+            "dynamic_blocked_by_static_only": False,
+            "requires_hil": False,
+            "ambiguous": True,
+            "alternatives_present": True,
+            "requires_clarification": True,
+            "target": None,
+            "capability_nodes": ["rust_zero_copy_parser", "whole_binary_indexer"],
+            "unresolved": ["Choose one alternative before dispatch."],
+            "assumptions": ["No dispatch before operator clarification."],
+            "execution_performed": False,
+        }
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            with self.assertRaisesRegex(ValueError, "intent_requires_operator_clarification"):
+                self.engine.create_investigation(
+                    "Map architecture or compare binaries", self.target
+                )
 
     def setUp(self) -> None:
         from reverse_forge.authorization import (
