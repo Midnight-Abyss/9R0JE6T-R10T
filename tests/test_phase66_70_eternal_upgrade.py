@@ -266,10 +266,26 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
             self.assertEqual(p_doc["transaction"]["original_bytes_hex"], "74")
             self.assertEqual(p_doc["transaction"]["patched_bytes_hex"], "75")
 
-            # 3. Persistent /api/debug advances RIP across consecutive calls
-            with urllib.request.urlopen(f"{base_url}/api/debug?action=step") as r_d1:
+            # 3. Persistent debugger stepping uses authenticated POST requests.
+            debug_headers = {
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            }
+            debug_req_1 = urllib.request.Request(
+                f"{base_url}/api/debug",
+                data=json.dumps({"action": "step"}).encode("utf-8"),
+                headers=debug_headers,
+                method="POST",
+            )
+            debug_req_2 = urllib.request.Request(
+                f"{base_url}/api/debug",
+                data=json.dumps({"action": "step"}).encode("utf-8"),
+                headers=debug_headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(debug_req_1) as r_d1:
                 d1 = json.loads(r_d1.read().decode("utf-8"))
-            with urllib.request.urlopen(f"{base_url}/api/debug?action=step") as r_d2:
+            with urllib.request.urlopen(debug_req_2) as r_d2:
                 d2 = json.loads(r_d2.read().decode("utf-8"))
             self.assertNotEqual(d1["snapshot"]["rip"], d2["snapshot"]["rip"])
         finally:
