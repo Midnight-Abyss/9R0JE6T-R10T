@@ -155,18 +155,18 @@ fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
 }
 
 fn objective_capabilities(objective: Objective, output: &mut Vec<String>) {
-    let common = ["binary_format_probe", "whole_binary_index", "evidence_manifest"];
+    let common = ["rust_zero_copy_parser", "whole_binary_indexer"];
     for item in common { push_unique(output, item); }
     let selected: &[&str] = match objective {
-        Objective::ConfigExtraction => &["string_resource_analysis", "config_reference_scan"],
-        Objective::CrashRootCause => &["exception_metadata_analysis", "cfg_reconstruction", "memory_safety_scan"],
-        Objective::InputValidation => &["cfg_reconstruction", "bounds_guard_analysis", "taint_static_analysis"],
-        Objective::DataFlowTracing => &["cfg_reconstruction", "taint_static_analysis", "source_sink_report"],
-        Objective::SuspiciousBehavior => &["api_import_analysis", "anti_analysis_pattern_scan", "yara_static_scan"],
-        Objective::BinaryDiffing => &["function_fingerprint", "basic_block_diff"],
-        Objective::VulnerabilityResearch => &["cfg_reconstruction", "memory_safety_scan", "taint_static_analysis"],
-        Objective::ArchitectureMapping => &["function_index", "call_graph_reconstruction"],
-        Objective::GeneralRecon => &["section_entropy_map", "import_export_inventory"],
+        Objective::ConfigExtraction => &["yara_sigma_synthesizer", "ida_universal_loader"],
+        Objective::CrashRootCause => &["ghidra_pcode_ssa", "datalog_vsa_taint"],
+        Objective::InputValidation => &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"],
+        Objective::DataFlowTracing => &["ghidra_pcode_ssa", "datalog_vsa_taint"],
+        Objective::SuspiciousBehavior => &["yara_sigma_synthesizer", "ida_universal_loader"],
+        Objective::BinaryDiffing => &["whole_binary_indexer", "ghidra_pcode_ssa"],
+        Objective::VulnerabilityResearch => &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"],
+        Objective::ArchitectureMapping => &["whole_binary_indexer", "ghidra_pcode_ssa"],
+        Objective::GeneralRecon => &["rust_zero_copy_parser", "whole_binary_indexer"],
     };
     for item in selected { push_unique(output, item); }
 }
