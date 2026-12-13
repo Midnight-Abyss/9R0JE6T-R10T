@@ -4,7 +4,7 @@
 //! It never emits shell/source code and never executes capabilities. Dispatch remains a
 //! separate policy-enforcing operation.
 
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 
 pub const MAX_INTENT_BYTES: usize = 4096;
 pub const MAX_TOKENS: usize = 512;
