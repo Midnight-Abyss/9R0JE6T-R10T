@@ -2251,13 +2251,13 @@ function openTextEntryModal(title, label, mode = 'text') {
     const field = mode === 'textarea'
       ? '<textarea id="modal-secret-in" rows="8" spellcheck="false" autocomplete="off" style="width:100%;background:var(--bg-dark);border:1px solid var(--border-strong);color:var(--text-main);padding:8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;resize:vertical;"></textarea>'
       : '<input id="modal-secret-in" type="' + (mode === 'password' ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" style="width:100%;background:var(--bg-dark);border:1px solid var(--border-strong);color:var(--text-main);padding:8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;">';
-    activeModalCancel = () => finish(null);
     openActionModal(
       title,
       '<div class="modal-field"><label>' + label + '</label>' + field +
       '<div style="font-size:10px;color:var(--text-muted);margin-top:5px;">Input is retained in page memory only for this session.</div></div>',
       () => finish(document.getElementById('modal-secret-in').value)
     );
+    activeModalCancel = () => finish(null);
     const input = document.getElementById('modal-secret-in');
     if (input) input.focus();
   });
