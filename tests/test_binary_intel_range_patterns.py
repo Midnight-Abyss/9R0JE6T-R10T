@@ -65,7 +65,7 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
         from reverse_forge.analysis_orchestrator import AnalysisOrchestrator
 
         with tempfile.NamedTemporaryFile(delete=False) as target:
-            target.write(b"prefix\\x00Morrow-Offline\\x00suffix")
+            target.write(b"prefix\x00Morrow-Offline\x00suffix")
             target_path = target.name
         try:
             orchestrator = AnalysisOrchestrator(target_path)
