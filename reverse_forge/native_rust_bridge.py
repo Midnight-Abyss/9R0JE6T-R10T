@@ -158,6 +158,24 @@ class NativeRustAccelerator:
             if written <= 0 or written >= capacity - 1:
                 return {"available": False, "backend": cls._current_backend.value}
             value = bytes(output_buf[:written]).decode("utf-8")
+        elif operation == "intent_compile":
+            if cls._current_backend != BackendExecutionMode.RUST_NATIVE or not hasattr(lib, "rf_rust_intent_compile"):
+                return {"available": False, "backend": cls._current_backend.value}
+            encoded = args[0].encode("utf-8")
+            if not encoded or len(encoded) > 4096:
+                return {"available": False, "backend": cls._current_backend.value}
+            input_buf = (ctypes.c_uint8 * len(encoded)).from_buffer_copy(encoded)
+            capacity = 16384
+            output_buf = (ctypes.c_uint8 * capacity)()
+            written = int(lib.rf_rust_intent_compile(
+                ctypes.cast(input_buf, ctypes.POINTER(ctypes.c_uint8)),
+                len(encoded),
+                ctypes.cast(output_buf, ctypes.POINTER(ctypes.c_uint8)),
+                capacity,
+            ))
+            if written <= 0 or written >= capacity - 1:
+                return {"available": False, "backend": cls._current_backend.value}
+            value = bytes(output_buf[:written]).decode("utf-8")
         elif operation == "benchmark":
             sample, crc_slice, code_slice, iterations = args
             if (
@@ -295,6 +313,8 @@ class NativeRustAccelerator:
             valid = isinstance(value, str) and len(value.encode("utf-8")) < 4096
         elif operation == "intent":
             valid = isinstance(value, str) and cls._validate_intent_payload(value) is not None
+        elif operation == "intent_compile":
+            valid = isinstance(value, str) and cls._validate_compiled_intent_payload(value) is not None
         elif operation == "benchmark" and isinstance(value, dict):
             ent_ms, crc_ms = value.get("native_entropy_mean_ms"), value.get("native_crc_mean_ms")
             ent_value, crc_value = value.get("entropy_value"), value.get("crc_value")
@@ -632,6 +652,15 @@ class NativeRustAccelerator:
             ]
             lib.rf_rust_intent_classify.restype = ctypes.c_size_t
 
+        if hasattr(lib, "rf_rust_intent_compile"):
+            lib.rf_rust_intent_compile.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.c_size_t,
+            ]
+            lib.rf_rust_intent_compile.restype = ctypes.c_size_t
+
         return lib
 
     @classmethod
@@ -665,6 +694,45 @@ class NativeRustAccelerator:
             return {"objective": objective, "confidence": float(confidence)}
         except (UnicodeError, ValueError, TypeError):
             return None
+
+    @staticmethod
+    def _validate_compiled_intent_payload(payload: str) -> Optional[Dict[str, Any]]:
+        try:
+            result = json.loads(payload)
+            allowed = {
+                "CONFIG_EXTRACTION", "CRASH_ROOT_CAUSE", "INPUT_VALIDATION",
+                "DATA_FLOW_TRACING", "SUSPICIOUS_BEHAVIOR", "BINARY_DIFFING",
+                "VULNERABILITY_RESEARCH", "ARCHITECTURE_MAPPING", "GENERAL_RECON",
+            }
+            objectives = result.get("objectives") if isinstance(result, dict) else None
+            string_lists = ("capability_nodes", "unresolved", "assumptions")
+            if result.get("status") != "ok" or not isinstance(objectives, list) or not objectives:
+                return None
+            if any(item not in allowed for item in objectives):
+                return None
+            for key in ("static_only", "dynamic_requested", "dynamic_blocked_by_static_only", "requires_hil", "ambiguous", "alternatives_present"):
+                if not isinstance(result.get(key), bool):
+                    return None
+            if result.get("execution_performed") is not False or result.get("target") is not None:
+                return None
+            for key in string_lists:
+                value = result.get(key)
+                if not isinstance(value, list) or len(value) > 128 or any(not isinstance(item, str) or len(item) > 512 for item in value):
+                    return None
+            normalized = result.get("normalized_intent")
+            if not isinstance(normalized, str) or len(normalized.encode("utf-8")) > 4096:
+                return None
+            return result
+        except (UnicodeError, ValueError, TypeError, AttributeError):
+            return None
+
+    @classmethod
+    def native_compile_intent(cls, text: str) -> Optional[Dict[str, Any]]:
+        """Compile operator prose with the authoritative Rust grammar when available."""
+        if not isinstance(text, str) or not text or len(text.encode("utf-8")) > 4096:
+            return None
+        payload = cls._run_native_isolated("intent_compile", text)
+        return cls._validate_compiled_intent_payload(payload) if isinstance(payload, str) else None
 
     @classmethod
     def native_classify_intent(cls, text: str) -> Optional[Dict[str, Any]]:
