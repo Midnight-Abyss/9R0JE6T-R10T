@@ -78,9 +78,9 @@ def native_library_asset_filename(system: str | None = None, machine: str | None
     return f"libreverse_forge_core-{os_name}-{arch}{suffix}"
 
 
-def _native_worker_dispatch(operation: str, args: tuple) -> Dict[str, Any]:
+def _native_worker_dispatch(operation: str, args: tuple, forced_backend=None) -> Dict[str, Any]:
     """Spawn target for native FFI; intentionally returns JSON-safe values only."""
-    return NativeRustAccelerator._execute_native_operation(operation, args)
+    return NativeRustAccelerator._execute_native_operation(operation, args, forced_backend)
 
 
 
@@ -101,11 +101,15 @@ class NativeRustAccelerator:
     _last_native_worker_backend: str = "unknown"
 
     @classmethod
-    def _execute_native_operation(cls, operation: str, args: tuple) -> Dict[str, Any]:
+    def _execute_native_operation(cls, operation: str, args: tuple, forced_backend=None) -> Dict[str, Any]:
         """Child-process-only native dispatch. Never return ctypes objects across IPC."""
-        lib = cls.ensure_compiled()
+        if forced_backend is not None:
+            forced_backend = BackendExecutionMode(forced_backend)
+        lib = cls.ensure_compiled(force_backend=forced_backend)
         if lib is None:
             return {"available": False, "backend": cls._current_backend.value}
+        if operation == "backend":
+            return {"available": True, "backend": cls._current_backend.value, "value": cls._current_backend.value}
         if operation == "entropy":
             value = float(lib.rf_rust_entropy(args[0], len(args[0])))
         elif operation == "crc16":
@@ -168,7 +172,10 @@ class NativeRustAccelerator:
             return None
         if os.environ.get("MORROW_NATIVE_ISOLATION", "1").strip().lower() in {"0", "false", "off"}:
             try:
-                result = cls._execute_native_operation(operation, args)
+                result = cls._execute_native_operation(
+                    operation, args,
+                    cls._forced_backend.value if cls._forced_backend is not None else None,
+                )
             except Exception as exc:
                 cls._native_isolation_quarantined = True
                 cls._last_build_diagnostics.append(
@@ -185,6 +192,7 @@ class NativeRustAccelerator:
                     _native_worker_dispatch,
                     operation,
                     args,
+                    cls._forced_backend.value if cls._forced_backend is not None else None,
                     limits=WorkerLimits(
                         cpu_seconds=5,
                         wall_seconds=8.0,
@@ -209,9 +217,14 @@ class NativeRustAccelerator:
 
     @classmethod
     def get_active_backend(cls) -> BackendExecutionMode:
-        """Explicitly returns the current active execution backend."""
-        cls.ensure_compiled(force_backend=cls._forced_backend)
-        return cls._current_backend
+        """Discover backend identity in the isolated worker, never by parent FFI load."""
+        value = cls._run_native_isolated("backend")
+        try:
+            return BackendExecutionMode(value) if value is not None else BackendExecutionMode.PURE_PYTHON
+        except ValueError:
+            cls._native_isolation_quarantined = True
+            cls._last_build_diagnostics.append("Native adapter quarantined after invalid backend identity")
+            return BackendExecutionMode.PURE_PYTHON
 
     @classmethod
     def get_build_diagnostics(cls) -> List[str]:
@@ -655,7 +668,8 @@ class NativeRustAccelerator:
         Rigorous, multi-iteration benchmark comparing native execution vs pure Python
         over equivalent buffers with warm-up and individual primitive reporting (§06, Stage 5).
         """
-        lib = cls.ensure_compiled()
+        active_backend = cls.get_active_backend()
+        native_library_loaded = active_backend != BackendExecutionMode.PURE_PYTHON
         sample = (b"MZ\x90\x00\x55\x48\x89\xe5\x48\x8b\x47\x18\xb8\x2a\x00\x00\x00\xc3" * ((size_bytes // 18) + 1))[:size_bytes]
 
         from reverse_forge.pe_analyzer import PEAnalyzer
@@ -723,7 +737,7 @@ class NativeRustAccelerator:
         overall_speedup = round(total_py_ms / max(0.001, total_native_ms), 2)
 
         return NativeRustBenchmarkReport(
-            native_library_loaded=lib is not None,
+            native_library_loaded=native_library_loaded,
             compiler_used=cls._compiler_used,
             buffer_size_bytes=size_bytes,
             native_rust_time_ms=round(total_native_ms, 4),
