@@ -18,7 +18,7 @@
 | Morrow CI — Phase 4.1 Hardened Pipeline | Push/PR to main/master | Rust/C, clean packages, Python 3.10–3.12 regression, host-binary qualification, native builds |
 | Morrow Ground-Truth Corpus | Push/PR to main, manual | Compiled corpus on Linux, Windows, macOS |
 | Morrow iOS Native Qualification | Push/PR to main/master, manual | Device/simulator static libraries, XCFramework, Swift simulator tests |
-| Windows Worker Containment Qualification | Push/PR to main/master | Real Windows Job Object assignment, effective limits, termination, and kill-on-close |
+| Windows Worker Containment Qualification | Push/PR to main/master | Real Windows Job Object assignment, effective limits, termination/kill-on-close, and native adapter worker success/crash/timeout/fallback |
 | Morrow Release & Autonomous Benchmark | Version tag or manual | Python 3.10–3.13 across Linux/Windows/macOS, native matrix, signed release |
 
 ## CI invariants
