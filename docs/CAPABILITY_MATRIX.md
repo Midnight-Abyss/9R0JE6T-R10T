@@ -124,3 +124,17 @@ Every capability in this matrix is classified into exactly one of seven rigorous
 | Unified static investigation benchmark | reverse_forge/benchmark_harness.py; morrow benchmark | Records first invocation, warmups, repeated-run wall/CPU timings, command outcomes, target identity, and environment in JSON. | Does not control OS page cache; timings are not accuracy or competitive-parity claims. | implemented |
 | Specialized A/B and native microbenchmarks | reverse_forge/ab_benchmarker.py; ab-bench; rust-bench | Measures specific parser variants and native/Python operations. | Results are scoped to the tested operation and fixture; not a whole-product benchmark. | implemented |
 | Oracle-backed analysis accuracy benchmark | Ground-truth corpus workflows and compiled fixtures | Validates selected parser, CFG, VSA, and native behaviors. | Full multi-dimensional precision/recall harness across all analysis families remains open. | partial |
+
+
+## 2026-12-14 capability clarification — natural-language intent compiler
+
+The current `reverse_forge/intent_engine.py` is a deterministic keyword-scoring intent classifier and investigation-specification compiler. It is **not** a complete natural-language grammar parser or natural-language-to-code system.
+
+- Objective set: eight keyword-mapped investigation classes plus GENERAL_RECON fallback.
+- Classification: substring keyword scoring; multiword phrases receive greater weight.
+- Missing semantics: word-boundary tokenization, clause composition, negation, slot extraction, ambiguity/contradiction handling, source-span provenance and typed IR validation.
+- Safety concern: the token `trace` is used for static data-flow vocabulary and also sets the dynamic-intent flag. Static trace requests can therefore be over-classified as dynamic intent.
+- Authority: Python classifier remains the default authority; native Rust classification is optional shadow/opt-in behavior and must not grant permissions.
+- Target architecture: deterministic natural grammar → typed intent IR → validated bounded capability DAG. No arbitrary shell/source-code generation or execution.
+
+The implementation plan and acceptance criteria are in [EXECUTION_RECONSTRUCTION_2026-12-14.md](EXECUTION_RECONSTRUCTION_2026-12-14.md). This work is a stable product capability, not an experimental feature.
