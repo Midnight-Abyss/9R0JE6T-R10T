@@ -59,9 +59,6 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
             engine.find_patterns(None)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_orchestrator_smart_query_uses_verified_range_reader(self):
         import os
         import tempfile
@@ -81,3 +78,7 @@ if __name__ == "__main__":
             ))
         finally:
             os.unlink(target_path)
+
+
+if __name__ == "__main__":
+    unittest.main()
