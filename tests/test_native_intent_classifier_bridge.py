@@ -217,7 +217,7 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
             "execution_performed": False,
         }
         mutations = (
-            {"target": "./sample.bin\\n"},
+            {"target": "./sample.bin\n"},
             {"target_format": "UNKNOWN"},
             {"target_architecture": "UNSUPPORTED"},
             {"requested_evidence": ["EXECUTE_SHELL"]},
