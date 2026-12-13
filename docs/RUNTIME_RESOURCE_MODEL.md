@@ -162,3 +162,8 @@ small range request as proof that only that many source bytes were read.
 ## PE and Mach-O parser range reads
 
 The unified binary-identification command passes `AnalysisState.read_target_range` into PE32/PE32+ and Mach-O parsers. Parser structure reads validate offset/length arithmetic before invoking the callback and require an exact-length result. PE section and file entropy are computed in 64 KiB windows rather than materializing section-sized byte strings. Mach-O fat slices use memoryview subranges and translate nested parser reads back to the parent snapshot; they do not copy the complete slice. Classic dyld streams remain capped at 4 MiB, symbol string-table materialization is capped at 16 MiB, and embedded entitlement XML is capped at 4 MiB. These limits are parser payload bounds, not claims that every downstream consumer is range-native.
+
+
+## ELF analyzer range reads
+
+The unified binary-identification command passes the verified snapshot range reader and cooperative cancellation callback into ELFAnalyzer. ELF identification/header fields, program and section records, dynamic entries, and symbol records are read as exact-length ranges. Interpreter strings are capped at 4 KiB, section-name tables at 4 MiB, and dynamic/symbol string tables at 16 MiB. File and section entropy are accumulated in 64 KiB windows over at most the first 16 MiB of each requested region, avoiding section-sized byte-string materialization. Bytes-only standalone construction remains supported. The analyzer still receives a length/addressable target object, and other BinaryIntelEngine operations remain whole-image consumers; snapshot creation still copies the complete source to temporary storage.

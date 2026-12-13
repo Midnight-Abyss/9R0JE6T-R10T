@@ -249,7 +249,7 @@ class BinaryIntelEngine:
         if self.format_name == "PE":
             self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
         elif self.format_name == "ELF":
-            self.metadata = ELFAnalyzer(binary_bytes).analyze()
+            self.metadata = ELFAnalyzer(binary_bytes, read_range=read_range, cancel_check=cancel_check).analyze()
         elif self.format_name == "Mach-O":
             self.metadata = MachOAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
         else:

@@ -1,6 +1,6 @@
 import math
 import struct
-from typing import Dict, Any, List, Optional
+from typing import Callable, Dict, Any, List, Optional
 
 DANGEROUS_ELF_APIS = {
     "Banned / Unsafe C Functions": [
@@ -21,9 +21,66 @@ DANGEROUS_ELF_APIS = {
 class ELFAnalyzer:
     """Pure-Python ELF32 and ELF64 header, segment, section, symbol, dynamic linking, and mitigation analyzer."""
 
-    def __init__(self, data: bytes):
+    MAX_SECTION_NAME_TABLE_BYTES = 4 * 1024 * 1024
+    MAX_SYMBOL_STRING_TABLE_BYTES = 16 * 1024 * 1024
+    ENTROPY_SAMPLE_BYTES = 16 * 1024 * 1024
+    ENTROPY_CHUNK_BYTES = 64 * 1024
+
+    def __init__(
+        self, data: bytes, read_range: Optional[Callable[[int, int], bytes]] = None,
+        cancel_check: Optional[Callable[[], None]] = None,
+    ):
+        if read_range is not None and not callable(read_range):
+            raise ValueError("read_range_must_be_callable")
+        if cancel_check is not None and not callable(cancel_check):
+            raise ValueError("cancel_check_must_be_callable")
         self.data = data
         self.length = len(data)
+        self.read_range = read_range
+        self.cancel_check = cancel_check
+
+    def _read_range(self, offset: int, length: int) -> bytes:
+        if (not isinstance(offset, int) or isinstance(offset, bool)
+                or not isinstance(length, int) or isinstance(length, bool)
+                or offset < 0 or length < 0 or offset > self.length
+                or length > self.length - offset):
+            raise ValueError("elf_range_out_of_bounds")
+        if self.cancel_check is not None:
+            self.cancel_check()
+        result = (self.data[offset:offset + length] if self.read_range is None
+                  else self.read_range(offset, length))
+        if not isinstance(result, (bytes, bytearray, memoryview)) or len(result) != length:
+            raise ValueError("range_reader_returned_incorrect_length")
+        return bytes(result)
+
+    def _unpack_from(self, fmt: str, offset: int):
+        return struct.unpack(fmt, self._read_range(offset, struct.calcsize(fmt)))
+
+    def _read_cstring_at(self, offset: int, max_len: int = 256) -> str:
+        if (not isinstance(max_len, int) or isinstance(max_len, bool)
+                or max_len <= 0 or offset < 0 or offset >= self.length):
+            return ""
+        return self._read_cstring(
+            self._read_range(offset, min(max_len, self.length - offset)), 0, max_len
+        )
+
+    def _calculate_range_entropy(self, offset: int, length: int) -> float:
+        if length <= 0:
+            return 0.0
+        sample_length = min(length, self.ENTROPY_SAMPLE_BYTES)
+        counts = [0] * 256
+        consumed = 0
+        while consumed < sample_length:
+            take = min(self.ENTROPY_CHUNK_BYTES, sample_length - consumed)
+            for value in self._read_range(offset + consumed, take):
+                counts[value] += 1
+            consumed += take
+        entropy = 0.0
+        for count in counts:
+            if count:
+                probability = count / consumed
+                entropy -= probability * math.log2(probability)
+        return round(entropy, 4)
 
     def _read_cstring(self, blob: bytes, offset: int, max_len: int = 256) -> str:
         if offset < 0 or offset >= len(blob):
@@ -54,17 +111,17 @@ class ELFAnalyzer:
             "suspicious_capabilities": {},
             "nx_enabled": None,
             "mitigations": {},
-            "entropy": self.calculate_entropy(self.data),
+            "entropy": self._calculate_range_entropy(0, self.length),
             "warnings": []
         }
 
-        if self.length < 16 or self.data[:4] != b"\x7fELF":
+        if self.length < 16 or self._read_range(0, 4) != b"\x7fELF":
             result["warnings"].append("Missing ELF magic signature")
             return result
 
         result["is_elf"] = True
-        ei_class = self.data[4]
-        ei_data = self.data[5]
+        ei_class = self._read_range(4, 1)[0]
+        ei_data = self._read_range(5, 1)[0]
 
         endian_char = "<" if ei_data == 1 else ">"
         result["endianness"] = "Little-Endian" if ei_data == 1 else "Big-Endian"
@@ -98,15 +155,15 @@ class ELFAnalyzer:
             if self.length < 64:
                 result["warnings"].append("Truncated ELF64 header")
                 return result
-            e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags, e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(
-                endian_char + "HHIQQQIHHHHHH", self.data, 16
+            e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags, e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = self._unpack_from(
+                endian_char + "HHIQQQIHHHHHH", 16
             )
         else:
             if self.length < 52:
                 result["warnings"].append("Truncated ELF32 header")
                 return result
-            e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags, e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(
-                endian_char + "HHIIIIIHHHHHH", self.data, 16
+            e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags, e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = self._unpack_from(
+                endian_char + "HHIIIIIHHHHHH", 16
             )
 
         result["type"] = types.get(e_type, f"Unknown ({e_type})")
@@ -140,12 +197,12 @@ class ELFAnalyzer:
                         result["warnings"].append("Truncated ELF program header table")
                         break
                     if is_64:
-                        p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align = struct.unpack_from(
-                            endian_char + "IIQQQQQQ", self.data, cur
+                        p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align = self._unpack_from(
+                            endian_char + "IIQQQQQQ", cur
                         )
                     else:
-                        p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align = struct.unpack_from(
-                            endian_char + "IIIIIIII", self.data, cur
+                        p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align = self._unpack_from(
+                            endian_char + "IIIIIIII", cur
                         )
 
                     type_name = p_types.get(p_type, f"0x{p_type:08X}")
@@ -160,7 +217,7 @@ class ELFAnalyzer:
                     elif p_type == 3:  # PT_INTERP
                         has_interp = True
                         if p_offset + p_filesz <= self.length and p_filesz > 0:
-                            result["interpreter"] = self._read_cstring(self.data[p_offset:p_offset + p_filesz], 0)
+                            result["interpreter"] = self._read_cstring_at(p_offset, min(p_filesz, 4096))
                     elif p_type == 2:  # PT_DYNAMIC
                         dyn_seg_offset = p_offset
                         dyn_seg_size = p_filesz
@@ -192,18 +249,19 @@ class ELFAnalyzer:
                 str_header_offset = e_shoff + (e_shstrndx * e_shentsize)
                 if str_header_offset + min_shentsize <= self.length and str_header_offset + e_shentsize <= self.length:
                     if is_64:
-                        _, _, _, _, strtab_offset, strtab_size, _, _, _, _ = struct.unpack_from(
-                            endian_char + "IIQQQQIIQQ", self.data, str_header_offset
+                        _, _, _, _, strtab_offset, strtab_size, _, _, _, _ = self._unpack_from(
+                            endian_char + "IIQQQQIIQQ", str_header_offset
                         )
                     else:
-                        _, _, _, _, strtab_offset, strtab_size, _, _, _, _ = struct.unpack_from(
-                            endian_char + "IIIIIIIIII", self.data, str_header_offset
+                        _, _, _, _, strtab_offset, strtab_size, _, _, _, _ = self._unpack_from(
+                            endian_char + "IIIIIIIIII", str_header_offset
                         )
-                    strtab_data = (
-                        self.data[strtab_offset:strtab_offset + strtab_size]
-                        if strtab_offset + strtab_size <= self.length
-                        else b""
-                    )
+                    if strtab_offset + strtab_size <= self.length and strtab_size <= self.MAX_SECTION_NAME_TABLE_BYTES:
+                        strtab_data = self._read_range(strtab_offset, strtab_size)
+                    else:
+                        strtab_data = b""
+                        if strtab_size > self.MAX_SECTION_NAME_TABLE_BYTES:
+                            result["warnings"].append("ELF section-name string table exceeds 4 MiB limit")
 
                     for i in range(min(e_shnum, 4096)):
                         cur_sh = e_shoff + (i * e_shentsize)
@@ -211,12 +269,12 @@ class ELFAnalyzer:
                             result["warnings"].append("Truncated ELF section header table")
                             break
                         if is_64:
-                            sh_name_idx, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, sh_addralign, sh_entsize = struct.unpack_from(
-                                endian_char + "IIQQQQIIQQ", self.data, cur_sh
+                            sh_name_idx, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, sh_addralign, sh_entsize = self._unpack_from(
+                                endian_char + "IIQQQQIIQQ", cur_sh
                             )
                         else:
-                            sh_name_idx, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, sh_addralign, sh_entsize = struct.unpack_from(
-                                endian_char + "IIIIIIIIII", self.data, cur_sh
+                            sh_name_idx, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, sh_info, sh_addralign, sh_entsize = self._unpack_from(
+                                endian_char + "IIIIIIIIII", cur_sh
                             )
 
                         sec_name = self._read_cstring(strtab_data, sh_name_idx) if strtab_data else ""
@@ -224,12 +282,11 @@ class ELFAnalyzer:
                             (sec_name, sh_type, sh_offset, sh_size, sh_link, sh_entsize, sh_addr)
                         )
 
-                        sec_bytes = (
-                            self.data[sh_offset:sh_offset + sh_size]
-                            if sh_offset + sh_size <= self.length
-                            else b""
+                        entropy = (
+                            self._calculate_range_entropy(sh_offset, sh_size)
+                            if sh_size > 0 and sh_offset <= self.length
+                            and sh_size <= self.length - sh_offset else 0.0
                         )
-                        entropy = self.calculate_entropy(sec_bytes) if sec_bytes else 0.0
 
                         is_exec = bool(sh_flags & 4)
                         if result["entry_file_offset"] is None and is_exec and sh_size > 0:
@@ -256,7 +313,9 @@ class ELFAnalyzer:
         dynstr_blob = b""
         for sec_name, sh_type, sh_offset, sh_size, _, _, _ in raw_section_headers:
             if sec_name == ".dynstr" and sh_offset + sh_size <= self.length:
-                dynstr_blob = self.data[sh_offset:sh_offset + sh_size]
+                dynstr_blob = self._read_range(sh_offset, sh_size) if sh_size <= self.MAX_SYMBOL_STRING_TABLE_BYTES else b""
+                if sh_size > self.MAX_SYMBOL_STRING_TABLE_BYTES:
+                    result["warnings"].append("ELF dynamic string table exceeds 16 MiB limit")
             elif sec_name == ".dynamic" and dyn_seg_offset == 0:
                 dyn_seg_offset = sh_offset
                 dyn_seg_size = sh_size
@@ -271,7 +330,7 @@ class ELFAnalyzer:
             runpath_off: Optional[int] = None
 
             for off in range(dyn_seg_offset, dyn_seg_offset + dyn_seg_size - entry_step + 1, entry_step):
-                d_tag, d_val = struct.unpack_from(dyn_fmt, self.data, off)
+                d_tag, d_val = self._unpack_from(dyn_fmt, off)
                 if d_tag == 0:  # DT_NULL
                     break
                 elif d_tag == 1:  # DT_NEEDED
@@ -312,7 +371,10 @@ class ELFAnalyzer:
             _, _, str_off, str_sz, _, _, _ = raw_section_headers[sh_link]
             if str_off + str_sz > self.length:
                 continue
-            str_blob = self.data[str_off:str_off + str_sz]
+            if str_sz > self.MAX_SYMBOL_STRING_TABLE_BYTES:
+                result["warnings"].append("ELF symbol string table exceeds 16 MiB limit")
+                continue
+            str_blob = self._read_range(str_off, str_sz)
 
             count = min(sh_size // sym_entry_size, 8192)
             for idx in range(count):
@@ -320,12 +382,12 @@ class ELFAnalyzer:
                 if s_off + sym_entry_size > self.length:
                     break
                 if is_64:
-                    st_name, st_info, st_other, st_shndx, st_value, st_size = struct.unpack_from(
-                        endian_char + "IBBHQQ", self.data, s_off
+                    st_name, st_info, st_other, st_shndx, st_value, st_size = self._unpack_from(
+                        endian_char + "IBBHQQ", s_off
                     )
                 else:
-                    st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from(
-                        endian_char + "IIIBBH", self.data, s_off
+                    st_name, st_value, st_size, st_info, st_other, st_shndx = self._unpack_from(
+                        endian_char + "IIIBBH", s_off
                     )
                 if st_name == 0:
                     continue

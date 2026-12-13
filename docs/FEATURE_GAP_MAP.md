@@ -247,3 +247,8 @@ range-native parser migration therefore remains partial.
 ### ELF parser range reads and VSA pointer-table evidence
 
 The ELF64 x86-64 parser now obtains identification/header fields, program and section headers, dynamic entries, symbol/relocation entries, and PLT scan windows through the validated snapshot range reader. Section-name and symbol string tables remain explicitly bounded materializations under existing parser budgets. The immutable pointer-table builder continues to read only bounded aligned slots and inherits snapshot identity, cancellation, and per-command byte accounting through that same reader. The VSA engine consumes the resulting bounded evidence table; it does not receive a raw image buffer. This does not yet make every ELF consumer or every binary-format parser range-native.
+
+
+### ELF analyzer range migration — implemented increment (2026-12-13)
+
+The unified binary-identification path now passes the verified snapshot range reader and cancellation callback into ELFAnalyzer. Header and table records are decoded through exact-length bounded reads; interpreter data is capped at 4 KiB; section-name tables at 4 MiB; dynamic/symbol string tables at 16 MiB; and file/section entropy is accumulated from 64 KiB windows over at most 16 MiB. Bytes-only callers remain compatible. Remaining gap: BinaryIntelEngine and several dossier, pattern, disassembly, and downstream analysis methods still retain or consume the whole image. This is parser-level range migration, not complete range-native orchestration.

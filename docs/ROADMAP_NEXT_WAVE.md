@@ -428,3 +428,13 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - Added explicit 16 MiB symbol-string-table and 4 MiB entitlement payload ceilings; the existing 4 MiB dyld stream ceiling remains.
 - Threaded `AnalysisState.read_target_range` through unified binary identification and added callback-equivalence, short-read, thin Mach-O and fat Mach-O regression tests.
 - Scope remains bounded: standalone consumers can still pass bytes/mmap without a callback, and downstream whole-buffer consumers are not thereby converted.
+
+
+## Completed next increment — ELF analyzer snapshot ranges (2026-12-13)
+
+- [x] Route unified ELF identification through the verified snapshot range reader.
+- [x] Convert ELF header, program-header, section-header, dynamic-entry, and symbol-entry decoding to exact-length range reads.
+- [x] Compute file/section entropy from bounded 64 KiB windows (16 MiB sample ceiling).
+- [x] Bound section-name strings to 4 MiB, dynamic/symbol strings to 16 MiB, and interpreter strings to 4 KiB.
+- [x] Preserve bytes-only construction and add short-read, bounds, callback-equivalence, and cancellation regression coverage.
+- [ ] Continue migrating legacy BinaryIntelEngine consumers that still require full-image bytes; this increment does not claim end-to-end range-native analysis.

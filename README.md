@@ -293,3 +293,8 @@ bounded migration, not a claim that every parser is fully streaming.
 ### ELF and VSA range-backed evidence
 
 The ELF64 x86-64 indexer now reads structural records and bounded PLT evidence through the verified snapshot range reader. String tables remain capped materializations. Immutable pointer-table construction reads bounded slots, and VSA receives only the resulting evidence map—not the target image. Other parser paths still require range-native migration.
+
+
+### Bounded ELF snapshot parsing
+
+The unified binary-identification path now supplies the verified snapshot range reader to the ELF analyzer. ELF headers, program/section records, dynamic entries, symbol records, interpreter strings, and entropy samples use validated exact-length reads; section entropy is sampled in 64 KiB windows. Section-name tables are capped at 4 MiB, dynamic/symbol string tables at 16 MiB, and interpreter strings at 4 KiB. Bytes-only callers remain supported. This reduces secondary parser materialization but does not remove the unified engine's existing whole-target addressability or the initial verified snapshot copy.
