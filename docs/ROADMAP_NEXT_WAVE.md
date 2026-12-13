@@ -533,6 +533,8 @@ native code with host-level side effects, or a compromised OS account.
 Native intent-classifier test doubles deliberately use the opt-out path so
 their in-process fake library remains deterministic.
 
+Benchmarking now batches repeated native entropy/CRC operations inside one isolated worker. Primitive throughput is measured within that worker, while the parent's end-to-end worker elapsed time is recorded separately; process startup is no longer misreported as primitive execution time.
+
 The next verification slice is hosted multi-platform qualification of native
 worker success, abnormal exit, timeout, fallback and quarantine behavior,
 followed by measurement of process-start overhead and a persistent worker
