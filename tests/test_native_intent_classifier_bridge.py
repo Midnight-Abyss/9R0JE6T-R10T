@@ -27,6 +27,19 @@ class FakeClassifier:
         return self.reported_length if self.reported_length is not None else copied
 
 
+class FakeCompiler:
+    def __init__(self, payload):
+        self.payload = payload
+        self.argtypes = None
+        self.restype = None
+
+    def __call__(self, input_ptr, input_len, output_ptr, output_capacity):
+        copied = min(len(self.payload), output_capacity - 1)
+        ctypes.memmove(output_ptr, self.payload, copied)
+        ctypes.memset(ctypes.cast(output_ptr, ctypes.c_void_p).value + copied, 0, 1)
+        return copied
+
+
 class FakeFunction:
     def __init__(self):
         self.argtypes = None
@@ -37,8 +50,10 @@ class FakeFunction:
 
 
 class FakeLibrary:
-    def __init__(self, classifier):
+    def __init__(self, classifier, compiler=None):
         self.rf_rust_intent_classify = classifier
+        if compiler is not None:
+            self.rf_rust_intent_compile = compiler
         self.rf_rust_entropy = FakeFunction()
         self.rf_rust_flirt_crc16 = FakeFunction()
         self.rf_rust_fnv1a_64 = FakeFunction()
@@ -120,6 +135,67 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
         self.assertIsNone(
             NativeRustAccelerator.native_classify_intent("A" * (16 * 1024 + 1))
         )
+
+    def test_rust_compiler_signature_binding(self):
+        classifier = FakeClassifier(b'{"objective":"GENERAL_RECON","confidence":0.5}')
+        compiler = FakeCompiler(b'{"status":"ok"}')
+        lib = FakeLibrary(classifier, compiler)
+        NativeRustAccelerator._bind_signatures(lib)
+        self.assertEqual(len(compiler.argtypes), 4)
+        self.assertIs(compiler.restype, ctypes.c_size_t)
+
+    def test_valid_compiled_intent_plan(self):
+        payload = {
+            "status": "ok",
+            "normalized_intent": "trace data flow",
+            "objectives": ["DATA_FLOW_TRACING"],
+            "static_only": True,
+            "dynamic_requested": False,
+            "dynamic_blocked_by_static_only": False,
+            "requires_hil": False,
+            "ambiguous": False,
+            "alternatives_present": False,
+            "target": None,
+            "capability_nodes": ["rust_zero_copy_parser", "datalog_vsa_taint"],
+            "unresolved": [],
+            "assumptions": ["static default"],
+            "execution_performed": False,
+        }
+        classifier = FakeClassifier(b'{"objective":"GENERAL_RECON","confidence":0.5}')
+        compiler = FakeCompiler(json.dumps(payload).encode())
+        NativeRustAccelerator._lib = FakeLibrary(classifier, compiler)
+        NativeRustAccelerator._current_backend = BackendExecutionMode.RUST_NATIVE
+        result = NativeRustAccelerator.native_compile_intent("Trace data flow")
+        self.assertEqual(result["objectives"], ["DATA_FLOW_TRACING"])
+        self.assertFalse(result["execution_performed"])
+
+    def test_compiled_plan_rejects_execution_claim(self):
+        payload = {
+            "status": "ok",
+            "normalized_intent": "test",
+            "objectives": ["GENERAL_RECON"],
+            "static_only": True,
+            "dynamic_requested": False,
+            "dynamic_blocked_by_static_only": False,
+            "requires_hil": False,
+            "ambiguous": False,
+            "alternatives_present": False,
+            "target": None,
+            "capability_nodes": [],
+            "unresolved": [],
+            "assumptions": [],
+            "execution_performed": True,
+        }
+        self.assertIsNone(
+            NativeRustAccelerator._validate_compiled_intent_payload(json.dumps(payload))
+        )
+
+    def test_compiled_plan_rejected_for_non_rust_backend(self):
+        classifier = FakeClassifier(b'{"objective":"GENERAL_RECON","confidence":0.5}')
+        compiler = FakeCompiler(b'{"status":"ok"}')
+        NativeRustAccelerator._lib = FakeLibrary(classifier, compiler)
+        NativeRustAccelerator._current_backend = BackendExecutionMode.C_FALLBACK
+        self.assertIsNone(NativeRustAccelerator.native_compile_intent("inspect binary"))
 
     def test_missing_classifier_symbol_is_unavailable(self):
         class LibraryWithoutClassifier:
