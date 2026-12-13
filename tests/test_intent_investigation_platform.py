@@ -263,11 +263,19 @@ class TestInvestigationWorkflowEngine(unittest.TestCase):
 
     def test_expired_wall_time_budget_blocks_stage_before_side_effects(self) -> None:
         state = self.engine.create_investigation("Map the architecture", self.target)
-        state.started_at = "2000-01-01T00:00:00+00:00"
+        state.execution_started_at = "2000-01-01T00:00:00+00:00"
         result = self.engine.execute_next_stage(state.investigation_id)
         self.assertEqual(result.status, "FAILED")
         self.assertEqual(result.iteration_count, 0)
         self.assertEqual(result.error, "wall_time_budget_exhausted")
+
+    def test_wall_time_budget_starts_on_first_execution_not_creation(self) -> None:
+        state = self.engine.create_investigation("Map the architecture", self.target)
+        state.started_at = "2000-01-01T00:00:00+00:00"
+        result = self.engine.execute_next_stage(state.investigation_id)
+        self.assertEqual(result.status, "RUNNING")
+        self.assertEqual(result.iteration_count, 1)
+        self.assertIsNotNone(result.execution_started_at)
 
     def test_compiled_input_budget_caps_stage_prefix_reads(self) -> None:
         state = self.engine.create_investigation("Map the architecture", self.target)
