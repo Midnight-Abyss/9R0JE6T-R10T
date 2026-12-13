@@ -341,3 +341,12 @@ The original assessment recorded the baseline distribution before the remediatio
 
 
 **Owner isolation refinement:** investigation records now store both `owner_uid` and `tenant_id`. Status reads require exact owner and tenant matches, and HIL decisions for API-created investigations require the same verified owner principal. Same-tenant cross-user status access returns 404.
+
+
+## Newly closed regression gaps
+
+- Browser-native blocking credential/grant dialogs have been replaced with in-app modal input. Token entry is password-masked and session-memory-only; HIL grant input is multiline; cancellation does not submit.
+- Suspicious-behavior analysis is confirmed static by default. Dynamic HIL gating is entered only when the operator explicitly requests runtime execution.
+- New regression coverage checks both sides of that policy and the GUI modal contract.
+
+**Still open:** latest full regression requalification, remaining API read-route assurance, and broader held-out natural-language corpus metrics. The preceding run failed in two regression tests, now remediated; this does not become a pass until the new run completes.
