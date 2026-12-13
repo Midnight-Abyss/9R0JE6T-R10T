@@ -368,15 +368,26 @@ class TestPhase79To80TEBPEBEmulatorWebAndVanguardCLI(unittest.TestCase):
                 tmp_path = tf.name
 
             base_url = f"http://127.0.0.1:{port}"
-            with urllib.request.urlopen(f"{base_url}/api/yara?path={tmp_path}") as r_y:
-                y_doc = json.loads(r_y.read().decode("utf-8"))
-            self.assertEqual(y_doc["status"], "ok")
-            self.assertIn("rule RF_Triage_", y_doc["detection_bundle"]["yara_rule_source"])
 
-            with urllib.request.urlopen(f"{base_url}/api/bridge?path={tmp_path}") as r_b:
-                b_doc = json.loads(r_b.read().decode("utf-8"))
-            self.assertEqual(b_doc["status"], "ok")
-            self.assertIn("apply_reverse_forge_layer1_triage", b_doc["bridge_package"]["idapython_triage_script"])
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                with urllib.request.urlopen(f"{base_url}/api/yara?path={tmp_path}") as r_y:
+                    y_doc = json.loads(r_y.read().decode("utf-8"))
+                self.assertEqual(y_doc["status"], "ok")
+                self.assertIn("rule RF_Triage_", y_doc["detection_bundle"]["yara_rule_source"])
+
+                with urllib.request.urlopen(f"{base_url}/api/bridge?path={tmp_path}") as r_b:
+                    b_doc = json.loads(r_b.read().decode("utf-8"))
+                self.assertEqual(b_doc["status"], "ok")
+                self.assertIn("apply_reverse_forge_layer1_triage", b_doc["bridge_package"]["idapython_triage_script"])
         finally:
             httpd.shutdown()
             httpd.server_close()
