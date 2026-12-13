@@ -32,16 +32,57 @@ class PEAnalyzer:
         "RESERVED",
     ]
 
-    def __init__(self, data: bytes, cancel_check: Optional[Callable[[], None]] = None):
+    def __init__(self, data: bytes, cancel_check: Optional[Callable[[], None]] = None, read_range: Optional[Callable[[int, int], bytes]] = None):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         self.data = data
         self.length = len(data)
+        if read_range is not None and not callable(read_range):
+            raise ValueError("read_range must be callable")
         self.cancel_check = cancel_check
+        self.read_range = read_range
 
     def _checkpoint(self) -> None:
         if self.cancel_check is not None:
             self.cancel_check()
+
+    def _read_range(self, offset: int, length: int) -> bytes:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("range_offset_must_be_integer")
+        if not isinstance(length, int) or isinstance(length, bool):
+            raise TypeError("range_length_must_be_integer")
+        if offset < 0 or length < 0 or offset > self.length or length > self.length - offset:
+            raise ValueError("range_out_of_bounds")
+        self._checkpoint()
+        if self.read_range is None:
+            return bytes(self.data[offset:offset + length])
+        raw = self.read_range(offset, length)
+        if not isinstance(raw, (bytes, bytearray, memoryview)) or len(raw) != length:
+            raise ValueError("range_reader_returned_incorrect_length")
+        return bytes(raw)
+
+    def _unpack_from(self, fmt: str, buffer: Any, offset: int = 0):
+        if buffer is self.data:
+            return struct.unpack(fmt, self._read_range(offset, struct.calcsize(fmt)))
+        return struct.unpack_from(fmt, buffer, offset)
+
+    def _calculate_entropy_range(self, offset: int, length: int) -> float:
+        if length <= 0:
+            return 0.0
+        sample_length = min(length, 16 * 1024 * 1024)
+        counts = [0] * 256
+        chunk_size = 64 * 1024
+        for relative in range(0, sample_length, chunk_size):
+            self._checkpoint()
+            chunk = self._read_range(offset + relative, min(chunk_size, sample_length - relative))
+            for value in chunk:
+                counts[value] += 1
+        entropy = 0.0
+        for count in counts:
+            if count:
+                probability = count / sample_length
+                entropy -= probability * math.log2(probability)
+        return round(entropy, 4)
 
     @staticmethod
     def rva_to_offset(
@@ -75,10 +116,10 @@ class PEAnalyzer:
     def _read_cstring(self, offset: Optional[int], max_len: int = 128) -> str:
         if offset is None or offset < 0 or offset >= self.length:
             return ""
-        end = self.data.find(b"\x00", offset, min(self.length, offset + max_len))
-        if end == -1:
-            end = min(self.length, offset + max_len)
-        raw = self.data[offset:end]
+        raw = self._read_range(offset, min(max_len, self.length - offset))
+        end = raw.find(b"\x00")
+        if end != -1:
+            raw = raw[:end]
         try:
             text = raw.decode("ascii")
             return text if all(0x20 <= ord(c) <= 0x7E for c in text) else ""
@@ -105,7 +146,7 @@ class PEAnalyzer:
             desc_off = imp_off + (i * 20)
             if desc_off + 20 > self.length:
                 break
-            orig_first_thunk, _, _, name_rva, first_thunk = struct.unpack_from("<IIIII", self.data, desc_off)
+            orig_first_thunk, _, _, name_rva, first_thunk = self._unpack_from("<IIIII", self.data, desc_off)
             if orig_first_thunk == 0 and name_rva == 0 and first_thunk == 0:
                 break
 
@@ -125,7 +166,7 @@ class PEAnalyzer:
                 cur_thunk = thunk_off + (t_idx * ptr_size)
                 if cur_thunk + ptr_size > self.length:
                     break
-                val = struct.unpack_from("<Q" if is_pe64 else "<I", self.data, cur_thunk)[0]
+                val = self._unpack_from("<Q" if is_pe64 else "<I", self.data, cur_thunk)[0]
                 if val == 0:
                     break
                 if val & ordinal_flag:
@@ -149,7 +190,7 @@ class PEAnalyzer:
         if exp_off is None or export_rva == 0 or export_size < 40 or exp_off + 40 > self.length:
             return exports
 
-        _, _, _, _, _, _, num_funcs, num_names, funcs_rva, names_rva, _ = struct.unpack_from(
+        _, _, _, _, _, _, num_funcs, num_names, funcs_rva, names_rva, _ = self._unpack_from(
             "<IIHHIIIIIII", self.data, exp_off
         )
         names_off = self.rva_to_offset(names_rva, sections, self.length, self.cancel_check)
@@ -161,7 +202,7 @@ class PEAnalyzer:
             ptr_off = names_off + (i * 4)
             if ptr_off + 4 > self.length:
                 break
-            fn_name_rva = struct.unpack_from("<I", self.data, ptr_off)[0]
+            fn_name_rva = self._unpack_from("<I", self.data, ptr_off)[0]
             fn_name = self._read_cstring(self.rva_to_offset(fn_name_rva, sections, self.length, self.cancel_check))
             if fn_name:
                 exports.append(fn_name)
@@ -182,10 +223,10 @@ class PEAnalyzer:
             return callbacks
 
         if is_pe64 and tls_off + 40 <= self.length:
-            cb_array_va = struct.unpack_from("<Q", self.data, tls_off + 24)[0]
+            cb_array_va = self._unpack_from("<Q", self.data, tls_off + 24)[0]
             ptr_sz = 8
         elif not is_pe64 and tls_off + 24 <= self.length:
-            cb_array_va = struct.unpack_from("<I", self.data, tls_off + 12)[0]
+            cb_array_va = self._unpack_from("<I", self.data, tls_off + 12)[0]
             ptr_sz = 4
         else:
             return callbacks
@@ -202,7 +243,7 @@ class PEAnalyzer:
             p = cb_off + (i * ptr_sz)
             if p + ptr_sz > self.length:
                 break
-            fn_va = struct.unpack_from("<Q" if is_pe64 else "<I", self.data, p)[0]
+            fn_va = self._unpack_from("<Q" if is_pe64 else "<I", self.data, p)[0]
             if fn_va == 0:
                 break
             callbacks.append(hex(fn_va))
@@ -288,7 +329,7 @@ class PEAnalyzer:
                 result["status"] = "bounded_incomplete"
                 result["reason"] = "base_relocation_block_count_exceeds_budget"
                 return result
-            page_rva, block_size = struct.unpack_from("<II", self.data, cursor)
+            page_rva, block_size = self._unpack_from("<II", self.data, cursor)
             if page_rva & 0xFFF:
                 result["status"] = "malformed"
                 result["reason"] = "base_relocation_page_rva_is_not_page_aligned"
@@ -308,7 +349,7 @@ class PEAnalyzer:
                     result["status"] = "bounded_incomplete"
                     result["reason"] = "base_relocation_entry_count_exceeds_budget"
                     return result
-                encoded = struct.unpack_from("<H", self.data, position + word_index * 2)[0]
+                encoded = self._unpack_from("<H", self.data, position + word_index * 2)[0]
                 relocation_type = encoded >> 12
                 page_offset = encoded & 0x0FFF
                 if relocation_type == 0:
@@ -347,7 +388,7 @@ class PEAnalyzer:
                         or relocation_type == 10
                     ):
                         fmt = "<I" if relocation_type == 3 else "<Q"
-                        original_value = hex(struct.unpack_from(fmt, self.data, file_offset)[0])
+                        original_value = hex(self._unpack_from(fmt, self.data, file_offset)[0])
                 highadj_addend = None
                 word_index += 1
                 if relocation_type == 4 and machine in x86_machines:
@@ -355,7 +396,7 @@ class PEAnalyzer:
                         result["status"] = "malformed"
                         result["reason"] = "highadj_relocation_missing_adjustment_word"
                         return result
-                    highadj_addend = struct.unpack_from(
+                    highadj_addend = self._unpack_from(
                         "<h", self.data, position + word_index * 2
                     )[0]
                     word_index += 1
@@ -407,20 +448,20 @@ class PEAnalyzer:
             "entry_point": 0,
             "entry_file_offset": None,
             "image_base": 0,
-            "entropy": self.calculate_entropy(self.data),
+            "entropy": self._calculate_entropy_range(0, self.length),
             "warnings": [],
         }
 
-        if self.length < 64 or self.data[:2] != b"MZ":
+        if self.length < 64 or self._read_range(0, 2) != b"MZ":
             result["warnings"].append("Missing MZ magic signature")
             return result
 
-        e_lfanew = struct.unpack_from("<I", self.data, 0x3C)[0]
+        e_lfanew = self._unpack_from("<I", self.data, 0x3C)[0]
         if e_lfanew + 4 > self.length:
             result["warnings"].append("Invalid PE header pointer (e_lfanew exceeds file size)")
             return result
 
-        if self.data[e_lfanew:e_lfanew + 4] != b"PE\x00\x00":
+        if self._read_range(e_lfanew, 4) != b"PE\x00\x00":
             result["warnings"].append("Missing PE\\0\\0 signature")
             return result
 
@@ -430,7 +471,7 @@ class PEAnalyzer:
             result["warnings"].append("Truncated COFF header")
             return result
 
-        machine, num_sections, timedate, symtab, num_syms, opt_hdr_size, characteristics = struct.unpack_from(
+        machine, num_sections, timedate, symtab, num_syms, opt_hdr_size, characteristics = self._unpack_from(
             "<HHIIIHH", self.data, coff_offset
         )
         result["machine"] = machine
@@ -466,27 +507,27 @@ class PEAnalyzer:
 
         opt_offset = coff_offset + 20
         if opt_hdr_size >= 2 and opt_offset + opt_hdr_size <= self.length:
-            magic = struct.unpack_from("<H", self.data, opt_offset)[0]
+            magic = self._unpack_from("<H", self.data, opt_offset)[0]
             subsystem = 0
             if magic == 0x10B and opt_hdr_size >= 28 and opt_offset + 28 <= self.length:
                 is_pe64 = False
-                entry_rva = struct.unpack_from("<I", self.data, opt_offset + 16)[0]
-                image_base = struct.unpack_from("<I", self.data, opt_offset + 28)[0]
+                entry_rva = self._unpack_from("<I", self.data, opt_offset + 16)[0]
+                image_base = self._unpack_from("<I", self.data, opt_offset + 28)[0]
                 if opt_hdr_size >= 72 and opt_offset + 72 <= self.length:
-                    subsystem, dll_chars = struct.unpack_from("<HH", self.data, opt_offset + 68)
+                    subsystem, dll_chars = self._unpack_from("<HH", self.data, opt_offset + 68)
                 if opt_hdr_size >= 96 and opt_offset + 96 <= self.length:
-                    num_rva_and_sizes = struct.unpack_from("<I", self.data, opt_offset + 92)[0]
+                    num_rva_and_sizes = self._unpack_from("<I", self.data, opt_offset + 92)[0]
                     dd_offset = opt_offset + 96
                 result["entry_point"] = hex(entry_rva)
                 result["image_base"] = hex(image_base)
             elif magic == 0x20B and opt_hdr_size >= 32 and opt_offset + 32 <= self.length:
                 is_pe64 = True
-                entry_rva = struct.unpack_from("<I", self.data, opt_offset + 16)[0]
-                image_base = struct.unpack_from("<Q", self.data, opt_offset + 24)[0]
+                entry_rva = self._unpack_from("<I", self.data, opt_offset + 16)[0]
+                image_base = self._unpack_from("<Q", self.data, opt_offset + 24)[0]
                 if opt_hdr_size >= 72 and opt_offset + 72 <= self.length:
-                    subsystem, dll_chars = struct.unpack_from("<HH", self.data, opt_offset + 68)
+                    subsystem, dll_chars = self._unpack_from("<HH", self.data, opt_offset + 68)
                 if opt_hdr_size >= 112 and opt_offset + 112 <= self.length:
-                    num_rva_and_sizes = struct.unpack_from("<I", self.data, opt_offset + 108)[0]
+                    num_rva_and_sizes = self._unpack_from("<I", self.data, opt_offset + 108)[0]
                     dd_offset = opt_offset + 112
                 result["entry_point"] = hex(entry_rva)
                 result["image_base"] = hex(image_base)
@@ -527,7 +568,7 @@ class PEAnalyzer:
                     cur_dd = dd_offset + (d_idx * 8)
                     if cur_dd + 8 > opt_offset + opt_hdr_size or cur_dd + 8 > self.length:
                         break
-                    dd_rva, dd_size = struct.unpack_from("<II", self.data, cur_dd)
+                    dd_rva, dd_size = self._unpack_from("<II", self.data, cur_dd)
                     if dd_rva != 0 or dd_size != 0:
                         result["data_directories"][self.DATA_DIRECTORY_NAMES[d_idx]] = {
                             "rva": hex(dd_rva),
@@ -540,13 +581,16 @@ class PEAnalyzer:
             cur = sec_offset + (i * 40)
             if cur + 40 > self.length:
                 break
-            raw_name = self.data[cur:cur + 8]
+            raw_name = self._read_range(cur, 8)
             name = raw_name.split(b"\x00")[0].decode("ascii", errors="replace").strip()
-            vsize, vaddr, raw_size, raw_offset = struct.unpack_from("<IIII", self.data, cur + 8)
-            sec_chars = struct.unpack_from("<I", self.data, cur + 36)[0]
+            vsize, vaddr, raw_size, raw_offset = self._unpack_from("<IIII", self.data, cur + 8)
+            sec_chars = self._unpack_from("<I", self.data, cur + 36)[0]
 
-            sec_bytes = self.data[raw_offset:raw_offset + raw_size] if raw_offset + raw_size <= self.length else b""
-            sec_entropy = self.calculate_entropy(sec_bytes) if sec_bytes else 0.0
+            sec_entropy = (
+                self._calculate_entropy_range(raw_offset, raw_size)
+                if raw_size > 0 and raw_offset <= self.length and raw_size <= self.length - raw_offset
+                else 0.0
+            )
 
             span = max(vsize, raw_size)
             if entry_rva > 0 and vaddr <= entry_rva < vaddr + span:

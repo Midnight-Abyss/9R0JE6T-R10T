@@ -157,3 +157,8 @@ requested range and its returned allocation. Large-target range reads continue t
 charge the initial verified snapshot copy once and each returned window separately.
 This keeps accounting aligned with actual materialization rather than treating a
 small range request as proof that only that many source bytes were read.
+
+
+## PE and Mach-O parser range reads
+
+The unified binary-identification command passes `AnalysisState.read_target_range` into PE32/PE32+ and Mach-O parsers. Parser structure reads validate offset/length arithmetic before invoking the callback and require an exact-length result. PE section and file entropy are computed in 64 KiB windows rather than materializing section-sized byte strings. Mach-O fat slices use memoryview subranges and translate nested parser reads back to the parent snapshot; they do not copy the complete slice. Classic dyld streams remain capped at 4 MiB, symbol string-table materialization is capped at 16 MiB, and embedded entitlement XML is capped at 4 MiB. These limits are parser payload bounds, not claims that every downstream consumer is range-native.

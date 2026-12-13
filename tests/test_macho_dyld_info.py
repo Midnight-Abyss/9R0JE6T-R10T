@@ -85,6 +85,47 @@ class MachODyldInfoTests(unittest.TestCase):
         self.assertTrue(any("threaded_bind_opcode_not_supported" in item for item in result["warnings"]))
         self.assertEqual(result["dyld_fixup_summary"]["status"], "partial")
 
+    def test_thin_macho_uses_bounded_range_reader(self):
+        data = _macho_with_dyld_info(bytes([0x20, 0x00, 0x51, 0x00]))
+        reads = []
+
+        def read_range(offset, length):
+            reads.append((offset, length))
+            return data[offset:offset + length]
+
+        ranged = MachOAnalyzer(data, read_range=read_range).analyze()
+        baseline = MachOAnalyzer(data).analyze()
+        self.assertEqual(ranged, baseline)
+        self.assertTrue(reads)
+        self.assertTrue(all(offset >= 0 and length >= 0 and offset + length <= len(data)
+                            for offset, length in reads))
+        self.assertLessEqual(max(length for _, length in reads), 64 * 1024)
+
+    def test_fat_macho_uses_parent_range_reader_for_slice(self):
+        thin = _macho_with_dyld_info()
+        fat_offset = 28
+        fat = (struct.pack(">II", MachOAnalyzer.FAT_MAGIC, 1)
+               + struct.pack(">IIIII", 0x01000007, 3, fat_offset, len(thin), 0)
+               + thin)
+        reads = []
+
+        def read_range(offset, length):
+            reads.append((offset, length))
+            return fat[offset:offset + length]
+
+        result = MachOAnalyzer(fat, read_range=read_range).analyze()
+        self.assertTrue(result["is_fat"])
+        self.assertEqual(len(result["slices"]), 1)
+        self.assertTrue(result["slices"][0]["is_macho"])
+        self.assertTrue(reads)
+        self.assertTrue(all(offset >= 0 and length >= 0 and offset + length <= len(fat)
+                            for offset, length in reads))
+
+    def test_macho_parser_rejects_short_range_reader_results(self):
+        data = _macho_with_dyld_info()
+        with self.assertRaisesRegex(ValueError, "range_reader_returned_incorrect_length"):
+            MachOAnalyzer(data, read_range=lambda offset, length: b"").analyze()
+
     def test_no_dyld_info_is_reported_as_not_present(self):
         result = MachOAnalyzer(bytes(64)).analyze()
         self.assertEqual(result["dyld_fixup_summary"]["status"], "not_present")

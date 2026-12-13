@@ -235,6 +235,7 @@ class BinaryIntelEngine:
         filepath: str = "<memory>",
         cancel_check: Optional[Callable[[], None]] = None,
         extract_strings: bool = True,
+        read_range: Optional[Callable[[int, int], bytes]] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
@@ -246,11 +247,11 @@ class BinaryIntelEngine:
         self.corr = CorrelationEngine()
         self.format_name = self.corr.identify_format(binary_bytes)
         if self.format_name == "PE":
-            self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check).analyze()
+            self.metadata = PEAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
         elif self.format_name == "ELF":
             self.metadata = ELFAnalyzer(binary_bytes).analyze()
         elif self.format_name == "Mach-O":
-            self.metadata = MachOAnalyzer(binary_bytes).analyze()
+            self.metadata = MachOAnalyzer(binary_bytes, cancel_check=cancel_check, read_range=read_range).analyze()
         else:
             self.metadata = {
                 "format": self.format_name,

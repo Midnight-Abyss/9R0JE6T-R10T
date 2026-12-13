@@ -418,3 +418,13 @@ The ELF64 x86-64 parser now obtains identification/header fields, program and se
 - Later reads served from the populated cache charge only the requested range and returned allocation; they do not charge the source read again.
 - Added a regression that checks both the first materialization and subsequent cache-hit accounting.
 - This is logical per-command resource accounting. It does not claim that cache allocation is incremental or that RSS is continuously measured.
+
+
+### 2026-12-13 implementation checkpoint — PE/Mach-O snapshot range integration
+
+- Added optional exact-length range-reader contracts to PE32/PE32+ and Mach-O analyzers while preserving bytes-only constructor behavior.
+- Routed PE headers, import/export/TLS/relocation structures and section entropy through bounded reads; file and section entropy now use 64 KiB windows.
+- Routed Mach-O load commands, symbol records, code-signature metadata and classic dyld streams through bounded reads. Fat slices are memoryview subranges with parent-offset translation rather than copied slice buffers.
+- Added explicit 16 MiB symbol-string-table and 4 MiB entitlement payload ceilings; the existing 4 MiB dyld stream ceiling remains.
+- Threaded `AnalysisState.read_target_range` through unified binary identification and added callback-equivalence, short-read, thin Mach-O and fat Mach-O regression tests.
+- Scope remains bounded: standalone consumers can still pass bytes/mmap without a callback, and downstream whole-buffer consumers are not thereby converted.

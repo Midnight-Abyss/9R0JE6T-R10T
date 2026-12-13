@@ -18,6 +18,9 @@ DANGEROUS_MACHO_APIS = {
 class MachOAnalyzer:
     """Pure-Python Mach-O (32-bit, 64-bit, and Universal/Fat) structural, symbol, signing, and mitigation analyzer."""
 
+    MAX_SYMBOL_STRING_TABLE_BYTES = 16 * 1024 * 1024
+    MAX_ENTITLEMENTS_BYTES = 4 * 1024 * 1024
+
     MH_MAGIC = 0xFEEDFACE
     MH_CIGAM = 0xCEFAEDFE
     MH_MAGIC_64 = 0xFEEDFACF
@@ -39,16 +42,58 @@ class MachOAnalyzer:
         self,
         data: bytes,
         cancel_check: Optional[Callable[[], None]] = None,
+        read_range: Optional[Callable[[int, int], bytes]] = None,
     ):
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         self.data = data
         self.length = len(data)
+        if read_range is not None and not callable(read_range):
+            raise ValueError("read_range must be callable")
         self.cancel_check = cancel_check
+        self.read_range = read_range
 
     def _checkpoint(self) -> None:
         if self.cancel_check is not None:
             self.cancel_check()
+
+    def _read_range(self, offset: int, length: int) -> bytes:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("range_offset_must_be_integer")
+        if not isinstance(length, int) or isinstance(length, bool):
+            raise TypeError("range_length_must_be_integer")
+        if offset < 0 or length < 0 or offset > self.length or length > self.length - offset:
+            raise ValueError("range_out_of_bounds")
+        self._checkpoint()
+        if self.read_range is None:
+            return bytes(self.data[offset:offset + length])
+        raw = self.read_range(offset, length)
+        if not isinstance(raw, (bytes, bytearray, memoryview)) or len(raw) != length:
+            raise ValueError("range_reader_returned_incorrect_length")
+        return bytes(raw)
+
+    def _unpack_from(self, fmt: str, buffer: Any, offset: int = 0):
+        if buffer is self.data:
+            return struct.unpack(fmt, self._read_range(offset, struct.calcsize(fmt)))
+        return struct.unpack_from(fmt, buffer, offset)
+
+    def _calculate_entropy_range(self, offset: int, length: int) -> float:
+        if length <= 0:
+            return 0.0
+        sample_length = min(length, 16 * 1024 * 1024)
+        counts = [0] * 256
+        chunk_size = 64 * 1024
+        for relative in range(0, sample_length, chunk_size):
+            self._checkpoint()
+            chunk = self._read_range(offset + relative, min(chunk_size, sample_length - relative))
+            for value in chunk:
+                counts[value] += 1
+        entropy = 0.0
+        for count in counts:
+            if count:
+                probability = count / sample_length
+                entropy -= probability * math.log2(probability)
+        return round(entropy, 4)
 
     @staticmethod
     def _read_cstring(blob: bytes, offset: int, max_len: int = 256) -> str:
@@ -64,17 +109,26 @@ class MachOAnalyzer:
         cls,
         data: bytes,
         cancel_check: Optional[Callable[[], None]] = None,
+        read_range: Optional[Callable[[int, int], bytes]] = None,
     ) -> bool:
         """Distinguish Universal/Fat Mach-O binaries from JVM .class files sharing 0xCAFEBABE."""
         if cancel_check is not None and not callable(cancel_check):
             raise ValueError("cancel_check must be callable")
         if len(data) < 28:
             return False
-        magic = struct.unpack_from(">I", data, 0)[0]
+        def read(offset: int, length: int) -> bytes:
+            if read_range is None:
+                return bytes(data[offset:offset + length])
+            raw = read_range(offset, length)
+            if not isinstance(raw, (bytes, bytearray, memoryview)) or len(raw) != length:
+                raise ValueError("range_reader_returned_incorrect_length")
+            return bytes(raw)
+
+        magic = struct.unpack(">I", read(0, 4))[0]
         if magic not in (cls.FAT_MAGIC, cls.FAT_CIGAM):
             return False
         endian = ">" if magic == cls.FAT_MAGIC else "<"
-        nfat_arch = struct.unpack_from(endian + "I", data, 4)[0]
+        nfat_arch = struct.unpack(endian + "I", read(4, 4))[0]
         if not (1 <= nfat_arch <= 20):
             return False
         header_end = 8 + nfat_arch * 20
@@ -83,8 +137,8 @@ class MachOAnalyzer:
         for index in range(nfat_arch):
             if cancel_check is not None:
                 cancel_check()
-            cputype, _, slice_offset, slice_size, _ = struct.unpack_from(
-                endian + "IIIII", data, 8 + index * 20
+            cputype, _, slice_offset, slice_size, _ = struct.unpack(
+                endian + "IIIII", read(8 + index * 20, 20)
             )
             if cputype not in cls.VALID_CPU_TYPES:
                 return False
@@ -105,7 +159,7 @@ class MachOAnalyzer:
         if dataoff + 12 > self.length or dataoff + datasize > self.length:
             return sig_info
 
-        sb_magic, sb_len, sb_count = struct.unpack_from(">III", self.data, dataoff)
+        sb_magic, sb_len, sb_count = self._unpack_from(">III", self.data, dataoff)
         if sb_magic != 0xFADE0CC0:
             return sig_info
 
@@ -114,14 +168,18 @@ class MachOAnalyzer:
             idx_off = dataoff + 12 + idx * 8
             if idx_off + 8 > self.length:
                 break
-            _, blob_rel_off = struct.unpack_from(">II", self.data, idx_off)
+            _, blob_rel_off = self._unpack_from(">II", self.data, idx_off)
             blob_abs = dataoff + blob_rel_off
             if blob_abs + 8 > self.length:
                 continue
-            b_magic, b_len = struct.unpack_from(">II", self.data, blob_abs)
+            b_magic, b_len = self._unpack_from(">II", self.data, blob_abs)
             if b_magic == 0xFADE7171 and b_len >= 8 and blob_abs + b_len <= self.length:
-                xml_bytes = self.data[blob_abs + 8:blob_abs + b_len]
-                sig_info["entitlements_xml"] = xml_bytes.decode("utf-8", errors="replace").strip()
+                xml_size = b_len - 8
+                if xml_size <= self.MAX_ENTITLEMENTS_BYTES:
+                    xml_bytes = self._read_range(blob_abs + 8, xml_size)
+                    sig_info["entitlements_xml"] = xml_bytes.decode("utf-8", errors="replace").strip()
+                else:
+                    sig_info["entitlements_xml_status"] = "exceeds_4MiB_limit"
         return sig_info
 
 
@@ -166,7 +224,7 @@ class MachOAnalyzer:
             raise ValueError(f"{label}_range_out_of_bounds")
         if datasize > 4 * 1024 * 1024:
             raise ValueError(f"{label}_exceeds_4MiB_limit")
-        return self.data[dataoff:dataoff + datasize]
+        return self._read_range(dataoff, datasize)
 
     def _parse_dyld_rebase_stream(self, stream: bytes, segments: List[Dict[str, Any]], pointer_size: int):
         records = []
@@ -366,7 +424,7 @@ class MachOAnalyzer:
             "suspicious_capabilities": {},
             "code_signature": {"present": False, "entitlements_xml": None},
             "mitigations": {},
-            "entropy": self.calculate_entropy(self.data, cancel_check=self.cancel_check),
+            "entropy": self._calculate_entropy_range(0, self.length),
             "warnings": []
         }
 
@@ -374,19 +432,19 @@ class MachOAnalyzer:
             result["warnings"].append("Artifact too small for Mach-O header")
             return result
 
-        magic = struct.unpack_from(">I", self.data, 0)[0]
+        magic = self._unpack_from(">I", self.data, 0)[0]
 
         if magic in (self.FAT_MAGIC, self.FAT_CIGAM):
             if self.length < 8:
                 result["warnings"].append("Truncated Universal/Fat header (< 8 bytes)")
                 return result
-            if not self.is_fat_macho(self.data, cancel_check=self.cancel_check):
+            if not self.is_fat_macho(self.data, cancel_check=self.cancel_check, read_range=self._read_range):
                 result["warnings"].append(
                     "0xCAFEBABE header is a JVM .class file or malformed Fat header, not a Universal Mach-O binary"
                 )
                 return result
             endian = ">" if magic == self.FAT_MAGIC else "<"
-            nfat_arch = struct.unpack_from(endian + "I", self.data, 4)[0]
+            nfat_arch = self._unpack_from(endian + "I", self.data, 4)[0]
             result["is_macho"] = True
             result["is_fat"] = True
 
@@ -402,12 +460,14 @@ class MachOAnalyzer:
             header_end = 8 + nfat_arch * 20
             for index in range(nfat_arch):
                 self._checkpoint()
-                cputype, cpusubtype, slice_offset, slice_size, alignment = struct.unpack_from(
+                cputype, cpusubtype, slice_offset, slice_size, alignment = self._unpack_from(
                     endian + "IIIII", self.data, 8 + index * 20
                 )
-                slice_data = self.data[slice_offset:slice_offset + slice_size]
+                slice_data = memoryview(self.data)[slice_offset:slice_offset + slice_size]
                 parsed = MachOAnalyzer(
-                    slice_data, cancel_check=self.cancel_check
+                    slice_data,
+                    cancel_check=self.cancel_check,
+                    read_range=lambda local_offset, size, base=slice_offset: self._read_range(base + local_offset, size),
                 ).analyze()
                 slice_arch = cpu_map.get(cputype, f"Unknown CPU (0x{cputype:08X})")
                 if not parsed.get("is_macho") or parsed.get("is_fat"):
@@ -538,7 +598,7 @@ class MachOAnalyzer:
         result["is_macho"] = True
         endian = "<" if magic in (self.MH_CIGAM, self.MH_CIGAM_64) else ">"
 
-        cputype, cpusubtype, filetype, ncmds, sizeofcmds, flags = struct.unpack_from(
+        cputype, cpusubtype, filetype, ncmds, sizeofcmds, flags = self._unpack_from(
             endian + "IIIIII", self.data, 4
         )
 
@@ -571,16 +631,16 @@ class MachOAnalyzer:
             if offset + 8 > self.length:
                 result["warnings"].append("Truncated Mach-O load command header")
                 break
-            cmd, cmdsize = struct.unpack_from(endian + "II", self.data, offset)
+            cmd, cmdsize = self._unpack_from(endian + "II", self.data, offset)
             if cmdsize < 8 or offset + cmdsize > self.length:
                 result["warnings"].append(f"Invalid Mach-O load command size ({cmdsize}) at offset {offset}")
                 break
 
             if cmd == 0x19 and cmdsize >= 72:  # LC_SEGMENT_64
-                segname = self.data[offset + 8:offset + 24].split(b"\x00")[0].decode("ascii", errors="replace")
+                segname = self._read_range(offset + 8, 16).split(b"\x00")[0].decode("ascii", errors="replace")
                 if segname == "__RESTRICT":
                     has_restrict_segment = True
-                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = struct.unpack_from(
+                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = self._unpack_from(
                     endian + "QQQQIIII", self.data, offset + 24
                 )
                 is_exec = bool(initprot & 4)
@@ -603,10 +663,10 @@ class MachOAnalyzer:
                         "executable": True
                     })
             elif cmd == 0x1 and cmdsize >= 56:  # LC_SEGMENT (32-bit)
-                segname = self.data[offset + 8:offset + 24].split(b"\x00")[0].decode("ascii", errors="replace")
+                segname = self._read_range(offset + 8, 16).split(b"\x00")[0].decode("ascii", errors="replace")
                 if segname == "__RESTRICT":
                     has_restrict_segment = True
-                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = struct.unpack_from(
+                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = self._unpack_from(
                     endian + "IIIIIIII", self.data, offset + 24
                 )
                 is_exec = bool(initprot & 4)
@@ -629,26 +689,30 @@ class MachOAnalyzer:
                         "executable": True
                     })
             elif cmd == 0x80000028 and cmdsize >= 24:  # LC_MAIN
-                entryoff, _ = struct.unpack_from(endian + "QQ", self.data, offset + 8)
+                entryoff, _ = self._unpack_from(endian + "QQ", self.data, offset + 8)
                 result["entry_point"] = hex(entryoff)
                 if entryoff < self.length:
                     result["entry_file_offset"] = hex(entryoff)
             elif cmd in (0xC, 0x80000018, 0x8000001F) and cmdsize >= 24:  # LC_LOAD_DYLIB / WEAK / REEXPORT
-                str_off = struct.unpack_from(endian + "I", self.data, offset + 8)[0]
+                str_off = self._unpack_from(endian + "I", self.data, offset + 8)[0]
                 if 8 <= str_off < cmdsize:
-                    dylib_name = self._read_cstring(self.data[offset:offset + cmdsize], str_off)
+                    dylib_name = self._read_cstring(self._read_range(offset, cmdsize), str_off)
                     if dylib_name:
                         result["dylibs"].append(dylib_name)
             elif cmd == 0x8000001C and cmdsize >= 12:  # LC_RPATH
-                str_off = struct.unpack_from(endian + "I", self.data, offset + 8)[0]
+                str_off = self._unpack_from(endian + "I", self.data, offset + 8)[0]
                 if 8 <= str_off < cmdsize:
-                    rpath_str = self._read_cstring(self.data[offset:offset + cmdsize], str_off)
+                    rpath_str = self._read_cstring(self._read_range(offset, cmdsize), str_off)
                     if rpath_str:
                         result["rpaths"].append(rpath_str)
             elif cmd == 0x2 and cmdsize >= 24:  # LC_SYMTAB
-                symoff, nsyms, stroff, strsize = struct.unpack_from(endian + "IIII", self.data, offset + 8)
+                symoff, nsyms, stroff, strsize = self._unpack_from(endian + "IIII", self.data, offset + 8)
                 if stroff + strsize <= self.length and symoff < self.length:
-                    str_blob = self.data[stroff:stroff + strsize]
+                    if strsize > self.MAX_SYMBOL_STRING_TABLE_BYTES:
+                        result["warnings"].append("symbol_string_table_exceeds_16MiB_limit")
+                        str_blob = b""
+                    else:
+                        str_blob = self._read_range(stroff, strsize)
                     nlist_sz = 16 if is_64 else 12
                     nlist_fmt = endian + ("IBBHQ" if is_64 else "IBBHI")
                     for s_idx in range(min(nsyms, 8192)):
@@ -656,7 +720,7 @@ class MachOAnalyzer:
                         cur_s = symoff + s_idx * nlist_sz
                         if cur_s + nlist_sz > self.length:
                             break
-                        n_strx, n_type, n_sect, n_desc, n_value = struct.unpack_from(nlist_fmt, self.data, cur_s)
+                        n_strx, n_type, n_sect, n_desc, n_value = self._unpack_from(nlist_fmt, self.data, cur_s)
                         if n_strx == 0:
                             continue
                         sname = self._read_cstring(str_blob, n_strx)
@@ -667,10 +731,10 @@ class MachOAnalyzer:
                         elif (n_type & 0x01) != 0:  # N_EXT defined -> exported
                             result["exported_symbols"].append(sname)
             elif cmd == 0x1D and cmdsize >= 16:  # LC_CODE_SIGNATURE
-                dataoff, datasize = struct.unpack_from(endian + "II", self.data, offset + 8)
+                dataoff, datasize = self._unpack_from(endian + "II", self.data, offset + 8)
                 result["code_signature"] = self._parse_code_signature(dataoff, datasize)
             elif cmd in (0x22, 0x80000022) and cmdsize >= 48:  # LC_DYLD_INFO(_ONLY)
-                dyld_info = struct.unpack_from(endian + "IIIIIIIIII", self.data, offset + 8)
+                dyld_info = self._unpack_from(endian + "IIIIIIIIII", self.data, offset + 8)
 
             offset += cmdsize
 

@@ -187,3 +187,25 @@ def test_pe_analyzer_propagates_cooperative_cancellation_into_relocation_tables(
     with pytest.raises(Cancelled, match="PE relocation parsing cancelled"):
         PEAnalyzer(data, cancel_check=cancel_check).analyze()
     assert calls == 25
+
+
+def test_pe_parser_uses_bounded_range_reader_for_metadata_and_section_entropy():
+    data, _, _ = _pe_fixture(is_64=True)
+    reads = []
+
+    def read_range(offset, length):
+        reads.append((offset, length))
+        return data[offset:offset + length]
+
+    ranged = PEAnalyzer(data, read_range=read_range).analyze()
+    baseline = PEAnalyzer(data).analyze()
+    assert ranged == baseline
+    assert reads
+    assert all(offset >= 0 and length >= 0 and offset + length <= len(data) for offset, length in reads)
+    assert max(length for _, length in reads) <= 64 * 1024
+
+
+def test_pe_parser_rejects_short_range_reader_results():
+    data, _, _ = _pe_fixture(is_64=True)
+    with pytest.raises(ValueError, match="range_reader_returned_incorrect_length"):
+        PEAnalyzer(data, read_range=lambda offset, length: b"").analyze()

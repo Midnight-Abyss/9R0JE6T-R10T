@@ -1482,6 +1482,7 @@ class AnalysisCommandRegistry:
         engine = BinaryIntelEngine(
             data, filepath=state.target_path,
             cancel_check=state.check_cancelled, extract_strings=False,
+            read_range=state.read_target_range,
         )
         metadata = dict(engine.metadata)
         metadata["detected_format"] = fmt
