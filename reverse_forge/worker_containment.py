@@ -328,6 +328,10 @@ class WindowsJobObject:
         return {
             "job_peak_process_memory_bytes": int(info.PeakProcessMemoryUsed),
             "job_peak_memory_bytes": int(info.PeakJobMemoryUsed),
+            "job_process_memory_limit_bytes": int(info.ProcessMemoryLimit),
+            "job_memory_limit_bytes": int(info.JobMemoryLimit),
+            "job_active_process_limit": int(info.BasicLimitInformation.ActiveProcessLimit),
+            "job_limit_flags": int(info.BasicLimitInformation.LimitFlags),
         }
 
     def close(self) -> str | None:
