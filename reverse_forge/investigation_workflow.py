@@ -322,7 +322,7 @@ class InvestigationWorkflowEngine:
             state.error = str(e)
             state.finished_at = datetime.now(timezone.utc).isoformat()
 
-        if state.status not in ("COMPLETED", "FAILED", "BLOCKED_HIL"):
+        if state.status not in ("FAILED", "BLOCKED_HIL"):
             time_failure = self._resource_budget_failure(state, check_iterations=False)
             if time_failure:
                 state.status = "FAILED"
@@ -338,6 +338,12 @@ class InvestigationWorkflowEngine:
             raise KeyError(f"Investigation not found: {inv_id}")
         if isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1:
             raise ValueError("max_steps_must_be_positive_integer")
+        budget_failure = self._resource_budget_failure(state)
+        if budget_failure:
+            state.status = "FAILED"
+            state.error = budget_failure
+            state.finished_at = datetime.now(timezone.utc).isoformat()
+            return state
         step_limit = min(max_steps, state.spec.max_iterations)
 
         while state.status in ("INITIALIZED", "RUNNING") and steps < step_limit:
