@@ -385,3 +385,13 @@ commands remain in-process by default. See `docs/RUNTIME_RESOURCE_MODEL.md`.
 - Synthetic regressions cover successful rebase/bind decoding, out-of-segment locations, out-of-file stream ranges, unsupported threaded bind opcodes and absent dyld metadata.
 - Explicitly unsupported in this increment: chained fixups, lazy-bind multi-sequence decoding, threaded bind opcodes, export-trie decoding and runtime-resolved pointer values. No runtime loader values are inferred.
 - Focused validation: **17 passed**, including parser fuzz harness regression.
+
+
+### 2026-12-13 implementation checkpoint — archive partial-analysis contract
+
+- ZIP triage detects encrypted members from central-directory flags and records them as uninspected rather than attempting passwordless reads or implying coverage.
+- Per-member decompression/CRC failures are isolated: the damaged member is skipped, a bounded diagnostic is recorded, and later members remain eligible for inspection.
+- Archive metadata exposes encrypted-member count, member-read-error count, inspection truncation and an explicit analysis_complete boolean. It is false whenever an entry is encrypted, member reading fails, inspection is truncated, or a decompression budget blocks content.
+- Cooperative cancellation remains a control-flow exception and is not swallowed by member-level error handling.
+- Synthetic regressions cover encrypted-entry handling, CRC corruption isolation and member-cap partial reports.
+- Scope remains metadata/content triage only: no archive extraction, nested recursion or password recovery is performed.

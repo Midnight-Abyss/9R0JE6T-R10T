@@ -196,6 +196,9 @@ class ArchiveContainerTriageEngine:
         special_file_members = 0
         duplicate_member_paths = 0
         casefold_collisions = 0
+        encrypted_members = 0
+        member_read_errors = 0
+        inspection_truncated = False
         seen_member_paths: Dict[str, int] = {}
         seen_casefold_paths: Dict[str, int] = {}
         bomb_blocked = False
@@ -233,6 +236,7 @@ class ArchiveContainerTriageEngine:
                         ],
                     )
                 if len(infos) > self.MAX_INSPECTED_MEMBERS:
+                    inspection_truncated = True
                     indicators.append(
                         f"Archive inspection capped at {self.MAX_INSPECTED_MEMBERS} members"
                     )
@@ -295,6 +299,13 @@ class ArchiveContainerTriageEngine:
                         )
                     if info.is_dir():
                         continue
+                    if info.flag_bits & 0x1:
+                        encrypted_members += 1
+                        indicators.append(
+                            f"Skipped encrypted archive member '{original_name[:1024]}'; "
+                            "content cannot be inspected without credentials"
+                        )
+                        continue
                     comp_sz = max(1, info.compress_size)
                     uncomp_sz = max(0, info.file_size)
                     ratio = uncomp_sz / comp_sz
@@ -315,20 +326,28 @@ class ArchiveContainerTriageEngine:
                     member_buffer = io.BytesIO()
                     actual_size = 0
                     member_budget_exceeded = False
-                    with zf.open(info, "r") as member_stream:
-                        while True:
-                            self._checkpoint(cancel_check)
-                            chunk = member_stream.read(self.DECOMPRESSION_CHUNK_BYTES)
-                            if not chunk:
-                                break
-                            actual_size += len(chunk)
-                            if (
-                                actual_size > self.MAX_MEMBER_BYTES
-                                or total_uncompressed + actual_size > self.MAX_TOTAL_UNCOMPRESSED_BYTES
-                            ):
-                                member_budget_exceeded = True
-                                break
-                            member_buffer.write(chunk)
+                    try:
+                        with zf.open(info, "r") as member_stream:
+                            while True:
+                                self._checkpoint(cancel_check)
+                                chunk = member_stream.read(self.DECOMPRESSION_CHUNK_BYTES)
+                                if not chunk:
+                                    break
+                                actual_size += len(chunk)
+                                if (
+                                    actual_size > self.MAX_MEMBER_BYTES
+                                    or total_uncompressed + actual_size > self.MAX_TOTAL_UNCOMPRESSED_BYTES
+                                ):
+                                    member_budget_exceeded = True
+                                    break
+                                member_buffer.write(chunk)
+                    except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, zlib.error) as exc:
+                        member_read_errors += 1
+                        indicators.append(
+                            f"Failed to inspect archive member '{member_name}': "
+                            f"{type(exc).__name__}: {str(exc)[:240]}"
+                        )
+                        continue
 
                     if member_budget_exceeded:
                         bomb_blocked = True
@@ -414,6 +433,12 @@ class ArchiveContainerTriageEngine:
                 "special_file_members_count": special_file_members,
                 "duplicate_member_paths_count": duplicate_member_paths,
                 "case_insensitive_path_collisions_count": casefold_collisions,
+                "encrypted_members_count": encrypted_members,
+                "member_read_errors_count": member_read_errors,
+                "inspection_truncated": inspection_truncated,
+                "analysis_complete": not (
+                    bomb_blocked or encrypted_members or member_read_errors or inspection_truncated
+                ),
                 "total_uncompressed_bytes": total_uncompressed,
             },
             suspicious_indicators=indicators,

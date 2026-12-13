@@ -158,6 +158,52 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
             by_name["config/settings.ini"].triage_notes,
         )
 
+    def test_zip_encrypted_member_is_reported_as_uninspected(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            zf.writestr("locked.bin", b"secret-payload")
+            zf.writestr("visible.bin", b"public-payload")
+        raw = bytearray(buf.getvalue())
+        with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+            info = zf.getinfo("locked.bin")
+            central = raw.find(b"PK\\x01\\x02", info.header_offset)
+            self.assertGreaterEqual(central, 0)
+            flags = struct.unpack_from("<H", raw, central + 8)[0]
+            struct.pack_into("<H", raw, central + 8, flags | 0x1)
+        report = ArchiveContainerTriageEngine().triage_container(bytes(raw))
+        self.assertEqual(report.bundler_metadata["encrypted_members_count"], 1)
+        self.assertFalse(report.bundler_metadata["analysis_complete"])
+        self.assertEqual([m.member_path for m in report.members], ["visible.bin"])
+        self.assertTrue(any("encrypted archive member" in item for item in report.suspicious_indicators))
+
+    def test_zip_crc_failure_isolated_and_later_members_still_inspected(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+            zf.writestr("corrupt.bin", b"corrupt-me")
+            zf.writestr("good.bin", b"still-readable")
+        raw = bytearray(buf.getvalue())
+        with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+            info = zf.getinfo("corrupt.bin")
+            name_len, extra_len = struct.unpack_from("<HH", raw, info.header_offset + 26)
+            data_offset = info.header_offset + 30 + name_len + extra_len
+        raw[data_offset] ^= 0x01
+        report = ArchiveContainerTriageEngine().triage_container(bytes(raw))
+        self.assertEqual(report.bundler_metadata["member_read_errors_count"], 1)
+        self.assertFalse(report.bundler_metadata["analysis_complete"])
+        self.assertEqual([m.member_path for m in report.members], ["good.bin"])
+        self.assertTrue(any("Failed to inspect archive member 'corrupt.bin'" in item for item in report.suspicious_indicators))
+
+    def test_zip_member_limit_marks_report_incomplete(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+            for i in range(4):
+                zf.writestr(f"member-{i}.bin", bytes([i]))
+        with patch.object(ArchiveContainerTriageEngine, "MAX_INSPECTED_MEMBERS", 2):
+            report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertTrue(report.bundler_metadata["inspection_truncated"])
+        self.assertFalse(report.bundler_metadata["analysis_complete"])
+        self.assertEqual(report.bundler_metadata["archive_entries_inspected"], 2)
+
     def test_zip_compression_ratio_budget_blocks_bomb_member(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:

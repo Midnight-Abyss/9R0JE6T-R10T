@@ -272,3 +272,8 @@ string pass. Its dedicated section-aware chunk scanner is the single source of
 string facts in that workflow, avoiding duplicate materialization and keeping
 string-scan scope explicit. Standalone BinaryIntelEngine callers retain the
 legacy eager-string behavior by default.
+
+
+### Archive triage coverage semantics
+
+ZIP reports expose analysis_complete alongside encrypted-member, member-read-error and inspection-truncation counts. A false value means some archive content was not inspected; it is not a clean bill of health. CRC/decompression failures are isolated per member so later entries can still be triaged. Encrypted entries are reported as uninspected. Archive members are never extracted to the host filesystem by this triage path.
