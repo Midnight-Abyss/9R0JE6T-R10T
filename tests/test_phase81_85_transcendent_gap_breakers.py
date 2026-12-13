@@ -201,7 +201,11 @@ class TestPhase84To85MinidumpPEUnmapperAndTranscendentCLI(unittest.TestCase):
             self.assertEqual(fe_doc["status"], "ok")
             self.assertGreaterEqual(fe_doc["visor_report"]["total_paths_explored"], 1)
 
-            with urllib.request.urlopen(f"{base_url}/api/decompile-fuse?path={tmp_path}") as r_df:
+            decompile_fuse_req = urllib.request.Request(
+                f"{base_url}/api/decompile-fuse?path={tmp_path}",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            with urllib.request.urlopen(decompile_fuse_req) as r_df:
                 df_doc = json.loads(r_df.read().decode("utf-8"))
             self.assertEqual(df_doc["status"], "ok")
             self.assertIn("Verified Return:", df_doc["fusion_report"]["fused_consensus_c"])
