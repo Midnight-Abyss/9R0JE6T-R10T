@@ -220,10 +220,63 @@ class NativeRustAccelerator:
                     + type(exc).__name__ + ": " + str(exc)[:180]
                 )
                 return None
-        if not isinstance(result, dict) or result.get("available") is not True:
+        if not isinstance(result, dict):
+            cls._native_isolation_quarantined = True
+            cls._last_build_diagnostics.append("Native adapter quarantined after malformed worker envelope")
             return None
-        cls._last_native_worker_backend = result.get("backend", "unknown")
-        return result.get("value")
+        if result.get("available") is False:
+            return None
+        if result.get("available") is not True:
+            cls._native_isolation_quarantined = True
+            cls._last_build_diagnostics.append("Native adapter quarantined after invalid availability flag")
+            return None
+        backend = result.get("backend")
+        try:
+            BackendExecutionMode(backend)
+        except (TypeError, ValueError):
+            cls._native_isolation_quarantined = True
+            cls._last_build_diagnostics.append("Native adapter quarantined after invalid worker backend identity")
+            return None
+        value = result.get("value")
+        valid = False
+        if operation == "backend":
+            valid = isinstance(value, str) and value == backend
+        elif operation == "entropy":
+            valid = (
+                isinstance(value, (int, float)) and not isinstance(value, bool)
+                and math.isfinite(value) and 0.0 <= value <= 8.0
+            )
+        elif operation == "crc16":
+            valid = isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFF
+        elif operation == "fnv1a64":
+            valid = isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 0xFFFFFFFFFFFFFFFF
+        elif operation == "pcode":
+            valid = isinstance(value, str) and len(value.encode("utf-8")) < 4096
+        elif operation == "intent":
+            valid = isinstance(value, str) and cls._validate_intent_payload(value) is not None
+        elif operation == "visor" and isinstance(value, dict):
+            steps, faults, final_rax = value.get("steps_executed"), value.get("auto_paged_faults"), value.get("final_rax")
+            try:
+                parsed_rax = int(final_rax, 16) if isinstance(final_rax, str) else -1
+            except ValueError:
+                parsed_rax = -1
+            valid = (
+                isinstance(steps, int) and not isinstance(steps, bool)
+                and 0 <= steps <= args[2]
+                and isinstance(faults, int) and not isinstance(faults, bool)
+                and 0 <= faults <= args[2]
+                and isinstance(final_rax, str) and final_rax.startswith("0x")
+                and 0 <= parsed_rax <= 0xFFFFFFFFFFFFFFFF
+                and value.get("backend") == backend
+            )
+        if not valid:
+            cls._native_isolation_quarantined = True
+            cls._last_build_diagnostics.append(
+                "Native adapter quarantined after invalid worker response: " + operation
+            )
+            return None
+        cls._last_native_worker_backend = backend
+        return value
 
     @classmethod
     def get_active_backend(cls) -> BackendExecutionMode:
