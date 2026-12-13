@@ -343,3 +343,13 @@ controlled developer diagnostics. The worker shares the current user's OS
 identity and is not a complete filesystem/network security sandbox. See
 [the runtime resource model](docs/RUNTIME_RESOURCE_MODEL.md) for enforcement
 details and limitations.
+
+## Rust-first intent compilation
+
+Morrow's intent compiler now uses the native Rust grammar implementation when the Rust shared library is available. The bounded compiler produces an explainable typed investigation plan; it does not generate or execute arbitrary code.
+
+The standalone Rust Web Studio exposes `POST /api/intent/compile` with a `text/plain` request body and a maximum 4 KiB intent. It returns objectives, policy flags, ambiguity/clarification state and registry-backed capability identifiers. Static analysis is the default; explicit dynamic execution requires separate HIL authorization.
+
+**Security boundary:** the standalone Rust server binds to loopback and does not implement user authentication or tenant authorization. Do not expose it to a LAN or public interface. This does not replace the separate security review of the legacy Python GUI API.
+
+See [the execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) for implementation status, tests and remaining work.
