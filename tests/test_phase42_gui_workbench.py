@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.request
 import unittest
+from unittest.mock import patch
 
 from reverse_forge.gui_server import GUIWorkbenchHandler, HTML_TEMPLATE
 
@@ -77,11 +78,22 @@ def test_gui_workbench_server_rest_api():
 
         try:
             encoded_path = urllib.parse.quote(tmp_path)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/load?path={encoded_path}") as resp:
-                assert resp.status == 200
-                load_data = json.loads(resp.read().decode("utf-8"))
-                assert load_data["status"] == "ok"
-                assert load_data["size_bytes"] == 130
+
+            class VerifiedTestPrincipal:
+                @staticmethod
+                def is_cryptographically_verified():
+                    return True
+
+            with patch.object(
+                GUIWorkbenchHandler,
+                "_get_auth_user",
+                return_value=VerifiedTestPrincipal(),
+            ):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/load?path={encoded_path}") as resp:
+                    assert resp.status == 200
+                    load_data = json.loads(resp.read().decode("utf-8"))
+                    assert load_data["status"] == "ok"
+                    assert load_data["size_bytes"] == 130
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
