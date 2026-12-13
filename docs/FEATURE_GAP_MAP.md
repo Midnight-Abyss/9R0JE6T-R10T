@@ -1,7 +1,7 @@
 # Morrow Feature Gap Map
 
 **Baseline:** maintained against the current main branch; consult Git history for the exact revision
-**Active work:** Windows-host qualification, writable cgroup delegation, and progressive range/stream migration across remaining analysis consumers; see the latest checkpoints in [ROADMAP_NEXT_WAVE.md](ROADMAP_NEXT_WAVE.md)
+**Active work:** writable cgroup delegation and progressive range/stream migration across remaining analysis consumers; native-worker and Windows Job Object qualification are green on the latest hosted workflows. See the latest checkpoints in [ROADMAP_NEXT_WAVE.md](ROADMAP_NEXT_WAVE.md)
 **Execution model:** priority-first, difficulty-ordered, dependency-aware, non-linear
 **Product constraint:** offline-first and static-only by default; analysed targets are compiled/inspected, never launched as ordinary host processes.
 
@@ -28,7 +28,7 @@ The expanded rolling programme also maps new experimental features, promotion ga
 | Order | Missing capability | Difficulty | State | Why it matters |
 |---:|---|---|---|---|
 | 1 | Range-backed pattern search in the orchestrator query path | Easy–Medium | Implemented: ASCII, UTF-16LE and wildcard-hex scans use 64 KiB windows, overlap retention, exact context reads and cancellation | Removes a second whole-image regex scan allocation and preserves cross-window matches. |
-| 2 | Range-backed dossier evidence generation | Medium | Partial | Several dossier sections still materialize or traverse the whole image; convert one evidence producer at a time and retain explicit coverage metadata. |
+| 2 | Range-backed dossier evidence generation | Medium | Partial: standalone CLI dossier now uses a verified disk-backed snapshot and bounded range scan; unified orchestrator dossier composes published facts | Remaining specialist evidence producers (decompilation, RTTI, vulnerability, archive and specialist engines) still need independent range-aware contracts and explicit coverage. |
 | 3 | Range/stream-backed disassembly and function consumers | Medium–Hard | Partial | Avoids whole-section and whole-image byte copies while preserving address mapping and instruction boundaries. |
 | 4 | Range/stream contracts for specialist engines (bytecode, config/crypto, archive, memory dump, PCAP/firmware, correlation) | Hard | Open/partial by engine | Prevents a single large target from multiplying into several full-size buffers. |
 | 5 | Eliminate the initial complete source-to-snapshot copy | Very Hard | Open | Requires a platform-qualified immutable snapshot primitive or stronger source locking/version guarantees without weakening target identity. |
