@@ -210,10 +210,10 @@ The next phase is a combined correctness increment, not a research prototype.
 
 ## 8. Evidence references
 
-- Latest commit: https://github.com/Midnight-Abyss/Morrow/commit/a6cb59138adc7e732459b50e9a0c58491404bcf4
-- Main CI: https://github.com/Midnight-Abyss/Morrow/actions/runs/49158001505
-- iOS qualification: https://github.com/Midnight-Abyss/Morrow/actions/runs/49158001311
-- Ground-truth corpus: https://github.com/Midnight-Abyss/Morrow/actions/runs/49158001279
+- Latest commit: https://github.com/Midnight-Abyss/Morrow/commit/f421ee84bed4bef48c49b50de5f2dedbcb95bba8
+- Main CI: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671685
+- iOS qualification: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671826
+- Ground-truth corpus: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671684
 - Feature gap map: https://github.com/Midnight-Abyss/Morrow/blob/main/docs/FEATURE_GAP_MAP.md
 - Rolling roadmap: https://github.com/Midnight-Abyss/Morrow/blob/main/docs/ROADMAP_NEXT_WAVE.md
 
@@ -323,4 +323,4 @@ The first full regression run on commit `9acee9b81b94` exposed two failures acro
 
 The follow-on validation asserts no browser prompt/alert calls remain in the served HTML and that the in-app authentication and HIL grant flows are present. This corrects the code and the test contract rather than weakening the safety policy.
 
-**CI state:** the preceding run's native Rust, cross-platform native builds, binary qualification, packaging, Windows containment, iOS native build, and ground-truth jobs passed. Its full regression job failed on the two issues above. The remediation commits require a fresh complete CI run; do not count them as passing until that run completes.
+**CI state:** the follow-up hosted run on commit `f421ee84bed4bef48c49b50de5f2dedbcb95bba8` passed the configured Morrow CI, iOS native qualification and ground-truth corpus workflows. This closes that hosted-run blocker, not the broader 41-path route audit, held-out NLP corpus or universal correctness proof.
