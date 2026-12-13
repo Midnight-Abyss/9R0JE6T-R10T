@@ -353,3 +353,9 @@ The standalone Rust Web Studio exposes `POST /api/intent/compile` with a `text/p
 **Security boundary:** the standalone Rust server binds to loopback and does not implement user authentication or tenant authorization. Do not expose it to a LAN or public interface. This does not replace the separate security review of the legacy Python GUI API.
 
 See [the execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) for implementation status, tests and remaining work.
+
+## Workbench authentication and protected operations
+
+Investigation compilation, investigation execution, pipeline jobs, cloud synchronization, debugger controls and force-exec require a verified bearer token. The workbench prompts for the token and retains it only in page memory. Job and investigation status responses are restricted to the authenticated owner and tenant. State-changing pipeline, cloud-sync, debugger and force-exec actions use POST; the former GET action routes return 405.
+
+The standalone Rust Web Studio remains a separate loopback-only, unauthenticated development surface. Do not expose it to LAN/public networks. See [the execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) for remaining API assurance work.
