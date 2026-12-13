@@ -158,7 +158,8 @@ fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
 }
 
 fn extract_target(input: &str) -> Option<String> {
-    let lower = input.to_lowercase();
+    // ASCII marker folding preserves byte offsets into the original UTF-8 input.
+    let lower = input.to_ascii_lowercase();
     let markers = [
         "target file:", "target file ", "target:", "target ",
         "file:", "file ", "binary:", "binary ", "artifact:", "artifact ",
