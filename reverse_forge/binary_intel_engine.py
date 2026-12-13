@@ -646,7 +646,7 @@ class BinaryIntelEngine:
             for off in self._iter_pattern_matches(pat_ascii, len(ascii_query)):
                 snippet_raw = self._read_pattern_range(off, min(48, len(self.binary_bytes) - off))
                 context = self._read_pattern_range(off, min(16, len(self.binary_bytes) - off))
-                snippet = snippet_raw.split(b"\\x00", 1)[0].decode("ascii", errors="replace")
+                snippet = snippet_raw.split(b"\x00", 1)[0].decode("ascii", errors="replace")
                 va, sec = self._file_offset_to_va(off)
                 hits.append(PatternHit(
                     file_offset=hex(off), virtual_address=hex(va), section_name=sec,
@@ -662,7 +662,7 @@ class BinaryIntelEngine:
             for off in self._iter_pattern_matches(pat_u16, len(utf16_query)):
                 snippet_raw = self._read_pattern_range(off, min(64, len(self.binary_bytes) - off))
                 context = self._read_pattern_range(off, min(16, len(self.binary_bytes) - off))
-                snippet = snippet_raw.decode("utf-16le", errors="ignore").split("\\x00", 1)[0]
+                snippet = snippet_raw.decode("utf-16le", errors="ignore").split("\x00", 1)[0]
                 va, sec = self._file_offset_to_va(off)
                 hits.append(PatternHit(
                     file_offset=hex(off), virtual_address=hex(va), section_name=sec,

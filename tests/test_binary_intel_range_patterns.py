@@ -13,7 +13,7 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
         )
 
     def test_ascii_and_hex_matches_cross_chunk_boundary(self):
-        data = bytearray(b"\\x00" * (self.CHUNK + 256))
+        data = bytearray(b"\x00" * (self.CHUNK + 256))
         offset = self.CHUNK - 3
         data[offset:offset + 8] = b"morrow42"
         data[offset + 32:offset + 36] = bytes.fromhex("48 89 e5 c3")
@@ -33,7 +33,7 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
         self.assertLessEqual(max(length for _, length in requests), self.CHUNK)
 
     def test_utf16_match_crosses_chunk_boundary(self):
-        raw = b"\\x00" * (self.CHUNK - 2) + "Abyssal".encode("utf-16le") + b"\\x00" * 32
+        raw = b"\x00" * (self.CHUNK - 2) + "Abyssal".encode("utf-16le") + b"\x00" * 32
         hits = self._engine(raw).find_patterns("Abyssal")
         self.assertTrue(any(
             hit.match_type == "UTF16LE_STRING"
@@ -41,13 +41,13 @@ class TestRangeBackedPatternSearch(unittest.TestCase):
         ))
 
     def test_range_and_bytes_paths_produce_equivalent_hits(self):
-        raw = b"prefix\\x00MORROW\\x00" + "Morrow".encode("utf-16le") + b"\\x00tail"
+        raw = b"prefix\x00MORROW\x00" + "Morrow".encode("utf-16le") + b"\x00tail"
         expected = self._engine(raw).find_patterns("morrow")
         actual = self._engine(raw, lambda off, size: raw[off:off + size]).find_patterns("morrow")
         self.assertEqual(actual, expected)
 
     def test_short_range_read_fails_closed(self):
-        raw = b"\\x00" * 128
+        raw = b"\x00" * 128
         engine = self._engine(raw, lambda off, size: raw[off:off + size - 1])
         with self.assertRaisesRegex(ValueError, "range_reader_returned_incorrect_length"):
             engine.find_patterns("needle")
