@@ -145,9 +145,7 @@ fn is_negated_clause(tokens: &[String]) -> bool {
     // Negation scopes over the objective it precedes, not over later constraints.
     // Example: "trace data flow without running the binary" remains a positive
     // static objective, while "without vulnerability research" excludes that work.
-    let objective_start = (0..tokens.len())
-        .find(|index| objective_for_clause(&tokens[*index..]).is_some())
-        .unwrap_or(tokens.len());
+    let objective_start = objective_phrase_start(tokens).unwrap_or(tokens.len());
     let prefix = &tokens[..objective_start];
     let explicit_not = prefix.iter().enumerate().any(|(index, token)| {
         token == "not"
@@ -419,9 +417,8 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
     budget
 }
 
-fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
-    // Longest, domain-specific phrases are checked before broad single-token terms.
-    let groups: &[(Objective, &[&str])] = &[
+fn objective_groups() -> &'static [(Objective, &'static [&'static str])] {
+    &[
         (Objective::CrashRootCause, &["root cause", "core dump", "segmentation fault", "segfault", "crash", "panic", "exception"]),
         (Objective::InputValidation, &["input validation", "bounds check", "length check", "sanitize", "validation", "validate"]),
         (Objective::DataFlowTracing, &["data flow", "dataflow", "source to sink", "taint", "trace data", "trace the data"]),
@@ -430,9 +427,30 @@ fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
         (Objective::VulnerabilityResearch, &["buffer overflow", "use after free", "format string", "memory corruption", "vulnerability", "exploit", "cwe", "cve", "rop", "gadget"]),
         (Objective::ConfigExtraction, &["configuration", "config", "embedded url", "embedded endpoint", "extract strings", "secret", "domain", "endpoint"]),
         (Objective::ArchitectureMapping, &["call graph", "callgraph", "architecture", "map functions", "function map", "modules", "components"]),
-    ];
+    ]
+}
+
+fn objective_phrase_start(tokens: &[String]) -> Option<usize> {
+    for index in 0..tokens.len() {
+        for (_, phrases) in objective_groups() {
+            for phrase in *phrases {
+                let wanted = tokenize(phrase);
+                if !wanted.is_empty()
+                    && index + wanted.len() <= tokens.len()
+                    && tokens[index..index + wanted.len()] == wanted[..]
+                {
+                    return Some(index);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
+    // Longest, domain-specific phrases are checked before broad single-token terms.
     let mut best: Option<(Objective, usize)> = None;
-    for (objective, phrases) in groups {
+    for (objective, phrases) in objective_groups() {
         for phrase in *phrases {
             let phrase_len = tokenize(phrase).len();
             if contains_phrase(tokens, phrase) && best.map_or(true, |(_, n)| phrase_len > n) {
