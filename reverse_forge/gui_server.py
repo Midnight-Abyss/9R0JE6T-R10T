@@ -4051,12 +4051,40 @@ class PathSecurityValidator:
 
 
 class BackgroundJobManager:
-    """Thread-safe background job execution and status tracking for heavy analysis tasks."""
+    """Bounded, principal-scoped background job execution and status tracking."""
 
-    def __init__(self, max_workers: int = 4):
-        self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="rf_worker")
-        self._lock = threading.Lock()
+    TERMINAL_STATES = frozenset({"COMPLETED", "FAILED", "CANCELLED"})
+
+    def __init__(
+        self,
+        max_workers: int = 4,
+        max_pending: int = 16,
+        max_per_principal: int = 2,
+        max_retained_jobs: int = 256,
+        max_result_bytes: int = 2 * 1024 * 1024,
+    ):
+        if min(max_workers, max_pending, max_per_principal, max_retained_jobs, max_result_bytes) <= 0:
+            raise ValueError("Background job limits must be positive")
+        self.executor = concurrent.futures.ThreadPoolExecutor(
+            max_workers=max_workers, thread_name_prefix="morrow_worker"
+        )
+        self._lock = threading.RLock()
         self._jobs: Dict[str, Dict[str, Any]] = {}
+        self.max_pending = max_pending
+        self.max_per_principal = max_per_principal
+        self.max_retained_jobs = max_retained_jobs
+        self.max_result_bytes = max_result_bytes
+
+    def _prune_terminal_jobs_locked(self) -> None:
+        """Evict oldest terminal records only when the retention ceiling is reached."""
+        if len(self._jobs) < self.max_retained_jobs:
+            return
+        for job_id in list(self._jobs):
+            record = self._jobs[job_id]
+            if record.get("status") in self.TERMINAL_STATES:
+                del self._jobs[job_id]
+                if len(self._jobs) < self.max_retained_jobs:
+                    break
 
     def submit_job(
         self,
@@ -4067,40 +4095,89 @@ class BackgroundJobManager:
         tenant_id: Optional[str] = None,
         **kwargs: Any,
     ) -> str:
+        if not owner_uid or not tenant_id:
+            raise PermissionError("Verified user and tenant identity required for background jobs")
+
         job_id = f"job_{uuid.uuid4().hex[:12]}"
+        principal_key = (str(tenant_id), str(owner_uid))
         record = {
             "job_id": job_id,
             "name": job_name,
-            "owner_uid": owner_uid,
-            "tenant_id": tenant_id,
+            "owner_uid": str(owner_uid),
+            "tenant_id": str(tenant_id),
             "status": "QUEUED",
             "progress_pct": 0,
             "started_at": datetime.now(timezone.utc).isoformat(),
             "finished_at": None,
             "result": None,
+            "result_truncated": False,
             "error": None,
+            "error_type": None,
         }
-        with self._lock:
-            self._jobs[job_id] = record
 
-        def _worker_wrapper():
+        def _worker_wrapper() -> None:
             with self._lock:
-                self._jobs[job_id]["status"] = "RUNNING"
-                self._jobs[job_id]["progress_pct"] = 15
+                current = self._jobs.get(job_id)
+                if current is None:
+                    return
+                current["status"] = "RUNNING"
+                current["progress_pct"] = 15
             try:
-                res = fn(*args, **kwargs)
+                result = fn(*args, **kwargs)
+                encoded = json.dumps(result, ensure_ascii=False, default=str).encode("utf-8")
+                if len(encoded) > self.max_result_bytes:
+                    result = {
+                        "truncated": True,
+                        "reason": "result_exceeded_retention_limit",
+                        "result_bytes": len(encoded),
+                        "max_result_bytes": self.max_result_bytes,
+                    }
+                    result_truncated = True
+                else:
+                    result_truncated = False
                 with self._lock:
-                    self._jobs[job_id]["status"] = "COMPLETED"
-                    self._jobs[job_id]["progress_pct"] = 100
-                    self._jobs[job_id]["finished_at"] = datetime.now(timezone.utc).isoformat()
-                    self._jobs[job_id]["result"] = res
+                    current = self._jobs.get(job_id)
+                    if current is None:
+                        return
+                    current["status"] = "COMPLETED"
+                    current["progress_pct"] = 100
+                    current["finished_at"] = datetime.now(timezone.utc).isoformat()
+                    current["result"] = result
+                    current["result_truncated"] = result_truncated
             except Exception as exc:
+                # Do not persist exception messages: they may contain paths, tokens or input data.
                 with self._lock:
-                    self._jobs[job_id]["status"] = "FAILED"
-                    self._jobs[job_id]["finished_at"] = datetime.now(timezone.utc).isoformat()
-                    self._jobs[job_id]["error"] = str(exc)
+                    current = self._jobs.get(job_id)
+                    if current is None:
+                        return
+                    current["status"] = "FAILED"
+                    current["finished_at"] = datetime.now(timezone.utc).isoformat()
+                    current["error"] = "Background job failed; consult the server-side diagnostic log."
+                    current["error_type"] = type(exc).__name__
 
-        self.executor.submit(_worker_wrapper)
+        with self._lock:
+            active_records = [
+                item for item in self._jobs.values()
+                if item.get("status") not in self.TERMINAL_STATES
+            ]
+            if len(active_records) >= self.max_pending:
+                raise RuntimeError("Background job queue is at capacity")
+            principal_active = sum(
+                1 for item in active_records
+                if item.get("tenant_id") == principal_key[0]
+                and item.get("owner_uid") == principal_key[1]
+            )
+            if principal_active >= self.max_per_principal:
+                raise RuntimeError("Principal background job limit reached")
+            self._prune_terminal_jobs_locked()
+            if len(self._jobs) >= self.max_retained_jobs:
+                raise RuntimeError("Background job retention capacity is exhausted")
+            self._jobs[job_id] = record
+            try:
+                self.executor.submit(_worker_wrapper)
+            except Exception:
+                self._jobs.pop(job_id, None)
+                raise
         return job_id
 
     def get_job(
@@ -4109,13 +4186,15 @@ class BackgroundJobManager:
         owner_uid: Optional[str] = None,
         tenant_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
+        if not owner_uid or not tenant_id:
+            return None
         with self._lock:
             record = self._jobs.get(job_id)
             if record is None:
                 return None
-            if owner_uid is not None and record.get("owner_uid") != owner_uid:
+            if record.get("owner_uid") != str(owner_uid):
                 return None
-            if tenant_id is not None and record.get("tenant_id") != tenant_id:
+            if record.get("tenant_id") != str(tenant_id):
                 return None
             return dict(record)
 
