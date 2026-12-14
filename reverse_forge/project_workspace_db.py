@@ -19,6 +19,18 @@ CURRENT_RFDB_VERSION = "1.0"
 SUPPORTED_RFDB_VERSIONS = {CURRENT_RFDB_VERSION, "8.0.0-omniscient"}
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SYMBOL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
+_STRUCT_DEFINITION_RE = re.compile(
+    r"^(?:typedef\\s+)?struct(?:\\s+([A-Za-z_][A-Za-z0-9_]{0,127}))?\\s*"
+    r"\\{(.*)\\}\\s*([A-Za-z_][A-Za-z0-9_]{0,127})?\\s*;?$",
+    re.DOTALL,
+)
+_FIELD_DECLARATION_RE = re.compile(
+    r"^(?:(?:const|volatile)\\s+)?(?:(?:unsigned|signed)\\s+)?"
+    r"(?:char|short(?:\\s+int)?|int|long(?:\\s+long)?(?:\\s+int)?|"
+    r"float|double|bool|size_t|u?int(?:8|16|32|64)_t|"
+    r"[A-Za-z_][A-Za-z0-9_]*)\\s+\\**\\s*"
+    r"[A-Za-z_][A-Za-z0-9_]*(?:\\s*\\[\\s*[1-9][0-9]{0,5}\\s*\\])?$"
+)
 
 
 @dataclass
@@ -34,11 +46,21 @@ class ProjectWorkspaceDB:
 
     def __init__(self, binary_sha256: str = "", binary_name: str = "target.bin"):
         self.binary_sha256 = binary_sha256.lower().strip()
-        self.binary_name = os.path.basename(binary_name) or "target.bin"
+        self.binary_name = self._safe_binary_name(binary_name)
         self.symbol_renames: Dict[str, str] = {}
         self.comments: Dict[str, str] = {}
         self.bookmarks: List[BookmarkEntry] = []
         self.custom_structs: Dict[str, str] = {}
+
+    @staticmethod
+    def _safe_binary_name(binary_name: str) -> str:
+        if not isinstance(binary_name, str):
+            raise ValueError("Binary name must be a string")
+        name = os.path.basename(binary_name)
+        name = name.replace("*/", "* /").replace("\\", "_")
+        name = "".join(ch if ch >= " " and ch != "\\x7f" else " " for ch in name)
+        name = " ".join(name.split())[:255]
+        return name or "target.bin"
 
     @staticmethod
     def _norm_addr(addr: str | int) -> str:
@@ -70,7 +92,7 @@ class ProjectWorkspaceDB:
         if not digest:
             raise ValueError("A target SHA-256 is required to bind a project")
         self.binary_sha256 = digest
-        self.binary_name = os.path.basename(binary_name) or "target.bin"
+        self.binary_name = self._safe_binary_name(binary_name)
 
     def assert_binary_matches(self, binary_sha256: str) -> None:
         expected = self._validate_sha256(self.binary_sha256)
@@ -125,6 +147,23 @@ class ProjectWorkspaceDB:
             raise ValueError("Struct name must be a valid identifier")
         if not definition or len(definition) > 32768:
             raise ValueError("Struct definition must contain 1–32768 characters")
+        if any(ord(ch) < 0x20 and ch not in "\\n\\r\\t" for ch in definition):
+            raise ValueError("Struct definition contains forbidden control characters")
+        if any(token in definition for token in ("#", "//", "/*", "*/")):
+            raise ValueError("Struct definition cannot contain preprocessor directives or comments")
+        match = _STRUCT_DEFINITION_RE.fullmatch(definition)
+        if not match:
+            raise ValueError("Struct definition must be a data-only C struct declaration")
+        tag, body, alias = match.groups()
+        if tag and tag != name:
+            raise ValueError("Struct tag must match the registered struct name")
+        if alias and alias != name:
+            raise ValueError("Struct typedef alias must match the registered struct name")
+        fields = [field.strip() for field in body.split(";")]
+        if fields and not fields[-1]:
+            fields.pop()
+        if not fields or any(not _FIELD_DECLARATION_RE.fullmatch(field) for field in fields):
+            raise ValueError("Struct fields must be simple data-member declarations; code and directives are forbidden")
         self.custom_structs[name] = definition
 
     def apply_annotations_to_c_code(self, c_code: str) -> str:

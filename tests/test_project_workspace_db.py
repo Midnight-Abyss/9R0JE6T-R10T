@@ -59,3 +59,22 @@ def test_rfdb_save_is_atomic_and_leaves_valid_json(tmp_path):
     assert data["rfdb_version"] == CURRENT_RFDB_VERSION
     assert data["binary_sha256"] == "c" * 64
     assert list(tmp_path.iterdir()) == [path]
+
+
+def test_rfdb_rejects_executable_or_preprocessor_struct_content():
+    project = ProjectWorkspaceDB("a" * 64, "sample.bin")
+    with pytest.raises(ValueError, match="preprocessor directives"):
+        project.define_custom_struct("PacketHeader", "#include <stdlib.h>")
+    with pytest.raises(ValueError, match="data-only"):
+        project.define_custom_struct(
+            "PacketHeader",
+            "typedef struct PacketHeader { int len; } PacketHeader;\\n"
+            "__attribute__((constructor)) static void run(void) {}",
+        )
+
+
+def test_rfdb_binary_name_cannot_break_generated_header_comment():
+    project = ProjectWorkspaceDB("a" * 64, "sample */\\n#include <stdlib.h>")
+    header = project.export_c_header()
+    assert "/* Target: sample * / #include <stdlib.h>" in header
+    assert header.count("#include <stdlib.h>") == 0
