@@ -14,6 +14,7 @@
 
 use std::env;
 use std::fs;
+use std::io::Read;
 use std::process;
 use std::time::Instant;
 
@@ -43,7 +44,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
         eprintln!("MORROW // Native Analysis Suite (v0.0.1)");
-        eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff> <target> [target2_or_pattern]", args[0]);
+        eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff|axml-decode> <target> [target2_or_pattern]", args[0]);
         process::exit(1);
     }
 
@@ -85,6 +86,68 @@ fn main() {
     let bc = analyze_managed_bytecode(&data);
 
     match cmd {
+        "axml-decode" => {
+            let manifest_data = if data.starts_with(b"PK\x03\x04") {
+                let cursor = std::io::Cursor::new(&data);
+                let mut archive = match zip::ZipArchive::new(cursor) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        eprintln!("[-] Invalid APK/ZIP container: {error}");
+                        process::exit(2);
+                    }
+                };
+                if archive.len() > 65_536 {
+                    eprintln!("[-] APK ZIP entry count exceeds 65,536 safety limit");
+                    process::exit(2);
+                }
+                let manifest_matches = archive
+                    .file_names()
+                    .filter(|name| *name == "AndroidManifest.xml")
+                    .count();
+                if manifest_matches != 1 {
+                    eprintln!(
+                        "[-] Expected exactly one AndroidManifest.xml; found {manifest_matches}"
+                    );
+                    process::exit(2);
+                }
+                let mut manifest = match archive.by_name("AndroidManifest.xml") {
+                    Ok(value) => value,
+                    Err(error) => {
+                        eprintln!("[-] AndroidManifest.xml not found: {error}");
+                        process::exit(2);
+                    }
+                };
+                const MAX_MANIFEST_BYTES: u64 = 16 * 1024 * 1024;
+                if manifest.size() > MAX_MANIFEST_BYTES {
+                    eprintln!("[-] AndroidManifest.xml exceeds 16 MiB safety limit");
+                    process::exit(2);
+                }
+                let mut extracted = Vec::with_capacity(manifest.size() as usize);
+                if let Err(error) = manifest.read_to_end(&mut extracted) {
+                    eprintln!("[-] Failed to extract AndroidManifest.xml: {error}");
+                    process::exit(2);
+                }
+                extracted
+            } else {
+                data
+            };
+            let rep = reverse_forge_core::open_source_apktool_androguard_axml::decode_android_axml_manifest(&manifest_data);
+            let output = serde_json::json!({
+                "valid_axml": rep.valid_axml,
+                "total_size": rep.total_size,
+                "string_count": rep.string_pool.len(),
+                "permissions": rep.permissions,
+                "components": rep.components,
+                "elements": rep.elements.len(),
+                "min_sdk": rep.min_sdk,
+                "target_sdk": rep.target_sdk,
+                "allow_backup": rep.allow_backup,
+                "uses_cleartext_traffic": rep.uses_cleartext_traffic,
+                "network_security_config": rep.network_security_config,
+                "errors": rep.errors
+            });
+            println!("{}", output);
+        }
         "all" | "triage" => {
             let code_slice = &data[..data.len().min(512)];
             let blocks = lift_bytes_to_pcode_blocks(code_slice, summary.entry_point_va);

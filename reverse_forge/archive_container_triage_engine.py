@@ -15,11 +15,15 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import hashlib
+import json
+import os
 import io
 import ntpath
 import posixpath
 import re
 import stat
+import subprocess
+import tempfile
 import struct
 from typing import Any, Callable, Dict, List, Optional
 import zipfile
@@ -92,6 +96,7 @@ class ContainerTriageReport:
     bundler_metadata: Dict[str, Any] = field(default_factory=dict)
     suspicious_indicators: List[str] = field(default_factory=list)
     members: List[ContainerMemberTriage] = field(default_factory=list)
+    android_manifest_analysis: Optional[Dict[str, Any]] = None
 
 
 class ArchiveContainerTriageEngine:
@@ -120,6 +125,58 @@ class ArchiveContainerTriageEngine:
         check = cancel_check or self.cancel_check
         if check is not None:
             check()
+
+    @staticmethod
+    def _decode_android_manifest_native(manifest_bytes: bytes) -> Dict[str, Any]:
+        # Invoke the bounded Rust CLI when available; do not substitute a Python parser.
+        if len(manifest_bytes) > 16 * 1024 * 1024:
+            return {"available": False, "reason": "manifest_exceeds_16_mib_limit"}
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        candidates = (
+            os.path.join(root, "rust_core", "target", "release", "morrow-rs"),
+            os.path.join(root, "rust_core", "bin", "morrow-native"),
+        )
+        binary = next((p for p in candidates if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+        if binary is None:
+            return {"available": False, "reason": "native_axml_cli_unavailable"}
+        path = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix="morrow-axml-", suffix=".bin", delete=False) as handle:
+                path = handle.name
+                handle.write(manifest_bytes)
+            result = subprocess.run(
+                [binary, "axml-decode", path],
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+            if result.returncode != 0:
+                return {
+                    "available": True,
+                    "valid_axml": False,
+                    "error": (result.stderr or "native_axml_decode_failed")[:1000],
+                }
+            if len(result.stdout) > 4 * 1024 * 1024:
+                return {"available": True, "valid_axml": False, "error": "native_axml_output_limit_exceeded"}
+            parsed = json.loads(result.stdout)
+            if (
+                not isinstance(parsed, dict)
+                or not isinstance(parsed.get("valid_axml"), bool)
+                or not isinstance(parsed.get("permissions"), list)
+                or not isinstance(parsed.get("components"), list)
+            ):
+                return {"available": True, "valid_axml": False, "error": "native_axml_output_schema_invalid"}
+            parsed["available"] = True
+            return parsed
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+            return {"available": True, "valid_axml": False, "error": f"native_axml_bridge_error:{type(exc).__name__}"}
+        finally:
+            if path is not None:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
 
     @staticmethod
     def _member_path_warnings(member_name: str) -> List[str]:
@@ -288,6 +345,7 @@ class ArchiveContainerTriageEngine:
         indicators: List[str] = []
         is_apk = False
         has_manifest = False
+        manifest_payload: Optional[bytes] = None
         dex_count = 0
         jni_libs: List[str] = []
         exec_count = 0
@@ -490,6 +548,7 @@ class ArchiveContainerTriageEngine:
                     fname_lower = info.filename.lower()
                     if fname_lower == "androidmanifest.xml":
                         has_manifest = True
+                        manifest_payload = raw_member
                         is_apk = True
                         notes.append("Android binary XML manifest")
                     if fname_lower.endswith(".dex") or fmt == "Android DEX":
@@ -528,6 +587,11 @@ class ArchiveContainerTriageEngine:
         if is_apk and jni_libs:
             indicators.append(f"APK bundles {len(jni_libs)} native JNI library payload(s): {', '.join(jni_libs[:5])}")
 
+        manifest_analysis = (
+            self._decode_android_manifest_native(manifest_payload)
+            if manifest_payload is not None
+            else None
+        )
         return ContainerTriageReport(
             container_type=c_type,
             is_container=True,
@@ -536,6 +600,9 @@ class ArchiveContainerTriageEngine:
             zip_bomb_blocked=bomb_blocked,
             bundler_metadata={
                 "has_android_manifest": has_manifest,
+                "android_manifest_valid_axml": (
+                    manifest_analysis.get("valid_axml") if manifest_analysis is not None else None
+                ),
                 "dex_files_count": dex_count,
                 "native_jni_libraries": jni_libs,
                 "archive_entries_declared": self._declared_zip_entry_count(data),
@@ -556,6 +623,7 @@ class ArchiveContainerTriageEngine:
             },
             suspicious_indicators=indicators,
             members=members_out,
+            android_manifest_analysis=manifest_analysis,
         )
 
     def _triage_pyinstaller(self, data: bytes, cookie_offset: int) -> ContainerTriageReport:

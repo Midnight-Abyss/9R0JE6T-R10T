@@ -96,16 +96,16 @@ This is an Android APK real-binary acceptance score, not an overall Morrow proje
 | DEX metadata and string-table recovery | Partial |
 | Native ELF mitigation/import inspection | Partial |
 | DEX method-body parsing and Dalvik disassembly | Partial |
-| Android manifest semantic decoding | Fail |
+| Android manifest semantic decoding | Partial |
 | Complete archive coverage | Fail |
 | Confirmed finding validation / call-path data flow | Partial |
 
-**Updated effective score: 55.6% (3 pass, 4 partial, 2 fail).** The DEX gate is now partial: bounded method-body parsing and Dalvik instruction decoding are implemented, but the explicit 100,000-instruction output cap, missing CFG/data-flow, and lack of source-level decompilation prevent a full pass.
+**Updated effective score: 61.1% (3 pass, 5 partial, 1 fail).** The DEX gate is now partial: bounded method-body parsing and Dalvik instruction decoding are implemented, but the explicit 100,000-instruction output cap, missing CFG/data-flow, and lack of source-level decompilation prevent a full pass.
 
 ## Required next engineering work
 
 1. Complete DEX instruction coverage with configurable safe budgets, try/catch/debug-info parsing, CFG recovery, and register/data-flow analysis; retain the distinction between disassembly and source decompilation.
-2. Decode Android binary XML and extract permissions, components, exported surfaces, backup flags, and network security configuration.
+2. Integrate the native AXML decoder into ArchiveContainerTriageEngine; validate it against official-source APK manifests and independently compare permission/component/security-attribute results.
 3. Extend the container report to make bounded/truncated coverage explicit in the top-level summary and prioritize all executable payload variants.
 4. Replace import-only CWE-120 and generic $ORIGIN heuristics with call-site, argument provenance, writable-directory, and loader-context validation.
 5. Add independent differential checks against established Android tooling before describing the output as a security assessment.
@@ -151,4 +151,34 @@ reverse_forge/bytecode_clr_dex_wasm_engine.py.
 
 ### Acceptance score reconciliation
 
-The earlier 50% score above is superseded by the updated 55.6% score after DEX method-body parsing and bounded Dalvik disassembly landed. The Android manifest gate remains a failure until a structurally validated AXML parser is integrated into APK triage; printable-string scanning is not semantic decoding.
+The earlier 50% and 55.6% scores are superseded by the updated 61.1% score after DEX method-body parsing and native AXML decoding landed. The Android manifest gate is now partial: the dedicated Rust CLI accepts raw AXML or an APK, but the parser has synthetic-fixture validation and is now exposed in the Python archive-triage report, but it has not yet been checked against a production APK manifest. Printable-string scanning is not semantic decoding.
+
+
+## Follow-up implementation — native Android binary XML decoding (2026-12-15)
+
+### Implemented in Rust
+
+- Structural AXML chunk framing and declared-size validation.
+- UTF-8 and UTF-16 string-pool decoding, including character-length and terminator checks.
+- Start/end element and namespace chunk bounds validation.
+- Typed attribute value decoding and Android namespace-aware extraction.
+- Permission, component, SDK, and selected application security attribute extraction.
+- Bounded string, element, attribute, output, ZIP entry-count, and manifest-size handling.
+- morrow-rs axml-decode <manifest.axml|application.apk> accepts either a raw compiled manifest or an APK containing exactly one AndroidManifest.xml.
+- Strict JSON output through serde_json; duplicate manifests and oversized manifest/entry sets are rejected.
+
+### Validation evidence
+
+- AXML unit tests: **6 passed, 0 failed**.
+- Synthetic APK end-to-end: Rust ZIP extraction → AXML decode → JSON parse; recovered android.permission.INTERNET; asserted valid_axml=true.
+- Python ArchiveContainerTriageEngine integration: synthetic APK returned the native manifest result in android_manifest_analysis and set android_manifest_valid_axml=true.
+- Full repository validation after integration: Rust **50 passed**; Python **1,311 passed, 8 skipped, 129 subtests passed**; one expected duplicate-ZIP-fixture warning.
+- Release CLI built successfully.
+- No official-source production APK manifest has yet been used to validate this decoder. The earlier third-party Facebook APK was not reprocessed through this implementation.
+
+### Remaining limitations
+
+- The archive-triage bridge depends on the matching native Rust CLI being built; when unavailable it reports native_axml_cli_unavailable instead of fabricating a result.
+- No independent differential comparison against aapt2, Apktool, or Androguard has been completed for AXML.
+- Intent filters, exported-component resolution, resource-table references, network-security XML resolution, and faithful XML serialization remain incomplete.
+- The current synthetic APK proves the CLI path and basic permission extraction, not compatibility with the full Android binary XML corpus.

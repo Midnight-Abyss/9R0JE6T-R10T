@@ -33,6 +33,46 @@ from reverse_forge.gui_server import GUIWorkbenchHandler
 
 
 class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
+    def test_native_axml_manifest_is_included_in_apk_triage_report(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        native_cli = os.path.join(root, "rust_core", "target", "release", "morrow-rs")
+        if not os.path.isfile(native_cli):
+            self.skipTest("native Rust CLI is not built in this test environment")
+
+        def chunk(kind, body):
+            return struct.pack("<HHI", kind, 8, 8 + len(body)) + body
+
+        strings = [
+            "manifest", "uses-permission", "name", "android.permission.INTERNET",
+            "http://schemas.android.com/apk/res/android",
+        ]
+        offsets, payload = [], b""
+        for value in strings:
+            raw = value.encode("utf-8")
+            offsets.append(len(payload))
+            payload += bytes([len(value), len(raw)]) + raw + b"\x00"
+        pool_body = struct.pack("<IIIII", 5, 0, 0x100, 48, 0)
+        pool_body += b"".join(struct.pack("<I", offset) for offset in offsets) + payload
+        pool = chunk(1, pool_body)
+        node = struct.pack("<IIII", 1, 0xFFFFFFFF, 0xFFFFFFFF, 1)
+        node += struct.pack("<HHH", 20, 20, 1) + bytes(6)
+        node += struct.pack("<IIIHBBI", 4, 2, 0xFFFFFFFF, 8, 0, 3, 3)
+        body = pool + chunk(0x0102, node)
+        manifest = struct.pack("<HHI", 3, 8, 8 + len(body)) + body
+
+        apk = io.BytesIO()
+        with zipfile.ZipFile(apk, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("AndroidManifest.xml", manifest)
+        report = ArchiveContainerTriageEngine().triage_container(apk.getvalue())
+        self.assertEqual(report.container_type, "ANDROID_APK")
+        self.assertTrue(report.android_manifest_analysis["available"])
+        self.assertTrue(report.android_manifest_analysis["valid_axml"])
+        self.assertEqual(
+            report.android_manifest_analysis["permissions"],
+            ["android.permission.INTERNET"],
+        )
+        self.assertTrue(report.bundler_metadata["android_manifest_valid_axml"])
+
     def test_android_apk_dex_and_native_jni_triage(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
