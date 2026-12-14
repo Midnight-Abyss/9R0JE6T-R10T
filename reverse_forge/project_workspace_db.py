@@ -20,16 +20,16 @@ SUPPORTED_RFDB_VERSIONS = {CURRENT_RFDB_VERSION, "8.0.0-omniscient"}
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SYMBOL_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _STRUCT_DEFINITION_RE = re.compile(
-    r"^(?:typedef\\s+)?struct(?:\\s+([A-Za-z_][A-Za-z0-9_]{0,127}))?\\s*"
-    r"\\{(.*)\\}\\s*([A-Za-z_][A-Za-z0-9_]{0,127})?\\s*;?$",
+    r"^(?:typedef\s+)?struct(?:\s+([A-Za-z_][A-Za-z0-9_]{0,127}))?\s*"
+    r"\{(.*)\}\s*([A-Za-z_][A-Za-z0-9_]{0,127})?\s*;?$",
     re.DOTALL,
 )
 _FIELD_DECLARATION_RE = re.compile(
-    r"^(?:(?:const|volatile)\\s+)?(?:(?:unsigned|signed)\\s+)?"
-    r"(?:char|short(?:\\s+int)?|int|long(?:\\s+long)?(?:\\s+int)?|"
+    r"^(?:(?:const|volatile)\s+)?(?:(?:unsigned|signed)\s+)?"
+    r"(?:char|short(?:\s+int)?|int|long(?:\s+long)?(?:\s+int)?|"
     r"float|double|bool|size_t|u?int(?:8|16|32|64)_t|"
-    r"[A-Za-z_][A-Za-z0-9_]*)\\s+\\**\\s*"
-    r"[A-Za-z_][A-Za-z0-9_]*(?:\\s*\\[\\s*[1-9][0-9]{0,5}\\s*\\])?$"
+    r"[A-Za-z_][A-Za-z0-9_]*)\s+\**\s*"
+    r"[A-Za-z_][A-Za-z0-9_]*(?:\s*\[\s*[1-9][0-9]{0,5}\s*\])?$"
 )
 
 
@@ -58,7 +58,7 @@ class ProjectWorkspaceDB:
             raise ValueError("Binary name must be a string")
         name = os.path.basename(binary_name)
         name = name.replace("*/", "* /").replace("\\", "_")
-        name = "".join(ch if ch >= " " and ch != "\\x7f" else " " for ch in name)
+        name = "".join(ch if ch >= " " and ch != "\x7f" else " " for ch in name)
         name = " ".join(name.split())[:255]
         return name or "target.bin"
 
@@ -147,7 +147,7 @@ class ProjectWorkspaceDB:
             raise ValueError("Struct name must be a valid identifier")
         if not definition or len(definition) > 32768:
             raise ValueError("Struct definition must contain 1–32768 characters")
-        if any(ord(ch) < 0x20 and ch not in "\\n\\r\\t" for ch in definition):
+        if any(ord(ch) < 0x20 and ch not in "\n\r\t" for ch in definition):
             raise ValueError("Struct definition contains forbidden control characters")
         if any(token in definition for token in ("#", "//", "/*", "*/")):
             raise ValueError("Struct definition cannot contain preprocessor directives or comments")
