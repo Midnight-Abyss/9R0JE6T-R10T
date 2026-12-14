@@ -16,6 +16,8 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
+use std::time::Duration;
 
 use crate::checksec_cfi_audit::audit_binary_checksec_and_cfi;
 use crate::disasm::lift_bytes_to_pcode_blocks;
@@ -93,27 +95,42 @@ pub fn json_escape(input: &str) -> String {
 
 /// Verify that an HTTP `Origin:` header (if present) originates from localhost
 pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
+    let mut origin_authority: Option<String> = None;
+    let mut host_header: Option<String> = None;
     for line in raw_headers.lines() {
         let Some((name, rest)) = line.split_once(':') else { continue };
-        if name.trim().eq_ignore_ascii_case("origin") {
-            let origin = rest.trim();
-            if origin.is_empty() { return false; }
-            let Some((scheme, authority)) = origin.split_once("://") else { return false };
-            if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
-            if authority.contains('@') || authority.contains('/') || authority.contains('?') || authority.contains('#') {
-                return false;
-            }
-            let host = if let Some(rest) = authority.strip_prefix('[') {
-                let Some((host, suffix)) = rest.split_once(']') else { return false };
-                if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
-                host
-            } else {
-                authority.split(':').next().unwrap_or("")
-            };
-            return host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1";
+        if name.trim().eq_ignore_ascii_case("host") {
+            host_header = Some(rest.trim().to_ascii_lowercase());
+            continue;
         }
+        if !name.trim().eq_ignore_ascii_case("origin") {
+            continue;
+        }
+        let origin = rest.trim();
+        if origin.is_empty() { return false; }
+        let Some((scheme, authority)) = origin.split_once("://") else { return false };
+        if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
+        if authority.contains('@') || authority.contains('/') || authority.contains('?')
+            || authority.contains('#') || authority.contains('\\\\')
+            || authority.chars().any(char::is_whitespace) {
+            return false;
+        }
+        let host = if let Some(rest) = authority.strip_prefix('[') {
+            let Some((host, suffix)) = rest.split_once(']') else { return false };
+            if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
+            host
+        } else {
+            authority.split(':').next().unwrap_or("")
+        };
+        if !(host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1") {
+            return false;
+        }
+        origin_authority = Some(authority.to_ascii_lowercase());
     }
-    true
+    match origin_authority {
+        Some(origin) => host_header.map(|host| origin == host).unwrap_or(false),
+        None => true,
+    }
 }
 
 pub fn is_safe_path(path: &str) -> bool {
@@ -319,6 +336,8 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
 }
 
 fn handle_client(mut stream: TcpStream, default_path: Option<String>) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
     let mut buf = [0u8; 8192];
     if let Ok(n) = stream.read(&mut buf) {
         if n > 0 {
@@ -348,9 +367,26 @@ fn handle_client(mut stream: TcpStream, default_path: Option<String>) {
 pub fn serve_rust_web_workbench(port: u16, default_binary: Option<String>) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
     println!("[+] 9R0JE6T-R10T Native Rust Web Studio listening on http://127.0.0.1:{}", port);
+    const MAX_CLIENTS: usize = 32;
+    let active_clients = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming().flatten() {
+        let active = Arc::clone(&active_clients);
+        if active.fetch_add(1, Ordering::SeqCst) >= MAX_CLIENTS {
+            active.fetch_sub(1, Ordering::SeqCst);
+            let mut stream = stream;
+            let _ = stream.write_all(
+                b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+            );
+            continue;
+        }
+        let worker_active = Arc::clone(&active);
         let def_clone = default_binary.clone();
-        std::thread::spawn(move || handle_client(stream, def_clone));
+        if std::thread::Builder::new().spawn(move || {
+            handle_client(stream, def_clone);
+            worker_active.fetch_sub(1, Ordering::SeqCst);
+        }).is_err() {
+            active.fetch_sub(1, Ordering::SeqCst);
+        }
     }
     Ok(())
 }
@@ -361,12 +397,13 @@ mod http_security_tests {
     use super::*;
 
     #[test]
-    fn origin_rejects_localhost_lookalike_hosts() {
-        assert!(!is_trusted_localhost_origin("Origin: http://localhost.attacker.test"));
-        assert!(!is_trusted_localhost_origin("Origin: https://127.0.0.1.attacker.test"));
-        assert!(is_trusted_localhost_origin("Origin: http://localhost:8080"));
-        assert!(is_trusted_localhost_origin("Origin: http://127.0.0.1:8080"));
-        assert!(is_trusted_localhost_origin("Origin: http://[::1]:8080"));
+    fn origin_rejects_localhost_lookalike_hosts_and_other_ports() {
+        assert!(!is_trusted_localhost_origin("Origin: http://localhost.attacker.test\r\nHost: localhost:8080"));
+        assert!(!is_trusted_localhost_origin("Origin: https://127.0.0.1.attacker.test\r\nHost: 127.0.0.1:8080"));
+        assert!(is_trusted_localhost_origin("Origin: http://localhost:8080\r\nHost: localhost:8080"));
+        assert!(is_trusted_localhost_origin("Origin: http://127.0.0.1:8080\r\nHost: 127.0.0.1:8080"));
+        assert!(is_trusted_localhost_origin("Origin: http://[::1]:8080\r\nHost: [::1]:8080"));
+        assert!(!is_trusted_localhost_origin("Origin: http://localhost:3000\r\nHost: localhost:8080"));
     }
 
     #[test]

@@ -367,6 +367,18 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         self.assertEqual(status, 414)
         self.assertEqual(payload.get("status"), "error")
 
+    def test_origin_guard_requires_exact_localhost_authority_and_port(self):
+        from types import SimpleNamespace
+
+        same_origin = SimpleNamespace(headers={"Origin": "http://localhost:18150", "Host": "localhost:18150"})
+        other_port = SimpleNamespace(headers={"Origin": "http://localhost:3000", "Host": "localhost:18150"})
+        lookalike = SimpleNamespace(headers={"Origin": "http://localhost.attacker.test", "Host": "localhost:18150"})
+        no_origin = SimpleNamespace(headers={"Host": "localhost:18150"})
+        self.assertTrue(GUIWorkbenchHandler._is_trusted_origin(same_origin))
+        self.assertFalse(GUIWorkbenchHandler._is_trusted_origin(other_port))
+        self.assertFalse(GUIWorkbenchHandler._is_trusted_origin(lookalike))
+        self.assertTrue(GUIWorkbenchHandler._is_trusted_origin(no_origin))
+
     def test_patch_parameters_bind_all_mutation_inputs(self):
         from reverse_forge.gui_server import _prepare_patch_request
 

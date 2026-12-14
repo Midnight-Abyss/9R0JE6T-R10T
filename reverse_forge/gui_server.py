@@ -4422,7 +4422,11 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return False
         if parsed.username or parsed.password or parsed.path or parsed.params or parsed.query or parsed.fragment:
             return False
-        return parsed.hostname in ("127.0.0.1", "localhost", "::1")
+        if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+            return False
+        # Scheme/host alone is not an origin: ports are security boundaries too.
+        request_host = self.headers.get("Host", "").strip().lower()
+        return bool(request_host) and parsed.netloc.lower() == request_host
 
     def do_POST(self) -> None:
         if not self._is_trusted_origin():
