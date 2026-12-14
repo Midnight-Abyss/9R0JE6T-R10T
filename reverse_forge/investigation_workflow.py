@@ -472,7 +472,7 @@ class InvestigationWorkflowEngine:
         # Read a bounded prefix and persist its exact scope; never imply full-file coverage.
         if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
             raise ValueError("investigation_prefix_limit_must_be_positive")
-        compiled_intent = state.spec.compiled_intent
+        compiled_intent = getattr(state.spec, "compiled_intent", {})
         resource_budget = compiled_intent.get("resource_budget", {}) if isinstance(compiled_intent, dict) else {}
         configured_input_limit = resource_budget.get("max_input_bytes") if isinstance(resource_budget, dict) else None
         if type(configured_input_limit) is int and 1 <= configured_input_limit <= 64 * 1024 * 1024:
