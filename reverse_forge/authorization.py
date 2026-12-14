@@ -747,8 +747,8 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
         """Create/validate a private SQLite path before SQLite follows it.
 
         The default store is persistent state, not a predictable shared-/tmp file.
-        Sticky shared parents (for example /tmp) are allowed only for an owned,
-        single-link, non-symlink database file.
+        The parent directory must be private and the database must be a single-link,
+        non-symlink regular file owned by the current user.
         """
         parent = os.path.dirname(self.db_path) or os.curdir
         os.makedirs(parent, mode=0o700, exist_ok=True)

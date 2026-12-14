@@ -425,10 +425,10 @@ mod http_security_tests {
 
     #[test]
     fn origin_rejects_dns_rebinding_and_cross_site_fetch_metadata() {
-        assert!(!is_trusted_localhost_origin("Host: attacker.example\\r\\nSec-Fetch-Site: same-origin"));
-        assert!(!is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: same-site"));
-        assert!(!is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: cross-site"));
-        assert!(is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: same-origin"));
+        assert!(!is_trusted_localhost_origin("Host: attacker.example\r\nSec-Fetch-Site: same-origin"));
+        assert!(!is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: same-site"));
+        assert!(!is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: cross-site"));
+        assert!(is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: same-origin"));
         assert!(is_trusted_localhost_origin("Host: localhost:8080"));
     }
 
