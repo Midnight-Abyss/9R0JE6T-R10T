@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import os
 import socketserver
 import threading
 import textwrap
@@ -25,6 +26,10 @@ class _VerifiedPrincipal:
 
     @staticmethod
     def is_cryptographically_verified() -> bool:
+        return True
+
+    @staticmethod
+    def can_modify() -> bool:
         return True
 
 
@@ -186,6 +191,29 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
                 status, payload = self._post(path)
                 self.assertEqual(status, 401)
                 self.assertEqual(payload.get("status"), "error")
+
+    def test_uploads_with_same_filename_do_not_overwrite_each_other(self):
+        with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+            first_status, first = self._post("/api/upload?filename=sample.bin", b"first-upload")
+            second_status, second = self._post("/api/upload?filename=sample.bin", b"second-upload")
+
+        self.assertEqual(first_status, 200)
+        self.assertEqual(second_status, 200)
+        first_path = first["saved_path"]
+        second_path = second["saved_path"]
+        self.assertNotEqual(first_path, second_path)
+        try:
+            with open(first_path, "rb") as handle:
+                self.assertEqual(handle.read(), b"first-upload")
+            with open(second_path, "rb") as handle:
+                self.assertEqual(handle.read(), b"second-upload")
+        finally:
+            for saved_path in (first_path, second_path):
+                try:
+                    os.unlink(saved_path)
+                    os.rmdir(os.path.dirname(saved_path))
+                except FileNotFoundError:
+                    pass
 
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
