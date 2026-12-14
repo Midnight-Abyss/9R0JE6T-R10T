@@ -1,6 +1,6 @@
 # Morrow GUI API Route Inventory and Trust-Boundary Audit
 
-**Snapshot:** source-code checkpoint `913453f077c13236d622b199a049e934c44fa6e7`  
+**Snapshot:** source-code checkpoint `0c0ee3f1d544390a40893be48cd329bf9670f667`  
 **Source:** `reverse_forge/gui_server.py`  
 **Status:** static source inventory; not a live deployment assessment and not a declaration that every route is secure.
 
@@ -48,8 +48,8 @@ These are source-level observations. Trusted-origin validation is not authentica
 | `/api/force-exec` | Verified principal; modify role; 64 KiB cap; target validation; central scope and signed HIL grant | Grant replay, target hash binding, CPU/memory ceiling, concurrent invocation and complete audit evidence |
 | `/api/debug` | Verified principal; modify role; 64 KiB cap; POST-only | Debugger session ownership, shared-state races, target binding, command allowlist and cancellation |
 | `/api/upload` | Route-local verified principal and role; global 32 MiB body ceiling | Filename/path handling, content-type ambiguity, archive bombs, atomic writes, per-user storage quotas |
-| `/api/annotate` | Route-local verified principal and role; explicit target and address validation | Project ownership, annotation size/encoding, concurrent update integrity |
-| `/api/project/import` | Route-local verified principal and role; target validation | Import schema limits, path ownership, decompression/JSON resource bounds, transaction atomicity |
+| `/api/annotate` | Route-local verified principal and role; explicit target and address validation; principal-scoped project binding | Annotation size/encoding, concurrent update integrity, audit provenance |
+| `/api/project/import` | Route-local verified principal and role; target validation; import stored under tenant + user + target digest | Import schema limits, decompression/JSON resource bounds, transaction atomicity |
 | `/api/patch` | Route-local verified principal and role; target validation; central scope and signed approval grant | Patch format validation, TOCTOU/hash binding, rollback integrity, audit completeness |
 
 ## GET route inventory
@@ -72,15 +72,15 @@ All routes below require a verified principal by the shared default-deny guard u
 | `/api/decompile-fuse` | Authenticated | `_extract_and_validate_path` | Input size, engine fan-out, output size and cancellation |
 | `/api/memory-dump` | Authenticated | `_extract_and_validate_path` | Dump size, parser budgets, sensitive data exposure |
 | `/api/yara` | Authenticated | `_extract_and_validate_path` | Rule size, scan budget, result cap and false-negative scope |
-| `/api/bridge` | Authenticated | `_extract_and_validate_path` | Adapter command surface, external process isolation and output limits |
+| `/api/bridge` | Authenticated | Validated target; project annotations are loaded through tenant + user + target binding | Adapter command surface, external process isolation and output limits |
 | `/api/container` | Authenticated | `_extract_and_validate_path` | Archive depth, decompression ratio, member count and aggregate size |
 | `/api/emulate` | Authenticated | `_extract_and_validate_path` | Explicit HIL boundary, execution budget and target identity |
 | `/api/bytecode` | Authenticated | `_extract_and_validate_path` | Bytecode parser budgets, recursion and output bounds |
 | `/api/config-extract` | Authenticated | `_extract_and_validate_path` | Secret-handling, output redaction and scan limits |
 | `/api/vulns` | Authenticated | `_extract_and_validate_path` | Evidence provenance, output limits and candidate-vs-confirmed semantics |
-| `/api/project/export` | Authenticated | `_extract_and_validate_path` | Project ownership, export path traversal and data minimization |
-| `/api/project/state` | Authenticated | No route-local target ownership observed in branch | Project owner/tenant binding and response redaction |
-| `/api/export-header` | Authenticated | No route-local path validation observed in branch | Output path handling, target binding and output size |
+| `/api/project/export` | Authenticated | Validated target; project state scoped by tenant + user + target digest | Export path traversal and data minimization |
+| `/api/project/state` | Authenticated | Validated target; reads only the request principal's project state | Response redaction, object lifecycle and explicit project ACLs |
+| `/api/export-header` | Authenticated | Validated target; exports only the request principal's project header | Output size and response redaction |
 | `/api/load` | Authenticated | `_extract_and_validate_path` | File identity/TOCTOU, size cap and project ownership |
 | `/api/analyze` | Authenticated | `_extract_and_validate_path` | CPU/wall-time budget, cancellation and response limits |
 | `/api/hex` | Authenticated | `_extract_and_validate_path` | Offset overflow, range bounds and output row limits |
@@ -92,6 +92,19 @@ All routes below require a verified principal by the shared default-deny guard u
 | `/api/canvas` | Authenticated | No route-local path validation observed in branch | Input schema, object size, CPU/memory budget and session ownership |
 | `/api/decompile` | Authenticated | `_extract_and_validate_path` | Decompiler fan-out, output limits, cancellation and evidence provenance |
 | `/api/cloud/sync` | 405-only legacy method | No GET synchronization | Preserve side-effect-free 405 response |
+
+## Implemented P0 refinement — project workspace isolation
+
+At source checkpoint `0c0ee3f1d544390a40893be48cd329bf9670f667`, the legacy GUI's shared class-level active project was replaced with a request-local project binding and a registry keyed by the tuple `(tenant_id, uid, target_sha256)`.
+
+- A verified principal with non-empty tenant and user identifiers is required before a project can be bound.
+- The same target opened by different users or tenants receives distinct `ProjectWorkspaceDB` instances.
+- Different target digests under one principal remain distinct projects.
+- The project import path writes to the same principal-scoped key.
+- Project state and C-header export now validate/bind the requested target before reading project data.
+- Function analysis, bridge export and whole-target analysis bind their annotation context to the authenticated principal and target.
+
+Regression coverage was added for same-principal reuse, cross-user isolation, cross-tenant isolation, different-target isolation and unauthenticated binding rejection. These tests are committed; hosted execution for this incremental commit has not yet been observed. This closes the identified shared-project-state exposure in the covered code paths, not the complete route audit.
 
 ## Prioritized execution queue
 
