@@ -7,6 +7,7 @@ import inspect
 import json
 import socketserver
 import threading
+import textwrap
 import tempfile
 import time
 import urllib.parse
@@ -103,7 +104,7 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         )
         # Derive the GET route inventory from the actual handler AST so a new route
         # cannot silently escape the authentication regression matrix.
-        handler_tree = ast.parse(inspect.getsource(GUIWorkbenchHandler.do_GET))
+        handler_tree = ast.parse(textwrap.dedent(inspect.getsource(GUIWorkbenchHandler.do_GET)))
         source_routes = {
             node.comparators[0].value
             for node in ast.walk(handler_tree)
