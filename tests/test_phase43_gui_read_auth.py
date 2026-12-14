@@ -367,6 +367,24 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         self.assertEqual(status, 414)
         self.assertEqual(payload.get("status"), "error")
 
+    def test_debugger_sessions_are_isolated_by_tenant_and_user(self):
+        from reverse_forge.gui_server import GUIWorkbenchHandler
+
+        GUIWorkbenchHandler.debugger_sessions.clear()
+        first, first_lock = GUIWorkbenchHandler._get_debugger_session(_VerifiedPrincipal())
+        other_user, _ = GUIWorkbenchHandler._get_debugger_session(_OtherVerifiedPrincipal())
+        other_tenant, _ = GUIWorkbenchHandler._get_debugger_session(_OtherTenantPrincipal())
+        self.assertIsNot(first, other_user)
+        self.assertIsNot(first, other_tenant)
+        self.assertIsNot(other_user, other_tenant)
+        with first_lock:
+            first.step_into()
+        self.assertEqual(other_user.snapshot().rip, "0x401000")
+        self.assertEqual(other_tenant.snapshot().rip, "0x401000")
+        reset, _ = GUIWorkbenchHandler._get_debugger_session(_VerifiedPrincipal(), reset=True)
+        self.assertIsNot(first, reset)
+        GUIWorkbenchHandler.debugger_sessions.clear()
+
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
         for path in (

@@ -245,6 +245,18 @@ class GDBRSPClient:
             for i in range(4)
         ]
 
+    def snapshot(self) -> DebuggerStateSnapshot:
+        """Read the current target state without advancing execution."""
+        sig = self.send_command("?")
+        regs = self.read_registers()
+        return DebuggerStateSnapshot(
+            halted_signal=sig,
+            rip=regs.get("rip", "0x0"),
+            registers=regs,
+            active_breakpoints=sorted(self.breakpoints.keys()),
+            stack_preview_qwords=self._build_stack_preview(),
+        )
+
     def step_into(self) -> DebuggerStateSnapshot:
         sig = self.send_command("s")
         regs = self.read_registers()

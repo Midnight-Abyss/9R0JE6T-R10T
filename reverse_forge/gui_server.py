@@ -4215,7 +4215,10 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     project_dbs: Dict[Tuple[str, str, str], ProjectWorkspaceDB] = {}
     MAX_PROJECT_WORKSPACES: int = 512
     MAX_PROJECTS_PER_PRINCIPAL: int = 32
-    active_debugger: Any = None
+    # Debugger state is isolated by authenticated tenant and principal.
+    debugger_sessions: Dict[Tuple[str, str], Tuple[Any, threading.RLock]] = {}
+    debugger_lock = threading.RLock()
+    MAX_DEBUGGER_SESSIONS: int = 256
     MAX_UPLOAD_BYTES: int = 32 * 1024 * 1024
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -4225,6 +4228,34 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     hil_callback: Any = None
     scope_ledger: Any = None
     project_lock = threading.RLock()
+
+    @classmethod
+    def _get_debugger_session(cls, user: AuthUserContext, *, reset: bool = False):
+        if (
+            not user
+            or not user.is_cryptographically_verified()
+            or not getattr(user, "uid", None)
+            or not getattr(user, "tenant_id", None)
+        ):
+            raise PermissionError("Verified tenant and user identity required for debugger access")
+        key = (str(user.tenant_id), str(user.uid))
+        with cls.debugger_lock:
+            session = cls.debugger_sessions.get(key)
+            if reset and session is not None:
+                cls.debugger_sessions.pop(key, None)
+                session = None
+            if session is None:
+                if len(cls.debugger_sessions) >= cls.MAX_DEBUGGER_SESSIONS:
+                    oldest_key = next(iter(cls.debugger_sessions))
+                    cls.debugger_sessions.pop(oldest_key, None)
+                from reverse_forge.gdb_rsp_debugger import GDBRSPClient
+                debugger = GDBRSPClient(simulated=True)
+                debugger.connect()
+                session = (debugger, threading.RLock())
+            # Dict insertion order provides a bounded least-recently-used policy.
+            cls.debugger_sessions.pop(key, None)
+            cls.debugger_sessions[key] = session
+            return session
 
     def _bind_project_to_path(self, binary_path: str) -> str:
         """Bind this request to a principal-scoped project for the exact target."""
@@ -4468,22 +4499,23 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 if action not in {"status", "reset", "step", "continue", "bp"}:
                     self._json_response({"status": "error", "error": "Unsupported debugger action"}, status=400)
                     return
-                from reverse_forge.gdb_rsp_debugger import GDBRSPClient
                 addr_s = str(payload.get("addr", "0x401000"))
-                if GUIWorkbenchHandler.active_debugger is None or action == "reset":
-                    GUIWorkbenchHandler.active_debugger = GDBRSPClient(simulated=True)
-                    GUIWorkbenchHandler.active_debugger.connect()
-                dbg = GUIWorkbenchHandler.active_debugger
-                if action == "step":
-                    snap = dbg.step_into()
-                elif action == "continue":
-                    snap = dbg.continue_execution()
-                elif action == "bp":
-                    addr_int = int(addr_s, 16) if addr_s.lower().startswith("0x") else int(addr_s, 10)
-                    dbg.set_breakpoint(addr_int, "sw")
-                    snap = dbg.step_into()
-                else:
-                    snap = dbg.step_into()
+                dbg, session_lock = GUIWorkbenchHandler._get_debugger_session(
+                    user, reset=(action == "reset")
+                )
+                # Serialize state transitions for this principal without blocking
+                # debugger sessions belonging to other users or tenants.
+                with session_lock:
+                    if action == "step":
+                        snap = dbg.step_into()
+                    elif action == "continue":
+                        snap = dbg.continue_execution()
+                    elif action == "bp":
+                        addr_int = int(addr_s, 16) if addr_s.lower().startswith("0x") else int(addr_s, 10)
+                        dbg.set_breakpoint(addr_int, "sw")
+                        snap = dbg.snapshot()
+                    else:
+                        snap = dbg.snapshot()
                 self._json_response({"status": "ok", "snapshot": asdict(snap)})
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=400)
