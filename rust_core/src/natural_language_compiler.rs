@@ -120,7 +120,7 @@ fn tokenize(input: &str) -> Vec<String> {
             current.push(ch);
         } else {
             if !current.is_empty() { tokens.push(std::mem::take(&mut current)); }
-            if matches!(ch, ';' | '.' | '\n') { tokens.push("§".to_string()); }
+            if matches!(ch, ';' | '.' | ',' | '\n') { tokens.push("§".to_string()); }
         }
     }
     if !current.is_empty() {
@@ -139,6 +139,20 @@ fn contains_phrase(tokens: &[String], phrase: &str) -> bool {
 
 fn has_any(tokens: &[String], phrases: &[&str]) -> bool {
     phrases.iter().any(|phrase| contains_phrase(tokens, phrase))
+}
+
+fn is_negated_clause(tokens: &[String]) -> bool {
+    let explicit_not = tokens.iter().enumerate().any(|(index, token)| {
+        token == "not"
+            && !matches!(
+                tokens.get(index + 1).map(String::as_str),
+                Some("only" | "just")
+            )
+    });
+    let contraction = has_any(tokens, &["don't"]) && !has_any(tokens, &["don't just"]);
+    explicit_not
+        || contraction
+        || has_any(tokens, &["never", "exclude", "avoid", "without", "no"])
 }
 
 fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
@@ -261,6 +275,63 @@ fn budget_number_after_label(tokens: &[String], labels: &[&str]) -> Option<u64> 
     None
 }
 
+fn is_size_unit(unit: &str) -> bool {
+    matches!(
+        unit,
+        "b" | "byte" | "bytes"
+            | "kb" | "kib" | "mb" | "mib" | "gb" | "gib" | "tb" | "tib"
+    )
+}
+
+fn parse_size_quantity(tokens: &[String], index: usize) -> Option<u64> {
+    let token = tokens.get(index)?;
+    let digit_count = token.chars().take_while(|ch| ch.is_ascii_digit()).count();
+    if digit_count == 0 {
+        return None;
+    }
+    let value = token.get(..digit_count)?.parse::<u64>().ok()?;
+    let suffix = token.get(digit_count..)?.to_ascii_lowercase();
+    let next_unit = tokens
+        .get(index + 1)
+        .map(|unit| unit.to_ascii_lowercase())
+        .filter(|unit| is_size_unit(unit));
+    let unit = if suffix.is_empty() {
+        next_unit.unwrap_or_default()
+    } else {
+        suffix
+    };
+    let multiplier = match unit.as_str() {
+        "" | "b" | "byte" | "bytes" => 1,
+        "kb" => 1_000,
+        "kib" => 1_024,
+        "mb" => 1_000_000,
+        "mib" => 1_048_576,
+        "gb" => 1_000_000_000,
+        "gib" => 1_073_741_824,
+        "tb" => 1_000_000_000_000,
+        "tib" => 1_099_511_627_776,
+        _ => return None,
+    };
+    Some(value.saturating_mul(multiplier))
+}
+
+fn size_budget_after_phrase(tokens: &[String], phrases: &[&str]) -> Option<u64> {
+    for phrase in phrases {
+        let wanted = tokenize(phrase);
+        if wanted.is_empty() || wanted.len() > tokens.len() {
+            continue;
+        }
+        for index in 0..=tokens.len() - wanted.len() {
+            if tokens[index..index + wanted.len()] == wanted[..] {
+                if let Some(value) = parse_size_quantity(tokens, index + wanted.len()) {
+                    return Some(value);
+                }
+            }
+        }
+    }
+    None
+}
+
 fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> ResourceBudget {
     let mut budget = ResourceBudget::default();
     if let Some(seconds) = budget_number_before_unit(tokens, &["second", "seconds", "sec", "secs", "s"]) {
@@ -288,6 +359,53 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
             budget.max_iterations = iterations.min(100) as u32;
             if iterations > 100 {
                 unresolved.push("Requested iteration budget exceeded the 100-iteration compiler ceiling and was clamped.".to_string());
+            }
+        }
+    }
+
+    if let Some(input_bytes) = size_budget_after_phrase(
+        tokens,
+        &["max input", "input bytes", "input limit", "input"],
+    ) {
+        if input_bytes == 0 {
+            unresolved.push("A zero-byte input budget is invalid; the safe default was retained.".to_string());
+        } else {
+            const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
+            budget.max_input_bytes = input_bytes.min(MAX_INPUT_BYTES);
+            if input_bytes > MAX_INPUT_BYTES {
+                unresolved.push("Requested input budget exceeded the 64 MiB compiler ceiling and was clamped.".to_string());
+            }
+        }
+    }
+
+    if let Some(output_bytes) = size_budget_after_phrase(
+        tokens,
+        &["max output", "output bytes", "output limit", "output"],
+    ) {
+        if output_bytes == 0 {
+            unresolved.push("A zero-byte output budget is invalid; the safe default was retained.".to_string());
+        } else {
+            const MAX_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
+            budget.max_output_bytes = output_bytes.min(MAX_OUTPUT_BYTES);
+            if output_bytes > MAX_OUTPUT_BYTES {
+                unresolved.push("Requested output budget exceeded the 16 MiB compiler ceiling and was clamped.".to_string());
+            }
+        }
+    }
+
+    if let Some(nodes) = budget_number_after_label(
+        tokens,
+        &["max_nodes", "maxnodes", "capabilities", "capability_nodes"],
+    )
+    .or_else(|| size_budget_after_phrase(tokens, &["max capability nodes", "capability nodes", "max nodes"]))
+    .or_else(|| budget_number_before_unit(tokens, &["capability", "capabilities", "node", "nodes"]))
+    {
+        if nodes == 0 {
+            unresolved.push("A zero-capability-node budget is invalid; the safe default was retained.".to_string());
+        } else {
+            budget.max_capability_nodes = nodes.min(64) as u32;
+            if nodes > 64 {
+                unresolved.push("Requested capability-node budget exceeded the 64-node compiler ceiling and was clamped.".to_string());
             }
         }
     }
@@ -355,15 +473,30 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     let static_only = has_any(&tokens, &[
         "static only", "static analysis only", "do not execute", "don't execute",
         "without executing", "without running", "never run", "no dynamic execution",
-        "do not run", "don't run",
+        "without dynamic execution", "avoid dynamic execution", "never perform dynamic execution",
+        "do not perform dynamic execution", "don't perform dynamic execution",
+        "do not run", "don't run", "do not fuzz", "don't fuzz", "do not emulate", "don't emulate",
     ]);
     let dynamic_requested = has_any(&tokens, &[
         "execute dynamically", "dynamic execution", "dynamic sandbox", "run in sandbox", "execute in sandbox",
-        "live instrumentation", "instrument at runtime", "runtime hook", "hook at runtime",
-        "emulate the binary", "fuzz the target", "run the binary",
+        "live instrumentation", "instrument at runtime", "runtime instrumentation", "runtime hook",
+        "hook at runtime", "emulate the binary", "fuzz the target", "fuzzing", "run the binary",
+        "run under debugger",
     ]);
     let dynamic_blocked_by_static_only = static_only && dynamic_requested;
-    let requires_hil = dynamic_requested && !static_only;
+    let modification_requested = clauses.iter().any(|clause| {
+        has_any(
+            clause,
+            &[
+                "patch binary", "patch the binary", "patch target", "patch the target",
+                "modify binary", "modify the binary", "modify artifact", "modify the artifact",
+                "apply patch", "apply a patch", "overwrite binary", "overwrite the binary",
+                "write to binary", "write to the binary", "inject payload", "deploy payload",
+            ],
+        ) && !is_negated_clause(clause)
+    });
+    let modification_conflicts_with_static_only = static_only && modification_requested;
+    let requires_hil = (dynamic_requested && !static_only) || modification_requested;
 
     let mut objectives = Vec::new();
     for clause in &clauses {
@@ -375,13 +508,12 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
 
     // Negated objectives are not silently compiled as requested work.
     let negated_objective = clauses.iter().any(|clause| {
-        let negated = has_any(clause, &["do not", "don't", "not", "never", "exclude", "avoid"]);
-        negated && objective_for_clause(clause).is_some()
+        is_negated_clause(clause) && objective_for_clause(clause).is_some()
     });
     if negated_objective {
         objectives.retain(|objective| {
             !clauses.iter().any(|clause| {
-                has_any(clause, &["do not", "don't", "not", "never", "exclude", "avoid"])
+                is_negated_clause(clause)
                     && objective_for_clause(clause) == Some(*objective)
             })
         });
@@ -389,6 +521,7 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     }
 
     let requires_clarification = alternatives_present
+        || modification_conflicts_with_static_only
         || (negated_objective && objectives.len() == 1 && objectives[0] == Objective::GeneralRecon);
 
     let mut unresolved = Vec::new();
@@ -408,6 +541,9 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     }
     if negated_objective {
         unresolved.push("At least one negated objective was excluded from the plan.".to_string());
+    }
+    if modification_conflicts_with_static_only {
+        unresolved.push("The static-only constraint conflicts with requested artifact modification; resolve the conflict and obtain separate HIL authorization before any mutation.".to_string());
     }
 
     let mut capability_nodes = Vec::new();
@@ -432,6 +568,11 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
         assumptions: vec![
             "The request is interpreted as static analysis unless explicit dynamic execution is requested.".to_string(),
             "No capability is executed by the compiler; a separate policy gate must authorize dispatch.".to_string(),
+            if modification_requested {
+                "Artifact modification is HIL-gated independently of dynamic execution.".to_string()
+            } else {
+                "No artifact modification was inferred from the request.".to_string()
+            },
         ],
         capability_nodes,
     })
