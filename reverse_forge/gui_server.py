@@ -4143,8 +4143,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     def _bind_project_to_path(self, binary_path: str) -> str:
         """Bind this request to a principal-scoped project for the exact target."""
         user = self._get_auth_user()
-        if not user or not user.is_cryptographically_verified():
-            raise PermissionError("Verified authentication required for project access")
+        if (
+            not user
+            or not user.is_cryptographically_verified()
+            or not getattr(user, "uid", None)
+            or not getattr(user, "tenant_id", None)
+        ):
+            raise PermissionError("Verified authentication and tenant identity required for project access")
         from reverse_forge.provenance import ProvenanceManager
         digest = ProvenanceManager.compute_hashes(binary_path)["sha256"]
         project_key = (str(user.tenant_id), str(user.uid), digest)
