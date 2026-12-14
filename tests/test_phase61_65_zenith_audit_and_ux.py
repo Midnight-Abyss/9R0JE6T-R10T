@@ -189,7 +189,7 @@ class TestPhase63To65WebUploadAnnotateAndZenithCLI(unittest.TestCase):
                 self.assertEqual(ann_resp["symbol"], "verified_entry_point")
 
             header_req = urllib.request.Request(
-                f"http://127.0.0.1:{port}/api/export-header",
+                f"http://127.0.0.1:{port}/api/export-header?path={urllib.parse.quote(uploaded_path)}",
                 headers={"Authorization": f"Bearer {auth_token}"},
             )
             with urllib.request.urlopen(header_req) as r:

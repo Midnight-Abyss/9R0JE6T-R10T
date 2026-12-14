@@ -174,7 +174,10 @@ class TestPhase75WebEndpointsAndApexOmniCLI(unittest.TestCase):
             base_url = f"http://127.0.0.1:{port}"
 
             class VerifiedTestPrincipal:
-                @staticmethod
+    uid = "gui-test-user"
+    tenant_id = "gui-test-tenant"
+
+    @staticmethod
                 def is_cryptographically_verified():
                     return True
 

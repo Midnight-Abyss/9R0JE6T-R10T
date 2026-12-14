@@ -213,7 +213,10 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
 
             # 1. GET /api/vulns detects strcpy CWE-120 (verified principal required)
             class VerifiedTestPrincipal:
-                @staticmethod
+    uid = "gui-test-user"
+    tenant_id = "gui-test-tenant"
+
+    @staticmethod
                 def is_cryptographically_verified():
                     return True
 

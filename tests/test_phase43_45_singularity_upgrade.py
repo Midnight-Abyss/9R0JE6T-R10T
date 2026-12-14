@@ -144,7 +144,10 @@ class TestPhase44LiveWebAPIAndStatefulREPL(unittest.TestCase):
             enc = urllib.parse.quote(tmp_path)
 
             class VerifiedTestPrincipal:
-                @staticmethod
+    uid = "gui-test-user"
+    tenant_id = "gui-test-tenant"
+
+    @staticmethod
                 def is_cryptographically_verified():
                     return True
 

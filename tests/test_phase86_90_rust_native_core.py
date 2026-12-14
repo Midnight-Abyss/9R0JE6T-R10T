@@ -99,7 +99,10 @@ class TestPhase86To90NativeRustCoreAndPcodeSSA(unittest.TestCase):
         t.start()
         try:
             class VerifiedBenchmarkPrincipal:
-                @staticmethod
+    uid = "gui-test-user"
+    tenant_id = "gui-test-tenant"
+
+    @staticmethod
                 def is_cryptographically_verified():
                     return True
 
