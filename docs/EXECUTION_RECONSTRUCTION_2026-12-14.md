@@ -1,6 +1,6 @@
 # Morrow execution reconstruction — 2026-12-14
 
-**Baseline:** `main` at `913453f077c13236d622b199a049e934c44fa6e7` (live reconciliation; supersedes the earlier `a6cb591` checkpoint)  
+**Baseline:** source-code checkpoint `913453f077c13236d622b199a049e934c44fa6e7`; documentation synchronized on `main` through `1563c37141f1533a22da7d7d85d444f6f69f5c60`  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Execution policy:** direct-to-main; no hanging PRs; priority-first, easiest-to-hardest within priority, dependency-aware and non-linear.  
 **Scope constraint:** implement dependable, testable capabilities only. Do not introduce experimental features, speculative engines, or feature-flagged research prototypes into this execution phase.
@@ -12,11 +12,11 @@ This section is authoritative for the current execution state. Earlier checkpoin
 ### Current repository state
 
 - Branch: `main`
-- HEAD: `913453f077c13236d622b199a049e934c44fa6e7`
+- Latest main HEAD at this documentation snapshot: `1563c37141f1533a22da7d7d85d444f6f69f5c60` (documentation reconciliation). The source-code checkpoint under validation is `913453f077c13236d622b199a049e934c44fa6e7`.
 - The previous documented checkpoint `a6cb59138adc7e732459b50e9a0c58491404bcf4` is 136 commits behind `f5833d869c8c94e90c5a5e5fc9d0175a88d4e463), followed by two compatibility-fix commits.
 - No open pull requests were present during reconciliation. The two compatibility fixes were committed directly to `main`.
-- Latest commit: [913453f — keep legacy deliverable generation compatible with older specs](https://github.com/Midnight-Abyss/Morrow/commit/913453f077c13236d622b199a049e934c44fa6e7).
-- The current CI, ground-truth and iOS workflows are running against this commit: [CI](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418219), [ground-truth](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418204), [iOS](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418245).
+- Latest documentation commit: [1563c37 — update feature gap map](https://github.com/Midnight-Abyss/Morrow/commit/1563c37141f1533a22da7d7d85d444f6f69f5c60). Latest source fix: [913453f — keep legacy deliverable generation compatible with older specs](https://github.com/Midnight-Abyss/Morrow/commit/913453f077c13236d622b199a049e934c44fa6e7).
+- The current workflow state is dynamic because documentation reconciliation commits superseded the source push while workflows were running. Check the live [main CI](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ci.yml), [ground-truth](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ground_truth_corpus.yml), and [iOS qualification](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ios-native.yml) pages for the latest run on HEAD.
 
 ### Current estimates
 
