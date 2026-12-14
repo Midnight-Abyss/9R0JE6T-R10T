@@ -608,6 +608,88 @@ mod tests {
     }
 
     #[test]
+    fn not_only_clause_is_not_misread_as_negation() {
+        let plan = compile_intent("Not only map architecture but also trace data flow").unwrap();
+        assert_eq!(
+            plan.objectives,
+            vec![Objective::ArchitectureMapping, Objective::DataFlowTracing]
+        );
+        assert!(!plan.unresolved.iter().any(|item| item.contains("negated objective")));
+    }
+
+    #[test]
+    fn comma_separated_objectives_are_compiled_independently() {
+        let plan = compile_intent("Map architecture, trace data flow, compare binaries").unwrap();
+        assert_eq!(
+            plan.objectives,
+            vec![
+                Objective::ArchitectureMapping,
+                Objective::DataFlowTracing,
+                Objective::BinaryDiffing,
+            ]
+        );
+    }
+
+    #[test]
+    fn explicit_dynamic_negation_blocks_dynamic_execution() {
+        let plan = compile_intent("Do not perform dynamic execution, but map architecture").unwrap();
+        assert!(plan.static_only);
+        assert!(plan.dynamic_requested);
+        assert!(plan.dynamic_blocked_by_static_only);
+        assert!(!plan.requires_hil);
+        assert!(plan.requires_clarification == false);
+    }
+
+    #[test]
+    fn artifact_modification_requires_hil_without_implying_dynamic_execution() {
+        let plan = compile_intent("Patch the binary at offset 0x1000").unwrap();
+        assert!(!plan.dynamic_requested);
+        assert!(plan.requires_hil);
+        assert!(plan.assumptions.iter().any(|item| item.contains("modification is HIL-gated")));
+    }
+
+    #[test]
+    fn negated_artifact_modification_does_not_request_hil() {
+        let plan = compile_intent("Do not patch the binary; map architecture").unwrap();
+        assert!(!plan.requires_hil);
+        assert_eq!(plan.objectives, vec![Objective::ArchitectureMapping]);
+    }
+
+    #[test]
+    fn static_only_and_artifact_modification_conflict_requires_clarification() {
+        let plan = compile_intent("Static analysis only; patch the binary").unwrap();
+        assert!(plan.static_only);
+        assert!(plan.requires_hil);
+        assert!(plan.requires_clarification);
+        assert!(plan.unresolved.iter().any(|item| item.contains("conflicts with requested artifact modification")));
+    }
+
+    #[test]
+    fn parses_and_clamps_input_output_and_capability_budgets() {
+        let plan = compile_intent(
+            "Map architecture with max input 128 MiB, output 2 MB, and max capability nodes 12",
+        )
+        .unwrap();
+        assert_eq!(plan.resource_budget.max_input_bytes, 64 * 1024 * 1024);
+        assert_eq!(plan.resource_budget.max_output_bytes, 2_000_000);
+        assert_eq!(plan.resource_budget.max_capability_nodes, 12);
+        assert!(plan.unresolved.iter().any(|item| item.contains("64 MiB")));
+
+        let clamped = compile_intent("Map architecture with output 20 MiB and 80 capability nodes").unwrap();
+        assert_eq!(clamped.resource_budget.max_output_bytes, 16 * 1024 * 1024);
+        assert_eq!(clamped.resource_budget.max_capability_nodes, 64);
+        assert!(clamped.unresolved.iter().any(|item| item.contains("16 MiB")));
+        assert!(clamped.unresolved.iter().any(|item| item.contains("64-node")));
+    }
+
+    #[test]
+    fn zero_size_budget_retains_safe_default_and_reports_uncertainty() {
+        let plan = compile_intent("Map architecture with input 0 bytes").unwrap();
+        assert_eq!(plan.resource_budget.max_input_bytes, 16 * 1024 * 1024);
+        assert!(plan.unresolved.iter().any(|item| item.contains("zero-byte input")));
+    }
+
+    #[test]
     fn output_contains_typed_slots_and_never_executes() {
         let plan = compile_intent("Map target: ./bin/sample.elf and inspect imports within 20 seconds").unwrap();
         let json = plan.to_json();
