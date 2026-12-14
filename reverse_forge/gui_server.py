@@ -4331,13 +4331,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         control_routes = {
             "/api/investigate/compile", "/api/investigate/start", "/api/investigate/approve",
             "/api/pipeline", "/api/cloud/sync", "/api/force-exec", "/api/debug",
-            "/api/annotate", "/api/project/import",
+            "/api/annotate",
         }
         if path in control_routes and content_len > 64 * 1024:
             self._json_response({"status": "error", "error": "Control request exceeds the 64 KiB limit"}, status=413)
             return
-        if path == "/api/patch" and content_len > 1024 * 1024:
-            self._json_response({"status": "error", "error": "Patch request exceeds the 1 MiB limit"}, status=413)
+        if path in ("/api/project/import", "/api/patch") and content_len > 1024 * 1024:
+            self._json_response({"status": "error", "error": "Project import or patch request exceeds the 1 MiB limit"}, status=413)
             return
 
         raw_body = self.rfile.read(content_len)
