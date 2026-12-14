@@ -17,7 +17,7 @@ import urllib.request
 import unittest
 from unittest.mock import patch
 
-from reverse_forge.gui_server import GUIWorkbenchHandler
+from reverse_forge.gui_server import BackgroundJobManager, GUIWorkbenchHandler
 
 
 class _VerifiedPrincipal:
@@ -280,6 +280,65 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
             with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=None):
                 with self.assertRaises(PermissionError):
                     unauthenticated_handler._bind_project_to_path(target.name)
+
+    def test_background_jobs_enforce_principal_and_global_limits(self):
+        manager = BackgroundJobManager(
+            max_workers=1,
+            max_pending=2,
+            max_per_principal=1,
+            max_retained_jobs=4,
+            max_result_bytes=32,
+        )
+        release = threading.Event()
+        try:
+            first_id = manager.submit_job(
+                "blocked", lambda: (release.wait(2), "first")[1],
+                owner_uid="user-a", tenant_id="tenant-a",
+            )
+            with self.assertRaises(RuntimeError):
+                manager.submit_job(
+                    "same-principal", lambda: "never",
+                    owner_uid="user-a", tenant_id="tenant-a",
+                )
+
+            second_id = manager.submit_job(
+                "other-principal", lambda: "x" * 256,
+                owner_uid="user-b", tenant_id="tenant-a",
+            )
+            with self.assertRaises(RuntimeError):
+                manager.submit_job(
+                    "queue-overflow", lambda: "never",
+                    owner_uid="user-c", tenant_id="tenant-b",
+                )
+        finally:
+            release.set()
+            manager.executor.shutdown(wait=True)
+
+        first = manager.get_job(first_id, owner_uid="user-a", tenant_id="tenant-a")
+        second = manager.get_job(second_id, owner_uid="user-b", tenant_id="tenant-a")
+        self.assertEqual(first["status"], "COMPLETED")
+        self.assertEqual(second["status"], "COMPLETED")
+        self.assertTrue(second["result_truncated"])
+        self.assertTrue(second["result"]["truncated"])
+        self.assertIsNone(manager.get_job(first_id, owner_uid="user-b", tenant_id="tenant-a"))
+        self.assertIsNone(manager.get_job(first_id))
+
+    def test_background_job_errors_do_not_expose_exception_messages(self):
+        manager = BackgroundJobManager(max_workers=1, max_pending=2, max_per_principal=1)
+        try:
+            job_id = manager.submit_job(
+                "failing", lambda: (_ for _ in ()).throw(RuntimeError("secret-path-and-token")),
+                owner_uid="user-a", tenant_id="tenant-a",
+            )
+        finally:
+            manager.executor.shutdown(wait=True)
+
+        job = manager.get_job(job_id, owner_uid="user-a", tenant_id="tenant-a")
+        self.assertEqual(job["status"], "FAILED")
+        self.assertNotIn("secret-path-and-token", job["error"])
+        self.assertEqual(job["error_type"], "RuntimeError")
+        with self.assertRaises(PermissionError):
+            manager.submit_job("anonymous", lambda: None)
 
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
