@@ -61,7 +61,14 @@ def _make_verified_principal(uid="analyst-001", role=UserRole.ANALYST, tenant_id
 
 
 def _make_boundary(db_path=None):
-    store = SQLiteAtomicGrantConsumptionStore(db_path=db_path or tempfile.mktemp(suffix=".sqlite"))
+    if db_path is None:
+        temp_dir = tempfile.TemporaryDirectory(prefix="morrow-hil-test-")
+        db_path = os.path.join(temp_dir.name, "grants.sqlite")
+    else:
+        temp_dir = None
+    store = SQLiteAtomicGrantConsumptionStore(db_path=db_path)
+    # Retain the temporary directory for the store's lifetime.
+    store._test_temp_dir = temp_dir
     return CentralAuthorizationBoundary(signing_key=_TEST_KEY_RING, consumption_store=store, verify_target_on_disk=True)
 
 

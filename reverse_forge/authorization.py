@@ -754,12 +754,10 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
         if not stat.S_ISDIR(parent_info.st_mode):
             raise GrantStorageError("HIL database parent must be a real directory")
         if hasattr(os, "getuid"):
-            uid = os.getuid()
-            sticky_shared_parent = bool(parent_info.st_mode & stat.S_ISVTX) and parent_info.st_uid in (0, uid)
-            if parent_info.st_uid != uid and not sticky_shared_parent:
+            if parent_info.st_uid != os.getuid():
                 raise GrantStorageError("HIL database parent is not owned by the current user")
-            if parent_info.st_mode & 0o022 and not sticky_shared_parent:
-                raise GrantStorageError("HIL database parent must not be group/world writable")
+            if parent_info.st_mode & 0o077:
+                raise GrantStorageError("HIL database parent must be private (mode 0700 or stricter)")
 
         flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
         flags |= getattr(os, "O_NOFOLLOW", 0)
