@@ -60,6 +60,8 @@ Remaining NLP gaps: formal/compositional grammar beyond the current phrase-and-c
 
 ### Current API surface and trust-boundary status
 
+The full source-derived endpoint inventory and route-by-route assessment queue are maintained in [GUI_API_ROUTE_AUDIT.md](GUI_API_ROUTE_AUDIT.md). This document separates shared ingress controls from route-local controls and explicitly marks unresolved object-ownership/resource questions.
+
 The current source inventory in `reverse_forge/gui_server.py` is **41 unique API paths plus the root page**. The handler contains 11 POST branches and 34 GET branches; the branch totals include repeated paths across methods. Four legacy GET operations (pipeline, cloud sync, force-exec and debugger) are rejection stubs returning 405; the state-changing operations are POST-only.
 
 Verified source controls include:
