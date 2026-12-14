@@ -266,6 +266,21 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
             self.assertEqual(len(GUIWorkbenchHandler.project_dbs), 3)
             self.assertFalse(hasattr(GUIWorkbenchHandler, "project_db"))
 
+            # A different target under the same principal is a different project.
+            with tempfile.NamedTemporaryFile(suffix=".bin") as second_target:
+                second_target.write(b"another target")
+                second_target.flush()
+                second_target_handler = object.__new__(GUIWorkbenchHandler)
+                with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+                    second_target_handler._bind_project_to_path(second_target.name)
+                self.assertIsNot(second_target_handler.project_db, first_project)
+                self.assertEqual(len(GUIWorkbenchHandler.project_dbs), 4)
+
+            unauthenticated_handler = object.__new__(GUIWorkbenchHandler)
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=None):
+                with self.assertRaises(PermissionError):
+                    unauthenticated_handler._bind_project_to_path(target.name)
+
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
         for path in (
