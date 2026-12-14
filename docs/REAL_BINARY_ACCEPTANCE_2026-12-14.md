@@ -95,16 +95,16 @@ This is an Android APK real-binary acceptance score, not an overall Morrow proje
 | DEX/JNI payload discovery and extraction | Pass |
 | DEX metadata and string-table recovery | Partial |
 | Native ELF mitigation/import inspection | Partial |
-| DEX method-body disassembly/decompilation | Fail |
+| DEX method-body parsing and Dalvik disassembly | Partial |
 | Android manifest semantic decoding | Fail |
 | Complete archive coverage | Fail |
 | Confirmed finding validation / call-path data flow | Partial |
 
-**Effective score: 50% (3 pass, 3 partial, 3 fail).**
+**Updated effective score: 55.6% (3 pass, 4 partial, 2 fail).** The DEX gate is now partial: bounded method-body parsing and Dalvik instruction decoding are implemented, but the explicit 100,000-instruction output cap, missing CFG/data-flow, and lack of source-level decompilation prevent a full pass.
 
 ## Required next engineering work
 
-1. Implement DEX class_data_item and code_item parsing, real Dalvik instruction decoding, and method-level cross-references.
+1. Complete DEX instruction coverage with configurable safe budgets, try/catch/debug-info parsing, CFG recovery, and register/data-flow analysis; retain the distinction between disassembly and source decompilation.
 2. Decode Android binary XML and extract permissions, components, exported surfaces, backup flags, and network security configuration.
 3. Extend the container report to make bounded/truncated coverage explicit in the top-level summary and prioritize all executable payload variants.
 4. Replace import-only CWE-120 and generic $ORIGIN heuristics with call-site, argument provenance, writable-directory, and loader-context validation.
@@ -113,3 +113,42 @@ This is an Android APK real-binary acceptance score, not an overall Morrow proje
 ## Conclusion
 
 Morrow can ingest a real APK, perform bounded archive triage, identify and extract DEX/ARM64 payloads, recover DEX metadata, and inspect native ELF hardening/import metadata. It cannot yet produce a complete Android application security assessment. The current output is useful for reconnaissance and triage, but not sufficient to claim a clean application or confirmed vulnerabilities.
+
+## Follow-up implementation — DEX method-body parsing (2026-12-14)
+
+The first acceptance blocker, DEX method-body parsing, has been implemented in
+reverse_forge/bytecode_clr_dex_wasm_engine.py.
+
+### Implemented
+
+- Validates DEX header size, endian tag, declared file size, and bounded table ranges.
+- Parses string, type, prototype, field, method, and class definition tables.
+- Parses class_data_item ULEB128 sequences, including encoded field and method lists.
+- Resolves method descriptors and signatures from class/type/prototype/string tables.
+- Parses bounded code_item headers and instruction arrays.
+- Decodes Dalvik instruction widths/formats, register operands, literals, string references,
+  method references, field references, and switch/array-data payload extents.
+- Keeps instruction output capped at 100,000 instructions and reports whether the cap was reached.
+- Does not claim Java source reconstruction; output is Dalvik disassembly.
+
+### Validation
+
+- DEX-specific regression module: **9 passed**.
+- Synthetic DEX fixture: one class, one defined method, one code item, and two Dalvik instructions decoded.
+- Facebook classes.dex:
+  - 4,495 classes in the independent Androguard parse and 4,495 in Morrow.
+  - 20,775 methods in the independent Androguard parse and 20,775 defined methods in Morrow.
+  - 17,546 methods with code in Androguard and 17,546 code items parsed by Morrow.
+  - Morrow decoded 100,000 instructions before reaching its explicit output cap; no instruction decode errors were observed in this run.
+- Independent validation used Androguard in a temporary /tmp target; it is not a runtime dependency.
+
+### Remaining limitations
+
+- The instruction output cap means this Facebook run does not yet claim complete instruction coverage.
+- DEX try/catch handler structures, debug-info streams, full control-flow graph recovery,
+  register/data-flow analysis, and source-level decompilation remain future work.
+- DEX 041 container semantics and compact DEX variants need separate compatibility tests.
+
+### Acceptance score reconciliation
+
+The earlier 50% score above is superseded by the updated 55.6% score after DEX method-body parsing and bounded Dalvik disassembly landed. The Android manifest gate remains a failure until a structurally validated AXML parser is integrated into APK triage; printable-string scanning is not semantic decoding.

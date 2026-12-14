@@ -62,6 +62,8 @@ class TestPhase71MultiRuntimeBytecodeEngine(unittest.TestCase):
         dex = bytearray(256)
         dex[0:8] = b"dex\n035\x00"
         struct.pack_into("<I", dex, 32, 256)  # file_size
+        struct.pack_into("<I", dex, 36, 112)  # header_size
+        struct.pack_into("<I", dex, 40, 0x12345678)  # endian_tag
         struct.pack_into("<II", dex, 56, 1, 128)  # 1 string_id at offset 128
         struct.pack_into("<I", dex, 128, 160)  # string_data_off = 160
         s_bytes = b"Lcom/example/VaultDecryptor;"
@@ -72,7 +74,7 @@ class TestPhase71MultiRuntimeBytecodeEngine(unittest.TestCase):
         self.assertEqual(rep.runtime_format, "ANDROID_DEX")
         self.assertIn("Lcom/example/VaultDecryptor;", rep.recovered_strings)
         self.assertEqual(rep.instructions, [])
-        self.assertIn("not implemented", rep.decompiled_pseudocode)
+        self.assertIn("no valid class_data_item", rep.decompiled_pseudocode)
 
     def test_android_dex_string_table_over_256_entries_is_recovered_without_fake_disassembly(self):
         values = [f"Lcom/example/Type{i:03d};" for i in range(257)]
@@ -85,6 +87,8 @@ class TestPhase71MultiRuntimeBytecodeEngine(unittest.TestCase):
             dex.extend(bytes([len(encoded)]) + encoded + b"\x00")
             struct.pack_into("<I", dex, string_ids_off + index * 4, offset)
         struct.pack_into("<I", dex, 32, len(dex))
+        struct.pack_into("<I", dex, 36, 112)
+        struct.pack_into("<I", dex, 40, 0x12345678)
         struct.pack_into("<II", dex, 56, len(values), string_ids_off)
 
         rep = BytecodeManagedEngine().analyze_binary(bytes(dex))
@@ -92,6 +96,51 @@ class TestPhase71MultiRuntimeBytecodeEngine(unittest.TestCase):
         self.assertIn(values[-1], rep.recovered_strings)
         self.assertEqual(rep.instructions, [])
         self.assertEqual(rep.metadata_summary["code_items_decoded"], 0)
+
+    def test_android_dex_decodes_real_class_data_and_method_code_item(self):
+        dex = bytearray(184)
+        dex[0:8] = b"dex\n035\x00"
+        # string_ids[3], type_ids[2], proto_ids[1], method_ids[1], class_defs[1]
+        string_ids_off, type_ids_off, proto_ids_off, method_ids_off, class_defs_off = 112, 124, 132, 144, 152
+        strings = ["Lcom/example/Test;", "V", "doThing"]
+        string_offsets = []
+        for value in strings:
+            raw = value.encode()
+            string_offsets.append(len(dex))
+            dex.extend(bytes([len(raw)]) + raw + b"\x00")
+        for i, off in enumerate(string_offsets):
+            struct.pack_into("<I", dex, string_ids_off + i * 4, off)
+        struct.pack_into("<II", dex, type_ids_off, 0, 1)
+        struct.pack_into("<III", dex, proto_ids_off, 1, 1, 0)
+        struct.pack_into("<HHI", dex, method_ids_off, 0, 0, 2)
+
+        # Align class_data and code_item to 4-byte boundaries.
+        class_data_off = (len(dex) + 3) & ~3
+        dex.extend(b"\x00" * (class_data_off - len(dex)))
+        code_off = (class_data_off + 8 + 3) & ~3
+        class_data = bytes([0, 0, 1, 0, 0, 1]) + bytes([code_off & 0x7f | 0x80, code_off >> 7])
+        if len(class_data) + class_data_off > code_off:
+            raise AssertionError("fixture class_data overlaps code_item")
+        dex.extend(class_data)
+        dex.extend(b"\x00" * (code_off - len(dex)))
+        dex.extend(struct.pack("<HHHHIIHH", 1, 0, 0, 0, 0, 2, 0x1012, 0x000f))
+
+        struct.pack_into("<IIIIIIII", dex, class_defs_off, 0, 1, 0xffffffff, 0, 0xffffffff, 0, class_data_off, 0)
+        struct.pack_into("<I", dex, 32, len(dex))
+        struct.pack_into("<I", dex, 36, 112)
+        struct.pack_into("<I", dex, 40, 0x12345678)
+        struct.pack_into("<II", dex, 56, 3, string_ids_off)
+        struct.pack_into("<II", dex, 64, 2, type_ids_off)
+        struct.pack_into("<II", dex, 72, 1, proto_ids_off)
+        struct.pack_into("<II", dex, 88, 1, method_ids_off)
+        struct.pack_into("<II", dex, 96, 1, class_defs_off)
+        struct.pack_into("<II", dex, 104, len(dex) - 184, 184)
+
+        rep = BytecodeManagedEngine().analyze_binary(bytes(dex))
+        self.assertEqual(rep.metadata_summary["code_items_decoded"], 1)
+        self.assertEqual(rep.metadata_summary["instructions_decoded"], 2)
+        self.assertIn("Lcom/example/Test;->doThing()V", rep.exported_or_defined_methods)
+        self.assertEqual([item.mnemonic for item in rep.instructions], ["const/4", "return"])
 
 
 class TestPhase72DeterministicCPUEmulator(unittest.TestCase):

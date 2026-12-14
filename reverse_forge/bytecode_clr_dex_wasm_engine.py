@@ -439,115 +439,322 @@ class BytecodeManagedEngine:
         )
 
     def analyze_dex(self, data: bytes) -> BytecodeAnalysisReport:
-        # Parse bounded DEX tables; never synthesize instructions or source pseudocode.
+        # Parse DEX metadata, class_data_item and bounded Dalvik code_item streams.
         ver = data[4:7].decode("ascii", errors="ignore") if len(data) >= 7 else "???"
         if len(data) < 112 or data[:4] != self.DEX_MAGIC_PREFIX:
-            return BytecodeAnalysisReport(
-                runtime_format="ANDROID_DEX",
-                format_version=f"DEX {ver}",
-                metadata_summary={"parse_error": "truncated_or_invalid_dex_header"},
-            )
-
+            return BytecodeAnalysisReport(runtime_format="ANDROID_DEX", format_version=f"DEX {ver}", metadata_summary={"parse_error": "truncated_or_invalid_dex_header"})
         file_size = struct.unpack_from("<I", data, 32)[0]
+        header_size = struct.unpack_from("<I", data, 36)[0]
+        endian_tag = struct.unpack_from("<I", data, 40)[0]
+        if header_size != 112 or endian_tag != 0x12345678 or file_size > len(data) or file_size < 112:
+            return BytecodeAnalysisReport(runtime_format="ANDROID_DEX", format_version=f"DEX {ver}", metadata_summary={"parse_error": "invalid_header_fields", "declared_file_size": file_size, "actual_file_size": len(data), "header_size": header_size, "endian_tag": hex(endian_tag)})
+        data = data[:file_size]
         string_ids_size, string_ids_off = struct.unpack_from("<II", data, 56)
         type_ids_size, type_ids_off = struct.unpack_from("<II", data, 64)
+        proto_ids_size, proto_ids_off = struct.unpack_from("<II", data, 72)
+        field_ids_size, field_ids_off = struct.unpack_from("<II", data, 80)
         method_ids_size, method_ids_off = struct.unpack_from("<II", data, 88)
         class_defs_size, class_defs_off = struct.unpack_from("<II", data, 96)
 
-        max_string_ids = 50000
-        max_report_strings = 2048
-        max_report_symbols = 256
+        def table_ok(count: int, offset: int, width: int, cap: int = 1_000_000) -> bool:
+            if count == 0:
+                return True
+            return count <= cap and offset >= 112 and offset <= len(data) and count * width <= len(data) - offset
+
+        def read_uleb(pos: int) -> Tuple[Optional[int], int]:
+            value = 0
+            for shift in range(0, 35, 7):
+                if pos >= len(data):
+                    return None, pos
+                byte = data[pos]
+                pos += 1
+                value |= (byte & 0x7F) << shift
+                if not byte & 0x80:
+                    return value, pos
+            return None, pos
+
+        max_string_ids, max_report_strings = 100_000, 2048
+        max_report_methods, max_report_instructions = 25_000, 100_000
         string_values: List[Optional[str]] = [None] * min(string_ids_size, max_string_ids)
-        string_table_valid = (
-            0 <= string_ids_off <= len(data)
-            and string_ids_size <= max_string_ids
-            and string_ids_off + string_ids_size * 4 <= len(data)
-        )
+        string_table_valid = table_ok(string_ids_size, string_ids_off, 4, max_string_ids)
         if string_table_valid:
             for index in range(string_ids_size):
                 string_data_off = struct.unpack_from("<I", data, string_ids_off + index * 4)[0]
                 if not 0 < string_data_off < len(data):
                     continue
-                utf16_length, string_start = self._read_uleb128(data, string_data_off)
-                if string_start >= len(data) or utf16_length > 1_000_000:
+                utf16_length, string_start = read_uleb(string_data_off)
+                if utf16_length is None or string_start >= len(data) or utf16_length > 1_000_000:
                     continue
-                max_bytes = min(len(data), string_start + max(1, utf16_length * 3 + 1))
-                terminator = data.find(b"\x00", string_start, max_bytes)
+                terminator = data.find(b"\x00", string_start, min(len(data), string_start + max(1, utf16_length * 3 + 1)))
                 if terminator < 0:
                     continue
-                raw_string = data[string_start:terminator].replace(b"\xc0\x80", b"\x00")
-                string_values[index] = raw_string.decode("utf-8", errors="replace")
+                raw = data[string_start:terminator].replace(b"\xc0\x80", b"\x00")
+                string_values[index] = raw.decode("utf-8", errors="replace")
+        recovered = [value for value in string_values if value]
 
-        recovered = [value for value in string_values if value is not None and value]
+        type_table_valid = table_ok(type_ids_size, type_ids_off, 4)
         type_descriptors: List[Optional[str]] = []
-        type_table_valid = (
-            type_ids_size <= 1_000_000
-            and 0 <= type_ids_off <= len(data)
-            and type_ids_off + type_ids_size * 4 <= len(data)
-        )
         if type_table_valid:
             for index in range(type_ids_size):
-                descriptor_index = struct.unpack_from("<I", data, type_ids_off + index * 4)[0]
-                type_descriptors.append(
-                    string_values[descriptor_index]
-                    if descriptor_index < len(string_values) else None
-                )
+                string_idx = struct.unpack_from("<I", data, type_ids_off + index * 4)[0]
+                type_descriptors.append(string_values[string_idx] if string_idx < len(string_values) else None)
 
-        method_reference_sample: List[str] = []
-        method_table_valid = (
-            method_ids_size <= 1_000_000
-            and 0 <= method_ids_off <= len(data)
-            and method_ids_off + method_ids_size * 8 <= len(data)
-        )
+        proto_table_valid = table_ok(proto_ids_size, proto_ids_off, 12)
+        proto_records: List[Tuple[Optional[str], List[str]]] = []
+        if proto_table_valid:
+            for index in range(proto_ids_size):
+                _shorty_idx, return_idx, params_off = struct.unpack_from("<III", data, proto_ids_off + index * 12)
+                return_type = type_descriptors[return_idx] if return_idx < len(type_descriptors) else None
+                params: List[str] = []
+                if params_off and params_off + 4 <= len(data):
+                    count = struct.unpack_from("<I", data, params_off)[0]
+                    if count <= 65535 and params_off + 4 + count * 2 <= len(data):
+                        for j in range(count):
+                            type_idx = struct.unpack_from("<H", data, params_off + 4 + j * 2)[0]
+                            params.append((type_descriptors[type_idx] or "?") if type_idx < len(type_descriptors) else "?")
+                proto_records.append((return_type, params))
+
+        method_table_valid = table_ok(method_ids_size, method_ids_off, 8)
+        method_records: List[Tuple[int, int, Optional[str]]] = []
         if method_table_valid:
-            for index in range(min(method_ids_size, max_report_symbols)):
-                class_index, _proto_index, name_index = struct.unpack_from(
-                    "<HHI", data, method_ids_off + index * 8
-                )
-                class_name = type_descriptors[class_index] if class_index < len(type_descriptors) else None
-                method_name = string_values[name_index] if name_index < len(string_values) else None
-                if class_name and method_name:
-                    method_reference_sample.append(f"{class_name}->{method_name}")
+            for index in range(method_ids_size):
+                class_idx, proto_idx, name_idx = struct.unpack_from("<HHI", data, method_ids_off + index * 8)
+                method_records.append((class_idx, proto_idx, string_values[name_idx] if name_idx < len(string_values) else None))
 
-        class_descriptor_sample: List[str] = []
-        class_table_valid = (
-            class_defs_size <= 1_000_000
-            and 0 <= class_defs_off <= len(data)
-            and class_defs_off + class_defs_size * 32 <= len(data)
-        )
-        if class_table_valid:
-            for index in range(min(class_defs_size, max_report_symbols)):
-                class_index = struct.unpack_from("<I", data, class_defs_off + index * 32)[0]
-                if class_index < len(type_descriptors):
-                    descriptor = type_descriptors[class_index]
-                    if descriptor:
-                        class_descriptor_sample.append(descriptor)
+        field_table_valid = table_ok(field_ids_size, field_ids_off, 8)
+        field_records: List[str] = []
+        if field_table_valid:
+            for index in range(field_ids_size):
+                class_idx, type_idx, name_idx = struct.unpack_from("<HHI", data, field_ids_off + index * 8)
+                cls = type_descriptors[class_idx] if class_idx < len(type_descriptors) else "?"
+                typ = type_descriptors[type_idx] if type_idx < len(type_descriptors) else "?"
+                name = string_values[name_idx] if name_idx < len(string_values) else "?"
+                field_records.append(f"{cls}->{name}:{typ}")
+
+        def method_label(method_idx: int) -> str:
+            if method_idx >= len(method_records):
+                return f"method@{method_idx}"
+            class_idx, proto_idx, name = method_records[method_idx]
+            cls = type_descriptors[class_idx] if class_idx < len(type_descriptors) else "?"
+            ret, params = proto_records[proto_idx] if proto_idx < len(proto_records) else ("?", [])
+            return f"{cls}->{name or '?'}({''.join(params)}){ret or '?'}"
+
+        # DEX instruction format -> code-unit width; unknown opcodes stay explicit.
+        formats: Dict[int, Tuple[str, int, str]] = {}
+        def add_ops(codes: str, mnemonic: str, fmt: str, width: int) -> None:
+            for code in codes.split():
+                formats[int(code, 16)] = (mnemonic, width, fmt)
+        add_ops("00", "nop", "10x", 1)
+        add_ops("01 04 07 21 7b 7c 7d 7e 7f 80 81 82 83 84 85 86 87 88 89 8a 8b 8c 8d 8e 8f b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 ba bb bc bd be bf c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 ca cb cc cd ce cf", "op", "12x", 1)
+        add_ops("02 05 08", "op", "22x", 2)
+        add_ops("03 06 09", "op", "32x", 3)
+        add_ops("0a 0b 0c 0d 0f 10 11 1d 1e 27", "op", "11x", 1)
+        add_ops("0e", "return-void", "10x", 1)
+        add_ops("12", "const/4", "11n", 1)
+        add_ops("13 16", "op", "21s", 2)
+        add_ops("15 19", "op", "21h", 2)
+        add_ops("14 17", "op", "31i", 3)
+        add_ops("18", "const-wide", "51l", 5)
+        add_ops("1a 1c 1f 22 fe ff", "op", "21c", 2)
+        add_ops("1b", "const-string/jumbo", "31c", 3)
+        add_ops("20 23 52 53 54 55 56 57 58 59 5a 5b 5c 5d 5e 5f 60 61 62 63 64 65 66 67 68 69 6a 6b 6c 6d", "op", "22c", 2)
+        add_ops("24 6e 6f 70 71 72 fc", "op", "35c", 3)
+        add_ops("25 74 75 76 77 78 fd", "op", "3rc", 3)
+        add_ops("26 2b 2c", "op", "31t", 3)
+        add_ops("28", "goto", "10t", 1)
+        add_ops("29", "goto/16", "20t", 2)
+        add_ops("2a", "goto/32", "30t", 3)
+        add_ops("2d 2e 2f 30 31 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50 51 90 91 92 93 94 95 96 97 98 99 9a 9b 9c 9d 9e 9f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 aa ab ac ad ae af", "op", "23x", 2)
+        add_ops("32 33 34 35 36 37", "op", "22t", 2)
+        add_ops("38 39 3a 3b 3c 3d", "op", "21t", 2)
+        add_ops("d0 d1 d2 d3 d4 d5 d6 d7", "op", "22s", 2)
+        add_ops("d8 d9 da db dc dd de df e0 e1 e2", "op", "22b", 2)
+        add_ops("fa", "invoke-polymorphic", "45cc", 4)
+        add_ops("fb", "invoke-polymorphic/range", "4rcc", 4)
+        opcode_names = {
+            0x01:"move",0x02:"move/from16",0x03:"move/16",0x04:"move-wide",0x05:"move-wide/from16",0x06:"move-wide/16",
+            0x07:"move-object",0x08:"move-object/from16",0x09:"move-object/16",0x0a:"move-result",0x0b:"move-result-wide",
+            0x0c:"move-result-object",0x0d:"move-exception",0x0f:"return",0x10:"return-wide",0x11:"return-object",
+            0x13:"const/16",0x14:"const",0x15:"const/high16",0x16:"const-wide/16",0x17:"const-wide/32",
+            0x19:"const-wide/high16",0x1a:"const-string",0x1c:"const-class",0x1d:"monitor-enter",0x1e:"monitor-exit",
+            0x1f:"check-cast",0x20:"instance-of",0x22:"new-instance",0x23:"new-array",0x24:"filled-new-array",
+            0x25:"filled-new-array/range",0x26:"fill-array-data",0x27:"throw",0x2b:"packed-switch",0x2c:"sparse-switch",
+            0x32:"if-eq",0x33:"if-ne",0x34:"if-lt",0x35:"if-ge",0x36:"if-gt",0x37:"if-le",
+            0x38:"if-eqz",0x39:"if-nez",0x3a:"if-ltz",0x3b:"if-gez",0x3c:"if-gtz",0x3d:"if-lez",
+            0x6e:"invoke-virtual",0x6f:"invoke-super",0x70:"invoke-direct",0x71:"invoke-static",0x72:"invoke-interface",
+            0x74:"invoke-virtual/range",0x75:"invoke-super/range",0x76:"invoke-direct/range",0x77:"invoke-static/range",0x78:"invoke-interface/range",
+        }
+        for opcode, name in opcode_names.items():
+            if opcode in formats:
+                _old_name, width, fmt = formats[opcode]
+                formats[opcode] = (name, width, fmt)
+
+        decoded: List[DecodedBytecodeInstruction] = []
+        defined_methods: List[str] = []
+        code_items_decoded = methods_skipped = decode_errors = classes_parsed = 0
+        class_table_valid = table_ok(class_defs_size, class_defs_off, 32)
+
+        def decode_method(code_off: int, label: str) -> bool:
+            nonlocal decode_errors
+            if code_off < 112 or code_off + 16 > len(data) or code_off % 4:
+                return False
+            _registers, _ins, _outs, _tries, _debug_off, insns_size = struct.unpack_from("<HHHHII", data, code_off)
+            insns_off = code_off + 16
+            if insns_size > 250_000 or insns_off + insns_size * 2 > len(data):
+                return False
+            units = list(struct.unpack_from(f"<{insns_size}H", data, insns_off)) if insns_size else []
+            pc = 0
+            while pc < len(units) and len(decoded) < max_report_instructions:
+                first = units[pc]
+                op, high = first & 0xff, first >> 8
+                absolute = insns_off + pc * 2
+                if op == 0 and high in (1, 2, 3):
+                    if high == 1 and pc + 2 <= len(units):
+                        width, name = 4 + units[pc + 1] * 2, "packed-switch-payload"
+                    elif high == 2 and pc + 2 <= len(units):
+                        width, name = 2 + units[pc + 1] * 4, "sparse-switch-payload"
+                    elif high == 3 and pc + 4 <= len(units):
+                        element_width = units[pc + 1]
+                        size = units[pc + 2] | (units[pc + 3] << 16)
+                        width, name = 4 + ((element_width * size + 1) // 2), "fill-array-data-payload"
+                    else:
+                        decode_errors += 1
+                        break
+                    if width <= 0 or pc + width > len(units):
+                        decode_errors += 1
+                        break
+                    decoded.append(DecodedBytecodeInstruction(hex(absolute), "00", name, f"{label} units={width}"))
+                    pc += width
+                    continue
+
+                mnemonic, width, fmt = formats.get(op, (f"unknown_{op:02x}", 1, "10x"))
+                if pc + width > len(units):
+                    decode_errors += 1
+                    break
+                u1 = high
+                u2 = units[pc + 1] if width > 1 else 0
+                u3 = units[pc + 2] if width > 2 else 0
+                operands = ""
+                if fmt == "12x": operands = f"v{u1 & 15}, v{u1 >> 4}"
+                elif fmt == "11n":
+                    lit = (u1 >> 4) & 15
+                    operands = f"v{u1 & 15}, #{lit - 16 if lit & 8 else lit}"
+                elif fmt == "11x": operands = f"v{u1}"
+                elif fmt == "22x": operands = f"v{u1}, v{u2}"
+                elif fmt == "32x": operands = f"v{u2}, v{u3}"
+                elif fmt == "21s": operands = f"v{u1}, #{struct.unpack('<h', struct.pack('<H', u2))[0]}"
+                elif fmt == "21h": operands = f"v{u1}, #{struct.unpack('<h', struct.pack('<H', u2))[0] << (48 if op == 0x19 else 16)}"
+                elif fmt == "31i": operands = f"v{u1}, #{struct.unpack('<i', struct.pack('<HH', u2, u3))[0]}"
+                elif fmt == "51l":
+                    val = struct.unpack("<q", struct.pack("<HHHH", *units[pc+1:pc+5]))[0]
+                    operands = f"v{u1}, #{val}"
+                elif fmt in ("21c", "31c"):
+                    idx = u2 if fmt == "21c" else u2 | (u3 << 16)
+                    if op in (0x1a, 0x1b):
+                        value = string_values[idx] if idx < len(string_values) else None
+                        operands = f"v{u1}, string@{idx} {value!r}"
+                    elif op in (0x6e, 0x6f, 0x70, 0x71, 0x72, 0xfc, 0xfd): operands = method_label(idx)
+                    elif 0x52 <= op <= 0x6d: operands = field_records[idx] if idx < len(field_records) else f"field@{idx}"
+                    else: operands = f"index@{idx}"
+                elif fmt == "22c": operands = f"v{u1 & 15}, v{u1 >> 4}, index@{u2}"
+                elif fmt == "23x": operands = f"v{u1}, v{u2 & 255}, v{u2 >> 8}"
+                elif fmt == "22t": operands = f"v{u1 & 15}, v{u1 >> 4}, {struct.unpack('<h', struct.pack('<H', u2))[0]:+d}"
+                elif fmt == "21t": operands = f"v{u1}, {struct.unpack('<h', struct.pack('<H', u2))[0]:+d}"
+                elif fmt == "10t": operands = f"{struct.unpack('<b', bytes([u1]))[0]:+d}"
+                elif fmt == "20t": operands = f"{struct.unpack('<h', struct.pack('<H', u2))[0]:+d}"
+                elif fmt in ("30t", "31t"): operands = f"{struct.unpack('<i', struct.pack('<HH', u2, u3))[0]:+d}"
+                elif fmt == "35c":
+                    count, g = (u1 >> 4) & 15, u1 & 15
+                    regs = [units[pc+2] & 15, (units[pc+2] >> 4) & 15, (units[pc+2] >> 8) & 15, (units[pc+2] >> 12) & 15, g][:count]
+                    operands = f"{{{', '.join('v'+str(x) for x in regs)}}}, {method_label(u2)}"
+                elif fmt == "3rc":
+                    count, start_reg = u3, units[pc+3] if pc+3 < len(units) else 0
+                    operands = f"{{v{start_reg} .. v{start_reg + count - 1}}}, {method_label(u2)}"
+                elif fmt == "22s": operands = f"v{u1 & 15}, v{u1 >> 4}, #{struct.unpack('<h', struct.pack('<H', u2))[0]}"
+                elif fmt == "22b": operands = f"v{u1}, v{u2 & 255}, #{struct.unpack('<b', bytes([u2 >> 8]))[0]}"
+                elif fmt in ("45cc", "4rcc"): operands = f"polymorphic={units[pc+1:pc+4]}"
+                decoded.append(DecodedBytecodeInstruction(hex(absolute), f"{op:02x}", mnemonic, f"{label} {operands}".strip()))
+                pc += width
+            return True
+
+        if class_table_valid and type_table_valid and method_table_valid and proto_table_valid and string_table_valid:
+            for class_index in range(class_defs_size):
+                class_off = class_defs_off + class_index * 32
+                class_idx = struct.unpack_from("<I", data, class_off)[0]
+                class_data_off = struct.unpack_from("<I", data, class_off + 24)[0]
+                if not class_data_off:
+                    continue
+                if class_data_off < 112 or class_data_off >= len(data):
+                    methods_skipped += 1
+                    continue
+                cursor, counts, valid = class_data_off, [], True
+                for _ in range(4):
+                    value, cursor = read_uleb(cursor)
+                    if value is None: valid = False; break
+                    counts.append(value)
+                if not valid or sum(counts) > max_report_methods:
+                    methods_skipped += 1
+                    continue
+                static_count, instance_count, direct_count, virtual_count = counts
+                for field_count in (static_count, instance_count):
+                    field_idx = 0
+                    for _ in range(field_count):
+                        diff, cursor = read_uleb(cursor)
+                        access, cursor = read_uleb(cursor)
+                        if diff is None or access is None: valid = False; break
+                        field_idx += diff
+                    if not valid: break
+                if not valid:
+                    methods_skipped += 1
+                    continue
+                for method_count in (direct_count, virtual_count):
+                    method_idx = 0
+                    for _ in range(method_count):
+                        diff, cursor = read_uleb(cursor)
+                        access, cursor = read_uleb(cursor)
+                        code_off, cursor = read_uleb(cursor)
+                        if diff is None or access is None or code_off is None:
+                            valid = False
+                            break
+                        method_idx += diff
+                        if method_idx >= len(method_records):
+                            methods_skipped += 1
+                            continue
+                        label = method_label(method_idx)
+                        defined_methods.append(label)
+                        if code_off and len(defined_methods) <= max_report_methods:
+                            if decode_method(code_off, label): code_items_decoded += 1
+                            else: methods_skipped += 1
+                    if not valid: break
+                if valid: classes_parsed += 1
+                else: methods_skipped += 1
 
         return BytecodeAnalysisReport(
             runtime_format="ANDROID_DEX",
             format_version=f"DEX {ver}",
             metadata_summary={
-                "declared_file_size": file_size,
-                "actual_file_size": len(data),
-                "string_ids_count": string_ids_size,
-                "recovered_string_count": len(recovered),
-                "string_table_valid": string_table_valid,
-                "type_ids_count": type_ids_size,
-                "type_table_valid": type_table_valid,
-                "method_ids_count": method_ids_size,
-                "method_table_valid": method_table_valid,
-                "class_defs_count": class_defs_size,
-                "class_table_valid": class_table_valid,
-                "code_items_decoded": 0,
-                "method_reference_sample": method_reference_sample,
-                "class_descriptor_sample": class_descriptor_sample,
-                "strings_truncated": len(recovered) > max_report_strings,
+                "declared_file_size": file_size, "actual_file_size": len(data),
+                "string_ids_count": string_ids_size, "recovered_string_count": len(recovered), "string_table_valid": string_table_valid,
+                "type_ids_count": type_ids_size, "type_table_valid": type_table_valid,
+                "proto_ids_count": proto_ids_size, "proto_table_valid": proto_table_valid,
+                "field_ids_count": field_ids_size, "field_table_valid": field_table_valid,
+                "method_ids_count": method_ids_size, "method_table_valid": method_table_valid,
+                "class_defs_count": class_defs_size, "class_table_valid": class_table_valid,
+                "classes_parsed": classes_parsed, "defined_methods_count": len(defined_methods),
+                "defined_method_cap_reached": len(defined_methods) >= max_report_methods,
+                "code_items_parsed": code_items_decoded, "code_items_decoded": code_items_decoded,
+                "methods_skipped": methods_skipped,
+                "instructions_decoded": len(decoded), "instruction_decode_errors": decode_errors,
+                "instruction_cap_reached": len(decoded) >= max_report_instructions,
+                "method_limit": max_report_methods, "instruction_limit": max_report_instructions,
+                "field_reference_sample": field_records[:128], "strings_truncated": len(recovered) > max_report_strings,
             },
             recovered_strings=recovered[:max_report_strings],
-            instructions=[],
+            exported_or_defined_methods=defined_methods[:max_report_methods],
+            instructions=decoded,
             decompiled_pseudocode=(
-                "// DEX metadata and string IDs parsed. "
-                "Method code_item disassembly and source-level decompilation are not implemented."
+                "// Dalvik instructions decoded from bounded DEX code_item bodies. This is disassembly, not source-level decompilation."
+                if decoded else "// DEX metadata parsed; no valid class_data_item/code_item bodies were decoded."
             ),
             native_decompiler_available=shutil.which("jadx") is not None,
         )
