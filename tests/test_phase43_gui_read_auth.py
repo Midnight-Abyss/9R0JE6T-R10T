@@ -69,6 +69,22 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
                 payload = {"body": body}
             return error.code, payload
 
+    def _post(self, path: str, body: bytes = b"{}", headers: dict | None = None):
+        request_headers = {"Content-Type": "application/json", **(headers or {})}
+        request = urllib.request.Request(
+            self.base_url + path, data=body, headers=request_headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=3) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            response_body = error.read().decode("utf-8")
+            try:
+                payload = json.loads(response_body)
+            except ValueError:
+                payload = {"body": response_body}
+            return error.code, payload
+
     def test_target_and_project_read_routes_require_verified_identity(self):
         # Keep this list synchronized with docs/GUI_API_ROUTE_AUDIT.md.
         # Every functional GET route must pass the shared default-deny identity gate.
@@ -131,6 +147,43 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         for path in protected_paths:
             with self.subTest(path=path):
                 status, payload = self._get(path)
+                self.assertEqual(status, 401)
+                self.assertEqual(payload.get("status"), "error")
+
+    def test_every_post_route_requires_verified_identity(self):
+        # POST endpoints are state-changing or expose privileged analysis operations.
+        protected_paths = (
+            "/api/investigate/compile",
+            "/api/investigate/start",
+            "/api/investigate/approve",
+            "/api/pipeline",
+            "/api/cloud/sync",
+            "/api/force-exec",
+            "/api/debug",
+            "/api/upload",
+            "/api/annotate",
+            "/api/project/import",
+            "/api/patch",
+        )
+        handler_tree = ast.parse(textwrap.dedent(inspect.getsource(GUIWorkbenchHandler.do_POST)))
+        source_routes = {
+            node.comparators[0].value
+            for node in ast.walk(handler_tree)
+            if isinstance(node, ast.Compare)
+            and isinstance(node.left, ast.Name)
+            and node.left.id == "path"
+            and len(node.ops) == 1
+            and isinstance(node.ops[0], ast.Eq)
+            and len(node.comparators) == 1
+            and isinstance(node.comparators[0], ast.Constant)
+            and isinstance(node.comparators[0].value, str)
+            and node.comparators[0].value.startswith("/api/")
+        }
+        self.assertEqual(set(protected_paths), source_routes)
+
+        for path in protected_paths:
+            with self.subTest(path=path):
+                status, payload = self._post(path)
                 self.assertEqual(status, 401)
                 self.assertEqual(payload.get("status"), "error")
 
