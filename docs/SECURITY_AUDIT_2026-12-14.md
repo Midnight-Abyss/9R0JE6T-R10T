@@ -11,16 +11,16 @@
 
 | Gate | Evidence | Result |
 |---|---|---:|
-| Python full suite | Python 3.12; 207.16 seconds | 1,305 passed, 6 skipped, 129 subtests passed |
+| Python full suite | Python 3.12; delegated cgroup v2 scope; 202.54 seconds | 1,308 passed, 5 skipped, 129 subtests passed, 1 expected ZIP-fixture warning |
 | Rust all-feature tests | cargo test --all-features | 44 passed |
 | Rust formatting | cargo fmt --all -- --check | Passed |
 | Rust lint | cargo clippy --all-targets --all-features -- -D warnings | Passed |
 | GUI/API and HIL focused tests | Four focused test modules | 111 passed, 58 subtests passed |
-| Worker containment focused tests | Linux host | 27 passed, 4 skipped |
+| Worker containment focused tests | Delegated Linux cgroup v2 scope | 25 passed, 5 skipped, 9 subtests passed |
 | Default Rust release build | cargo build --release --locked | Passed |
 | Python dependency audit | pip-audit against the project venv | No known vulnerabilities reported; local morrow distribution skipped because it is not on PyPI |
 
-The optional full-crates release build was stopped after prolonged compilation of vendored unicorn-engine-sys QEMU sources. This was an intentional time-saving cancellation, not a compiler failure. All-feature Rust tests and Clippy passed; the default optimized release build passed.
+The optional full-crates release build was stopped after prolonged compilation of vendored unicorn-engine-sys QEMU sources. This was an intentional time-saving cancellation, not a compiler failure. All-feature Rust tests and Clippy passed; the default optimized release build passed. The first pushed checkpoint (7c911cd8120b3a4c9780b058e19a2818e1d7a9d9) passed all three hosted workflows, including the iOS native qualification.
 
 ## Security controls verified
 
@@ -48,17 +48,18 @@ The optional full-crates release build was stopped after prolonged compilation o
 
 ### Worker containment
 - Linux cgroup v2 and Windows Job Object implementations are present.
-- The Linux hard-enforcement test was skipped because this EC2 host does not expose a delegated cgroup v2 hierarchy. Kernel-enforced Linux containment is therefore not qualified by this run.
-- Windows hosted containment had passed in the previously recorded CI run; this local Linux run does not independently requalify Windows.
+- In a delegated systemd cgroup v2 scope, real kernel regressions passed for memory.max/OOM events, pids.max/process limits, and aggregate process-tree CPU accounting through cpu.stat. Parent-side termination enforces the aggregate CPU budget; RLIMIT_CPU remains the per-process fallback.
+- Full delegated worker suite: 8 passed, 3 Windows-only skips before the process and CPU tests were added; final full Python suite subsequently passed with the added cases active.
+- Windows hosted containment qualification passed in the first pushed checkpoint's CI.
 
 ## Open findings and qualification gaps
 
-1. P1 — Linux worker containment evidence: run the cgroup test on a host with a delegated cgroup v2 subtree and verify memory, pids, CPU, and cleanup enforcement under the kernel.
+1. P1 — Cross-platform final CI: rerun the full hosted workflow on the next commit containing the delegated Linux containment fixes.
 2. P2 — NLP confidence semantics: replace or rename heuristic keyword confidence with a calibrated/validated score or an explicitly named match score. Maintain abstention on ambiguous input.
 3. P2 — Python supply-chain reproducibility: requirements.lock was incomplete, stale, and not consumed by CI. It is now explicitly labelled non-authoritative. CI currently installs from version ranges in pyproject.toml; generate a complete platform-aware hash lock and use it in release workflows.
 4. P2 — Optional Rust feature value: full-crates pulls large optional dependencies (notably Unicorn/QEMU) but the current source does not demonstrate integration for all of them. Keep this feature opt-in until each adapter has functional evidence; avoid all-feature release builds on constrained hosts.
-5. P1 — Cross-platform final CI: the full hosted workflow must pass on the final pushed commit. Local green tests do not replace hosted matrix qualification.
+5. P2 — CPU quota semantics: aggregate CPU usage is monitored using cgroup cpu.stat and the parent kills the worker cgroup after the budget is exceeded; this is not a cpu.max bandwidth quota. Keep this distinction explicit in the API and metrics.
 
 ## Release decision
 
-NOT YET RELEASE-CERTIFIED. Local Python/Rust regression and strict lint gates are green, but Linux delegated-cgroup enforcement, complete dependency locking, and final hosted CI remain open. Do not describe the current state as a complete security certification.
+NOT YET RELEASE-CERTIFIED. Local Python/Rust regression and strict lint gates are green, but complete dependency locking, NLP confidence semantics, CPU bandwidth-quota semantics, and hosted CI on the newest commit remain open. Do not describe the current state as a complete security certification.

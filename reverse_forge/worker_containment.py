@@ -189,7 +189,14 @@ class CgroupV2Lease:
             ("pids.events", "cgroup_pids_event_"),
         ):
             result.update({prefix + key: value for key, value in _parse_kv(self.path / filename).items()})
+        cpu = _parse_kv(self.path / "cpu.stat")
+        if "usage_usec" in cpu:
+            result["cgroup_cpu_usage_usec"] = cpu["usage_usec"]
         return result
+
+    def cpu_usage_usec(self) -> int | None:
+        value = _parse_kv(self.path / "cpu.stat").get("usage_usec")
+        return value if isinstance(value, int) and value >= 0 else None
 
     def close(self) -> str | None:
         if self._closed:

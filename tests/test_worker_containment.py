@@ -22,6 +22,44 @@ def _write_temp_until_growth_limit():
     return {"written": target.stat().st_size}
 
 
+def _spawn_cpu_burners():
+    code = "import time\nend = time.process_time() + 0.8\nwhile time.process_time() < end: pass"
+    children = [
+        subprocess.Popen(
+            [sys.executable, "-c", code],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        for _ in range(4)
+    ]
+    return [child.wait(timeout=5) for child in children]
+
+
+def _spawn_past_process_limit():
+    children = []
+    try:
+        for _ in range(16):
+            children.append(subprocess.Popen(
+                [sys.executable, "-c", "import time; time.sleep(3)"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ))
+        time.sleep(0.2)
+        return len(children)
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.terminate()
+        for child in children:
+            try:
+                child.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=2)
+
+
 def _allocate_past_cgroup_limit():
     data = bytearray(256 * 1024 * 1024)
     for offset in range(0, len(data), 4096):
@@ -78,7 +116,7 @@ class TestCgroupV2Lease(unittest.TestCase):
         cleanup_error = probe.close()
         if cleanup_error:
             self.skipTest("cgroup v2 probe could not be cleaned up")
-        with self.assertRaisesRegex(WorkerResourceExceeded, "worker_cgroup_memory_limit_exceeded"):
+        with self.assertRaisesRegex(WorkerResourceExceeded, "worker_cgroup_memory_limit_exceeded") as caught:
             run_isolated_callable(
                 _allocate_past_cgroup_limit,
                 limits=WorkerLimits(
@@ -88,6 +126,57 @@ class TestCgroupV2Lease(unittest.TestCase):
                     require_hard_memory=True,
                 ),
             )
+        metrics = caught.exception.resource_metrics
+        self.assertEqual(metrics["worker_memory_enforcement"], "cgroup_v2_hard_limit")
+        self.assertGreater(metrics.get("cgroup_memory_event_oom_kill", 0), 0)
+
+    def test_cgroup_process_ceiling_is_enforced_by_kernel(self):
+        if os.name != "posix" or os.geteuid() != 0:
+            self.skipTest("requires root access to a delegated cgroup v2 hierarchy")
+        probe = CgroupV2Lease.discover(256 * 1024 * 1024, 3)
+        if probe is None:
+            self.skipTest("cgroup v2 pids controller is not writable")
+        cleanup_error = probe.close()
+        if cleanup_error:
+            self.skipTest("cgroup v2 probe could not be cleaned up")
+        with self.assertRaisesRegex(WorkerResourceExceeded, "worker_process_limit_exceeded") as caught:
+            run_isolated_callable(
+                _spawn_past_process_limit,
+                limits=WorkerLimits(
+                    memory_bytes=256 * 1024 * 1024,
+                    cpu_seconds=10,
+                    wall_seconds=10,
+                    max_processes=3,
+                    require_hard_memory=True,
+                ),
+            )
+        metrics = caught.exception.resource_metrics
+        self.assertEqual(metrics["containment_mode"], "cgroup_v2_memory_pids")
+        self.assertGreater(metrics.get("cgroup_pids_event_max", 0), 0)
+
+    def test_cgroup_cpu_budget_covers_entire_worker_process_tree(self):
+        if os.name != "posix" or os.geteuid() != 0:
+            self.skipTest("requires root access to a delegated cgroup v2 hierarchy")
+        probe = CgroupV2Lease.discover(512 * 1024 * 1024, 8)
+        if probe is None:
+            self.skipTest("cgroup v2 memory controller is not writable")
+        cleanup_error = probe.close()
+        if cleanup_error:
+            self.skipTest("cgroup v2 probe could not be cleaned up")
+        with self.assertRaisesRegex(WorkerResourceExceeded, "worker_cpu_time_limit_exceeded") as caught:
+            run_isolated_callable(
+                _spawn_cpu_burners,
+                limits=WorkerLimits(
+                    memory_bytes=512 * 1024 * 1024,
+                    cpu_seconds=1,
+                    wall_seconds=10,
+                    max_processes=8,
+                    require_hard_memory=True,
+                ),
+            )
+        metrics = caught.exception.resource_metrics
+        self.assertEqual(metrics["worker_cpu_enforcement"], "cgroup_v2_aggregate_usage_monitor")
+        self.assertGreater(metrics["worker_cpu_seconds"], 1.0)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux cgroup v2 discovery contract")
     def test_explicit_root_requires_memory_controller(self):

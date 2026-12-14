@@ -284,9 +284,61 @@ def _failure_metrics(proc, containment, started, input_size, limits, status, rea
     if containment is not None:
         try:
             metrics.update(containment.snapshot())
+            cpu_usec = metrics.get("cgroup_cpu_usage_usec")
+            if isinstance(cpu_usec, int) and cpu_usec >= 0:
+                metrics["worker_cpu_seconds"] = cpu_usec / 1_000_000
+                metrics["worker_cpu_enforcement"] = "cgroup_v2_aggregate_usage_monitor"
+            else:
+                metrics["worker_cpu_enforcement"] = "rlimit_cpu_per_process"
         except Exception as exc:
             metrics["containment_snapshot_error"] = type(exc).__name__
+    else:
+        metrics["worker_cpu_enforcement"] = "rlimit_cpu_per_process"
     return metrics
+
+
+def _raise_worker_exit_without_result(proc, containment, started, input_size, limits):
+    metrics = _failure_metrics(
+        proc, containment, started, input_size, limits,
+        "failed", "worker_exited_without_result",
+    )
+    # A worker killed by RLIMIT_CPU or aggregate cgroup accounting may close
+    # the multiprocessing pipe before it can send a result envelope.
+    cpu_usec = metrics.get("cgroup_cpu_usage_usec")
+    if isinstance(cpu_usec, int) and cpu_usec > limits.cpu_seconds * 1_000_000:
+        metrics["worker_status"] = "resource_exceeded"
+        metrics["worker_failure_reason"] = "worker_cpu_time_limit_exceeded"
+        metrics["worker_cpu_seconds"] = cpu_usec / 1_000_000
+        metrics["worker_cpu_enforcement"] = "cgroup_v2_aggregate_usage_monitor"
+        raise WorkerResourceExceeded(
+            "worker_cpu_time_limit_exceeded", resource_metrics=metrics
+        )
+    sigxcpu = getattr(signal, "SIGXCPU", None)
+    if sigxcpu is not None and proc.exitcode == -int(sigxcpu):
+        metrics["worker_status"] = "resource_exceeded"
+        metrics["worker_failure_reason"] = "worker_cpu_time_limit_exceeded"
+        metrics["worker_cpu_enforcement"] = "rlimit_cpu_per_process"
+        raise WorkerResourceExceeded(
+            "worker_cpu_time_limit_exceeded", resource_metrics=metrics
+        )
+    # A cgroup OOM kill closes the multiprocessing pipe without an envelope.
+    # Preserve the kernel's event evidence and classify it as a resource limit,
+    # not as an unexplained worker crash.
+    if int(metrics.get("cgroup_pids_event_max", 0)) > 0:
+        metrics["worker_status"] = "resource_exceeded"
+        metrics["worker_failure_reason"] = "worker_process_limit_exceeded"
+        raise WorkerResourceExceeded(
+            "worker_process_limit_exceeded", resource_metrics=metrics
+        )
+    if int(metrics.get("cgroup_memory_event_oom_kill", 0)) > 0:
+        metrics["worker_status"] = "resource_exceeded"
+        metrics["worker_failure_reason"] = "worker_cgroup_memory_limit_exceeded"
+        raise WorkerResourceExceeded(
+            "worker_cgroup_memory_limit_exceeded", resource_metrics=metrics
+        )
+    raise WorkerExecutionError(
+        "worker_exited_without_result", resource_metrics=metrics
+    )
 
 
 def run_isolated_callable(
@@ -344,15 +396,26 @@ def run_isolated_callable(
         start_gate.set()
         deadline = started + float(limits.wall_seconds)
         while not recv.poll(0.02):
+            if containment is not None and hasattr(containment, "cpu_usage_usec"):
+                cpu_usec = containment.cpu_usage_usec()
+                if cpu_usec is not None and cpu_usec > limits.cpu_seconds * 1_000_000:
+                    _kill_process_tree(proc, containment)
+                    proc.join(timeout=2)
+                    metrics = _failure_metrics(
+                        proc, containment, started, input_size, limits,
+                        "resource_exceeded", "worker_cpu_time_limit_exceeded",
+                    )
+                    final_cpu_usec = metrics.get("cgroup_cpu_usage_usec", cpu_usec)
+                    metrics["worker_cpu_seconds"] = final_cpu_usec / 1_000_000
+                    metrics["worker_cpu_enforcement"] = "cgroup_v2_aggregate_usage_monitor"
+                    raise WorkerResourceExceeded(
+                        "worker_cpu_time_limit_exceeded", resource_metrics=metrics
+                    )
             if started_process and not proc.is_alive():
                 proc.join(timeout=0)
                 if not recv.poll():
-                    metrics = _failure_metrics(
-                        proc, containment, started, input_size, limits,
-                        "failed", "worker_exited_without_result",
-                    )
-                    raise WorkerExecutionError(
-                        "worker_exited_without_result", resource_metrics=metrics
+                    _raise_worker_exit_without_result(
+                        proc, containment, started, input_size, limits
                     )
             if scratch_path is not None:
                 scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
@@ -384,13 +447,12 @@ def run_isolated_callable(
             raw = recv.recv_bytes(limits.output_bytes + 8192)
         except EOFError as exc:
             proc.join(timeout=2)
-            metrics = _failure_metrics(
-                proc, containment, started, input_size, limits,
-                "failed", "worker_exited_without_result",
-            )
-            raise WorkerExecutionError(
-                "worker_exited_without_result", resource_metrics=metrics
-            ) from exc
+            try:
+                _raise_worker_exit_without_result(
+                    proc, containment, started, input_size, limits
+                )
+            except WorkerExecutionError as classified:
+                raise classified from exc
         proc.join(timeout=2)
         if scratch_path is not None:
             scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
@@ -434,6 +496,24 @@ def run_isolated_callable(
             raise WorkerExecutionError("worker_peak_rss_source_invalid")
         if containment is not None:
             metrics.update(containment.snapshot())
+        cpu_usec = metrics.get("cgroup_cpu_usage_usec")
+        if isinstance(cpu_usec, int) and cpu_usec >= 0:
+            metrics["worker_cpu_seconds"] = cpu_usec / 1_000_000
+            metrics["worker_cpu_enforcement"] = "cgroup_v2_aggregate_usage_monitor"
+            if cpu_usec > limits.cpu_seconds * 1_000_000:
+                metrics["worker_status"] = "resource_exceeded"
+                metrics["worker_failure_reason"] = "worker_cpu_time_limit_exceeded"
+                raise WorkerResourceExceeded(
+                    "worker_cpu_time_limit_exceeded", resource_metrics=metrics
+                )
+        else:
+            metrics["worker_cpu_enforcement"] = "rlimit_cpu_per_process"
+        if int(metrics.get("cgroup_pids_event_max", 0)) > 0:
+            metrics["worker_status"] = "resource_exceeded"
+            metrics["worker_failure_reason"] = "worker_process_limit_exceeded"
+            raise WorkerResourceExceeded(
+                "worker_process_limit_exceeded", resource_metrics=metrics
+            )
         if envelope.get("status") == "resource_exceeded":
             raise WorkerResourceExceeded(
                 str(envelope.get("error", envelope.get("reason", "worker_resource_exceeded"))),
