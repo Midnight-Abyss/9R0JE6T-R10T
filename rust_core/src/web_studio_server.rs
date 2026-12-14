@@ -111,7 +111,7 @@ pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
         let Some((scheme, authority)) = origin.split_once("://") else { return false };
         if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
         if authority.contains('@') || authority.contains('/') || authority.contains('?')
-            || authority.contains('#') || authority.contains('\\\\')
+            || authority.contains('#') || authority.contains('\\')
             || authority.chars().any(char::is_whitespace) {
             return false;
         }
