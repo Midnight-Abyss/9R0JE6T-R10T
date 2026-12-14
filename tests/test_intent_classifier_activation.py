@@ -201,7 +201,7 @@ class IntentCompilerRustAuthorityTests(unittest.TestCase):
                 self.supported_architectures = ["*"]
                 self.requires_hil = False
                 self.is_sandboxed = True
-                self.security_review_status = "VERIFIED_SECURE"
+                self.security_review_status = "SAFE_IN_PROCESS"
 
         class Registry:
             def __init__(self):

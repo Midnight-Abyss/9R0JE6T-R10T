@@ -223,7 +223,7 @@ class IntentCompiler:
                 return False
 
             review_status = str(getattr(capability, "security_review_status", "UNVERIFIED"))
-            if review_status not in {"VERIFIED_SECURE", "SANDBOX_REQUIRED"}:
+            if review_status not in {"VERIFIED_SECURE", "SANDBOX_REQUIRED", "SAFE_IN_PROCESS"}:
                 unresolved.append(
                     f"Capability '{tool_id}' has non-approved security review status '{review_status}'."
                 )
