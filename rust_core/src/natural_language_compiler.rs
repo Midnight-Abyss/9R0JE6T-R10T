@@ -142,17 +142,24 @@ fn has_any(tokens: &[String], phrases: &[&str]) -> bool {
 }
 
 fn is_negated_clause(tokens: &[String]) -> bool {
-    let explicit_not = tokens.iter().enumerate().any(|(index, token)| {
+    // Negation scopes over the objective it precedes, not over later constraints.
+    // Example: "trace data flow without running the binary" remains a positive
+    // static objective, while "without vulnerability research" excludes that work.
+    let objective_start = (0..tokens.len())
+        .find(|index| objective_for_clause(&tokens[*index..]).is_some())
+        .unwrap_or(tokens.len());
+    let prefix = &tokens[..objective_start];
+    let explicit_not = prefix.iter().enumerate().any(|(index, token)| {
         token == "not"
             && !matches!(
-                tokens.get(index + 1).map(String::as_str),
+                prefix.get(index + 1).map(String::as_str),
                 Some("only" | "just")
             )
     });
-    let contraction = has_any(tokens, &["don't"]) && !has_any(tokens, &["don't just"]);
+    let contraction = has_any(prefix, &["don't"]) && !has_any(prefix, &["don't just"]);
     explicit_not
         || contraction
-        || has_any(tokens, &["never", "exclude", "avoid", "without", "no"])
+        || has_any(prefix, &["never", "exclude", "avoid", "without", "no"])
 }
 
 fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
