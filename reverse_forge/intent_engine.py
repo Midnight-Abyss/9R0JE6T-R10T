@@ -166,6 +166,125 @@ class IntentCompiler:
         self.shadow_enabled = bool(shadow_enabled)
         self.native_authoritative = bool(native_authoritative)
 
+    def _resolve_native_capability_nodes(
+        self,
+        root_ids: Any,
+        format_hint: Optional[str],
+        arch_hint: Optional[str],
+        max_nodes: int,
+        *,
+        static_only: bool,
+    ) -> Tuple[List[str], List[str], bool]:
+        """Resolve a complete, ordered capability dependency graph or fail closed."""
+        unresolved: List[str] = []
+        ordered: List[str] = []
+        visiting: Set[str] = set()
+        visited: Set[str] = set()
+        requires_hil = False
+        failed = False
+
+        if not isinstance(root_ids, list) or any(
+            not isinstance(item, str) or not item.strip() for item in root_ids
+        ):
+            return [], ["Rust compiler returned an invalid capability-node list."], False
+
+        def visit(tool_id: str) -> bool:
+            nonlocal requires_hil, failed
+            if tool_id in visited:
+                return True
+            if tool_id in visiting:
+                unresolved.append(f"Capability dependency cycle detected at '{tool_id}'.")
+                failed = True
+                return False
+
+            capability = self.registry.get_tool(tool_id)
+            if capability is None:
+                unresolved.append(f"Capability '{tool_id}' is not registered; the plan was not dispatched.")
+                failed = True
+                return False
+
+            formats = getattr(capability, "supported_formats", ["*"])
+            architectures = getattr(capability, "supported_architectures", ["*"])
+            if not isinstance(formats, (list, tuple, set)) or not isinstance(
+                architectures, (list, tuple, set)
+            ):
+                unresolved.append(f"Capability '{tool_id}' has malformed target constraints.")
+                failed = True
+                return False
+            format_values = {str(value).upper() for value in formats}
+            arch_values = {str(value).upper() for value in architectures}
+            if format_hint and "*" not in format_values and format_hint.upper() not in format_values:
+                unresolved.append(f"Capability '{tool_id}' does not support target format '{format_hint}'.")
+                failed = True
+                return False
+            if arch_hint and "*" not in arch_values and arch_hint.upper() not in arch_values:
+                unresolved.append(f"Capability '{tool_id}' does not support target architecture '{arch_hint}'.")
+                failed = True
+                return False
+
+            review_status = str(getattr(capability, "security_review_status", "UNVERIFIED"))
+            if review_status not in {"VERIFIED_SECURE", "SANDBOX_REQUIRED"}:
+                unresolved.append(
+                    f"Capability '{tool_id}' has non-approved security review status '{review_status}'."
+                )
+                failed = True
+                return False
+
+            capability_requires_hil = (
+                bool(getattr(capability, "requires_hil", False))
+                or not bool(getattr(capability, "is_sandboxed", True))
+                or review_status == "SANDBOX_REQUIRED"
+            )
+            if capability_requires_hil and static_only:
+                unresolved.append(
+                    f"Capability '{tool_id}' requires HIL or sandboxing and was excluded by the static-only constraint."
+                )
+                failed = True
+                return False
+
+            dependencies = getattr(capability, "dependencies", [])
+            if dependencies is None:
+                dependencies = []
+            if isinstance(dependencies, set):
+                dependencies = sorted(dependencies)
+            if not isinstance(dependencies, (list, tuple)):
+                unresolved.append(f"Capability '{tool_id}' has a malformed dependency list.")
+                failed = True
+                return False
+
+            visiting.add(tool_id)
+            dependency_ok = True
+            for dependency in dependencies:
+                if not isinstance(dependency, str) or not dependency.strip():
+                    unresolved.append(f"Capability '{tool_id}' contains an invalid dependency identifier.")
+                    dependency_ok = False
+                    failed = True
+                    continue
+                if not visit(dependency):
+                    dependency_ok = False
+            visiting.remove(tool_id)
+            if not dependency_ok:
+                return False
+
+            visited.add(tool_id)
+            ordered.append(tool_id)
+            if capability_requires_hil:
+                requires_hil = True
+            if len(ordered) > max_nodes:
+                unresolved.append(
+                    f"Resolved capability dependency graph exceeds the {max_nodes}-node budget; no partial graph was retained."
+                )
+                failed = True
+                return False
+            return True
+
+        for root_id in root_ids:
+            if not visit(root_id):
+                failed = True
+        if failed:
+            return [], unresolved, False
+        return ordered, unresolved, requires_hil
+
     def compile(
         self,
         intent_text: str,
@@ -188,56 +307,77 @@ class IntentCompiler:
             native_plan = None
 
         if native_plan is not None:
+            native_plan = dict(native_plan)
             objective_names = native_plan.get("objectives", [])
+            if not isinstance(objective_names, list):
+                raise ValueError("Rust intent compiler returned an invalid objective list")
             objective_name = objective_names[0] if objective_names else InvestigationObjectiveType.GENERAL_RECON.value
             obj_type = InvestigationObjectiveType(objective_name)
             questions, evidence, deliverables = self._derive_questions_and_evidence(obj_type, cleaned)
-            resource_budget = native_plan.get("resource_budget")
-            if not isinstance(resource_budget, dict):
-                resource_budget = {}
+
+            raw_budget = native_plan.get("resource_budget")
+            resource_budget = dict(raw_budget) if isinstance(raw_budget, dict) else {}
+            budget_limits = {
+                "wall_time_seconds": (60, 300),
+                "max_iterations": (25, 100),
+                "max_input_bytes": (16 * 1024 * 1024, 64 * 1024 * 1024),
+                "max_output_bytes": (4 * 1024 * 1024, 16 * 1024 * 1024),
+                "max_capability_nodes": (32, 64),
+            }
+            budget_errors = []
+            for key, (default_value, ceiling) in budget_limits.items():
+                value = resource_budget.get(key, default_value)
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    resource_budget[key] = default_value
+                    budget_errors.append(f"Invalid '{key}' budget; the safe default was retained.")
+                elif value > ceiling:
+                    resource_budget[key] = ceiling
+                    budget_errors.append(f"'{key}' budget exceeded its {ceiling} limit and was clamped.")
+                else:
+                    resource_budget[key] = value
+
             effective_format = format_hint or native_plan.get("target_format")
             effective_arch = arch_hint or native_plan.get("target_architecture")
-            selected = []
-            for tool_id in native_plan.get("capability_nodes", []):
-                capability = self.registry.get_tool(tool_id)
-                if capability is None:
-                    continue
-                format_ok = (
-                    not effective_format
-                    or "*" in capability.supported_formats
-                    or effective_format.upper() in [value.upper() for value in capability.supported_formats]
-                )
-                arch_ok = (
-                    not effective_arch
-                    or "*" in capability.supported_architectures
-                    or effective_arch.upper() in [value.upper() for value in capability.supported_architectures]
-                )
-                if format_ok and arch_ok:
-                    selected.append(tool_id)
-            max_nodes = resource_budget.get("max_capability_nodes", 32)
-            if isinstance(max_nodes, int) and not isinstance(max_nodes, bool):
-                if len(selected) > max_nodes:
-                    selected = selected[:max_nodes]
-            unresolved = list(native_plan.get("unresolved", []))
+            selected, capability_errors, capability_hil = self._resolve_native_capability_nodes(
+                native_plan.get("capability_nodes", []),
+                effective_format,
+                effective_arch,
+                resource_budget["max_capability_nodes"],
+                static_only=bool(native_plan.get("static_only")),
+            )
+            unresolved_value = native_plan.get("unresolved", [])
+            unresolved = (
+                [item for item in unresolved_value if isinstance(item, str)]
+                if isinstance(unresolved_value, list)
+                else ["Rust compiler returned a malformed unresolved-evidence list."]
+            )
+            unresolved.extend(budget_errors)
+            unresolved.extend(capability_errors)
             requested_evidence = native_plan.get("requested_evidence", [])
             if isinstance(requested_evidence, list):
                 for evidence_type in requested_evidence:
                     if isinstance(evidence_type, str) and evidence_type not in evidence:
                         evidence.append(evidence_type)
+
             if format_hint and native_plan.get("target_format") and format_hint.upper() != native_plan["target_format"].upper():
                 unresolved.append("The explicit format hint conflicts with the format inferred from the natural-language target; operator clarification is required.")
-                native_plan = dict(native_plan)
-                native_plan["ambiguous"] = True
-                native_plan["requires_clarification"] = True
             if arch_hint and native_plan.get("target_architecture") and arch_hint.upper() != native_plan["target_architecture"].upper():
                 unresolved.append("The explicit architecture hint conflicts with the architecture inferred from the natural-language request; operator clarification is required.")
-                native_plan = dict(native_plan)
-                native_plan["ambiguous"] = True
-                native_plan["requires_clarification"] = True
             if len(objective_names) > 1:
                 unresolved.append("Multiple objectives were compiled; review the typed intent before dispatch.")
             if native_plan.get("ambiguous") and not unresolved:
                 unresolved.append("The compiled intent requires operator clarification.")
+
+            native_requires_hil = bool(native_plan.get("requires_hil"))
+            effective_requires_hil = native_requires_hil or capability_hil
+            native_plan["resource_budget"] = resource_budget
+            native_plan["resolved_capability_nodes"] = selected
+            native_plan["requires_hil"] = effective_requires_hil
+            native_plan["unresolved"] = unresolved
+            if unresolved:
+                native_plan["ambiguous"] = True
+                native_plan["requires_clarification"] = True
+
             safety = [
                 "Rust compiler emits a plan only; it does not execute capabilities",
                 "Static analysis is the default execution policy",
@@ -246,13 +386,21 @@ class IntentCompiler:
             ]
             if native_plan.get("dynamic_blocked_by_static_only"):
                 safety.append("Dynamic execution was blocked by the explicit static-only constraint")
-            if native_plan.get("requires_hil"):
-                safety.append("Dynamic execution requires a separate verified HIL authorization")
-            assumptions = list(native_plan.get("assumptions", []))
+            if effective_requires_hil:
+                safety.append("Dynamic execution or artifact modification requires a separate verified HIL authorization")
+            assumptions_value = native_plan.get("assumptions", [])
+            assumptions = [item for item in assumptions_value if isinstance(item, str)] if isinstance(assumptions_value, list) else []
+            if capability_hil and not native_requires_hil:
+                assumptions.append("At least one selected capability requires separate HIL authorization.")
             if format_hint:
                 assumptions.append(f"Operator supplied format hint: {format_hint}")
             if arch_hint:
                 assumptions.append(f"Operator supplied architecture hint: {arch_hint}")
+            requires_dynamic_execution = (
+                bool(native_plan.get("dynamic_requested"))
+                and not bool(native_plan.get("dynamic_blocked_by_static_only"))
+                and not bool(native_plan.get("static_only"))
+            )
             return InvestigationSpecification(
                 spec_id=spec_id,
                 raw_intent=intent_text,
@@ -264,11 +412,11 @@ class IntentCompiler:
                 questions_to_answer=questions,
                 required_evidence_types=evidence,
                 expected_deliverables=deliverables,
-                requires_dynamic_execution=bool(native_plan.get("requires_hil")),
-                requires_hil_approval=bool(native_plan.get("requires_hil")),
+                requires_dynamic_execution=requires_dynamic_execution,
+                requires_hil_approval=effective_requires_hil,
                 safety_constraints=safety,
-                budget_seconds=float(resource_budget.get("wall_time_seconds", 60)),
-                max_iterations=int(resource_budget.get("max_iterations", 25)),
+                budget_seconds=float(resource_budget["wall_time_seconds"]),
+                max_iterations=resource_budget["max_iterations"],
                 remaining_uncertainties=unresolved,
                 inferred_assumptions=assumptions,
                 compiled_intent=native_plan,
