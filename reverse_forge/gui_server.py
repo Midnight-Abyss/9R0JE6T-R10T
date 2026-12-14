@@ -4764,12 +4764,12 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
-        if len(parsed.query) > 8192:
-            self._json_response({"status": "error", "error": "Query string exceeds the 8 KiB limit"}, status=414)
+        if len(parsed.query) > 32768:
+            self._json_response({"status": "error", "error": "Query string exceeds the 32 KiB limit"}, status=414)
             return
         query = urllib.parse.parse_qs(parsed.query)
         if len(query) > 32 or any(
-            len(key) > 64 or any(len(value) > 4096 for value in values)
+            len(key) > 64 or any(len(value) > 16384 for value in values)
             for key, values in query.items()
         ):
             self._json_response({"status": "error", "error": "Query parameter count or value length exceeds the limit"}, status=400)
