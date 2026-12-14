@@ -729,8 +729,10 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
     """
 
     def __init__(self, db_path: Optional[str] = None) -> None:
-        state_home = os.environ.get("XDG_STATE_HOME") or os.path.join(
-            os.path.expanduser("~"), ".local", "state"
+        state_home = os.environ.get("XDG_STATE_HOME") or (
+            os.environ.get("LOCALAPPDATA")
+            if os.name == "nt"
+            else os.path.join(os.path.expanduser("~"), ".local", "state")
         )
         default_path = os.environ.get(
             "MORROW_HIL_DB_PATH",
@@ -753,7 +755,17 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
         parent_info = os.lstat(parent)
         if not stat.S_ISDIR(parent_info.st_mode):
             raise GrantStorageError("HIL database parent must be a real directory")
-        if hasattr(os, "getuid"):
+        if os.name == "nt":
+            # Windows ACLs inherit from the user's profile directory. Keep the
+            # persistent store inside that profile instead of a shared temp root.
+            home = os.path.realpath(os.path.expanduser("~"))
+            parent_real = os.path.realpath(parent)
+            try:
+                if os.path.commonpath((home, parent_real)).casefold() != home.casefold():
+                    raise GrantStorageError("HIL database parent must be inside the current user profile")
+            except ValueError as exc:
+                raise GrantStorageError("HIL database parent is on an unrelated volume") from exc
+        elif hasattr(os, "getuid"):
             if parent_info.st_uid != os.getuid():
                 raise GrantStorageError("HIL database parent is not owned by the current user")
             if parent_info.st_mode & 0o077:
@@ -769,16 +781,18 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
                 raise GrantStorageError("HIL database must be a regular non-symlink file")
             if getattr(info, "st_nlink", 1) != 1:
                 raise GrantStorageError("HIL database hard links are not permitted")
-            if hasattr(os, "getuid") and info.st_uid != os.getuid():
-                raise GrantStorageError("HIL database file is not owned by the current user")
-            if info.st_mode & 0o077:
-                os.chmod(self.db_path, 0o600)
-                info = os.lstat(self.db_path)
+            if os.name != "nt":
+                if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                    raise GrantStorageError("HIL database file is not owned by the current user")
                 if info.st_mode & 0o077:
-                    raise GrantStorageError("HIL database file permissions are not private")
+                    os.chmod(self.db_path, 0o600)
+                    info = os.lstat(self.db_path)
+                    if info.st_mode & 0o077:
+                        raise GrantStorageError("HIL database file permissions are not private")
         else:
             try:
-                os.fchmod(fd, 0o600)
+                if hasattr(os, "fchmod"):
+                    os.fchmod(fd, 0o600)
             finally:
                 os.close(fd)
 

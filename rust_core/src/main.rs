@@ -12,8 +12,6 @@
 //!   morrow-rs imhex <binary_path> [pattern]
 //!   morrow-rs diff <primary_path> <secondary_path>
 
-#![allow(warnings)]
-#![allow(clippy::all)]
 
 use std::env;
 use std::fs;

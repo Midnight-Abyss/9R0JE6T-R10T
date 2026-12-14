@@ -537,9 +537,13 @@ class LocalLearningStore:
                 if expected != row["payload_sha256"] or _digest(payload) != row["trial_id"]:
                     errors.append({"table": "command_trials", "id": row["trial_id"]})
             for row in conn.execute("SELECT * FROM validated_patterns"):
-                payload = json.loads(row["payload_json"])
-                if (_digest(payload) != row["payload_sha256"]
-                        or _digest(payload) != row["observation_id"]):
+                try:
+                    payload = json.loads(row["payload_json"])
+                    if (not isinstance(payload, dict)
+                            or _digest(payload) != row["payload_sha256"]
+                            or _digest(payload) != row["observation_id"]):
+                        errors.append({"table": "validated_patterns", "id": row["observation_id"]})
+                except (TypeError, ValueError, json.JSONDecodeError):
                     errors.append({"table": "validated_patterns", "id": row["observation_id"]})
             for row in conn.execute("SELECT * FROM pattern_features"):
                 if hashlib.sha256(row["feature_json"].encode("utf-8")).hexdigest() != row["feature_sha256"]:

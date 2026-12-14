@@ -62,6 +62,14 @@ class TestPhaseYLocalLearning(unittest.TestCase):
         self.assertEqual(prior["bonus"], -1)
         self.assertEqual(prior["metric"], "execution_reliability_only")
 
+    def test_corrupt_pattern_json_fails_closed_in_integrity_check(self):
+        self._record_pattern("corrupt")
+        with self.store._connect() as conn:
+            conn.execute("UPDATE validated_patterns SET payload_json='{'")
+        result = self.store.verify_integrity()
+        self.assertFalse(result["valid"])
+        self.assertTrue(any(item["table"] == "validated_patterns" for item in result["errors"]))
+
     def test_trials_are_idempotent_and_integrity_gated(self):
         first = self._trial("a", "index_functions")
         second = self._trial("a", "index_functions")

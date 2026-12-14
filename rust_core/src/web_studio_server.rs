@@ -97,39 +97,56 @@ pub fn json_escape(input: &str) -> String {
 pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
     let mut origin_authority: Option<String> = None;
     let mut host_header: Option<String> = None;
+    let mut fetch_site: Option<String> = None;
     for line in raw_headers.lines() {
         let Some((name, rest)) = line.split_once(':') else { continue };
-        if name.trim().eq_ignore_ascii_case("host") {
+        let name = name.trim();
+        if name.eq_ignore_ascii_case("host") {
             host_header = Some(rest.trim().to_ascii_lowercase());
-            continue;
+        } else if name.eq_ignore_ascii_case("sec-fetch-site") {
+            fetch_site = Some(rest.trim().to_ascii_lowercase());
+        } else if name.eq_ignore_ascii_case("origin") {
+            let origin = rest.trim();
+            if origin.is_empty() { return false; }
+            let Some((scheme, authority)) = origin.split_once("://") else { return false };
+            if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
+            if authority.contains('@') || authority.contains('/') || authority.contains('?')
+                || authority.contains('#') || authority.contains('\\')
+                || authority.chars().any(char::is_whitespace) {
+                return false;
+            }
+            let host = if let Some(rest) = authority.strip_prefix('[') {
+                let Some((host, suffix)) = rest.split_once(']') else { return false };
+                if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
+                host
+            } else {
+                authority.split(':').next().unwrap_or("")
+            };
+            if !(host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1") {
+                return false;
+            }
+            origin_authority = Some(authority.to_ascii_lowercase());
         }
-        if !name.trim().eq_ignore_ascii_case("origin") {
-            continue;
-        }
-        let origin = rest.trim();
-        if origin.is_empty() { return false; }
-        let Some((scheme, authority)) = origin.split_once("://") else { return false };
-        if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
-        if authority.contains('@') || authority.contains('/') || authority.contains('?')
-            || authority.contains('#') || authority.contains('\\')
-            || authority.chars().any(char::is_whitespace) {
-            return false;
-        }
-        let host = if let Some(rest) = authority.strip_prefix('[') {
-            let Some((host, suffix)) = rest.split_once(']') else { return false };
-            if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
-            host
+    }
+
+    if let Some(host) = host_header.as_deref() {
+        let local_host = if let Some(rest) = host.strip_prefix('[') {
+            rest.split(']').next().unwrap_or("")
         } else {
-            authority.split(':').next().unwrap_or("")
+            host.split(':').next().unwrap_or("")
         };
-        if !(host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1") {
+        if !(local_host.eq_ignore_ascii_case("localhost") || local_host == "127.0.0.1" || local_host == "::1") {
             return false;
         }
-        origin_authority = Some(authority.to_ascii_lowercase());
+    }
+    if let Some(site) = fetch_site.as_deref() {
+        if !matches!(site, "same-origin" | "none") {
+            return false;
+        }
     }
     match origin_authority {
         Some(origin) => host_header.map(|host| origin == host).unwrap_or(false),
-        None => true,
+        None => true, // No Origin/Fetch-Metadata is permitted for non-browser local clients.
     }
 }
 
@@ -404,6 +421,15 @@ mod http_security_tests {
         assert!(is_trusted_localhost_origin("Origin: http://127.0.0.1:8080\r\nHost: 127.0.0.1:8080"));
         assert!(is_trusted_localhost_origin("Origin: http://[::1]:8080\r\nHost: [::1]:8080"));
         assert!(!is_trusted_localhost_origin("Origin: http://localhost:3000\r\nHost: localhost:8080"));
+    }
+
+    #[test]
+    fn origin_rejects_dns_rebinding_and_cross_site_fetch_metadata() {
+        assert!(!is_trusted_localhost_origin("Host: attacker.example\\r\\nSec-Fetch-Site: same-origin"));
+        assert!(!is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: same-site"));
+        assert!(!is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: cross-site"));
+        assert!(is_trusted_localhost_origin("Host: localhost:8080\\r\\nSec-Fetch-Site: same-origin"));
+        assert!(is_trusted_localhost_origin("Host: localhost:8080"));
     }
 
     #[test]
