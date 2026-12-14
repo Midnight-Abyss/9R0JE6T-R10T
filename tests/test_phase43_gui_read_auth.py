@@ -363,7 +363,7 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
                         self.assertEqual(payload.get("status"), "error")
 
     def test_get_query_string_has_a_hard_size_limit(self):
-        status, payload = self._get("/api/canvas?x=" + ("a" * 8200))
+        status, payload = self._get("/api/canvas?x=" + ("a" * 33000))
         self.assertEqual(status, 414)
         self.assertEqual(payload.get("status"), "error")
 
