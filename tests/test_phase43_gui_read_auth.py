@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import inspect
 import json
 import socketserver
 import threading
@@ -99,6 +101,32 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
             "/api/canvas",
             "/api/decompile",
         )
+        # Derive the GET route inventory from the actual handler AST so a new route
+        # cannot silently escape the authentication regression matrix.
+        handler_tree = ast.parse(inspect.getsource(GUIWorkbenchHandler.do_GET))
+        source_routes = {
+            node.comparators[0].value
+            for node in ast.walk(handler_tree)
+            if isinstance(node, ast.Compare)
+            and isinstance(node.left, ast.Name)
+            and node.left.id == "path"
+            and len(node.ops) == 1
+            and isinstance(node.ops[0], ast.Eq)
+            and len(node.comparators) == 1
+            and isinstance(node.comparators[0], ast.Constant)
+            and isinstance(node.comparators[0].value, str)
+            and node.comparators[0].value.startswith("/api/")
+        }
+        expected_protected = source_routes - {
+            "/api/status",
+            "/api/capabilities",
+            "/api/cloud/sync",
+            "/api/pipeline",
+            "/api/debug",
+            "/api/force-exec",
+        }
+        self.assertEqual(set(protected_paths), expected_protected)
+
         for path in protected_paths:
             with self.subTest(path=path):
                 status, payload = self._get(path)
