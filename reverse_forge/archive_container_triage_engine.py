@@ -103,8 +103,8 @@ class ArchiveContainerTriageEngine:
     PYINSTALLER_MAGIC = b"MEI\x0c\x0b\x0a\x0b\x0e"
     OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
     MAX_CONTAINER_INPUT_BYTES = 256 * 1024 * 1024
-    MAX_ARCHIVE_ENTRIES = 4096
-    MAX_INSPECTED_MEMBERS = 64
+    MAX_ARCHIVE_ENTRIES = 65536
+    MAX_INSPECTED_MEMBERS = 128
     MAX_MEMBER_BYTES = 16 * 1024 * 1024
     MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
     MAX_COMPRESSION_RATIO = 100.0
@@ -134,6 +134,22 @@ class ArchiveContainerTriageEngine:
         if any(ord(char) < 0x20 or ord(char) == 0x7F for char in member_name):
             warnings.append("control_character_in_path")
         return warnings
+
+    @staticmethod
+    def _member_triage_priority(info: zipfile.ZipInfo) -> int:
+        # Prioritize Android manifests and executable payloads within bounded inspection.
+        name = info.filename.replace("\\", "/").lower()
+        if name == "androidmanifest.xml":
+            return 0
+        if name.endswith(".dex"):
+            return 1
+        if name.startswith("lib/") and name.endswith(".so"):
+            return 2
+        if name.endswith((".so", ".dll", ".dylib", ".exe", ".wasm", ".pyc", ".class")):
+            return 3
+        if name.endswith((".sh", ".py", ".js", ".html", ".xml", ".json", ".lua", ".jar")):
+            return 4
+        return 10
 
     def _count_occurrences(
         self,
@@ -330,7 +346,11 @@ class ArchiveContainerTriageEngine:
                         f"Archive inspection capped at {self.MAX_INSPECTED_MEMBERS} members"
                     )
 
-                for info in infos[:self.MAX_INSPECTED_MEMBERS]:
+                prioritized_infos = sorted(
+                    enumerate(infos),
+                    key=lambda item: (self._member_triage_priority(item[1]), item[0]),
+                )
+                for _, info in prioritized_infos[:self.MAX_INSPECTED_MEMBERS]:
                     self._checkpoint(cancel_check)
                     if not info.filename:
                         indicators.append("Skipped ZIP member with an empty filename")

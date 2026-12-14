@@ -71,6 +71,27 @@ class TestPhase71MultiRuntimeBytecodeEngine(unittest.TestCase):
         rep = BytecodeManagedEngine().analyze_binary(bytes(dex))
         self.assertEqual(rep.runtime_format, "ANDROID_DEX")
         self.assertIn("Lcom/example/VaultDecryptor;", rep.recovered_strings)
+        self.assertEqual(rep.instructions, [])
+        self.assertIn("not implemented", rep.decompiled_pseudocode)
+
+    def test_android_dex_string_table_over_256_entries_is_recovered_without_fake_disassembly(self):
+        values = [f"Lcom/example/Type{i:03d};" for i in range(257)]
+        string_ids_off = 112
+        dex = bytearray(string_ids_off + len(values) * 4)
+        dex[0:8] = b"dex\n035\x00"
+        for index, value in enumerate(values):
+            encoded = value.encode()
+            offset = len(dex)
+            dex.extend(bytes([len(encoded)]) + encoded + b"\x00")
+            struct.pack_into("<I", dex, string_ids_off + index * 4, offset)
+        struct.pack_into("<I", dex, 32, len(dex))
+        struct.pack_into("<II", dex, 56, len(values), string_ids_off)
+
+        rep = BytecodeManagedEngine().analyze_binary(bytes(dex))
+        self.assertEqual(rep.metadata_summary["recovered_string_count"], 257)
+        self.assertIn(values[-1], rep.recovered_strings)
+        self.assertEqual(rep.instructions, [])
+        self.assertEqual(rep.metadata_summary["code_items_decoded"], 0)
 
 
 class TestPhase72DeterministicCPUEmulator(unittest.TestCase):

@@ -330,7 +330,7 @@ impl IntentClassifier {
             }
         }
 
-        let confidence = if max_score >= 3 {
+        let match_score = if max_score >= 3 {
             0.95
         } else if max_score == 2 {
             0.85
@@ -340,7 +340,7 @@ impl IntentClassifier {
             0.50
         };
 
-        (best_type, confidence)
+        (best_type, match_score)
     }
 
     fn score_keywords(text: &str, keywords: &[&str]) -> usize {
@@ -538,7 +538,8 @@ impl InvestigationStateRust {
 ///
 /// # Safety
 /// intent_ptr must be readable for intent_len bytes. out_buf must be writable
-/// for out_buf_cap bytes. Both ranges must remain valid for the duration of the call.
+/// for out_buf_cap bytes. Both ranges must remain valid for the duration of the call
+/// and must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn rf_rust_intent_classify(
     intent_ptr: *const u8,
@@ -560,11 +561,12 @@ pub unsafe extern "C" fn rf_rust_intent_classify(
         Err(_) => return 0,
     };
 
-    let (obj_type, conf) = IntentClassifier::classify(s);
+    let (obj_type, match_score) = IntentClassifier::classify(s);
     let json_res = format!(
-        "{{\"objective\":\"{}\",\"confidence\":{:.2}}}",
+        "{{\"objective\":\"{}\",\"confidence\":{:.2},\"match_score\":{:.2},\"score_semantics\":\"heuristic_keyword_match\",\"confidence_calibrated\":false}}",
         obj_type.as_str(),
-        conf
+        match_score,
+        match_score
     );
     let bytes = json_res.as_bytes();
     if bytes.len() >= out_buf_cap {

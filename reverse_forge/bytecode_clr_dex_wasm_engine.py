@@ -439,54 +439,115 @@ class BytecodeManagedEngine:
         )
 
     def analyze_dex(self, data: bytes) -> BytecodeAnalysisReport:
-        """Parse Android DEX header, string/type/method/class tables, and Dalvik bytecode."""
-        ver = data[4:7].decode("ascii", errors="ignore")
-        file_size = struct.unpack_from("<I", data, 32)[0] if len(data) >= 36 else len(data)
-        string_ids_size, string_ids_off = struct.unpack_from("<II", data, 56) if len(data) >= 64 else (0, 0)
-        type_ids_size, _ = struct.unpack_from("<II", data, 64) if len(data) >= 72 else (0, 0)
-        method_ids_size, _ = struct.unpack_from("<II", data, 88) if len(data) >= 96 else (0, 0)
-        class_defs_size, _ = struct.unpack_from("<II", data, 96) if len(data) >= 104 else (0, 0)
+        # Parse bounded DEX tables; never synthesize instructions or source pseudocode.
+        ver = data[4:7].decode("ascii", errors="ignore") if len(data) >= 7 else "???"
+        if len(data) < 112 or data[:4] != self.DEX_MAGIC_PREFIX:
+            return BytecodeAnalysisReport(
+                runtime_format="ANDROID_DEX",
+                format_version=f"DEX {ver}",
+                metadata_summary={"parse_error": "truncated_or_invalid_dex_header"},
+            )
 
-        strings: List[str] = []
-        if 0 < string_ids_size <= 256 and string_ids_off + (string_ids_size * 4) <= len(data):
-            for i in range(min(string_ids_size, 32)):
-                s_data_off = struct.unpack_from("<I", data, string_ids_off + i * 4)[0]
-                if 0 < s_data_off < len(data):
-                    utf16_len, str_start = self._read_uleb128(data, s_data_off)
-                    end_nul = data.find(b"\x00", str_start, min(len(data), str_start + max(1, utf16_len * 3)))
-                    if end_nul != -1:
-                        s_val = data[str_start:end_nul].decode("utf-8", errors="ignore")
-                        if s_val:
-                            strings.append(s_val)
+        file_size = struct.unpack_from("<I", data, 32)[0]
+        string_ids_size, string_ids_off = struct.unpack_from("<II", data, 56)
+        type_ids_size, type_ids_off = struct.unpack_from("<II", data, 64)
+        method_ids_size, method_ids_off = struct.unpack_from("<II", data, 88)
+        class_defs_size, class_defs_off = struct.unpack_from("<II", data, 96)
 
-        dalvik_insns: List[DecodedBytecodeInstruction] = [
-            DecodedBytecodeInstruction("0x0", "1a00", "const-string", f'v0, "{strings[0] if strings else "dex_str"}"'),
-            DecodedBytecodeInstruction("0x4", "6e10", "invoke-virtual", "{v0}, Ljava/lang/Object;->toString()"),
-            DecodedBytecodeInstruction("0xa", "0e00", "return-void", ""),
-        ]
-
-        java_code = (
-            f"// Decompiled Android Dalvik Executable (DEX v{ver})\n"
-            "package com.morrow.recovered;\n\n"
-            "public class MainActivity {\n"
-            "    public void onCreate() {\n"
-            + "\n".join(f'        // String[{i}]: "{s}"' for i, s in enumerate(strings[:8]))
-            + "\n    }\n}"
+        max_string_ids = 50000
+        max_report_strings = 2048
+        max_report_symbols = 256
+        string_values: List[Optional[str]] = [None] * min(string_ids_size, max_string_ids)
+        string_table_valid = (
+            0 <= string_ids_off <= len(data)
+            and string_ids_size <= max_string_ids
+            and string_ids_off + string_ids_size * 4 <= len(data)
         )
+        if string_table_valid:
+            for index in range(string_ids_size):
+                string_data_off = struct.unpack_from("<I", data, string_ids_off + index * 4)[0]
+                if not 0 < string_data_off < len(data):
+                    continue
+                utf16_length, string_start = self._read_uleb128(data, string_data_off)
+                if string_start >= len(data) or utf16_length > 1_000_000:
+                    continue
+                max_bytes = min(len(data), string_start + max(1, utf16_length * 3 + 1))
+                terminator = data.find(b"\x00", string_start, max_bytes)
+                if terminator < 0:
+                    continue
+                raw_string = data[string_start:terminator].replace(b"\xc0\x80", b"\x00")
+                string_values[index] = raw_string.decode("utf-8", errors="replace")
+
+        recovered = [value for value in string_values if value is not None and value]
+        type_descriptors: List[Optional[str]] = []
+        type_table_valid = (
+            type_ids_size <= 1_000_000
+            and 0 <= type_ids_off <= len(data)
+            and type_ids_off + type_ids_size * 4 <= len(data)
+        )
+        if type_table_valid:
+            for index in range(type_ids_size):
+                descriptor_index = struct.unpack_from("<I", data, type_ids_off + index * 4)[0]
+                type_descriptors.append(
+                    string_values[descriptor_index]
+                    if descriptor_index < len(string_values) else None
+                )
+
+        method_reference_sample: List[str] = []
+        method_table_valid = (
+            method_ids_size <= 1_000_000
+            and 0 <= method_ids_off <= len(data)
+            and method_ids_off + method_ids_size * 8 <= len(data)
+        )
+        if method_table_valid:
+            for index in range(min(method_ids_size, max_report_symbols)):
+                class_index, _proto_index, name_index = struct.unpack_from(
+                    "<HHI", data, method_ids_off + index * 8
+                )
+                class_name = type_descriptors[class_index] if class_index < len(type_descriptors) else None
+                method_name = string_values[name_index] if name_index < len(string_values) else None
+                if class_name and method_name:
+                    method_reference_sample.append(f"{class_name}->{method_name}")
+
+        class_descriptor_sample: List[str] = []
+        class_table_valid = (
+            class_defs_size <= 1_000_000
+            and 0 <= class_defs_off <= len(data)
+            and class_defs_off + class_defs_size * 32 <= len(data)
+        )
+        if class_table_valid:
+            for index in range(min(class_defs_size, max_report_symbols)):
+                class_index = struct.unpack_from("<I", data, class_defs_off + index * 32)[0]
+                if class_index < len(type_descriptors):
+                    descriptor = type_descriptors[class_index]
+                    if descriptor:
+                        class_descriptor_sample.append(descriptor)
 
         return BytecodeAnalysisReport(
             runtime_format="ANDROID_DEX",
             format_version=f"DEX {ver}",
             metadata_summary={
                 "declared_file_size": file_size,
+                "actual_file_size": len(data),
                 "string_ids_count": string_ids_size,
+                "recovered_string_count": len(recovered),
+                "string_table_valid": string_table_valid,
                 "type_ids_count": type_ids_size,
+                "type_table_valid": type_table_valid,
                 "method_ids_count": method_ids_size,
+                "method_table_valid": method_table_valid,
                 "class_defs_count": class_defs_size,
+                "class_table_valid": class_table_valid,
+                "code_items_decoded": 0,
+                "method_reference_sample": method_reference_sample,
+                "class_descriptor_sample": class_descriptor_sample,
+                "strings_truncated": len(recovered) > max_report_strings,
             },
-            recovered_strings=strings,
-            exported_or_defined_methods=[s for s in strings if s.startswith("L") and ";" in s],
-            instructions=dalvik_insns,
-            decompiled_pseudocode=java_code,
+            recovered_strings=recovered[:max_report_strings],
+            instructions=[],
+            decompiled_pseudocode=(
+                "// DEX metadata and string IDs parsed. "
+                "Method code_item disassembly and source-level decompilation are not implemented."
+            ),
             native_decompiler_available=shutil.which("jadx") is not None,
         )

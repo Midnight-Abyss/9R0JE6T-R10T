@@ -689,13 +689,33 @@ class NativeRustAccelerator:
             }
             objective = result.get("objective")
             confidence = result.get("confidence")
+            match_score = result.get("match_score", confidence)
+            score_semantics = result.get(
+                "score_semantics", "legacy_unqualified_confidence"
+            )
+            confidence_calibrated = result.get("confidence_calibrated", False)
             if objective not in allowed_objectives:
                 return None
-            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+            for score in (confidence, match_score):
+                if isinstance(score, bool) or not isinstance(score, (int, float)):
+                    return None
+                if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+                    return None
+            if not math.isclose(float(confidence), float(match_score), rel_tol=0.0, abs_tol=1e-6):
                 return None
-            if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            if score_semantics not in {
+                "heuristic_keyword_match", "legacy_unqualified_confidence"
+            }:
                 return None
-            return {"objective": objective, "confidence": float(confidence)}
+            if confidence_calibrated is not False:
+                return None
+            return {
+                "objective": objective,
+                "confidence": float(confidence),
+                "match_score": float(match_score),
+                "score_semantics": score_semantics,
+                "confidence_calibrated": False,
+            }
         except (UnicodeError, ValueError, TypeError):
             return None
 
@@ -813,8 +833,8 @@ class NativeRustAccelerator:
         """
         Run the optional Rust intent classifier without triggering compilation.
 
-        Returns a validated {objective, confidence} mapping, or None when the
-        capability is unavailable or its response is invalid.
+        Returns a validated objective and explicitly uncalibrated match-score mapping,
+        or None when the capability is unavailable or its response is invalid.
         """
         if not isinstance(text, str) or not text:
             return None

@@ -119,6 +119,27 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(report.total_members_inspected, 0)
         self.assertTrue(any("central directory" in item for item in report.suspicious_indicators))
 
+    def test_large_android_package_prioritizes_manifest_dex_and_native_libraries(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+            for i in range(4100):
+                zf.writestr(f"assets/resource-{i:05d}.bin", b"r")
+            zf.writestr("AndroidManifest.xml", b"binary-manifest-placeholder")
+            zf.writestr("classes.dex", b"dex\n035\x00" + b"\x00" * 64)
+            zf.writestr("lib/arm64-v8a/libsample.so", b"\x7fELF\x02\x01\x01" + b"\x00" * 64)
+
+        report = ArchiveContainerTriageEngine().triage_container(buf.getvalue())
+        self.assertEqual(report.container_type, "ANDROID_APK")
+        self.assertEqual(report.bundler_metadata["archive_entries_declared"], 4103)
+        self.assertEqual(report.bundler_metadata["dex_files_count"], 1)
+        self.assertIn(
+            "lib/arm64-v8a/libsample.so",
+            report.bundler_metadata["native_jni_libraries"],
+        )
+        self.assertTrue(report.bundler_metadata["inspection_truncated"])
+        self.assertFalse(report.bundler_metadata["analysis_complete"])
+        self.assertLessEqual(report.total_members_inspected, 128)
+
     def test_zip_member_path_risks_are_reported_without_rewriting_names(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:

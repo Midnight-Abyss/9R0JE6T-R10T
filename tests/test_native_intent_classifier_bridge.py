@@ -85,12 +85,30 @@ class TestNativeIntentClassifierBridge(unittest.TestCase):
         return fn
 
     def test_valid_rust_response(self):
-        self.activate(b'{"objective":"VULNERABILITY_RESEARCH","confidence":0.95}')
+        self.activate(
+            b'{"objective":"VULNERABILITY_RESEARCH","confidence":0.95,"match_score":0.95,"score_semantics":"heuristic_keyword_match","confidence_calibrated":false}'
+        )
         result = NativeRustAccelerator.native_classify_intent("find vulnerable input handling")
         self.assertEqual(result, {
             "objective": "VULNERABILITY_RESEARCH",
             "confidence": 0.95,
+            "match_score": 0.95,
+            "score_semantics": "heuristic_keyword_match",
+            "confidence_calibrated": False,
         })
+
+    def test_legacy_confidence_is_explicitly_unqualified(self):
+        self.activate(b'{"objective":"GENERAL_RECON","confidence":0.5}')
+        result = NativeRustAccelerator.native_classify_intent("inspect binary")
+        self.assertEqual(result["score_semantics"], "legacy_unqualified_confidence")
+        self.assertFalse(result["confidence_calibrated"])
+        self.assertEqual(result["match_score"], 0.5)
+
+    def test_calibrated_claim_is_rejected_for_heuristic_classifier(self):
+        self.activate(
+            b'{"objective":"GENERAL_RECON","confidence":0.5,"match_score":0.5,"score_semantics":"heuristic_keyword_match","confidence_calibrated":true}'
+        )
+        self.assertIsNone(NativeRustAccelerator.native_classify_intent("inspect binary"))
 
     def test_classifier_signature_binding(self):
         fn = FakeClassifier(b'{"objective":"GENERAL_RECON","confidence":0.5}')

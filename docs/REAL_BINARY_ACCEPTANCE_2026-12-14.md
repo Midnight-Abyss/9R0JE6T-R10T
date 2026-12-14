@@ -1,0 +1,115 @@
+# Real-Binary Acceptance Report — 2026-12-14
+
+## Scope
+
+Offline static analysis of a third-party Facebook Android APK. No live Facebook endpoints, accounts, or production services were contacted.
+
+- Package: **com.facebook.katana**
+- Download source: APKPure distribution endpoint; not independently verified against Google's Play Store or Meta's release channel.
+- Requested version code: **473623843**
+- File size: approximately 97 MiB
+- SHA-256: **fb0452bb8a987de6214b80607dad420f639ba8d6f843c7acec2f1ca04843bd47**
+
+## Execution result
+
+Morrow's container-triage command identified the APK and completed in approximately 1.45 seconds after the archive guard was corrected.
+
+| Measurement | Result |
+|---|---:|
+| Archive entries declared | 42,531 |
+| Entries inspected | 128 |
+| Archive entries inspected by count | 0.301% |
+| Uncompressed bytes processed | 7,249,472 |
+| DEX payloads identified | 2 |
+| ARM64 JNI libraries identified | 15 |
+| Executable/bytecode payloads recognized | 17 |
+| Unsafe paths / symlinks / special files among inspected members | 0 |
+| Duplicate or case-fold collision paths among inspected members | 0 |
+| Encrypted members / read errors among inspected members | 0 |
+| ZIP-bomb guard triggered | No |
+| Full archive analysis | No — bounded inspection |
+
+The archive policy now accepts up to 65,536 entries and selects high-value members (Android manifest, DEX, native libraries, executable and script formats) before ordinary resources. It retains the per-member and total-uncompressed-size safeguards. The report deliberately marks the result incomplete when the member cap is reached.
+
+## DEX analysis
+
+The classes.dex payload was processed by bytecode-audit.
+
+| DEX field | Result |
+|---|---:|
+| DEX version | 035 |
+| File size | 3,522,852 bytes |
+| String IDs | 31,191 |
+| Recovered non-empty strings | 31,190 |
+| Type IDs | 5,602 |
+| Method IDs | 24,405 |
+| Class definitions | 4,495 |
+| String/type/method/class tables | Bounds checks passed |
+| Method code items decoded | 0 |
+
+The DEX parser now recovers bounded string, type, method-reference, and class-descriptor metadata. It no longer emits fabricated Dalvik instructions or placeholder MainActivity pseudocode.
+
+**Important limitation:** method code_item disassembly and source-level decompilation are not implemented. The JSON report includes at most 2,048 recovered strings and bounded symbol samples. This is metadata extraction, not a full DEX reverse-engineering result.
+
+The class sample includes Facebook namespaces and components associated with Profilo, Dextricks, Breakpad, JNI, and profiling/trace providers. These are descriptive observations, not security findings.
+
+## Native ELF analysis
+
+Morrow extracted and audited all 15 ARM64 JNI libraries.
+
+- Architecture: AArch64 across all 15.
+- NX: enabled across all 15.
+- RELRO: Full across all 15.
+- Stack-canary metadata absent in:
+  - libdistract-config.so
+  - libbreakpad_cpp_helper.so
+
+The scanner emitted five heuristic flags:
+
+| Candidate | Library | Scanner rule | Assessment |
+|---|---|---|---|
+| CWE-120 | libbreakpad.so | imports sprintf | Unconfirmed; import alone does not prove an unsafe call or controllable input |
+| CWE-120 | libc++_shared.so | imports sscanf | Unconfirmed; common runtime symbol, call-site context required |
+| CWE-120 | libsuperpack-jni.so | imports strcpy | Unconfirmed; call-site and data-flow validation required |
+| CWE-426 | libfbunwindstack.so | RUNPATH $ORIGIN | Likely false positive for an app-relative library path; loader context required |
+| CWE-426 | libunwindstack_binary.so | RUNPATH includes $ORIGIN/... | Unconfirmed; relative path is not automatically attacker-controlled |
+
+The ELF reports also identify dlopen, dlsym, mmap, mprotect, and ptrace in selected libraries. These capabilities can be legitimate for loaders, profilers, crash handlers, and unwinders; they are not vulnerabilities by themselves.
+
+**Confirmed vulnerabilities: 0.** No exploitability claim is made from symbol imports or RUNPATH metadata alone.
+
+## Android manifest and runtime coverage
+
+The container scanner recognized AndroidManifest.xml as binary XML but did not decode its permission, component, intent-filter, exported-component, backup, cleartext-traffic, or network-security configuration values.
+
+No Android runtime installation, emulator execution, Frida instrumentation, network traffic capture, TLS behavior assessment, or backend/API testing was performed.
+
+## Acceptance score
+
+This is an Android APK real-binary acceptance score, not an overall Morrow project-completion percentage. Nine gates are equally weighted; partial gates receive half credit.
+
+| Gate | Status |
+|---|---|
+| Artifact ingestion and format recognition | Pass |
+| Archive structure and path-safety triage | Pass |
+| DEX/JNI payload discovery and extraction | Pass |
+| DEX metadata and string-table recovery | Partial |
+| Native ELF mitigation/import inspection | Partial |
+| DEX method-body disassembly/decompilation | Fail |
+| Android manifest semantic decoding | Fail |
+| Complete archive coverage | Fail |
+| Confirmed finding validation / call-path data flow | Partial |
+
+**Effective score: 50% (3 pass, 3 partial, 3 fail).**
+
+## Required next engineering work
+
+1. Implement DEX class_data_item and code_item parsing, real Dalvik instruction decoding, and method-level cross-references.
+2. Decode Android binary XML and extract permissions, components, exported surfaces, backup flags, and network security configuration.
+3. Extend the container report to make bounded/truncated coverage explicit in the top-level summary and prioritize all executable payload variants.
+4. Replace import-only CWE-120 and generic $ORIGIN heuristics with call-site, argument provenance, writable-directory, and loader-context validation.
+5. Add independent differential checks against established Android tooling before describing the output as a security assessment.
+
+## Conclusion
+
+Morrow can ingest a real APK, perform bounded archive triage, identify and extract DEX/ARM64 payloads, recover DEX metadata, and inspect native ELF hardening/import metadata. It cannot yet produce a complete Android application security assessment. The current output is useful for reconnaissance and triage, but not sufficient to claim a clean application or confirmed vulnerabilities.

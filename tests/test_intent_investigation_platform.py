@@ -409,7 +409,9 @@ class TestRustNativeIntentEngineFFI(unittest.TestCase):
         self.assertGreater(ret_len, 0)
         res_json = json.loads(out_buf.value.decode("utf-8"))
         self.assertEqual(res_json["objective"], "VULNERABILITY_RESEARCH")
-        self.assertGreater(res_json["confidence"], 0.6)
+        self.assertGreater(res_json["match_score"], 0.6)
+        self.assertEqual(res_json["score_semantics"], "heuristic_keyword_match")
+        self.assertFalse(res_json["confidence_calibrated"])
 
 
 class TestIntentRESTApiEndpoints(unittest.TestCase):
