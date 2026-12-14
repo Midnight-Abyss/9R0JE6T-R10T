@@ -424,7 +424,7 @@ fn objective_groups() -> &'static [(Objective, &'static [&'static str])] {
         (Objective::DataFlowTracing, &["data flow", "dataflow", "source to sink", "taint", "trace data", "trace the data"]),
         (Objective::SuspiciousBehavior, &["suspicious behavior", "anti debug", "anti debugging", "persistence", "malware", "trojan", "evasion", "hollowing"]),
         (Objective::BinaryDiffing, &["binary diff", "compare binaries", "compare versions", "diff", "compare", "patch"]),
-        (Objective::VulnerabilityResearch, &["buffer overflow", "use after free", "format string", "memory corruption", "vulnerability", "exploit", "cwe", "cve", "rop", "gadget"]),
+        (Objective::VulnerabilityResearch, &["buffer overflow", "use after free", "format string", "memory corruption", "vulnerability research", "vulnerability analysis", "analyze for vulnerabilities", "vulnerabilities", "vulnerability", "vuln analysis", "vulns", "vuln", "exploit", "cwe", "cve", "rop", "gadget"]),
         (Objective::ConfigExtraction, &["configuration", "config", "embedded url", "embedded endpoint", "extract strings", "secret", "domain", "endpoint"]),
         (Objective::ArchitectureMapping, &["call graph", "callgraph", "architecture", "map functions", "function map", "modules", "components"]),
     ]
@@ -828,6 +828,19 @@ mod tests {
         assert!(plan.requires_hil);
         assert!(plan.requires_clarification);
         assert!(plan.unresolved.iter().any(|item| item.contains("conflicts with requested artifact modification")));
+    }
+
+    #[test]
+    fn recognizes_common_vulnerability_research_synonyms() {
+        for phrase in [
+            "analyze for vulnerabilities",
+            "vuln analysis",
+            "vulnerability research",
+        ] {
+            let plan = compile_intent(phrase).unwrap();
+            assert!(plan.objectives.contains(&Objective::VulnerabilityResearch), "{phrase}");
+            assert!(!plan.requires_clarification, "{phrase}");
+        }
     }
 
     #[test]
