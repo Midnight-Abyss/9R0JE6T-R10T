@@ -480,6 +480,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn objective_phrase_corpus_covers_every_supported_objective() {
+        let cases = [
+            ("Extract the embedded endpoint from the binary", Objective::ConfigExtraction),
+            ("Find the segmentation fault root cause", Objective::CrashRootCause),
+            ("Validate the input bounds check", Objective::InputValidation),
+            ("Trace data flow from source to sink", Objective::DataFlowTracing),
+            ("Inspect suspicious anti-debugging behavior", Objective::SuspiciousBehavior),
+            ("Compare binaries across two versions", Objective::BinaryDiffing),
+            ("Research a possible buffer overflow vulnerability", Objective::VulnerabilityResearch),
+            ("Map the architecture and call graph", Objective::ArchitectureMapping),
+        ];
+
+        for (request, expected) in cases {
+            let plan = compile_intent(request).unwrap();
+            assert!(
+                plan.objectives.contains(&expected),
+                "request {request:?} did not produce {expected}"
+            );
+        }
+    }
+
+    #[test]
     fn static_trace_is_not_dynamic_execution() {
         let plan = compile_intent("Trace data flow from socket input to memcpy without running the binary").unwrap();
         assert_eq!(plan.objectives, vec![Objective::DataFlowTracing]);
