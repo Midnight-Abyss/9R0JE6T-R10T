@@ -25,6 +25,7 @@ import concurrent.futures
 from datetime import datetime, timezone
 import html
 import http.server
+import math
 import json
 import os
 import socketserver
@@ -4745,7 +4746,16 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if len(parsed.query) > 8192:
+            self._json_response({"status": "error", "error": "Query string exceeds the 8 KiB limit"}, status=414)
+            return
         query = urllib.parse.parse_qs(parsed.query)
+        if len(query) > 32 or any(
+            len(key) > 64 or any(len(value) > 4096 for value in values)
+            for key, values in query.items()
+        ):
+            self._json_response({"status": "error", "error": "Query parameter count or value length exceeds the limit"}, status=400)
+            return
 
         # Default-deny API reads. Only non-sensitive service metadata remains public;
         # every target, project, job, or analysis endpoint requires a verified principal.
@@ -4808,6 +4818,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             if not job_id:
                 self._json_response({"status": "error", "error": "Missing job id parameter"}, status=400)
                 return
+            if (
+                len(job_id) != 16
+                or not job_id.startswith("job_")
+                or any(ch not in "0123456789abcdef" for ch in job_id[4:])
+            ):
+                self._json_response({"status": "error", "error": "Invalid job id"}, status=400)
+                return
             job = job_manager.get_job(job_id, owner_uid=user.uid, tenant_id=user.tenant_id)
             if not job:
                 self._json_response({"status": "error", "error": "Job not found"}, status=404)
@@ -4845,6 +4862,12 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             addr_s = query.get("addr", [""])[0]
+            if addr_s and (
+                len(addr_s) > 18
+                or any(ch not in "0123456789abcdefABCDEFxX" for ch in addr_s)
+            ):
+                self._json_response({"status": "error", "error": "Function address is outside the supported numeric format"}, status=400)
+                return
             try:
                 self._bind_project_to_path(bin_path)
                 with open(bin_path, "rb") as f:
@@ -4905,6 +4928,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             pat = query.get("pattern", ["struct Header { u16 magic; u16 cblp; u32 reserved; };"])[0]
+            if len(pat.encode("utf-8")) > 8192:
+                self._json_response({"status": "error", "error": "ImHex pattern exceeds the 8 KiB limit"}, status=413)
+                return
             from reverse_forge.omni_toolkit_16cat import OmniToolkit16CatEngine
             with open(bin_path, "rb") as f:
                 data = f.read(1048576)
@@ -5149,11 +5175,21 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             offset_str = query.get("offset", ["0x0"])[0]
-            rows_cnt = min(64, int(query.get("rows", ["32"])[0]))
+            try:
+                if len(offset_str) > 18:
+                    raise ValueError("offset too long")
+                start_off = int(offset_str, 16) if offset_str.lower().startswith("0x") else int(offset_str, 10)
+                rows_cnt = int(query.get("rows", ["32"])[0])
+                if start_off < 0 or start_off > (2**63 - 1) or not 1 <= rows_cnt <= 64:
+                    raise ValueError("offset or row count outside supported bounds")
+            except (TypeError, ValueError):
+                self._json_response({"status": "error", "error": "Invalid offset or row count; rows must be 1–64"}, status=400)
+                return
             with open(bin_path, "rb") as f:
                 data = f.read(4 * 1024 * 1024)
-            start_off = int(offset_str, 16) if offset_str.startswith("0x") else int(offset_str, 10)
-            start_off = max(0, min(len(data), start_off))
+            if start_off > len(data):
+                self._json_response({"status": "error", "error": "Offset exceeds the bounded target window"}, status=416)
+                return
             hex_rows = []
             for r in range(rows_cnt):
                 off = start_off + r * 16
@@ -5192,10 +5228,15 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 return
             offset_str = query.get("offset", ["0x0"])[0]
             try:
+                if len(offset_str) > 18:
+                    raise ValueError("offset too long")
+                offset_value = int(offset_str, 16) if offset_str.lower().startswith("0x") else int(offset_str, 10)
+                if offset_value < 0 or offset_value > (2**63 - 1):
+                    raise ValueError("offset outside supported bounds")
                 with open(bin_path, "rb") as f:
                     data = f.read(4 * 1024 * 1024)
                 intel = BinaryIntelEngine(data, filepath=bin_path)
-                insp = intel.inspect_offset(offset_str)
+                insp = intel.inspect_offset(str(offset_value))
                 self._json_response({"status": "ok", "inspection": asdict(insp)})
             except Exception as e:
                 self._json_response({"status": "error", "error": str(e)}, status=500)
@@ -5207,6 +5248,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
             q_str = query.get("q", ["capabilities"])[0]
+            if len(q_str.encode("utf-8")) > 256:
+                self._json_response({"status": "error", "error": "Analysis query exceeds the 256-byte limit"}, status=413)
+                return
             try:
                 with open(bin_path, "rb") as f:
                     data = f.read(4 * 1024 * 1024)
@@ -5226,7 +5270,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 
         elif path == "/api/canvas":
             from reverse_forge.virtualized_canvas_engine import VirtualizedCanvasEngine, GraphNodeBox, ViewportBox
-            zoom = float(query.get("zoom", ["1.0"])[0])
+            try:
+                zoom = float(query.get("zoom", ["1.0"])[0])
+                if not math.isfinite(zoom) or not 0.1 <= zoom <= 4.0:
+                    raise ValueError("zoom outside supported range")
+            except (TypeError, ValueError):
+                self._json_response({"status": "error", "error": "Canvas zoom must be finite and between 0.1 and 4.0"}, status=400)
+                return
             vc = VirtualizedCanvasEngine()
             vc.add_node(GraphNodeBox(0, "entry: 0x401000", 100.0, 80.0, 260.0, 120.0, 0.3, ["push rbp", "mov rbp, rsp"], [1]))
             vc.add_node(GraphNodeBox(1, "loc_401020", 100.0, 260.0, 260.0, 100.0, 0.7, ["xor eax, eax", "ret"], []))
@@ -5262,13 +5312,22 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         self._json_response({"error": "Endpoint not found"}, status=404)
 
     def _json_response(self, data: Dict[str, Any], status: int = 200) -> None:
+        payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        if len(payload) > 8 * 1024 * 1024:
+            status = 413
+            payload = b'{"status":"error","error":"Response exceeds the 8 MiB limit"}'
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
         origin = self.headers.get("Origin", "")
         if origin and self._is_trusted_origin():
             self.send_header("Access-Control-Allow-Origin", origin)
         self.end_headers()
-        self.wfile.write(json.dumps(data).encode("utf-8"))
+        self.wfile.write(payload)
 
 
 class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
