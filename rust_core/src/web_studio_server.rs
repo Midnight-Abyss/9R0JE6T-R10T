@@ -70,6 +70,27 @@ pub fn esc_html(input: &str) -> String {
     out
 }
 
+/// Escape an arbitrary string as the contents of a JSON string literal.
+/// The caller supplies the surrounding quotation marks.
+pub fn json_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0C}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            ch if (ch as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", ch as u32)),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+
 /// Verify that an HTTP `Origin:` header (if present) originates from localhost
 pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
     for line in raw_headers.lines() {
@@ -180,7 +201,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         };
         return match crate::natural_language_compiler::compile_intent(intent) {
             Ok(plan) => (200, "application/json", plan.to_json()),
-            Err(error) => (400, "application/json", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", esc_html(&error.to_string()))),
+            Err(error) => (400, "application/json", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&error.to_string()))),
         };
     }
 
@@ -247,7 +268,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         "/api/analyze" => {
             let body = format!(
                 "{{\"status\":\"ok\",\"format\":\"{}\",\"architecture\":\"{}\",\"size_bytes\":{},\"entropy\":{:.4},\"entry_va\":\"0x{:x}\",\"flirt_crc16\":\"0x{:04x}\",\"fnv1a_64\":\"0x{:016x}\",\"aslr\":{},\"dep_nx\":{},\"canary\":{},\"hardening_score\":{}}}",
-                summary.format, summary.architecture, summary.size_bytes, summary.entropy,
+                json_escape(&summary.format), json_escape(&summary.architecture), summary.size_bytes, summary.entropy,
                 summary.entry_point_va, crc16, fnv, cfi.aslr_or_pie, cfi.dep_nx, cfi.stack_canary_present, cfi.hardening_score
             );
             (200, "application/json", body)
@@ -255,7 +276,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         "/api/decompile" => {
             let blocks = lift_bytes_to_pcode_blocks(code_slice, summary.entry_point_va);
             let res = GhidraPcodeDecompiler::emit_structured_c(&blocks, "entry_main", summary.entry_point_va);
-            let escaped_c = res.c_source.replace('\\', "\\").replace('"', "\"").replace('\n', "\\n");
+            let escaped_c = json_escape(&res.c_source);
             (
                 200,
                 "application/json",
@@ -270,7 +291,7 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
                 "application/json",
                 format!(
                     "{{\"status\":\"ok\",\"steps\":{},\"auto_paged_faults\":{},\"final_rax\":\"0x{:x}\",\"halt_reason\":\"{}\"}}",
-                    vres.steps_executed, vres.auto_paged_faults, vres.final_rax, vres.halt_reason
+                    vres.steps_executed, vres.auto_paged_faults, vres.final_rax, json_escape(&vres.halt_reason)
                 ),
             )
         }
@@ -278,11 +299,11 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
             let mut v_eng = RustTaintVsaVulnEngine::new();
             let v_rep = v_eng.audit_binary_and_insns(&data, &[], cfi.rwx_sections_count > 0);
             let bundle = synthesize_yara_sigma_and_layer2_bridge(&data, target_file, fnv, summary.entry_point_va, &v_rep.findings);
-            let esc_yara = bundle.yara_rule.replace('\\', "\\").replace('"', "\"").replace('\n', "\\n");
+            let esc_yara = json_escape(&bundle.yara_rule);
             (
                 200,
                 "application/json",
-                format!("{{\"status\":\"ok\",\"rule_name\":\"{}\",\"yara_rule\":\"{}\"}}", bundle.rule_name, esc_yara),
+                format!("{{\"status\":\"ok\",\"rule_name\":\"{}\",\"yara_rule\":\"{}\"}}", json_escape(&bundle.rule_name), esc_yara),
             )
         }
         "/api/pipeline" => {
@@ -388,6 +409,15 @@ mod http_security_tests {
             body.len(), body
         );
         assert_eq!(route_http_request(&post, None).0, 400);
+    }
+
+    #[test]
+    fn json_escape_handles_quotes_backslashes_and_control_characters() {
+        let input = "quote: \" slash: \\ line:\nreturn:\r tab:\t nul:\0";
+        assert_eq!(
+            json_escape(input),
+            "quote: \\\" slash: \\\\ line:\\nreturn:\\r tab:\\t nul:\\u0000"
+        );
     }
 
     #[test]
