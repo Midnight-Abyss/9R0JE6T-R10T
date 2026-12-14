@@ -30,6 +30,7 @@ import math
 import os
 import re
 import sqlite3
+import stat
 import tempfile
 import threading
 import time
@@ -728,21 +729,65 @@ class SQLiteAtomicGrantConsumptionStore(GrantConsumptionStore):
     """
 
     def __init__(self, db_path: Optional[str] = None) -> None:
+        state_home = os.environ.get("XDG_STATE_HOME") or os.path.join(
+            os.path.expanduser("~"), ".local", "state"
+        )
         default_path = os.environ.get(
             "MORROW_HIL_DB_PATH",
-            os.path.join(tempfile.gettempdir(), "reverse_forge_hil_grants.sqlite"),
+            os.path.join(state_home, "morrow", "hil_grants.sqlite3"),
         )
         self.db_path = os.path.abspath(db_path or default_path)
         self._lock = threading.RLock()
         self._initialized = False
         self._ensure_schema()
 
+    def _prepare_private_database_file(self) -> None:
+        """Create/validate a private SQLite path before SQLite follows it.
+
+        The default store is persistent state, not a predictable shared-/tmp file.
+        Sticky shared parents (for example /tmp) are allowed only for an owned,
+        single-link, non-symlink database file.
+        """
+        parent = os.path.dirname(self.db_path) or os.curdir
+        os.makedirs(parent, mode=0o700, exist_ok=True)
+        parent_info = os.lstat(parent)
+        if not stat.S_ISDIR(parent_info.st_mode):
+            raise GrantStorageError("HIL database parent must be a real directory")
+        if hasattr(os, "getuid"):
+            uid = os.getuid()
+            sticky_shared_parent = bool(parent_info.st_mode & stat.S_ISVTX) and parent_info.st_uid in (0, uid)
+            if parent_info.st_uid != uid and not sticky_shared_parent:
+                raise GrantStorageError("HIL database parent is not owned by the current user")
+            if parent_info.st_mode & 0o022 and not sticky_shared_parent:
+                raise GrantStorageError("HIL database parent must not be group/world writable")
+
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(self.db_path, flags, 0o600)
+        except FileExistsError:
+            info = os.lstat(self.db_path)
+            if not stat.S_ISREG(info.st_mode):
+                raise GrantStorageError("HIL database must be a regular non-symlink file")
+            if getattr(info, "st_nlink", 1) != 1:
+                raise GrantStorageError("HIL database hard links are not permitted")
+            if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                raise GrantStorageError("HIL database file is not owned by the current user")
+            if info.st_mode & 0o077:
+                os.chmod(self.db_path, 0o600)
+                info = os.lstat(self.db_path)
+                if info.st_mode & 0o077:
+                    raise GrantStorageError("HIL database file permissions are not private")
+        else:
+            try:
+                os.fchmod(fd, 0o600)
+            finally:
+                os.close(fd)
+
     def _ensure_schema(self) -> None:
         with self._lock:
             try:
-                parent = os.path.dirname(self.db_path)
-                if parent:
-                    os.makedirs(parent, exist_ok=True)
+                self._prepare_private_database_file()
                 conn = sqlite3.connect(self.db_path, timeout=15.0, isolation_level=None)
                 try:
                     conn.execute("PRAGMA journal_mode=WAL")

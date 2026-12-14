@@ -279,6 +279,27 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
     # -------------------------------------------------------------------------
     # 5. Phase 4.1 §2: Predictable HIL Signing Key Elimination & Cryptographic Binding
     # -------------------------------------------------------------------------
+    def test_hil_consumption_store_rejects_symlink_and_hardlink_database_files(self):
+        target = os.path.join(self.tmpdir, "attacker-controlled.sqlite")
+        with open(target, "wb") as handle:
+            handle.write(b"not a grant database")
+        symlink_path = os.path.join(self.tmpdir, "hil-symlink.sqlite")
+        hardlink_path = os.path.join(self.tmpdir, "hil-hardlink.sqlite")
+
+        try:
+            os.symlink(target, symlink_path)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable on this host")
+        with self.assertRaises(GrantStorageError):
+            SQLiteAtomicGrantConsumptionStore(db_path=symlink_path)
+
+        try:
+            os.link(target, hardlink_path)
+        except OSError:
+            self.skipTest("Hard-link creation is unavailable on this host")
+        with self.assertRaises(GrantStorageError):
+            SQLiteAtomicGrantConsumptionStore(db_path=hardlink_path)
+
     def test_p41_no_default_or_hardcoded_signing_key_accepted(self):
         """Phase 4.1 §2 Req 1 & 2: Legacy hardcoded key is rejected; missing/weak key config fails closed."""
         # 1. Legacy fallback string is explicitly blocked if someone tries to configure it
