@@ -7,6 +7,7 @@ The engineering plan is maintained outside this overview:
 - [Feature gap map](docs/FEATURE_GAP_MAP.md) — priority-ranked gaps, ordered by implementation difficulty.
 - [Next-wave roadmap](docs/ROADMAP_NEXT_WAVE.md) — dependencies and non-linear execution rules.
 - [Execution reconstruction](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md) — verified status, API assessment queue, NLP grammar compiler plan, and recovered deferred work.
+- [GUI API route audit](docs/GUI_API_ROUTE_AUDIT.md) — source-derived route inventory, shared ingress controls, and route-by-route trust-boundary queue.
 - Implementation contracts: [stack deltas](docs/STACK_DELTA_ANALYSIS.md), [ELF GOT/PLT](docs/ELF_GOT_PLT_SEMANTICS.md), and [x64 EIP-relative addressing](docs/EIP_RELATIVE_ADDRESSING.md).
 
 [![Morrow CI](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ci.yml/badge.svg)](https://github.com/Midnight-Abyss/Morrow/actions/workflows/ci.yml)
