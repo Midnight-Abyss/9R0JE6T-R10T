@@ -527,11 +527,12 @@ class TestGuiEndpointAuthBypassClosure(unittest.TestCase):
         )
         for origin in accepted:
             handler = object.__new__(GUIWorkbenchHandler)
-            handler.headers = HeaderStub({"Origin": origin})
+            authority = origin.split("://", 1)[1]
+            handler.headers = HeaderStub({"Origin": origin, "Host": authority})
             self.assertTrue(handler._is_trusted_origin(), origin)
         for origin in rejected:
             handler = object.__new__(GUIWorkbenchHandler)
-            handler.headers = HeaderStub({"Origin": origin})
+            handler.headers = HeaderStub({"Origin": origin, "Host": "localhost:8080"})
             self.assertFalse(handler._is_trusted_origin(), origin)
 
     def test_state_changing_get_routes_are_rejected(self):
