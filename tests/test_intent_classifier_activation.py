@@ -52,6 +52,20 @@ class IntentCompilerRustAuthorityTests(unittest.TestCase):
         self.assertIn("rust_zero_copy_parser", result.candidate_tools)
         self.assertEqual(result.compiled_intent["status"], "ok")
 
+    def test_general_recon_fallback_does_not_force_operator_clarification(self):
+        plan = rust_plan(
+            ["GENERAL_RECON"],
+            ambiguous=True,
+            unresolved=["No supported objective phrase was recognized; general reconnaissance is a conservative fallback."],
+        )
+        with patch(
+            "reverse_forge.native_rust_bridge.NativeRustAccelerator.native_compile_intent",
+            return_value=plan,
+        ):
+            result = IntentCompiler().compile("analyze this artifact", "/tmp/sample")
+        self.assertFalse(result.compiled_intent["requires_clarification"])
+        self.assertTrue(any("general reconnaissance" in item for item in result.remaining_uncertainties))
+
     def test_rust_plan_preserves_multi_objective_ambiguity(self):
         plan = rust_plan(
             ["ARCHITECTURE_MAPPING", "BINARY_DIFFING"],

@@ -359,14 +359,21 @@ class IntentCompiler:
                     if isinstance(evidence_type, str) and evidence_type not in evidence:
                         evidence.append(evidence_type)
 
+            requires_clarification = bool(native_plan.get("requires_clarification"))
             if format_hint and native_plan.get("target_format") and format_hint.upper() != native_plan["target_format"].upper():
                 unresolved.append("The explicit format hint conflicts with the format inferred from the natural-language target; operator clarification is required.")
+                requires_clarification = True
             if arch_hint and native_plan.get("target_architecture") and arch_hint.upper() != native_plan["target_architecture"].upper():
                 unresolved.append("The explicit architecture hint conflicts with the architecture inferred from the natural-language request; operator clarification is required.")
+                requires_clarification = True
             if len(objective_names) > 1:
                 unresolved.append("Multiple objectives were compiled; review the typed intent before dispatch.")
+                requires_clarification = True
             if native_plan.get("ambiguous") and not unresolved:
                 unresolved.append("The compiled intent requires operator clarification.")
+                requires_clarification = True
+            if budget_errors or capability_errors:
+                requires_clarification = True
 
             native_requires_hil = bool(native_plan.get("requires_hil"))
             effective_requires_hil = native_requires_hil or capability_hil
@@ -374,9 +381,9 @@ class IntentCompiler:
             native_plan["resolved_capability_nodes"] = selected
             native_plan["requires_hil"] = effective_requires_hil
             native_plan["unresolved"] = unresolved
+            native_plan["requires_clarification"] = requires_clarification
             if unresolved:
                 native_plan["ambiguous"] = True
-                native_plan["requires_clarification"] = True
 
             safety = [
                 "Rust compiler emits a plan only; it does not execute capabilities",
