@@ -40,7 +40,8 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
             self.skipTest("native Rust CLI is not built in this test environment")
 
         def chunk(kind, body):
-            return struct.pack("<HHI", kind, 8, 8 + len(body)) + body
+            header_size = 28 if kind == 1 else (16 if 0x0100 <= kind <= 0x0104 else 8)
+            return struct.pack("<HHI", kind, header_size, 8 + len(body)) + body
 
         strings = [
             "manifest", "uses-permission", "name", "android.permission.INTERNET",
@@ -53,12 +54,30 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
             payload += bytes([len(value), len(raw)]) + raw + b"\x00"
         pool_body = struct.pack("<IIIII", 5, 0, 0x100, 48, 0)
         pool_body += b"".join(struct.pack("<I", offset) for offset in offsets) + payload
+        while (8 + len(pool_body)) % 4:
+            pool_body += b"\x00"
         pool = chunk(1, pool_body)
-        node = struct.pack("<IIII", 1, 0xFFFFFFFF, 0xFFFFFFFF, 1)
-        node += struct.pack("<HHH", 20, 20, 1) + bytes(6)
-        node += struct.pack("<IIIHBBI", 4, 2, 0xFFFFFFFF, 8, 0, 3, 3)
-        body = pool + chunk(0x0102, node)
-        manifest = struct.pack("<HHI", 3, 8, 8 + len(body)) + body
+
+        def start_element(name_index, attributes=()):
+            node = struct.pack(
+                "<IIIIHHH", 1, 0xFFFFFFFF, 0xFFFFFFFF, name_index, 20, 20, len(attributes)
+            ) + bytes(6)
+            for namespace, attr_name, raw_value, value_type, value in attributes:
+                node += struct.pack(
+                    "<IIIHBBI", namespace, attr_name, raw_value, 8, 0, value_type, value
+                )
+            return chunk(0x0102, node)
+
+        def end_element(name_index):
+            node = struct.pack("<IIII", 1, 0xFFFFFFFF, 0xFFFFFFFF, name_index)
+            return chunk(0x0103, node)
+
+        body = pool
+        body += start_element(0)
+        body += start_element(1, [(4, 2, 3, 0x03, 3)])
+        body += end_element(1)
+        body += end_element(0)
+        manifest = chunk(3, body)
 
         apk = io.BytesIO()
         with zipfile.ZipFile(apk, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -71,6 +90,7 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
             report.android_manifest_analysis["permissions"],
             ["android.permission.INTERNET"],
         )
+        self.assertEqual(report.android_manifest_analysis["component_exposure"], [])
         self.assertTrue(report.bundler_metadata["android_manifest_valid_axml"])
 
     def test_android_apk_dex_and_native_jni_triage(self):

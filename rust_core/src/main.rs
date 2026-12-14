@@ -138,12 +138,38 @@ fn main() {
                 "string_count": rep.string_pool.len(),
                 "permissions": rep.permissions,
                 "components": rep.components,
+                "component_exposure": rep.component_exposure.iter().map(|component| serde_json::json!({
+                    "component_type": component.component_type,
+                    "name": component.name,
+                    "attributes": component.attributes.iter().map(|attribute| serde_json::json!({
+                        "name": attribute.name,
+                        "namespace": attribute.namespace,
+                        "value": attribute.value,
+                        "resource_id": attribute.resource_id
+                    })).collect::<Vec<_>>(),
+                    "exported": component.exported,
+                    "effective_exported": component.effective_exported,
+                    "enabled": component.enabled,
+                    "effective_enabled": component.effective_enabled,
+                    "intent_filter_count": component.intent_filter_count,
+                    "actions": component.actions,
+                    "categories": component.categories,
+                    "data_constraints": component.data_constraints,
+                    "permission": component.permission,
+                    "authorities": component.authorities,
+                    "target_activity": component.target_activity,
+                    "read_permission": component.read_permission,
+                    "write_permission": component.write_permission,
+                    "grant_uri_permissions": component.grant_uri_permissions,
+                    "exposure_classification": component.exposure_classification
+                })).collect::<Vec<_>>(),
                 "elements": rep.elements.len(),
                 "min_sdk": rep.min_sdk,
                 "target_sdk": rep.target_sdk,
                 "allow_backup": rep.allow_backup,
                 "uses_cleartext_traffic": rep.uses_cleartext_traffic,
                 "network_security_config": rep.network_security_config,
+                "application_attributes": rep.application_attributes,
                 "errors": rep.errors
             });
             println!("{}", output);

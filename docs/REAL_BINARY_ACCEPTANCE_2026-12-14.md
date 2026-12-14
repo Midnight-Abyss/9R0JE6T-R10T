@@ -80,7 +80,7 @@ The ELF reports also identify dlopen, dlsym, mmap, mprotect, and ptrace in selec
 
 ## Android manifest and runtime coverage
 
-The container scanner recognized AndroidManifest.xml as binary XML but did not decode its permission, component, intent-filter, exported-component, backup, cleartext-traffic, or network-security configuration values.
+Superseded by the 2026-12-15 native AXML implementation and AAPT2 differential validation recorded below.
 
 No Android runtime installation, emulator execution, Frida instrumentation, network traffic capture, TLS behavior assessment, or backend/API testing was performed.
 
@@ -96,16 +96,16 @@ This is an Android APK real-binary acceptance score, not an overall Morrow proje
 | DEX metadata and string-table recovery | Partial |
 | Native ELF mitigation/import inspection | Partial |
 | DEX method-body parsing and Dalvik disassembly | Partial |
-| Android manifest semantic decoding | Partial |
+| Android binary XML and manifest semantic decoding | Pass |
 | Complete archive coverage | Fail |
 | Confirmed finding validation / call-path data flow | Partial |
 
-**Updated effective score: 61.1% (3 pass, 5 partial, 1 fail).** The DEX gate is now partial: bounded method-body parsing and Dalvik instruction decoding are implemented, but the explicit 100,000-instruction output cap, missing CFG/data-flow, and lack of source-level decompilation prevent a full pass.
+**Updated effective score: 66.7% (4 pass, 4 partial, 1 fail).** The DEX gate is now partial: bounded method-body parsing and Dalvik instruction decoding are implemented, but the explicit 100,000-instruction output cap, missing CFG/data-flow, and lack of source-level decompilation prevent a full pass.
 
 ## Required next engineering work
 
 1. Complete DEX instruction coverage with configurable safe budgets, try/catch/debug-info parsing, CFG recovery, and register/data-flow analysis; retain the distinction between disassembly and source decompilation.
-2. Integrate the native AXML decoder into ArchiveContainerTriageEngine; validate it against official-source APK manifests and independently compare permission/component/security-attribute results.
+2. Resolve resources.arsc references and decode referenced network-security, backup, and data-extraction XML; independently validate resource resolution against AAPT2.
 3. Extend the container report to make bounded/truncated coverage explicit in the top-level summary and prioritize all executable payload variants.
 4. Replace import-only CWE-120 and generic $ORIGIN heuristics with call-site, argument provenance, writable-directory, and loader-context validation.
 5. Add independent differential checks against established Android tooling before describing the output as a security assessment.
@@ -151,7 +151,7 @@ reverse_forge/bytecode_clr_dex_wasm_engine.py.
 
 ### Acceptance score reconciliation
 
-The earlier 50% and 55.6% scores are superseded by the updated 61.1% score after DEX method-body parsing and native AXML decoding landed. The Android manifest gate is now partial: the dedicated Rust CLI accepts raw AXML or an APK, but the parser has synthetic-fixture validation and is now exposed in the Python archive-triage report, but it has not yet been checked against a production APK manifest. Printable-string scanning is not semantic decoding.
+The earlier 50% and 55.6% scores are superseded by the updated 66.7% score after DEX method-body parsing and native AXML decoding landed. The Android manifest gate is now Pass for the tested real APK corpus; AAPT2 differential evidence and remaining resource-table limits are recorded in the superseding section below.
 
 
 ## Follow-up implementation — native Android binary XML decoding (2026-12-15)
@@ -169,16 +169,73 @@ The earlier 50% and 55.6% scores are superseded by the updated 61.1% score after
 
 ### Validation evidence
 
-- AXML unit tests: **6 passed, 0 failed**.
+- AXML module tests: **13 passed, 0 failed**.
 - Synthetic APK end-to-end: Rust ZIP extraction → AXML decode → JSON parse; recovered android.permission.INTERNET; asserted valid_axml=true.
 - Python ArchiveContainerTriageEngine integration: synthetic APK returned the native manifest result in android_manifest_analysis and set android_manifest_valid_axml=true.
-- Full repository validation after integration: Rust **50 passed**; Python **1,311 passed, 8 skipped, 129 subtests passed**; one expected duplicate-ZIP-fixture warning.
+- Full repository validation after the current implementation: Rust **57 passed**; Python **1,311 passed, 8 skipped, 129 subtests passed**; one expected duplicate-ZIP-fixture warning.
 - Release CLI built successfully.
-- No official-source production APK manifest has yet been used to validate this decoder. The earlier third-party Facebook APK was not reprocessed through this implementation.
+- Superseded: the official F-Droid Client 2.0.3 APK and the supplementary Facebook APK were both processed through the current native decoder.
 
 ### Remaining limitations
 
 - The archive-triage bridge depends on the matching native Rust CLI being built; when unavailable it reports native_axml_cli_unavailable instead of fabricating a result.
-- No independent differential comparison against aapt2, Apktool, or Androguard has been completed for AXML.
-- Intent filters, exported-component resolution, resource-table references, network-security XML resolution, and faithful XML serialization remain incomplete.
-- The current synthetic APK proves the CLI path and basic permission extraction, not compatibility with the full Android binary XML corpus.
+- Independent AAPT2 differential validation has been completed on the two APKs recorded in the superseding section below.
+- Resource-table value resolution and referenced network-security/backup XML remain incomplete; component and intent-filter semantics are implemented and differentially validated.
+- The tested real APK corpus demonstrates structural and manifest-semantic compatibility for the validated fields; broader corpus coverage remains necessary.
+
+## Superseding AXML validation update — 2026-12-15
+
+### Official-source artifact
+
+- Package: org.fdroid.fdroid
+- Source: official F-Droid repository, https://f-droid.org/repo/
+- Version: 2.0.3, version code 2000053
+- File size: 12,774,751 bytes
+- SHA-256: dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959
+- The downloaded APK hash exactly matches the file hash in the official F-Droid index-v2.json metadata.
+
+The independent Android XML oracle was Google AAPT2 2.20-16666295 from Google's official Maven repository. It is a validation-only tool, not a Morrow runtime dependency.
+
+### AAPT2 differential results
+
+| Artifact | Morrow result | AAPT2 comparison |
+|---|---|---|
+| Facebook third-party APK | Valid AXML; 2,430 strings; 3,030 elements; 100 permissions; 1,336 components; min/target SDK 28/36 | 100 permission declarations and 1,336 component declarations matched; zero mismatches in component names/types, exported values, intent filters, actions, categories, data constraints, permissions, and authorities |
+| F-Droid Client 2.0.3 | Valid AXML; 212 strings; 177 elements; 31 permissions; 36 components; min/target SDK 24/37 | 31/31 permissions and 36/36 components matched; zero component-semantic mismatches; all 16 application attributes and both SDK values matched exactly |
+
+The Python ArchiveContainerTriageEngine bridge was exercised end-to-end on both APKs. It returned valid_axml=true, the expected permission/component counts, and android_manifest_valid_axml=true in the normal archive report.
+
+The Facebook APK remains third-party distribution evidence, not a Meta-signed release. The F-Droid artifact is official-repository evidence, with its downloaded SHA-256 checked against the repository index.
+
+### Current implementation coverage
+
+- Structural AXML chunk framing, declared-size and 4-byte alignment validation.
+- UTF-8 and UTF-16 string-pool decoding and typed attribute parsing.
+- Element nesting and component hierarchy tracking.
+- Android resource-map handling and framework-attribute namespace/name recovery.
+- Permission, component, SDK, and selected application attribute extraction.
+- Explicit and target-SDK-dependent inferred android:exported handling.
+- Effective component enabled-state handling.
+- Intent-filter, action, category, data, permission, and authority association.
+
+### Remaining limits
+
+- resources.arsc resource-value resolution is not implemented. Referenced network-security, backup, and data-extraction XML remain unresolved.
+- Effective cleartext policy, backup inclusion/exclusion rules, and trust-anchor/pinning behavior cannot be concluded from manifest references alone.
+- Unknown framework attributes outside the bounded name/resource-ID map may remain generic; broaden the attribute corpus and differential tests.
+- Reconstructed XML is a structural representation, not guaranteed byte-faithful or fully faithful source XML.
+- A manifest-declared exported component is an attack-surface observation, not a vulnerability by itself. Runtime reachability, permission enforcement, and implementation-level authorization still require code-path and device/runtime validation.
+
+The AXML acceptance gate is now Pass for structural and manifest-semantic decoding against the tested real APK corpus. Resource-table reference resolution and runtime assessment remain separate incomplete capabilities.
+
+### F-Droid manifest attack-surface observations (not vulnerability claims)
+
+The manifest-derived inventory for the official F-Droid APK reports 4 enabled, exported components without a manifest-level permission, 2 disabled exported components without a manifest-level permission, 4 exported components protected by a declared permission, and 23 intent filters. These are entry-point candidates for code-path and runtime authorization review; they are not confirmed vulnerabilities.
+
+AAPT2 was also used as an external oracle to resolve the manifest's resource references:
+
+- networkSecurityConfig @0x7f14000a resolves to res/8G.xml. Its base-config permits cleartext traffic and trusts system and user certificate sources; a domain-config permits cleartext for onion, while another domain group disables cleartext for listed service domains. Certificate-transparency settings differ between the base and domain configurations.
+- dataExtractionRules @0x7f140000 resolves to res/Lz.xml. Cloud-backup and device-transfer rules exclude the file domain root; cloud backup also sets disableIfNoEncryptionCapabilities=true.
+- fullBackupContent @0x7f140001 resolves to res/Qq.xml and excludes the file domain root.
+
+These are configuration observations, not findings of exploitable weaknesses. The effective policy depends on Android platform behavior and application runtime context. Morrow itself still reports these resource IDs as unresolved; the AAPT2 output above defines the next resource-table implementation and regression target.
