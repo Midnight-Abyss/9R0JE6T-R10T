@@ -67,23 +67,55 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
             return error.code, payload
 
     def test_target_and_project_read_routes_require_verified_identity(self):
+        # Keep this list synchronized with docs/GUI_API_ROUTE_AUDIT.md.
+        # Every functional GET route must pass the shared default-deny identity gate.
         protected_paths = (
+            "/api/cloud/status",
+            "/api/jobs",
+            "/api/investigate/status",
+            "/api/function",
+            "/api/native-rust",
+            "/api/pcap",
+            "/api/imhex",
+            "/api/rust-bench",
+            "/api/decompile-fuse",
+            "/api/memory-dump",
+            "/api/yara",
+            "/api/bridge",
+            "/api/container",
+            "/api/emulate",
+            "/api/bytecode",
+            "/api/config-extract",
+            "/api/vulns",
+            "/api/project/export",
+            "/api/project/state",
+            "/api/export-header",
             "/api/load",
             "/api/analyze",
-            "/api/function",
             "/api/hex",
+            "/api/cfg",
             "/api/inspect",
             "/api/query",
-            "/api/pcap",
-            "/api/memory-dump",
-            "/api/project/state",
-            "/api/project/export",
-            "/api/native-rust",
+            "/api/canvas",
+            "/api/decompile",
         )
         for path in protected_paths:
             with self.subTest(path=path):
                 status, payload = self._get(path)
                 self.assertEqual(status, 401)
+                self.assertEqual(payload.get("status"), "error")
+
+    def test_legacy_mutation_get_routes_are_method_rejected(self):
+        # These paths must never trigger state changes through GET, even with no token.
+        for path in (
+            "/api/pipeline",
+            "/api/cloud/sync",
+            "/api/force-exec",
+            "/api/debug",
+        ):
+            with self.subTest(path=path):
+                status, payload = self._get(path)
+                self.assertEqual(status, 405)
                 self.assertEqual(payload.get("status"), "error")
 
     def test_public_metadata_routes_remain_available(self):
