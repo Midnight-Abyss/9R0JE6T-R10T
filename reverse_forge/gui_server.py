@@ -4127,8 +4127,8 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     """Hardened, zero-dependency 4-Pane Synchronized REST API & Web GUI server for Morrow."""
 
     default_binary_path: Optional[str] = None
-    project_db: ProjectWorkspaceDB = ProjectWorkspaceDB()
-    project_dbs: Dict[str, ProjectWorkspaceDB] = {}
+    # Project state is isolated by tenant, principal and immutable target digest.
+    project_dbs: Dict[Tuple[str, str, str], ProjectWorkspaceDB] = {}
     active_debugger: Any = None
     MAX_UPLOAD_BYTES: int = 32 * 1024 * 1024
 
@@ -4141,14 +4141,19 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     project_lock = threading.RLock()
 
     def _bind_project_to_path(self, binary_path: str) -> str:
+        """Bind this request to a principal-scoped project for the exact target."""
+        user = self._get_auth_user()
+        if not user or not user.is_cryptographically_verified():
+            raise PermissionError("Verified authentication required for project access")
         from reverse_forge.provenance import ProvenanceManager
         digest = ProvenanceManager.compute_hashes(binary_path)["sha256"]
+        project_key = (str(user.tenant_id), str(user.uid), digest)
         with type(self).project_lock:
-            project = type(self).project_dbs.get(digest)
+            project = type(self).project_dbs.get(project_key)
             if project is None:
                 project = ProjectWorkspaceDB(digest, os.path.basename(binary_path))
-                type(self).project_dbs[digest] = project
-            type(self).project_db = project
+                type(self).project_dbs[project_key] = project
+            # Keep the active project on this request handler only; never on the class.
             self.project_db = project
         return digest
 
@@ -4471,8 +4476,8 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 digest = self._bind_project_to_path(bin_path)
                 candidate.assert_binary_matches(digest)
                 with type(self).project_lock:
-                    type(self).project_dbs[digest] = candidate
-                    type(self).project_db = candidate
+                    project_key = (str(user.tenant_id), str(user.uid), digest)
+                    type(self).project_dbs[project_key] = candidate
                     self.project_db = candidate
                 self._json_response({"status": "ok", "project": candidate.to_dict(), "binary_sha256": digest})
             except Exception as exc:
@@ -4878,6 +4883,11 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             if not ok:
                 self._json_response({"status": "error", "error": bin_path}, status=400)
                 return
+            try:
+                self._bind_project_to_path(bin_path)
+            except Exception:
+                self._json_response({"status": "error", "error": "Project context unavailable"}, status=409)
+                return
             from reverse_forge.tier2_bridge_exporter import Tier2BridgeExporter
             with open(bin_path, "rb") as f:
                 data = f.read(4 * 1024 * 1024)
@@ -4974,11 +4984,33 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             return
 
         elif path == "/api/project/state":
-            self._json_response({"status": "ok", "project": self.project_db.to_dict()})
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                self._bind_project_to_path(bin_path)
+                self._json_response({"status": "ok", "project": self.project_db.to_dict()})
+            except PermissionError:
+                self._json_response({"status": "error", "error": "Verified authentication required"}, status=401)
+            except Exception:
+                self._json_response({"status": "error", "error": "Project state unavailable"}, status=409)
             return
 
         elif path == "/api/export-header":
-            hdr_text = self.project_db.export_c_header()
+            ok, bin_path = self._extract_and_validate_path(query)
+            if not ok:
+                self._json_response({"status": "error", "error": bin_path}, status=400)
+                return
+            try:
+                self._bind_project_to_path(bin_path)
+                hdr_text = self.project_db.export_c_header()
+            except PermissionError:
+                self._json_response({"status": "error", "error": "Verified authentication required"}, status=401)
+                return
+            except Exception:
+                self._json_response({"status": "error", "error": "Project export unavailable"}, status=409)
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
