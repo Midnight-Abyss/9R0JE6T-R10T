@@ -4392,10 +4392,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 return
             raw_fname = query.get("filename", ["uploaded.bin"])[0]
             safe_fname = "".join(c if (c.isalnum() or c in "._-") else "_" for c in os.path.basename(raw_fname)) or "uploaded.bin"
-            upload_dir = os.path.join(tempfile.gettempdir(), "reverse_forge_uploads")
-            os.makedirs(upload_dir, exist_ok=True)
+            # Give each upload a private, unpredictable directory. A shared
+            # filename-based path lets one authenticated tenant overwrite another
+            # tenant's upload and creates a symlink/race surface in shared /tmp.
+            upload_dir = tempfile.mkdtemp(prefix="morrow-upload-")
             saved_path = os.path.join(upload_dir, safe_fname)
-            with open(saved_path, "wb") as f:
+            fd = os.open(saved_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "wb") as f:
                 f.write(raw_body)
             self._json_response({
                 "status": "ok",
