@@ -7,6 +7,44 @@
 
 ## 0. Live reconciliation — 2026-12-14
 
+### Live continuation — post-qualification checkpoint
+
+The prior source checkpoint `30341716bd2a68764b0db47acbeb68c330264719` completed the hosted qualification matrix:
+
+- [Morrow CI run 49234031276](https://github.com/Midnight-Abyss/Morrow/actions/runs/49234031276): 16/16 jobs successful, including full Python regression on 3.10, 3.11 and 3.12, Rust/C native verification, package isolation, cross-platform native builds, binary qualification and Windows worker containment.
+- [Ground-truth run 49234031219](https://github.com/Midnight-Abyss/Morrow/actions/runs/49234031219): 3/3 platform corpus jobs successful (ELF, PE, Mach-O).
+- [iOS qualification run 49234031211](https://github.com/Midnight-Abyss/Morrow/actions/runs/49234031211): 1/1 ARM64 device/simulator job successful.
+
+After that green checkpoint, the API trust-boundary queue identified a shared-project-state isolation defect: the GUI stored the active project on the handler class, allowing authenticated requests from different users to share mutable project annotations. The remediation now:
+
+- Keys project workspaces by `(tenant_id, uid, target_sha256)`.
+- Requires a verified principal with non-empty tenant and user identifiers before binding project state.
+- Keeps the active project on the individual request handler rather than a class-level mutable pointer.
+- Binds project state and C-header export to a validated target; function, bridge and whole-target analysis use the same principal-scoped project context.
+- Stores imported projects under the same principal/tenant/target key.
+
+Relevant commits:
+- [6509875 — isolate GUI project state](https://github.com/Midnight-Abyss/Morrow/commit/65098754707c9d63d3c0bce236d08b3a3e5492b4)
+- [0c0ee3f — require complete verified project identity](https://github.com/Midnight-Abyss/Morrow/commit/0c0ee3f1d544390a40893be48cd329bf9670f667)
+- [97db459 — test user, tenant, target and unauthenticated isolation](https://github.com/Midnight-Abyss/Morrow/commit/97db459f8e7c67cb5995a4102dda4032a661a1ee)
+- [fc446f7 — reconcile the API route audit](https://github.com/Midnight-Abyss/Morrow/commit/fc446f7e89f2cf8cb3c62645400a08df06eee20a)
+
+**Validation boundary:** the 16 + 3 + 1 hosted successes above belong to commit `3034171`, before the project-isolation changes. The incremental project-isolation regression is committed, but no hosted run has yet been observed for the newer commits. Do not carry the earlier green status forward as proof of the new changes.
+
+### Updated execution-map estimates
+
+| Measure | Estimate | Evidence state |
+|---|---:|---|
+| Overall implementation maturity | **77%** | Engineering estimate; core feature and runtime work substantial, assurance and integration gaps remain |
+| Hosted qualification at prior checkpoint | **100%** | 20/20 jobs passed on `3034171`; not yet rerun on project-isolation commits |
+| API trust-boundary implementation | **58%** | Principal/tenant/target project isolation added; route-level budgets, path races, cancellation and error redaction remain |
+| Natural-language intent compilation | **58%** | Native compiler and phrase corpus exist; held-out corpus and typed dependency DAG remain |
+| Learning/recovery loop | **45%** | Evidence provenance, deterministic replay and safe bounded recovery still need closure |
+| Documentation consistency | **85%** | Execution map and route audit reconciled; final code audit is deliberately deferred until map phases close |
+
+Percentages are engineering estimates, not test coverage or certification claims.
+
+
 This section is authoritative for the current execution state. Earlier checkpoint notes below are retained as historical evidence where useful; stale status statements are superseded by this section.
 
 ### Current repository state
