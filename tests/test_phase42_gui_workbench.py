@@ -80,10 +80,10 @@ def test_gui_workbench_server_rest_api():
             encoded_path = urllib.parse.quote(tmp_path)
 
             class VerifiedTestPrincipal:
-    uid = "gui-test-user"
-    tenant_id = "gui-test-tenant"
+                uid = "gui-test-user"
+                tenant_id = "gui-test-tenant"
 
-    @staticmethod
+                @staticmethod
                 def is_cryptographically_verified():
                     return True
 

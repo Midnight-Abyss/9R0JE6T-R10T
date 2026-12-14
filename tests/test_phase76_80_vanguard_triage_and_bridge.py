@@ -370,10 +370,10 @@ class TestPhase79To80TEBPEBEmulatorWebAndVanguardCLI(unittest.TestCase):
             base_url = f"http://127.0.0.1:{port}"
 
             class VerifiedTestPrincipal:
-    uid = "gui-test-user"
-    tenant_id = "gui-test-tenant"
+                uid = "gui-test-user"
+                tenant_id = "gui-test-tenant"
 
-    @staticmethod
+                @staticmethod
                 def is_cryptographically_verified():
                     return True
 
