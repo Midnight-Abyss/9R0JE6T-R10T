@@ -553,38 +553,36 @@ process boundary before the crash-isolation and result-integrity gates pass.
 - [ ] Continue converting the standalone dossier's specialist evidence producers individually; this CLI path intentionally does not claim the legacy full dossier's decompilation, RTTI, vulnerability, archive, or specialist-engine coverage.
 
 
-## 2026-12-14 execution reconstruction — next phase authority
+## 2026-12-14 live execution authority
 
-The detailed execution baseline is maintained in [EXECUTION_RECONSTRUCTION_2026-12-14.md](EXECUTION_RECONSTRUCTION_2026-12-14.md). Its estimates are **72% overall implementation maturity** and **68% proof/validation closure**; these are engineering estimates, not CI-derived percentages.
+The current source/validation checkpoint and detailed execution queue are maintained in [EXECUTION_RECONSTRUCTION_2026-12-14.md](EXECUTION_RECONSTRUCTION_2026-12-14.md). The prior 72%/68% checkpoint is historical; the live estimate is 75% implementation maturity and 65% proof closure pending the current hosted matrix.
 
-### Newly promoted stable work (not experimental)
+### P0 — Close current reliability and API assurance
 
-**P0 — GUI/API trust-boundary audit**
-- Source inventory: 42 explicit API paths in `reverse_forge/gui_server.py` (7 POST, 35 GET), plus the root page.
-- First assessment targets: `POST /api/investigate/compile`, `POST /api/investigate/start`, `GET /api/jobs`, `GET /api/investigate/status`, `GET /api/cloud/sync`, `GET /api/debug`, and `GET /api/force-exec`.
-- Confirm class-wide origin/authentication handling before concluding that a route is unauthenticated. Treat route-local omissions as assessment leads, not confirmed vulnerabilities.
-- Assess BOLA/IDOR, tenant binding, state-changing GET semantics, grant replay, target identity, request size, resource consumption, cancellation, auditability and compatibility.
-- Add negative and cross-tenant tests before changing behavior. Prefer POST for state-changing operations; preserve explicit compatibility/deprecation handling.
+- Current source inventory: 41 unique GUI API paths plus root; 11 POST branches and 34 GET branches. Four legacy GET mutation paths are 405 rejection stubs.
+- Critical investigation, job and debugger controls now have verified-principal checks; investigations/jobs are owner/tenant bound; state-changing pipeline/cloud-sync/force-exec/debug operations are POST-only.
+- API reads are default-deny except public status/capability metadata. Trusted-origin checks run on GET and POST. The complete route-by-route object-ownership, path, schema, resource-budget, cancellation and output-redaction audit remains open.
+- The previous full regression run reported 1,276 passed, 4 failed, 6 skipped and 84 subtests in each Python 3.10/3.11/3.12 leg. All four failures were caused by legacy spec fixtures lacking optional `compiled_intent` metadata. Two compatibility fixes are now committed; current hosted CI, ground-truth and iOS workflows are running. Do not close the blocker until they finish green.
 
-**P2 — Deterministic natural-language grammar to typed plan**
-- Current baseline: eight keyword maps plus GENERAL_RECON fallback; substring scoring; no formal grammar, clause composition, negation, slot extraction or ambiguity resolution.
-- Implement a versioned grammar and typed intent IR, then lower valid IR into a bounded capability DAG through the existing capability registry.
-- Separate static analysis verbs from live execution verbs. The current use of `trace` in both data-flow vocabulary and dynamic-intent detection is an identified semantic collision.
-- Python remains authoritative. Rust classifier remains shadow-only until held-out parity, objective accuracy and safety false-allow gates pass.
-- Natural-language input may produce structured plans only; it must never generate or execute arbitrary shell or source code.
+### P2 — Qualify the Rust-first natural-language compiler
 
-### Deferred-work recovery
+- The Rust compiler is implemented at `rust_core/src/natural_language_compiler.rs`, with schema-v2 typed plans, a C ABI and an isolated native bridge.
+- Rust is the active compiler whenever the native library is available; Python is a compatibility fallback only when native compilation is unavailable.
+- Implemented: bounded normalization/tokenization, objective phrases, conjunctions, alternatives, basic negation, clarification flags, target path, format/architecture hints, requested evidence, wall-time/iteration budgets, and static-only/HIL intent separation.
+- Remaining: source-span provenance, richer grammar/conditional/scope clauses, explicit input/output/capability budget parsing, complete dependency-edge DAG, broader paraphrase/typo/Unicode/adversarial corpus, held-out objective/slot accuracy and safety false-allow metrics.
+- Compiler output is a plan only. Capability dispatch still requires registry, path, scope, authorization and resource-policy validation.
+
+### Deferred-work recovery and exclusion
+
 - Revisit return-value propagation only with ABI-specific call/return fixtures and ground-truth evidence.
-- Keep heap lifetime and escaped-pointer identity as open semantic work; do not reuse legacy heuristic alias components as authoritative analysis.
+- Keep heap lifetime, escaped-pointer identity and conservative interprocedural aliasing as open semantic work; do not reuse unsound legacy heuristics as facts.
 - Continue specialist range/stream migrations independently when exact-read, cancellation, coverage and regression contracts are complete.
-- Keep the initial source-to-snapshot copy and strict filesystem-wide Windows quotas explicitly open; do not weaken target identity or overstate containment.
-
-### Execution exclusion
-No experimental features, speculative engines, or feature-flagged research prototypes are to be implemented in this phase. The experimental research catalogue elsewhere in this roadmap remains informational and is not part of the active queue.
+- Keep the initial source-to-snapshot copy, strict filesystem-wide Windows quotas, full hostile-code sandboxing, Mach-O chained fixups and AArch64 semantic qualification explicitly open.
+- No experimental features, speculative engines or feature-flagged research prototypes are admitted to the active execution queue.
 
 ### Phase closure
-A phase closes only after focused tests, full regression, native qualification, all configured hosted workflows, and documentation reconciliation pass. A passing subset is reported as partial evidence, not universal validation.
 
+Close the current phase only after the current hosted matrix is green, the full Python regression passes, native/format qualification passes, and the route/NLP proof gaps have an explicit status. A passing subset is partial evidence, not universal validation.
 
 ## Rust-first execution update — 2026-12-14
 
@@ -600,9 +598,9 @@ The initial implementation increment is committed. Details and exact limitations
 - Regression tests added across Rust, bridge and workflow layers.
 
 ### Remaining work — do not mark phase closed
-- The legacy Python GUI still exposes 42 explicit API paths and its authentication/object-ownership/resource-consumption review remains open.
+- The legacy Python GUI still exposes 41 unique API paths and its authentication/object-ownership/resource-consumption review remains open.
 - The standalone Rust server is loopback-only and unauthenticated. Origin checks are not an authentication substitute; never expose this server externally.
-- The current IR is a bounded intent plan, not yet a complete dependency-edge DAG; target selectors, evidence constraints and explicit resource-budget clauses remain to implement.
+- The current schema-v2 IR is a bounded intent plan with target, format/architecture hints, evidence requests, and time/iteration budgets; a complete dependency-edge DAG, source-span provenance, and explicit input/output/capability budget parsing remain open.
 - Rust native compilation must pass the hosted matrix and a held-out NLP safety corpus before the Python compatibility fallback can be removed.
 
 ### Language policy
@@ -618,7 +616,7 @@ The following legacy Python ingress paths now have verified-principal and owners
 - Pipeline jobs carry owner/tenant metadata. Force-exec preserves signed target-bound HIL authorization.
 - The workbench prompts for a bearer token and keeps it in page memory only.
 
-The complete 42-route GUI audit remains open for read-route authorization, request budgets, cancellation, path ownership, output redaction and contract parity. See [the execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md). Do not mark the API phase closed until the full route matrix and hosted regression pass.
+The complete 41-path GUI audit remains open for read-route authorization, request budgets, cancellation, path ownership, output redaction and contract parity. See [the execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md). Do not mark the API phase closed until the full route matrix and hosted regression pass.
 
 
 ### API inventory reconciliation after method migration
