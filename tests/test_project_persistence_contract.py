@@ -41,22 +41,31 @@ def test_server_does_not_implicitly_select_bin_ls():
     source = inspect.getsource(__import__("reverse_forge.gui_server", fromlist=["start_gui_workbench"]).start_gui_workbench)
     assert 'binary_path = "/bin/ls"' not in source
 
-def test_in_memory_project_workspaces_are_isolated_by_binary_hash(monkeypatch):
+def test_in_memory_project_workspaces_are_isolated_by_principal_and_binary_hash(monkeypatch):
     from reverse_forge.provenance import ProvenanceManager
 
+    class Principal:
+        def __init__(self, uid, tenant_id):
+            self.uid = uid
+            self.tenant_id = tenant_id
+
+        @staticmethod
+        def is_cryptographically_verified():
+            return True
+
     monkeypatch.setattr(GUIWorkbenchHandler, "project_dbs", {})
-    monkeypatch.setattr(GUIWorkbenchHandler, "project_db", __import__(
-        "reverse_forge.project_workspace_db", fromlist=["ProjectWorkspaceDB"]
-    ).ProjectWorkspaceDB())
     monkeypatch.setattr(
         ProvenanceManager,
         "compute_hashes",
         staticmethod(lambda path: {"sha256": ("a" if path == "binary-a" else "b") * 64}),
     )
     handler = GUIWorkbenchHandler.__new__(GUIWorkbenchHandler)
+    principal = Principal("analyst-a", "tenant-a")
+    monkeypatch.setattr(handler, "_get_auth_user", lambda: principal)
 
     handler._bind_project_to_path("binary-a")
     handler.project_db.rename_symbol(0x1000, "first_binary_symbol")
+    handler.project_db.set_comment(0x1000, "private analyst annotation")
     first_project = handler.project_db
 
     handler._bind_project_to_path("binary-b")
@@ -64,5 +73,21 @@ def test_in_memory_project_workspaces_are_isolated_by_binary_hash(monkeypatch):
     assert handler.project_db.symbol_renames == {}
 
     handler._bind_project_to_path("binary-a")
+    assert handler.project_db is first_project
     assert handler.project_db.symbol_renames["0x1000"] == "first_binary_symbol"
+
+    principal = Principal("analyst-b", "tenant-a")
+    handler._bind_project_to_path("binary-a")
+    assert handler.project_db is not first_project
+    assert handler.project_db.comments == {}
+
+    principal = Principal("analyst-a", "tenant-b")
+    handler._bind_project_to_path("binary-a")
+    assert handler.project_db is not first_project
+    assert handler.project_db.comments == {}
+
+    with __import__("pytest").raises(PermissionError):
+        principal = None
+        handler._bind_project_to_path("binary-a")
+
 
