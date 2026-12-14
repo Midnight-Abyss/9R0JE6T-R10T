@@ -33,6 +33,32 @@ class _VerifiedPrincipal:
         return True
 
 
+class _OtherVerifiedPrincipal:
+    uid = "read-api-other-user"
+    tenant_id = "read-api-test-tenant"
+
+    @staticmethod
+    def is_cryptographically_verified() -> bool:
+        return True
+
+    @staticmethod
+    def can_modify() -> bool:
+        return True
+
+
+class _OtherTenantPrincipal:
+    uid = "read-api-test-user"
+    tenant_id = "read-api-other-tenant"
+
+    @staticmethod
+    def is_cryptographically_verified() -> bool:
+        return True
+
+    @staticmethod
+    def can_modify() -> bool:
+        return True
+
+
 class _TestServer(socketserver.TCPServer):
     allow_reuse_address = True
 
@@ -214,6 +240,31 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
                     os.rmdir(os.path.dirname(saved_path))
                 except FileNotFoundError:
                     pass
+
+    def test_project_state_isolated_by_tenant_user_and_target(self):
+        GUIWorkbenchHandler.project_dbs.clear()
+        with tempfile.NamedTemporaryFile(suffix=".bin") as target:
+            first_handler = object.__new__(GUIWorkbenchHandler)
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+                first_handler._bind_project_to_path(target.name)
+                first_project = first_handler.project_db
+
+                same_principal_handler = object.__new__(GUIWorkbenchHandler)
+                same_principal_handler._bind_project_to_path(target.name)
+                self.assertIs(same_principal_handler.project_db, first_project)
+
+            other_user_handler = object.__new__(GUIWorkbenchHandler)
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_OtherVerifiedPrincipal()):
+                other_user_handler._bind_project_to_path(target.name)
+            self.assertIsNot(other_user_handler.project_db, first_project)
+
+            other_tenant_handler = object.__new__(GUIWorkbenchHandler)
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_OtherTenantPrincipal()):
+                other_tenant_handler._bind_project_to_path(target.name)
+            self.assertIsNot(other_tenant_handler.project_db, first_project)
+
+            self.assertEqual(len(GUIWorkbenchHandler.project_dbs), 3)
+            self.assertFalse(hasattr(GUIWorkbenchHandler, "project_db"))
 
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
