@@ -62,11 +62,21 @@ pub fn audit_binary_cfi_galileo_trie(code: &[u8], max_lookback: usize) -> Galile
 
     for i in 0..code.len() {
         // Intel CET endbr64 (F3 0F 1E FA) / endbr32 (F3 0F 1E FB)
-        if i + 4 <= code.len() && code[i] == 0xF3 && code[i + 1] == 0x0F && code[i + 2] == 0x1E && (code[i + 3] == 0xFA || code[i + 3] == 0xFB) {
+        if i + 4 <= code.len()
+            && code[i] == 0xF3
+            && code[i + 1] == 0x0F
+            && code[i + 2] == 0x1E
+            && (code[i + 3] == 0xFA || code[i + 3] == 0xFB)
+        {
             cet_endbr64 += 1;
         }
         // ARM64 PACIASP (3F 23 03 D5) / AUTIASP (BF 23 03 D5)
-        if i + 4 <= code.len() && (code[i] == 0x3F || code[i] == 0xBF) && code[i + 1] == 0x23 && code[i + 2] == 0x03 && code[i + 3] == 0xD5 {
+        if i + 4 <= code.len()
+            && (code[i] == 0x3F || code[i] == 0xBF)
+            && code[i + 1] == 0x23
+            && code[i + 2] == 0x03
+            && code[i + 3] == 0xD5
+        {
             arm64_paciasp += 1;
         }
         // Galileo backward lookback from return opcode (0xC3)

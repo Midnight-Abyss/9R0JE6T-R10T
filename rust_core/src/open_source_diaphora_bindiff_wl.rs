@@ -68,7 +68,12 @@ pub fn compute_wl_subtree_histogram(cfg: &WlCfgGraph, iterations: usize) -> BTre
         .blocks
         .iter()
         .map(|bb| {
-            let sig = format!("{}:{}:{}", bb.insn_categories.join(","), bb.in_edges.len(), bb.out_edges.len());
+            let sig = format!(
+                "{}:{}:{}",
+                bb.insn_categories.join(","),
+                bb.in_edges.len(),
+                bb.out_edges.len()
+            );
             fnv1a_64_str(&sig)
         })
         .collect();
@@ -81,14 +86,19 @@ pub fn compute_wl_subtree_histogram(cfg: &WlCfgGraph, iterations: usize) -> BTre
     for _round in 0..iterations {
         let mut next_colors = Vec::with_capacity(n);
         for (i, bb) in cfg.blocks.iter().enumerate() {
-            let mut neigh_out: Vec<u64> = bb.out_edges.iter().filter_map(|&dst| colors.get(dst).copied()).collect();
-            let mut neigh_in: Vec<u64> = bb.in_edges.iter().filter_map(|&src| colors.get(src).copied()).collect();
+            let mut neigh_out: Vec<u64> = bb
+                .out_edges
+                .iter()
+                .filter_map(|&dst| colors.get(dst).copied())
+                .collect();
+            let mut neigh_in: Vec<u64> = bb
+                .in_edges
+                .iter()
+                .filter_map(|&src| colors.get(src).copied())
+                .collect();
             neigh_out.sort_unstable();
             neigh_in.sort_unstable();
-            let combined = format!(
-                "{}|out:{:?}|in:{:?}",
-                colors[i], neigh_out, neigh_in
-            );
+            let combined = format!("{}|out:{:?}|in:{:?}", colors[i], neigh_out, neigh_in);
             let new_c = fnv1a_64_str(&combined);
             next_colors.push(new_c);
             *histogram.entry(new_c).or_insert(0) += 1;
@@ -100,7 +110,11 @@ pub fn compute_wl_subtree_histogram(cfg: &WlCfgGraph, iterations: usize) -> BTre
 }
 
 /// Compare two functions using Weisfeiler-Lehman (WL) Subtree Kernel + Machoc Topological Hash
-pub fn compare_functions_wl_bindiff(primary: &WlCfgGraph, secondary: &WlCfgGraph, iterations: usize) -> WlFunctionMatch {
+pub fn compare_functions_wl_bindiff(
+    primary: &WlCfgGraph,
+    secondary: &WlCfgGraph,
+    iterations: usize,
+) -> WlFunctionMatch {
     let h1 = compute_wl_subtree_histogram(primary, iterations);
     let h2 = compute_wl_subtree_histogram(secondary, iterations);
 

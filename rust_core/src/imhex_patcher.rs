@@ -36,7 +36,7 @@ pub fn evaluate_imhex_pattern(
 
         let (sz, val_str) = match f_type {
             "u8" | "uint8_t" => {
-                if cur + 1 <= data.len() {
+                if cur < data.len() {
                     (1usize, format!("0x{:02X} ({})", data[cur], data[cur]))
                 } else {
                     break;
@@ -52,7 +52,12 @@ pub fn evaluate_imhex_pattern(
             }
             "u32" | "uint32_t" => {
                 if cur + 4 <= data.len() {
-                    let v = u32::from_le_bytes([data[cur], data[cur + 1], data[cur + 2], data[cur + 3]]);
+                    let v = u32::from_le_bytes([
+                        data[cur],
+                        data[cur + 1],
+                        data[cur + 2],
+                        data[cur + 3],
+                    ]);
                     (4usize, format!("0x{:08X} ({})", v, v))
                 } else {
                     break;

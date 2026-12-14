@@ -37,7 +37,11 @@ pub fn decrypt_dotnet_us_stream_strings(us_heap: &[u8], xor_key: u8) -> Vec<Decr
             break;
         }
         // UTF-16LE bytes (last byte in #US blob is the terminal 0x00/0x01 flag)
-        let str_bytes = if len_byte > 1 { &us_heap[pos..pos + len_byte - 1] } else { &[] };
+        let str_bytes = if len_byte > 1 {
+            &us_heap[pos..pos + len_byte - 1]
+        } else {
+            &[]
+        };
         let mut utf16_units = Vec::with_capacity(str_bytes.len() / 2);
         let mut j = 0usize;
         while j + 1 < str_bytes.len() {
@@ -70,7 +74,12 @@ pub fn inline_de4dot_proxy_calls(
     while i + 5 <= patched.len() {
         // CIL `call` (0x28) or `callvirt` (0x6F) followed by 32-bit metadata token
         if patched[i] == 0x28 || patched[i] == 0x6F {
-            let tok = u32::from_le_bytes([patched[i + 1], patched[i + 2], patched[i + 3], patched[i + 4]]);
+            let tok = u32::from_le_bytes([
+                patched[i + 1],
+                patched[i + 2],
+                patched[i + 3],
+                patched[i + 4],
+            ]);
             if let Some(&(_, real_tok)) = proxy_map.iter().find(|&&(p, _)| p == tok) {
                 patched[i] = 0x28; // Direct `call`
                 patched[i + 1..i + 5].copy_from_slice(&real_tok.to_le_bytes());

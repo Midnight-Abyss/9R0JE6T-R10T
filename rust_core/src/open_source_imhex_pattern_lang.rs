@@ -27,7 +27,13 @@ pub fn evaluate_imhex_pattern_script(data: &[u8], script: &str) -> Vec<ImHexEval
     let mut cursor = 0usize;
 
     for raw_line in script.lines() {
-        let line = raw_line.split("//").next().unwrap_or("").trim().trim_end_matches(';').trim();
+        let line = raw_line
+            .split("//")
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_end_matches(';')
+            .trim();
         if line.is_empty() || line.starts_with("struct ") || line == "{" || line == "}" {
             continue;
         }
@@ -35,7 +41,10 @@ pub fn evaluate_imhex_pattern_script(data: &[u8], script: &str) -> Vec<ImHexEval
         // Check optional `@ 0xOFFSET` placement suffix
         let (decl_part, explicit_off) = if let Some((lhs, rhs)) = line.split_once('@') {
             let off_str = rhs.trim();
-            let parsed = if let Some(h) = off_str.strip_prefix("0x").or_else(|| off_str.strip_prefix("0X")) {
+            let parsed = if let Some(h) = off_str
+                .strip_prefix("0x")
+                .or_else(|| off_str.strip_prefix("0X"))
+            {
                 usize::from_str_radix(h, 16).ok()
             } else {
                 off_str.parse::<usize>().ok()
@@ -72,7 +81,11 @@ pub fn evaluate_imhex_pattern_script(data: &[u8], script: &str) -> Vec<ImHexEval
                 (*env.get(len_expr).unwrap_or(&0)) as usize
             };
             let end = (cursor + count).min(data.len());
-            let slice = if cursor <= end { &data[cursor..end] } else { &[] };
+            let slice = if cursor <= end {
+                &data[cursor..end]
+            } else {
+                &[]
+            };
             let formatted = if ty_tok == "char" {
                 format!("{:?}", String::from_utf8_lossy(slice))
             } else {

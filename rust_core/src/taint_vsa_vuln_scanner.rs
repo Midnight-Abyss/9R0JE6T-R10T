@@ -16,7 +16,7 @@
 //!      - `CWE-416 & CWE-415`: Use-After-Free (`free` followed by `[reg + disp]` deref) & Double Free
 //!      - `CWE-693`: Writable + Executable (`RWX` / `W^X`) memory section violations
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub const TAINT_NONE: u8 = 0x00;
 pub const TAINT_NETWORK: u8 = 0x01;
@@ -33,10 +33,14 @@ pub struct StrideInterval {
 
 impl StrideInterval {
     pub const fn singleton(val: i64) -> Self {
-        Self { stride: 0, lower: val, upper: val }
+        Self {
+            stride: 0,
+            lower: val,
+            upper: val,
+        }
     }
 
-    pub fn add(self, other: Self) -> Self {
+    pub fn saturating_add(self, other: Self) -> Self {
         Self {
             stride: self.stride.max(other.stride),
             lower: self.lower.saturating_add(other.lower),
@@ -44,7 +48,7 @@ impl StrideInterval {
         }
     }
 
-    pub fn shl(self, shift: u32) -> Self {
+    pub fn shift_left(self, shift: u32) -> Self {
         let factor = 1i64.checked_shl(shift).unwrap_or(1);
         Self {
             stride: (self.stride.max(1)).wrapping_shl(shift),
@@ -107,13 +111,55 @@ impl RustTaintVsaVulnEngine {
 
         // 1. Scan binary import/symbol strings for CWE-120/787 and CWE-78 sinks
         let sink_catalog: &[(&[u8], &str, &str, f32, &str)] = &[
-            (b"\0gets\0", "CWE-120", "CRITICAL", 9.8, "Unbounded stack read via gets()"),
-            (b"\0strcpy\0", "CWE-120", "HIGH", 8.4, "Unbounded string copy via strcpy()"),
-            (b"\0strcat\0", "CWE-120", "HIGH", 8.1, "Unbounded string concatenation via strcat()"),
-            (b"\0sprintf\0", "CWE-787", "HIGH", 8.2, "Unbounded formatted write via sprintf()"),
-            (b"\0system\0", "CWE-78", "CRITICAL", 9.3, "Direct OS shell command execution via system()"),
-            (b"\0popen\0", "CWE-78", "HIGH", 8.8, "OS command pipe execution via popen()"),
-            (b"\0WinExec\0", "CWE-78", "HIGH", 8.5, "Windows process execution sink via WinExec()"),
+            (
+                b"\0gets\0",
+                "CWE-120",
+                "CRITICAL",
+                9.8,
+                "Unbounded stack read via gets()",
+            ),
+            (
+                b"\0strcpy\0",
+                "CWE-120",
+                "HIGH",
+                8.4,
+                "Unbounded string copy via strcpy()",
+            ),
+            (
+                b"\0strcat\0",
+                "CWE-120",
+                "HIGH",
+                8.1,
+                "Unbounded string concatenation via strcat()",
+            ),
+            (
+                b"\0sprintf\0",
+                "CWE-787",
+                "HIGH",
+                8.2,
+                "Unbounded formatted write via sprintf()",
+            ),
+            (
+                b"\0system\0",
+                "CWE-78",
+                "CRITICAL",
+                9.3,
+                "Direct OS shell command execution via system()",
+            ),
+            (
+                b"\0popen\0",
+                "CWE-78",
+                "HIGH",
+                8.8,
+                "OS command pipe execution via popen()",
+            ),
+            (
+                b"\0WinExec\0",
+                "CWE-78",
+                "HIGH",
+                8.5,
+                "Windows process execution sink via WinExec()",
+            ),
         ];
 
         for &(needle, cwe, sev, cvss, desc) in sink_catalog {
@@ -150,13 +196,19 @@ impl RustTaintVsaVulnEngine {
             } else if m == "add" && parts.len() >= 2 {
                 let dst = parts[0].to_lowercase();
                 if let Ok(imm) = parts[1].trim_start_matches("0x").parse::<i64>() {
-                    let prev = self.reg_vsa.get(&dst).copied().unwrap_or(StrideInterval::singleton(0));
-                    self.reg_vsa.insert(dst, prev.add(StrideInterval::singleton(imm)));
+                    let prev = self
+                        .reg_vsa
+                        .get(&dst)
+                        .copied()
+                        .unwrap_or(StrideInterval::singleton(0));
+                    self.reg_vsa
+                        .insert(dst, prev.saturating_add(StrideInterval::singleton(imm)));
                 }
             }
 
             // Check if any freed register is dereferenced (`[rdi...`) -> CWE-416 Use-After-Free
-            let freed_keys: Vec<(String, u64)> = freed_regs.iter().map(|(k, &v)| (k.clone(), v)).collect();
+            let freed_keys: Vec<(String, u64)> =
+                freed_regs.iter().map(|(k, &v)| (k.clone(), v)).collect();
             for (f_reg, free_va) in freed_keys {
                 if op_str.to_lowercase().contains(&format!("[{}", f_reg)) {
                     findings.push(RustCweFinding {
@@ -182,7 +234,10 @@ impl RustTaintVsaVulnEngine {
                 }
 
                 // CWE-190: imul/shl before malloc/HeapAlloc without bounds check
-                if matches!(target, "malloc" | "calloc" | "realloc" | "HeapAlloc" | "VirtualAlloc") {
+                if matches!(
+                    target,
+                    "malloc" | "calloc" | "realloc" | "HeapAlloc" | "VirtualAlloc"
+                ) {
                     let win_start = idx.saturating_sub(5);
                     let has_mul = insns[win_start..idx]
                         .iter()
@@ -257,7 +312,8 @@ impl RustTaintVsaVulnEngine {
                 cvss_score: 7.8,
                 location_va: 0x405000,
                 sink_name: "RWX_SECTION".to_string(),
-                description: "Section marked both Writable and Executable (W^X violation)".to_string(),
+                description: "Section marked both Writable and Executable (W^X violation)"
+                    .to_string(),
             });
         }
 
@@ -281,5 +337,11 @@ impl RustTaintVsaVulnEngine {
             register_vsa_bounds: self.reg_vsa.clone(),
             tainted_sinks_reached: tainted_sinks,
         }
+    }
+}
+
+impl Default for RustTaintVsaVulnEngine {
+    fn default() -> Self {
+        Self::new()
     }
 }

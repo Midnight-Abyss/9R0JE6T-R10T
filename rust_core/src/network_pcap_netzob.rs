@@ -106,7 +106,10 @@ pub fn dissect_pcap_and_infer_protocol(data: &[u8]) -> NetworkProtocolReport {
                 dst_port = u16::from_be_bytes([pkt[l4_off + 2], pkt[l4_off + 3]]);
                 l7_slice = &pkt[l4_off + 8..];
             }
-            let ep = format!("{}:{} -> {}:{} ({})", src_ip, src_port, dst_ip, dst_port, l4_proto);
+            let ep = format!(
+                "{}:{} -> {}:{} ({})",
+                src_ip, src_port, dst_ip, dst_port, l4_proto
+            );
             if !endpoints.contains(&ep) {
                 endpoints.push(ep);
             }
@@ -147,7 +150,10 @@ pub fn dissect_pcap_and_infer_protocol(data: &[u8]) -> NetworkProtocolReport {
                 }
             }
             if prefix_len > 0 {
-                let magic_hex: String = first[..prefix_len].iter().map(|b| format!("{:02X}", b)).collect();
+                let magic_hex: String = first[..prefix_len]
+                    .iter()
+                    .map(|b| format!("{:02X}", b))
+                    .collect();
                 format!(
                     "struct InferredProtocol {{ u8 magic[{}] = 0x{}; u16 length; u8 payload[]; }};",
                     prefix_len, magic_hex

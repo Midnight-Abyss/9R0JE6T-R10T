@@ -49,7 +49,8 @@ pub fn parse_dwarf_cu_header(debug_info: &[u8]) -> Option<DwarfCompilationUnitHe
     if debug_info.len() < 11 {
         return None;
     }
-    let unit_length = u32::from_le_bytes([debug_info[0], debug_info[1], debug_info[2], debug_info[3]]);
+    let unit_length =
+        u32::from_le_bytes([debug_info[0], debug_info[1], debug_info[2], debug_info[3]]);
     let version = u16::from_le_bytes([debug_info[4], debug_info[5]]);
 
     if version == 5 {
@@ -58,7 +59,8 @@ pub fn parse_dwarf_cu_header(debug_info: &[u8]) -> Option<DwarfCompilationUnitHe
         }
         let unit_type = debug_info[6];
         let address_size = debug_info[7];
-        let debug_abbrev_offset = u32::from_le_bytes([debug_info[8], debug_info[9], debug_info[10], debug_info[11]]);
+        let debug_abbrev_offset =
+            u32::from_le_bytes([debug_info[8], debug_info[9], debug_info[10], debug_info[11]]);
         Some(DwarfCompilationUnitHeader {
             unit_length,
             version,
@@ -68,7 +70,8 @@ pub fn parse_dwarf_cu_header(debug_info: &[u8]) -> Option<DwarfCompilationUnitHe
             header_size: 12,
         })
     } else if (2..=4).contains(&version) {
-        let debug_abbrev_offset = u32::from_le_bytes([debug_info[6], debug_info[7], debug_info[8], debug_info[9]]);
+        let debug_abbrev_offset =
+            u32::from_le_bytes([debug_info[6], debug_info[7], debug_info[8], debug_info[9]]);
         let address_size = debug_info[10];
         Some(DwarfCompilationUnitHeader {
             unit_length,
@@ -84,7 +87,10 @@ pub fn parse_dwarf_cu_header(debug_info: &[u8]) -> Option<DwarfCompilationUnitHe
 }
 
 /// Decode a sequence of `(abbrev_code, tag)` DIE records following a DWARF Compilation Unit header
-pub fn decode_dwarf_die_stream(debug_info: &[u8], abbrev_table: &[(u64, u64)]) -> Vec<DwarfDieEntry> {
+pub fn decode_dwarf_die_stream(
+    debug_info: &[u8],
+    abbrev_table: &[(u64, u64)],
+) -> Vec<DwarfDieEntry> {
     let hdr = match parse_dwarf_cu_header(debug_info) {
         Some(h) => h,
         None => return Vec::new(),

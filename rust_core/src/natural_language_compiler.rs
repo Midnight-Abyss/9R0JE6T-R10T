@@ -109,7 +109,11 @@ impl fmt::Display for CompileError {
 }
 
 fn normalize(input: &str) -> String {
-    input.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+    input
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 fn tokenize(input: &str) -> Vec<String> {
@@ -119,8 +123,12 @@ fn tokenize(input: &str) -> Vec<String> {
         if ch.is_alphanumeric() || ch == '_' {
             current.push(ch);
         } else {
-            if !current.is_empty() { tokens.push(std::mem::take(&mut current)); }
-            if matches!(ch, ';' | '.' | ',' | '\n') { tokens.push("§".to_string()); }
+            if !current.is_empty() {
+                tokens.push(std::mem::take(&mut current));
+            }
+            if matches!(ch, ';' | '.' | ',' | '\n') {
+                tokens.push("§".to_string());
+            }
         }
     }
     if !current.is_empty() {
@@ -132,9 +140,9 @@ fn tokenize(input: &str) -> Vec<String> {
 fn contains_phrase(tokens: &[String], phrase: &str) -> bool {
     let wanted: Vec<String> = tokenize(phrase);
     !wanted.is_empty()
-        && tokens.windows(wanted.len()).any(|window| {
-            window.iter().zip(wanted.iter()).all(|(a, b)| a == b)
-        })
+        && tokens
+            .windows(wanted.len())
+            .any(|window| window.iter().zip(wanted.iter()).all(|(a, b)| a == b))
 }
 
 fn has_any(tokens: &[String], phrases: &[&str]) -> bool {
@@ -155,12 +163,10 @@ fn is_negated_clause(tokens: &[String]) -> bool {
             )
     });
     let contraction = has_any(prefix, &["don't"]) && !has_any(prefix, &["don't just"]);
-    explicit_not
-        || contraction
-        || has_any(prefix, &["never", "exclude", "avoid", "without", "no"])
+    explicit_not || contraction || has_any(prefix, &["never", "exclude", "avoid", "without", "no"])
 }
 
-fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
+fn clause_tokens(tokens: &[String]) -> Vec<&[String]> {
     let mut clauses = Vec::new();
     let mut start = 0;
     for (index, token) in tokens.iter().enumerate() {
@@ -184,24 +190,35 @@ fn extract_target(input: &str) -> Option<String> {
     // ASCII marker folding preserves byte offsets into the original UTF-8 input.
     let lower = input.to_ascii_lowercase();
     let markers = [
-        "target file:", "target file ", "target:", "target ",
-        "file:", "file ", "binary:", "binary ", "artifact:", "artifact ",
+        "target file:",
+        "target file ",
+        "target:",
+        "target ",
+        "file:",
+        "file ",
+        "binary:",
+        "binary ",
+        "artifact:",
+        "artifact ",
     ];
     for marker in markers {
         if let Some(index) = lower.find(marker) {
             let rest = input[index + marker.len()..].trim_start();
-            if rest.is_empty() { continue; }
-            let candidate = if let Some(quote) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') {
-                let after_quote = &rest[quote.len_utf8()..];
-                match after_quote.find(quote) {
-                    Some(end) => &after_quote[..end],
-                    None => continue,
-                }
-            } else {
-                rest.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')'))
-                    .next()
-                    .unwrap_or("")
-            };
+            if rest.is_empty() {
+                continue;
+            }
+            let candidate =
+                if let Some(quote) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') {
+                    let after_quote = &rest[quote.len_utf8()..];
+                    match after_quote.find(quote) {
+                        Some(end) => &after_quote[..end],
+                        None => continue,
+                    }
+                } else {
+                    rest.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')'))
+                        .next()
+                        .unwrap_or("")
+                };
             let candidate = candidate.trim();
             let looks_like_path = candidate.starts_with('/')
                 || candidate.starts_with("./")
@@ -209,9 +226,16 @@ fn extract_target(input: &str) -> Option<String> {
                 || candidate.starts_with("~/")
                 || candidate.contains('/')
                 || candidate.contains('\\')
-                || candidate.rsplit('/').next().unwrap_or(candidate).contains('.');
-            if !candidate.is_empty() && candidate.len() <= 4096 && looks_like_path
-                && !candidate.chars().any(|c| c.is_control()) {
+                || candidate
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(candidate)
+                    .contains('.');
+            if !candidate.is_empty()
+                && candidate.len() <= 4096
+                && looks_like_path
+                && !candidate.chars().any(|c| c.is_control())
+            {
                 return Some(candidate.to_string());
             }
         }
@@ -220,19 +244,31 @@ fn extract_target(input: &str) -> Option<String> {
 }
 
 fn extract_format(tokens: &[String]) -> Option<String> {
-    if has_any(tokens, &["pe", "portable executable"]) { Some("PE".to_string()) }
-    else if has_any(tokens, &["elf"]) { Some("ELF".to_string()) }
-    else if has_any(tokens, &["mach o", "macho", "mach-o"]) { Some("Mach-O".to_string()) }
-    else if has_any(tokens, &["wasm", "webassembly"]) { Some("WASM".to_string()) }
-    else { None }
+    if has_any(tokens, &["pe", "portable executable"]) {
+        Some("PE".to_string())
+    } else if has_any(tokens, &["elf"]) {
+        Some("ELF".to_string())
+    } else if has_any(tokens, &["mach o", "macho", "mach-o"]) {
+        Some("Mach-O".to_string())
+    } else if has_any(tokens, &["wasm", "webassembly"]) {
+        Some("WASM".to_string())
+    } else {
+        None
+    }
 }
 
 fn extract_architecture(tokens: &[String]) -> Option<String> {
-    if has_any(tokens, &["x86 64", "x86_64", "amd64", "x64"]) { Some("x86_64".to_string()) }
-    else if has_any(tokens, &["aarch64", "arm64"]) { Some("ARM64".to_string()) }
-    else if has_any(tokens, &["i386", "i686", "x86"]) { Some("x86".to_string()) }
-    else if has_any(tokens, &["mips", "mips64"]) { Some("MIPS".to_string()) }
-    else { None }
+    if has_any(tokens, &["x86 64", "x86_64", "amd64", "x64"]) {
+        Some("x86_64".to_string())
+    } else if has_any(tokens, &["aarch64", "arm64"]) {
+        Some("ARM64".to_string())
+    } else if has_any(tokens, &["i386", "i686", "x86"]) {
+        Some("x86".to_string())
+    } else if has_any(tokens, &["mips", "mips64"]) {
+        Some("MIPS".to_string())
+    } else {
+        None
+    }
 }
 
 fn requested_evidence(tokens: &[String]) -> Vec<String> {
@@ -243,29 +279,43 @@ fn requested_evidence(tokens: &[String]) -> Vec<String> {
         ("EXPORTS", &["exports", "export table"]),
         ("STRINGS", &["strings", "string references"]),
         ("DISASSEMBLY", &["disassembly", "disassemble", "assembly"]),
-        ("DECOMPILED_CODE", &["decompiled code", "decompilation", "pseudocode"]),
+        (
+            "DECOMPILED_CODE",
+            &["decompiled code", "decompilation", "pseudocode"],
+        ),
         ("TAINT_PATH", &["taint path", "source to sink", "data flow"]),
-        ("MITIGATIONS", &["mitigations", "checksec", "security protections"]),
+        (
+            "MITIGATIONS",
+            &["mitigations", "checksec", "security protections"],
+        ),
         ("DETECTION_RULES", &["yara", "sigma", "detection rules"]),
         ("ENTROPY", &["entropy", "section entropy"]),
         ("SYMBOLS", &["symbols", "symbol table"]),
     ];
     let mut result = Vec::new();
     for (label, phrases) in evidence {
-        if has_any(tokens, phrases) { push_unique(&mut result, label); }
+        if has_any(tokens, phrases) {
+            push_unique(&mut result, label);
+        }
     }
     result
 }
 
 fn numeric_prefix(token: &str) -> Option<u64> {
     let digits: String = token.chars().take_while(|c| c.is_ascii_digit()).collect();
-    if digits.is_empty() { None } else { digits.parse().ok() }
+    if digits.is_empty() {
+        None
+    } else {
+        digits.parse().ok()
+    }
 }
 
 fn budget_number_before_unit(tokens: &[String], units: &[&str]) -> Option<u64> {
     for index in 1..tokens.len() {
         if units.contains(&tokens[index].as_str()) {
-            if let Some(value) = numeric_prefix(&tokens[index - 1]) { return Some(value); }
+            if let Some(value) = numeric_prefix(&tokens[index - 1]) {
+                return Some(value);
+            }
         }
     }
     None
@@ -274,7 +324,9 @@ fn budget_number_before_unit(tokens: &[String], units: &[&str]) -> Option<u64> {
 fn budget_number_after_label(tokens: &[String], labels: &[&str]) -> Option<u64> {
     for index in 0..tokens.len().saturating_sub(1) {
         if labels.contains(&tokens[index].as_str()) {
-            if let Some(value) = numeric_prefix(&tokens[index + 1]) { return Some(value); }
+            if let Some(value) = numeric_prefix(&tokens[index + 1]) {
+                return Some(value);
+            }
         }
     }
     None
@@ -283,8 +335,7 @@ fn budget_number_after_label(tokens: &[String], labels: &[&str]) -> Option<u64> 
 fn is_size_unit(unit: &str) -> bool {
     matches!(
         unit,
-        "b" | "byte" | "bytes"
-            | "kb" | "kib" | "mb" | "mib" | "gb" | "gib" | "tb" | "tib"
+        "b" | "byte" | "bytes" | "kb" | "kib" | "mb" | "mib" | "gb" | "gib" | "tb" | "tib"
     )
 }
 
@@ -339,27 +390,36 @@ fn size_budget_after_phrase(tokens: &[String], phrases: &[&str]) -> Option<u64> 
 
 fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> ResourceBudget {
     let mut budget = ResourceBudget::default();
-    if let Some(seconds) = budget_number_before_unit(tokens, &["second", "seconds", "sec", "secs", "s"]) {
+    if let Some(seconds) =
+        budget_number_before_unit(tokens, &["second", "seconds", "sec", "secs", "s"])
+    {
         if seconds == 0 {
-            unresolved.push("A zero-second time budget is invalid; the safe default was retained.".to_string());
+            unresolved.push(
+                "A zero-second time budget is invalid; the safe default was retained.".to_string(),
+            );
         } else {
             budget.wall_time_seconds = seconds.min(300) as u32;
             if seconds > 300 {
                 unresolved.push("Requested wall-time budget exceeded the 300-second compiler ceiling and was clamped.".to_string());
             }
         }
-    } else if let Some(minutes) = budget_number_before_unit(tokens, &["minute", "minutes", "min", "mins", "m"]) {
+    } else if let Some(minutes) =
+        budget_number_before_unit(tokens, &["minute", "minutes", "min", "mins", "m"])
+    {
         let seconds = minutes.saturating_mul(60);
         budget.wall_time_seconds = seconds.clamp(1, 300) as u32;
         if seconds > 300 {
             unresolved.push("Requested wall-time budget exceeded the 300-second compiler ceiling and was clamped.".to_string());
         }
     }
-    if let Some(iterations) = budget_number_before_unit(tokens, &["iteration", "iterations", "iter", "iters"])
-        .or_else(|| budget_number_after_label(tokens, &["iterations", "iteration", "iter"]))
+    if let Some(iterations) =
+        budget_number_before_unit(tokens, &["iteration", "iterations", "iter", "iters"])
+            .or_else(|| budget_number_after_label(tokens, &["iterations", "iteration", "iter"]))
     {
         if iterations == 0 {
-            unresolved.push("A zero-iteration budget is invalid; the safe default was retained.".to_string());
+            unresolved.push(
+                "A zero-iteration budget is invalid; the safe default was retained.".to_string(),
+            );
         } else {
             budget.max_iterations = iterations.min(100) as u32;
             if iterations > 100 {
@@ -373,12 +433,17 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
         &["max input", "input bytes", "input limit", "input"],
     ) {
         if input_bytes == 0 {
-            unresolved.push("A zero-byte input budget is invalid; the safe default was retained.".to_string());
+            unresolved.push(
+                "A zero-byte input budget is invalid; the safe default was retained.".to_string(),
+            );
         } else {
             const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
             budget.max_input_bytes = input_bytes.min(MAX_INPUT_BYTES);
             if input_bytes > MAX_INPUT_BYTES {
-                unresolved.push("Requested input budget exceeded the 64 MiB compiler ceiling and was clamped.".to_string());
+                unresolved.push(
+                    "Requested input budget exceeded the 64 MiB compiler ceiling and was clamped."
+                        .to_string(),
+                );
             }
         }
     }
@@ -388,12 +453,17 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
         &["max output", "output bytes", "output limit", "output"],
     ) {
         if output_bytes == 0 {
-            unresolved.push("A zero-byte output budget is invalid; the safe default was retained.".to_string());
+            unresolved.push(
+                "A zero-byte output budget is invalid; the safe default was retained.".to_string(),
+            );
         } else {
             const MAX_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
             budget.max_output_bytes = output_bytes.min(MAX_OUTPUT_BYTES);
             if output_bytes > MAX_OUTPUT_BYTES {
-                unresolved.push("Requested output budget exceeded the 16 MiB compiler ceiling and was clamped.".to_string());
+                unresolved.push(
+                    "Requested output budget exceeded the 16 MiB compiler ceiling and was clamped."
+                        .to_string(),
+                );
             }
         }
     }
@@ -402,11 +472,19 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
         tokens,
         &["max_nodes", "maxnodes", "capabilities", "capability_nodes"],
     )
-    .or_else(|| size_budget_after_phrase(tokens, &["max capability nodes", "capability nodes", "max nodes"]))
+    .or_else(|| {
+        size_budget_after_phrase(
+            tokens,
+            &["max capability nodes", "capability nodes", "max nodes"],
+        )
+    })
     .or_else(|| budget_number_before_unit(tokens, &["capability", "capabilities", "node", "nodes"]))
     {
         if nodes == 0 {
-            unresolved.push("A zero-capability-node budget is invalid; the safe default was retained.".to_string());
+            unresolved.push(
+                "A zero-capability-node budget is invalid; the safe default was retained."
+                    .to_string(),
+            );
         } else {
             budget.max_capability_nodes = nodes.min(64) as u32;
             if nodes > 64 {
@@ -419,14 +497,111 @@ fn parse_resource_budget(tokens: &[String], unresolved: &mut Vec<String>) -> Res
 
 fn objective_groups() -> &'static [(Objective, &'static [&'static str])] {
     &[
-        (Objective::CrashRootCause, &["root cause", "core dump", "segmentation fault", "segfault", "crash", "panic", "exception"]),
-        (Objective::InputValidation, &["input validation", "bounds check", "length check", "sanitize", "validation", "validate"]),
-        (Objective::DataFlowTracing, &["data flow", "dataflow", "source to sink", "taint", "trace data", "trace the data"]),
-        (Objective::SuspiciousBehavior, &["suspicious behavior", "anti debug", "anti debugging", "persistence", "malware", "trojan", "evasion", "hollowing"]),
-        (Objective::BinaryDiffing, &["binary diff", "compare binaries", "compare versions", "diff", "compare", "patch"]),
-        (Objective::VulnerabilityResearch, &["buffer overflow", "use after free", "format string", "memory corruption", "vulnerability research", "vulnerability analysis", "analyze for vulnerabilities", "vulnerabilities", "vulnerability", "vuln analysis", "vulns", "vuln", "exploit", "cwe", "cve", "rop", "gadget"]),
-        (Objective::ConfigExtraction, &["configuration", "config", "embedded url", "embedded endpoint", "extract strings", "secret", "domain", "endpoint"]),
-        (Objective::ArchitectureMapping, &["call graph", "callgraph", "architecture", "map functions", "function map", "modules", "components"]),
+        (
+            Objective::CrashRootCause,
+            &[
+                "root cause",
+                "core dump",
+                "segmentation fault",
+                "segfault",
+                "crash",
+                "panic",
+                "exception",
+            ],
+        ),
+        (
+            Objective::InputValidation,
+            &[
+                "input validation",
+                "bounds check",
+                "length check",
+                "sanitize",
+                "validation",
+                "validate",
+            ],
+        ),
+        (
+            Objective::DataFlowTracing,
+            &[
+                "data flow",
+                "dataflow",
+                "source to sink",
+                "taint",
+                "trace data",
+                "trace the data",
+            ],
+        ),
+        (
+            Objective::SuspiciousBehavior,
+            &[
+                "suspicious behavior",
+                "anti debug",
+                "anti debugging",
+                "persistence",
+                "malware",
+                "trojan",
+                "evasion",
+                "hollowing",
+            ],
+        ),
+        (
+            Objective::BinaryDiffing,
+            &[
+                "binary diff",
+                "compare binaries",
+                "compare versions",
+                "diff",
+                "compare",
+                "patch",
+            ],
+        ),
+        (
+            Objective::VulnerabilityResearch,
+            &[
+                "buffer overflow",
+                "use after free",
+                "format string",
+                "memory corruption",
+                "vulnerability research",
+                "vulnerability analysis",
+                "analyze for vulnerabilities",
+                "vulnerabilities",
+                "vulnerability",
+                "vuln analysis",
+                "vulns",
+                "vuln",
+                "exploit",
+                "cwe",
+                "cve",
+                "rop",
+                "gadget",
+            ],
+        ),
+        (
+            Objective::ConfigExtraction,
+            &[
+                "configuration",
+                "config",
+                "embedded url",
+                "embedded endpoint",
+                "extract strings",
+                "secret",
+                "domain",
+                "endpoint",
+            ],
+        ),
+        (
+            Objective::ArchitectureMapping,
+            &[
+                "call graph",
+                "callgraph",
+                "architecture",
+                "map functions",
+                "function map",
+                "modules",
+                "components",
+            ],
+        ),
     ]
 }
 
@@ -453,7 +628,7 @@ fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
     for (objective, phrases) in objective_groups() {
         for phrase in *phrases {
             let phrase_len = tokenize(phrase).len();
-            if contains_phrase(tokens, phrase) && best.map_or(true, |(_, n)| phrase_len > n) {
+            if contains_phrase(tokens, phrase) && best.is_none_or(|(_, n)| phrase_len > n) {
                 best = Some((*objective, phrase_len));
             }
         }
@@ -463,19 +638,27 @@ fn objective_for_clause(tokens: &[String]) -> Option<Objective> {
 
 fn objective_capabilities(objective: Objective, output: &mut Vec<String>) {
     let common = ["rust_zero_copy_parser", "whole_binary_indexer"];
-    for item in common { push_unique(output, item); }
+    for item in common {
+        push_unique(output, item);
+    }
     let selected: &[&str] = match objective {
         Objective::ConfigExtraction => &["yara_sigma_synthesizer", "ida_universal_loader"],
         Objective::CrashRootCause => &["ghidra_pcode_ssa", "datalog_vsa_taint"],
-        Objective::InputValidation => &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"],
+        Objective::InputValidation => {
+            &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"]
+        }
         Objective::DataFlowTracing => &["ghidra_pcode_ssa", "datalog_vsa_taint"],
         Objective::SuspiciousBehavior => &["yara_sigma_synthesizer", "ida_universal_loader"],
         Objective::BinaryDiffing => &["whole_binary_indexer", "ghidra_pcode_ssa"],
-        Objective::VulnerabilityResearch => &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"],
+        Objective::VulnerabilityResearch => {
+            &["ghidra_pcode_ssa", "datalog_vsa_taint", "smt_solver_engine"]
+        }
         Objective::ArchitectureMapping => &["whole_binary_indexer", "ghidra_pcode_ssa"],
         Objective::GeneralRecon => &["rust_zero_copy_parser", "whole_binary_indexer"],
     };
-    for item in selected { push_unique(output, item); }
+    for item in selected {
+        push_unique(output, item);
+    }
 }
 
 fn push_unique(output: &mut Vec<String>, value: &str) {
@@ -485,38 +668,89 @@ fn push_unique(output: &mut Vec<String>, value: &str) {
 }
 
 pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
-    if input.trim().is_empty() { return Err(CompileError::Empty); }
-    if input.len() > MAX_INTENT_BYTES { return Err(CompileError::TooLong); }
+    if input.trim().is_empty() {
+        return Err(CompileError::Empty);
+    }
+    if input.len() > MAX_INTENT_BYTES {
+        return Err(CompileError::TooLong);
+    }
 
     let normalized_text = normalize(input);
     let tokens = tokenize(&normalized_text);
-    if tokens.len() > MAX_TOKENS { return Err(CompileError::TooManyTokens); }
+    if tokens.len() > MAX_TOKENS {
+        return Err(CompileError::TooManyTokens);
+    }
     let alternatives_present = tokens.iter().any(|token| token == "or");
     let clauses = clause_tokens(&tokens);
-    if clauses.len() > MAX_CLAUSES { return Err(CompileError::TooManyClauses); }
+    if clauses.len() > MAX_CLAUSES {
+        return Err(CompileError::TooManyClauses);
+    }
 
-    let static_only = has_any(&tokens, &[
-        "static only", "static analysis only", "do not execute", "don't execute",
-        "without executing", "without running", "never run", "no dynamic execution",
-        "without dynamic execution", "avoid dynamic execution", "never perform dynamic execution",
-        "do not perform dynamic execution", "don't perform dynamic execution",
-        "do not run", "don't run", "do not fuzz", "don't fuzz", "do not emulate", "don't emulate",
-    ]);
-    let dynamic_requested = has_any(&tokens, &[
-        "execute dynamically", "dynamic execution", "dynamic sandbox", "run in sandbox", "execute in sandbox",
-        "live instrumentation", "instrument at runtime", "runtime instrumentation", "runtime hook",
-        "hook at runtime", "emulate the binary", "fuzz the target", "fuzzing", "run the binary",
-        "run under debugger",
-    ]);
+    let static_only = has_any(
+        &tokens,
+        &[
+            "static only",
+            "static analysis only",
+            "do not execute",
+            "don't execute",
+            "without executing",
+            "without running",
+            "never run",
+            "no dynamic execution",
+            "without dynamic execution",
+            "avoid dynamic execution",
+            "never perform dynamic execution",
+            "do not perform dynamic execution",
+            "don't perform dynamic execution",
+            "do not run",
+            "don't run",
+            "do not fuzz",
+            "don't fuzz",
+            "do not emulate",
+            "don't emulate",
+        ],
+    );
+    let dynamic_requested = has_any(
+        &tokens,
+        &[
+            "execute dynamically",
+            "dynamic execution",
+            "dynamic sandbox",
+            "run in sandbox",
+            "execute in sandbox",
+            "live instrumentation",
+            "instrument at runtime",
+            "runtime instrumentation",
+            "runtime hook",
+            "hook at runtime",
+            "emulate the binary",
+            "fuzz the target",
+            "fuzzing",
+            "run the binary",
+            "run under debugger",
+        ],
+    );
     let dynamic_blocked_by_static_only = static_only && dynamic_requested;
     let modification_requested = clauses.iter().any(|clause| {
         has_any(
             clause,
             &[
-                "patch binary", "patch the binary", "patch target", "patch the target",
-                "modify binary", "modify the binary", "modify artifact", "modify the artifact",
-                "apply patch", "apply a patch", "overwrite binary", "overwrite the binary",
-                "write to binary", "write to the binary", "inject payload", "deploy payload",
+                "patch binary",
+                "patch the binary",
+                "patch target",
+                "patch the target",
+                "modify binary",
+                "modify the binary",
+                "modify artifact",
+                "modify the artifact",
+                "apply patch",
+                "apply a patch",
+                "overwrite binary",
+                "overwrite the binary",
+                "write to binary",
+                "write to the binary",
+                "inject payload",
+                "deploy payload",
             ],
         ) && !is_negated_clause(clause)
     });
@@ -526,23 +760,28 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     let mut objectives = Vec::new();
     for clause in &clauses {
         if let Some(objective) = objective_for_clause(clause) {
-            if !objectives.contains(&objective) { objectives.push(objective); }
+            if !objectives.contains(&objective) {
+                objectives.push(objective);
+            }
         }
     }
-    if objectives.is_empty() { objectives.push(Objective::GeneralRecon); }
+    if objectives.is_empty() {
+        objectives.push(Objective::GeneralRecon);
+    }
 
     // Negated objectives are not silently compiled as requested work.
-    let negated_objective = clauses.iter().any(|clause| {
-        is_negated_clause(clause) && objective_for_clause(clause).is_some()
-    });
+    let negated_objective = clauses
+        .iter()
+        .any(|clause| is_negated_clause(clause) && objective_for_clause(clause).is_some());
     if negated_objective {
         objectives.retain(|objective| {
             !clauses.iter().any(|clause| {
-                is_negated_clause(clause)
-                    && objective_for_clause(clause) == Some(*objective)
+                is_negated_clause(clause) && objective_for_clause(clause) == Some(*objective)
             })
         });
-        if objectives.is_empty() { objectives.push(Objective::GeneralRecon); }
+        if objectives.is_empty() {
+            objectives.push(Objective::GeneralRecon);
+        }
     }
 
     let requires_clarification = alternatives_present
@@ -572,7 +811,9 @@ pub fn compile_intent(input: &str) -> Result<IntentPlan, CompileError> {
     }
 
     let mut capability_nodes = Vec::new();
-    for objective in &objectives { objective_capabilities(*objective, &mut capability_nodes); }
+    for objective in &objectives {
+        objective_capabilities(*objective, &mut capability_nodes);
+    }
 
     Ok(IntentPlan {
         normalized_text,
@@ -612,7 +853,9 @@ fn json_escape(input: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if c.is_control() => { let _ = write!(out, "\\u{:04x}", c as u32); }
+            c if c.is_control() => {
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
             c => out.push(c),
         }
     }
@@ -621,14 +864,51 @@ fn json_escape(input: &str) -> String {
 
 impl IntentPlan {
     pub fn to_json(&self) -> String {
-        let objectives = self.objectives.iter().map(|v| format!("\"{}\"", v.as_str())).collect::<Vec<_>>().join(",");
-        let nodes = self.capability_nodes.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let unresolved = self.unresolved.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let assumptions = self.assumptions.iter().map(|v| format!("\"{}\"", json_escape(v))).collect::<Vec<_>>().join(",");
-        let target = self.target.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let target_format = self.target_format.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let target_architecture = self.target_architecture.as_ref().map(|value| format!("\"{}\"", json_escape(value))).unwrap_or_else(|| "null".to_string());
-        let evidence = self.requested_evidence.iter().map(|value| format!("\"{}\"", json_escape(value))).collect::<Vec<_>>().join(",");
+        let objectives = self
+            .objectives
+            .iter()
+            .map(|v| format!("\"{}\"", v.as_str()))
+            .collect::<Vec<_>>()
+            .join(",");
+        let nodes = self
+            .capability_nodes
+            .iter()
+            .map(|v| format!("\"{}\"", json_escape(v)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let unresolved = self
+            .unresolved
+            .iter()
+            .map(|v| format!("\"{}\"", json_escape(v)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let assumptions = self
+            .assumptions
+            .iter()
+            .map(|v| format!("\"{}\"", json_escape(v)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let target = self
+            .target
+            .as_ref()
+            .map(|value| format!("\"{}\"", json_escape(value)))
+            .unwrap_or_else(|| "null".to_string());
+        let target_format = self
+            .target_format
+            .as_ref()
+            .map(|value| format!("\"{}\"", json_escape(value)))
+            .unwrap_or_else(|| "null".to_string());
+        let target_architecture = self
+            .target_architecture
+            .as_ref()
+            .map(|value| format!("\"{}\"", json_escape(value)))
+            .unwrap_or_else(|| "null".to_string());
+        let evidence = self
+            .requested_evidence
+            .iter()
+            .map(|value| format!("\"{}\"", json_escape(value)))
+            .collect::<Vec<_>>()
+            .join(",");
         format!(
             "{{\"status\":\"ok\",\"schema_version\":{},\"normalized_intent\":\"{}\",\"objectives\":[{}],\"static_only\":{},\"dynamic_requested\":{},\"dynamic_blocked_by_static_only\":{},\"requires_hil\":{},\"ambiguous\":{},\"alternatives_present\":{},\"requires_clarification\":{},\"target\":{},\"target_format\":{},\"target_architecture\":{},\"requested_evidence\":[{}],\"resource_budget\":{{\"wall_time_seconds\":{},\"max_iterations\":{},\"max_input_bytes\":{},\"max_output_bytes\":{},\"max_capability_nodes\":{}}},\"capability_nodes\":[{}],\"unresolved\":[{}],\"assumptions\":[{}],\"execution_performed\":false}}",
             INTENT_SCHEMA_VERSION, json_escape(&self.normalized_text), objectives, self.static_only, self.dynamic_requested,
@@ -648,14 +928,38 @@ mod tests {
     #[test]
     fn objective_phrase_corpus_covers_every_supported_objective() {
         let cases = [
-            ("Extract the embedded endpoint from the binary", Objective::ConfigExtraction),
-            ("Find the segmentation fault root cause", Objective::CrashRootCause),
-            ("Validate the input bounds check", Objective::InputValidation),
-            ("Trace data flow from source to sink", Objective::DataFlowTracing),
-            ("Inspect suspicious anti-debugging behavior", Objective::SuspiciousBehavior),
-            ("Compare binaries across two versions", Objective::BinaryDiffing),
-            ("Research a possible buffer overflow vulnerability", Objective::VulnerabilityResearch),
-            ("Map the architecture and call graph", Objective::ArchitectureMapping),
+            (
+                "Extract the embedded endpoint from the binary",
+                Objective::ConfigExtraction,
+            ),
+            (
+                "Find the segmentation fault root cause",
+                Objective::CrashRootCause,
+            ),
+            (
+                "Validate the input bounds check",
+                Objective::InputValidation,
+            ),
+            (
+                "Trace data flow from source to sink",
+                Objective::DataFlowTracing,
+            ),
+            (
+                "Inspect suspicious anti-debugging behavior",
+                Objective::SuspiciousBehavior,
+            ),
+            (
+                "Compare binaries across two versions",
+                Objective::BinaryDiffing,
+            ),
+            (
+                "Research a possible buffer overflow vulnerability",
+                Objective::VulnerabilityResearch,
+            ),
+            (
+                "Map the architecture and call graph",
+                Objective::ArchitectureMapping,
+            ),
         ];
 
         for (request, expected) in cases {
@@ -669,7 +973,10 @@ mod tests {
 
     #[test]
     fn static_trace_is_not_dynamic_execution() {
-        let plan = compile_intent("Trace data flow from socket input to memcpy without running the binary").unwrap();
+        let plan = compile_intent(
+            "Trace data flow from socket input to memcpy without running the binary",
+        )
+        .unwrap();
         assert_eq!(plan.objectives, vec![Objective::DataFlowTracing]);
         assert!(!plan.dynamic_requested);
         assert!(!plan.requires_hil);
@@ -677,7 +984,8 @@ mod tests {
 
     #[test]
     fn explicit_dynamic_request_requires_hil() {
-        let plan = compile_intent("Run the binary in sandbox and inspect suspicious behavior").unwrap();
+        let plan =
+            compile_intent("Run the binary in sandbox and inspect suspicious behavior").unwrap();
         assert!(plan.dynamic_requested);
         assert!(plan.requires_hil);
         assert!(plan.objectives.contains(&Objective::SuspiciousBehavior));
@@ -692,7 +1000,9 @@ mod tests {
 
     #[test]
     fn static_only_wins_over_dynamic_request() {
-        let plan = compile_intent("Execute dynamically but static analysis only; do not run the target").unwrap();
+        let plan =
+            compile_intent("Execute dynamically but static analysis only; do not run the target")
+                .unwrap();
         assert!(plan.dynamic_requested);
         assert!(plan.static_only);
         assert!(plan.dynamic_blocked_by_static_only);
@@ -707,8 +1017,16 @@ mod tests {
 
     #[test]
     fn conjunction_compiles_multiple_objectives() {
-        let plan = compile_intent("Map the call graph and compare binaries then trace data flow").unwrap();
-        assert_eq!(plan.objectives, vec![Objective::ArchitectureMapping, Objective::BinaryDiffing, Objective::DataFlowTracing]);
+        let plan =
+            compile_intent("Map the call graph and compare binaries then trace data flow").unwrap();
+        assert_eq!(
+            plan.objectives,
+            vec![
+                Objective::ArchitectureMapping,
+                Objective::BinaryDiffing,
+                Objective::DataFlowTracing
+            ]
+        );
     }
 
     #[test]
@@ -716,12 +1034,16 @@ mod tests {
         let plan = compile_intent("Map the architecture or compare binaries").unwrap();
         assert!(plan.alternatives_present);
         assert!(plan.ambiguous);
-        assert!(plan.unresolved.iter().any(|item| item.contains("alternative")));
+        assert!(plan
+            .unresolved
+            .iter()
+            .any(|item| item.contains("alternative")));
     }
 
     #[test]
     fn negated_objective_is_not_selected() {
-        let plan = compile_intent("Do not perform vulnerability research; map the architecture").unwrap();
+        let plan =
+            compile_intent("Do not perform vulnerability research; map the architecture").unwrap();
         assert_eq!(plan.objectives, vec![Objective::ArchitectureMapping]);
     }
 
@@ -733,13 +1055,19 @@ mod tests {
         .unwrap();
 
         assert_eq!(plan.objectives, vec![Objective::DataFlowTracing]);
-        assert!(plan.unresolved.iter().any(|item| item.contains("negated objective")));
+        assert!(plan
+            .unresolved
+            .iter()
+            .any(|item| item.contains("negated objective")));
         assert!(plan.ambiguous);
     }
 
     #[test]
     fn bounded_input_rejected() {
-        assert_eq!(compile_intent(&"x".repeat(MAX_INTENT_BYTES + 1)), Err(CompileError::TooLong));
+        assert_eq!(
+            compile_intent(&"x".repeat(MAX_INTENT_BYTES + 1)),
+            Err(CompileError::TooLong)
+        );
     }
 
     #[test]
@@ -756,21 +1084,30 @@ mod tests {
 
     #[test]
     fn extracts_quoted_target_with_spaces_without_lowercasing_it() {
-        let plan = compile_intent("Inspect file: \"./Samples/My App.EXE\" and list imports").unwrap();
+        let plan =
+            compile_intent("Inspect file: \"./Samples/My App.EXE\" and list imports").unwrap();
         assert_eq!(plan.target.as_deref(), Some("./Samples/My App.EXE"));
     }
 
     #[test]
     fn parses_and_clamps_explicit_resource_budgets() {
-        let plan = compile_intent("Map architecture within 15 seconds and at most 8 iterations").unwrap();
+        let plan =
+            compile_intent("Map architecture within 15 seconds and at most 8 iterations").unwrap();
         assert_eq!(plan.resource_budget.wall_time_seconds, 15);
         assert_eq!(plan.resource_budget.max_iterations, 8);
 
-        let clamped = compile_intent("Map architecture within 900 seconds and 200 iterations").unwrap();
+        let clamped =
+            compile_intent("Map architecture within 900 seconds and 200 iterations").unwrap();
         assert_eq!(clamped.resource_budget.wall_time_seconds, 300);
         assert_eq!(clamped.resource_budget.max_iterations, 100);
-        assert!(clamped.unresolved.iter().any(|item| item.contains("300-second")));
-        assert!(clamped.unresolved.iter().any(|item| item.contains("100-iteration")));
+        assert!(clamped
+            .unresolved
+            .iter()
+            .any(|item| item.contains("300-second")));
+        assert!(clamped
+            .unresolved
+            .iter()
+            .any(|item| item.contains("100-iteration")));
     }
 
     #[test]
@@ -780,7 +1117,10 @@ mod tests {
             plan.objectives,
             vec![Objective::ArchitectureMapping, Objective::DataFlowTracing]
         );
-        assert!(!plan.unresolved.iter().any(|item| item.contains("negated objective")));
+        assert!(!plan
+            .unresolved
+            .iter()
+            .any(|item| item.contains("negated objective")));
     }
 
     #[test]
@@ -798,12 +1138,13 @@ mod tests {
 
     #[test]
     fn explicit_dynamic_negation_blocks_dynamic_execution() {
-        let plan = compile_intent("Do not perform dynamic execution, but map architecture").unwrap();
+        let plan =
+            compile_intent("Do not perform dynamic execution, but map architecture").unwrap();
         assert!(plan.static_only);
         assert!(plan.dynamic_requested);
         assert!(plan.dynamic_blocked_by_static_only);
         assert!(!plan.requires_hil);
-        assert!(plan.requires_clarification == false);
+        assert!(!plan.requires_clarification);
     }
 
     #[test]
@@ -811,7 +1152,10 @@ mod tests {
         let plan = compile_intent("Patch the binary at offset 0x1000").unwrap();
         assert!(!plan.dynamic_requested);
         assert!(plan.requires_hil);
-        assert!(plan.assumptions.iter().any(|item| item.contains("modification is HIL-gated")));
+        assert!(plan
+            .assumptions
+            .iter()
+            .any(|item| item.contains("modification is HIL-gated")));
     }
 
     #[test]
@@ -827,7 +1171,10 @@ mod tests {
         assert!(plan.static_only);
         assert!(plan.requires_hil);
         assert!(plan.requires_clarification);
-        assert!(plan.unresolved.iter().any(|item| item.contains("conflicts with requested artifact modification")));
+        assert!(plan
+            .unresolved
+            .iter()
+            .any(|item| item.contains("conflicts with requested artifact modification")));
     }
 
     #[test]
@@ -838,7 +1185,10 @@ mod tests {
             "vulnerability research",
         ] {
             let plan = compile_intent(phrase).unwrap();
-            assert!(plan.objectives.contains(&Objective::VulnerabilityResearch), "{phrase}");
+            assert!(
+                plan.objectives.contains(&Objective::VulnerabilityResearch),
+                "{phrase}"
+            );
             assert!(!plan.requires_clarification, "{phrase}");
         }
     }
@@ -854,23 +1204,35 @@ mod tests {
         assert_eq!(plan.resource_budget.max_capability_nodes, 12);
         assert!(plan.unresolved.iter().any(|item| item.contains("64 MiB")));
 
-        let clamped = compile_intent("Map architecture with output 20 MiB and 80 capability nodes").unwrap();
+        let clamped =
+            compile_intent("Map architecture with output 20 MiB and 80 capability nodes").unwrap();
         assert_eq!(clamped.resource_budget.max_output_bytes, 16 * 1024 * 1024);
         assert_eq!(clamped.resource_budget.max_capability_nodes, 64);
-        assert!(clamped.unresolved.iter().any(|item| item.contains("16 MiB")));
-        assert!(clamped.unresolved.iter().any(|item| item.contains("64-node")));
+        assert!(clamped
+            .unresolved
+            .iter()
+            .any(|item| item.contains("16 MiB")));
+        assert!(clamped
+            .unresolved
+            .iter()
+            .any(|item| item.contains("64-node")));
     }
 
     #[test]
     fn zero_size_budget_retains_safe_default_and_reports_uncertainty() {
         let plan = compile_intent("Map architecture with input 0 bytes").unwrap();
         assert_eq!(plan.resource_budget.max_input_bytes, 16 * 1024 * 1024);
-        assert!(plan.unresolved.iter().any(|item| item.contains("zero-byte input")));
+        assert!(plan
+            .unresolved
+            .iter()
+            .any(|item| item.contains("zero-byte input")));
     }
 
     #[test]
     fn output_contains_typed_slots_and_never_executes() {
-        let plan = compile_intent("Map target: ./bin/sample.elf and inspect imports within 20 seconds").unwrap();
+        let plan =
+            compile_intent("Map target: ./bin/sample.elf and inspect imports within 20 seconds")
+                .unwrap();
         let json = plan.to_json();
         assert!(json.contains("\"target\":\"./bin/sample.elf\""));
         assert!(json.contains("\"target_format\":\"ELF\""));

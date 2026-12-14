@@ -50,7 +50,8 @@ impl TritonDseEngine {
     pub fn exec_load_input_byte(&mut self, reg: &str, addr: u64, input_offset: usize) {
         let taint = self.mem_taint.get(&addr).cloned().unwrap_or_default();
         self.reg_taint.insert(reg.to_string(), taint);
-        self.reg_sym.insert(reg.to_string(), SymCcAstNode::InputByte(input_offset));
+        self.reg_sym
+            .insert(reg.to_string(), SymCcAstNode::InputByte(input_offset));
     }
 
     /// Propagate taint and build `SymCcAstNode` across binary ALU operations (`add`, `sub`, `xor`)
@@ -71,7 +72,16 @@ impl TritonDseEngine {
     }
 
     pub fn is_reg_tainted(&self, reg: &str) -> bool {
-        self.reg_taint.get(reg).map(|s| !s.is_empty()).unwrap_or(false)
+        self.reg_taint
+            .get(reg)
+            .map(|s| !s.is_empty())
+            .unwrap_or(false)
+    }
+}
+
+impl Default for TritonDseEngine {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

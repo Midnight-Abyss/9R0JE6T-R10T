@@ -215,3 +215,9 @@ impl UnicornSoftMmu {
         restored_pages
     }
 }
+
+impl Default for UnicornSoftMmu {
+    fn default() -> Self {
+        Self::new()
+    }
+}

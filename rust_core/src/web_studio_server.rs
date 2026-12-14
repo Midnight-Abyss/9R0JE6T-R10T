@@ -14,9 +14,13 @@
 //!      - `GET /api/pipeline?path=...`
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{Error, ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
+use std::path::{Path, PathBuf};
+use std::sync::{
+    atomic::{AtomicUsize, Ordering},
+    Arc,
+};
 use std::time::Duration;
 
 use crate::checksec_cfi_audit::audit_binary_checksec_and_cfi;
@@ -92,14 +96,15 @@ pub fn json_escape(input: &str) -> String {
     out
 }
 
-
 /// Verify that an HTTP `Origin:` header (if present) originates from localhost
 pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
     let mut origin_authority: Option<String> = None;
     let mut host_header: Option<String> = None;
     let mut fetch_site: Option<String> = None;
     for line in raw_headers.lines() {
-        let Some((name, rest)) = line.split_once(':') else { continue };
+        let Some((name, rest)) = line.split_once(':') else {
+            continue;
+        };
         let name = name.trim();
         if name.eq_ignore_ascii_case("host") {
             host_header = Some(rest.trim().to_ascii_lowercase());
@@ -107,17 +112,31 @@ pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
             fetch_site = Some(rest.trim().to_ascii_lowercase());
         } else if name.eq_ignore_ascii_case("origin") {
             let origin = rest.trim();
-            if origin.is_empty() { return false; }
-            let Some((scheme, authority)) = origin.split_once("://") else { return false };
-            if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") { return false; }
-            if authority.contains('@') || authority.contains('/') || authority.contains('?')
-                || authority.contains('#') || authority.contains('\\')
-                || authority.chars().any(char::is_whitespace) {
+            if origin.is_empty() {
+                return false;
+            }
+            let Some((scheme, authority)) = origin.split_once("://") else {
+                return false;
+            };
+            if !matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https") {
+                return false;
+            }
+            if authority.contains('@')
+                || authority.contains('/')
+                || authority.contains('?')
+                || authority.contains('#')
+                || authority.contains('\\')
+                || authority.chars().any(char::is_whitespace)
+            {
                 return false;
             }
             let host = if let Some(rest) = authority.strip_prefix('[') {
-                let Some((host, suffix)) = rest.split_once(']') else { return false };
-                if !suffix.is_empty() && !suffix.starts_with(':') { return false; }
+                let Some((host, suffix)) = rest.split_once(']') else {
+                    return false;
+                };
+                if !suffix.is_empty() && !suffix.starts_with(':') {
+                    return false;
+                }
                 host
             } else {
                 authority.split(':').next().unwrap_or("")
@@ -135,7 +154,10 @@ pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
         } else {
             host.split(':').next().unwrap_or("")
         };
-        if !(local_host.eq_ignore_ascii_case("localhost") || local_host == "127.0.0.1" || local_host == "::1") {
+        if !(local_host.eq_ignore_ascii_case("localhost")
+            || local_host == "127.0.0.1"
+            || local_host == "::1")
+        {
             return false;
         }
     }
@@ -150,18 +172,125 @@ pub fn is_trusted_localhost_origin(raw_headers: &str) -> bool {
     }
 }
 
+fn path_has_symlink_component(path: &Path) -> bool {
+    let mut current = PathBuf::new();
+    for component in path.components() {
+        current.push(component.as_os_str());
+        if fs::symlink_metadata(&current).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(windows)]
+fn same_path(left: &Path, right: &Path) -> bool {
+    left.to_string_lossy()
+        .eq_ignore_ascii_case(&right.to_string_lossy())
+}
+
+#[cfg(not(windows))]
+fn same_path(left: &Path, right: &Path) -> bool {
+    left == right
+}
+
+/// Open a target only after resolving and checking its complete path chain.
+/// On Unix, compare device/inode identity across the pre-open and opened handles
+/// to detect a path replacement between canonicalization and open.
+fn open_target_file(path: &str) -> std::io::Result<fs::File> {
+    let input = Path::new(path);
+    let absolute = if input.is_absolute() {
+        input.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(input)
+    };
+
+    if path_has_symlink_component(&absolute) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "symbolic-link path components are not permitted",
+        ));
+    }
+
+    let canonical = fs::canonicalize(&absolute)?;
+    if !same_path(&canonical, &absolute) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "target path resolves through a symbolic link",
+        ));
+    }
+
+    let before = fs::metadata(&canonical)?;
+    if !before.is_file() {
+        return Err(Error::new(
+            ErrorKind::InvalidInput,
+            "target must be a regular file",
+        ));
+    }
+
+    let file = fs::File::open(&canonical)?;
+    let opened = file.metadata()?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if before.dev() != opened.dev() || before.ino() != opened.ino() {
+            return Err(Error::new(
+                ErrorKind::PermissionDenied,
+                "target file identity changed during open",
+            ));
+        }
+    }
+
+    #[cfg(not(unix))]
+    {
+        if before.len() != opened.len() || before.modified().ok() != opened.modified().ok() {
+            return Err(Error::new(
+                ErrorKind::PermissionDenied,
+                "target file metadata changed during open",
+            ));
+        }
+    }
+
+    let canonical_after = fs::canonicalize(&absolute)?;
+    if !same_path(&canonical_after, &canonical) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "target path changed during open",
+        ));
+    }
+
+    Ok(file)
+}
+
 pub fn is_safe_path(path: &str) -> bool {
     if path.is_empty() || path.contains('\0') {
         return false;
     }
-    if std::path::Path::new(path).components().any(|part| matches!(part, std::path::Component::ParentDir | std::path::Component::CurDir)) {
+    let target = Path::new(path);
+    if target.components().any(|part| {
+        matches!(
+            part,
+            std::path::Component::ParentDir | std::path::Component::CurDir
+        )
+    }) || path_has_symlink_component(target)
+    {
         return false;
     }
     let lower = path.to_lowercase();
     let blocked = [
-        "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa",
-        ".ssh", ".env", "shadow", "gshadow", "sudoers",
-        ".bash_history", ".zsh_history", ".git-credentials",
+        "id_rsa",
+        "id_ed25519",
+        "id_ecdsa",
+        "id_dsa",
+        ".ssh",
+        ".env",
+        "shadow",
+        "gshadow",
+        "sudoers",
+        ".bash_history",
+        ".zsh_history",
+        ".git-credentials",
     ];
     for b in &blocked {
         if lower.contains(b) {
@@ -184,7 +313,10 @@ fn extract_query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// Route a single HTTP request and return `(status_code, content_type, response_body)`
-pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u16, &'static str, String) {
+pub fn route_http_request(
+    request_text: &str,
+    default_path: Option<&str>,
+) -> (u16, &'static str, String) {
     if !is_trusted_localhost_origin(request_text) {
         return (
             403,
@@ -203,47 +335,111 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
     };
 
     if matches!(path, "/api/visor" | "/api/pipeline") && method != "POST" {
-        return (405, "application/json", r#"{"status":"error","error":"POST required for compute-intensive operation"}"#.to_string());
+        return (
+            405,
+            "application/json",
+            r#"{"status":"error","error":"POST required for compute-intensive operation"}"#
+                .to_string(),
+        );
     }
 
     if path == "/api/intent/compile" {
         if method != "POST" {
-            return (405, "application/json", format!("{}", "{\"status\":\"error\",\"error\":\"POST required\"}"));
+            return (
+                405,
+                "application/json",
+                "{\"status\":\"error\",\"error\":\"POST required\"}".to_string(),
+            );
         }
-        let Some((headers, body)) = request_text.split_once("\r\n\r\n").or_else(|| request_text.split_once("\n\n")) else {
-            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Missing request body\"}".to_string());
+        let Some((headers, body)) = request_text
+            .split_once("\r\n\r\n")
+            .or_else(|| request_text.split_once("\n\n"))
+        else {
+            return (
+                400,
+                "application/json",
+                "{\"status\":\"error\",\"error\":\"Missing request body\"}".to_string(),
+            );
         };
-        let content_type_ok = headers.lines().any(|line| line.split_once(':').map_or(false, |(name, value)| {
-            name.trim().eq_ignore_ascii_case("content-type") && value.trim().split(';').next().unwrap_or("").eq_ignore_ascii_case("text/plain")
-        }));
+        let content_type_ok = headers.lines().any(|line| {
+            line.split_once(':').is_some_and(|(name, value)| {
+                name.trim().eq_ignore_ascii_case("content-type")
+                    && value
+                        .trim()
+                        .split(';')
+                        .next()
+                        .unwrap_or("")
+                        .eq_ignore_ascii_case("text/plain")
+            })
+        });
         if !content_type_ok {
-            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Content-Type must be text/plain\"}".to_string());
+            return (
+                400,
+                "application/json",
+                "{\"status\":\"error\",\"error\":\"Content-Type must be text/plain\"}".to_string(),
+            );
         }
         let declared_length = headers.lines().find_map(|line| {
             let (name, value) = line.split_once(':')?;
-            if name.trim().eq_ignore_ascii_case("content-length") { value.trim().parse::<usize>().ok() } else { None }
+            if name.trim().eq_ignore_ascii_case("content-length") {
+                value.trim().parse::<usize>().ok()
+            } else {
+                None
+            }
         });
         let Some(length) = declared_length else {
-            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Content-Length required\"}".to_string());
+            return (
+                400,
+                "application/json",
+                "{\"status\":\"error\",\"error\":\"Content-Length required\"}".to_string(),
+            );
         };
-        if length == 0 || length > crate::natural_language_compiler::MAX_INTENT_BYTES || body.as_bytes().len() != length {
-            return (400, "application/json", "{\"status\":\"error\",\"error\":\"Invalid or oversized intent body\"}".to_string());
+        if length == 0
+            || length > crate::natural_language_compiler::MAX_INTENT_BYTES
+            || body.len() != length
+        {
+            return (
+                400,
+                "application/json",
+                "{\"status\":\"error\",\"error\":\"Invalid or oversized intent body\"}".to_string(),
+            );
         }
         let intent = match std::str::from_utf8(body.as_bytes()) {
             Ok(value) => value,
-            Err(_) => return (400, "application/json", "{\"status\":\"error\",\"error\":\"Intent must be valid UTF-8\"}".to_string()),
+            Err(_) => {
+                return (
+                    400,
+                    "application/json",
+                    "{\"status\":\"error\",\"error\":\"Intent must be valid UTF-8\"}".to_string(),
+                )
+            }
         };
         return match crate::natural_language_compiler::compile_intent(intent) {
             Ok(plan) => (200, "application/json", plan.to_json()),
-            Err(error) => (400, "application/json", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&error.to_string()))),
+            Err(error) => (
+                400,
+                "application/json",
+                format!(
+                    "{{\"status\":\"error\",\"error\":\"{}\"}}",
+                    json_escape(&error.to_string())
+                ),
+            ),
         };
     }
 
     if (path == "/" || path == "/index.html") && method != "GET" {
-        return (405, "application/json", "{\"status\":\"error\",\"error\":\"GET required\"}".to_string());
+        return (
+            405,
+            "application/json",
+            "{\"status\":\"error\",\"error\":\"GET required\"}".to_string(),
+        );
     }
     if path == "/" || path == "/index.html" {
-        return (200, "text/html; charset=utf-8", RUST_STUDIO_HTML.to_string());
+        return (
+            200,
+            "text/html; charset=utf-8",
+            RUST_STUDIO_HTML.to_string(),
+        );
     }
 
     if path == "/api/status" {
@@ -262,7 +458,9 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         );
     }
 
-    let target_file = extract_query_param(query, "path").or(default_path).unwrap_or("");
+    let target_file = extract_query_param(query, "path")
+        .or(default_path)
+        .unwrap_or("");
     if !is_safe_path(target_file) {
         return (
             403,
@@ -272,24 +470,63 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
     }
 
     const MAX_TARGET_BYTES: u64 = 16 * 1024 * 1024;
-    let file = match fs::File::open(target_file) {
+    let file = match open_target_file(target_file) {
         Ok(value) => value,
-        Err(_) => return (400, "application/json", r#"{"status":"error","error":"Target file is unavailable"}"#.to_string()),
+        Err(err) if err.kind() == ErrorKind::PermissionDenied => {
+            return (
+                403,
+                "application/json",
+                r#"{"status":"error","error":"Target path failed symlink or file-identity validation"}"#.to_string(),
+            )
+        }
+        Err(err) if err.kind() == ErrorKind::InvalidInput => {
+            return (
+                413,
+                "application/json",
+                r#"{"status":"error","error":"Target must be a regular file"}"#.to_string(),
+            )
+        }
+        Err(_) => {
+            return (
+                400,
+                "application/json",
+                r#"{"status":"error","error":"Target file is unavailable"}"#.to_string(),
+            )
+        }
     };
     let metadata = match file.metadata() {
         Ok(value) => value,
-        Err(_) => return (400, "application/json", r#"{"status":"error","error":"Target metadata is unavailable"}"#.to_string()),
+        Err(_) => {
+            return (
+                400,
+                "application/json",
+                r#"{"status":"error","error":"Target metadata is unavailable"}"#.to_string(),
+            )
+        }
     };
     if !metadata.is_file() || metadata.len() > MAX_TARGET_BYTES {
-        return (413, "application/json", r#"{"status":"error","error":"Target must be a regular file no larger than 16 MiB"}"#.to_string());
+        return (
+            413,
+            "application/json",
+            r#"{"status":"error","error":"Target must be a regular file no larger than 16 MiB"}"#
+                .to_string(),
+        );
     }
     let mut data = Vec::with_capacity(metadata.len() as usize);
     let mut limited = file.take(MAX_TARGET_BYTES + 1);
     if limited.read_to_end(&mut data).is_err() {
-        return (400, "application/json", r#"{"status":"error","error":"Target read failed"}"#.to_string());
+        return (
+            400,
+            "application/json",
+            r#"{"status":"error","error":"Target read failed"}"#.to_string(),
+        );
     }
     if data.len() as u64 > MAX_TARGET_BYTES {
-        return (413, "application/json", r#"{"status":"error","error":"Target exceeds the 16 MiB read limit"}"#.to_string());
+        return (
+            413,
+            "application/json",
+            r#"{"status":"error","error":"Target exceeds the 16 MiB read limit"}"#.to_string(),
+        );
     }
 
     let summary = parse_binary_zero_copy(&data);
@@ -302,19 +539,26 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
         "/api/analyze" => {
             let body = format!(
                 "{{\"status\":\"ok\",\"format\":\"{}\",\"architecture\":\"{}\",\"size_bytes\":{},\"entropy\":{:.4},\"entry_va\":\"0x{:x}\",\"flirt_crc16\":\"0x{:04x}\",\"fnv1a_64\":\"0x{:016x}\",\"aslr\":{},\"dep_nx\":{},\"canary\":{},\"hardening_score\":{}}}",
-                json_escape(&summary.format), json_escape(&summary.architecture), summary.size_bytes, summary.entropy,
+                json_escape(summary.format), json_escape(summary.architecture), summary.size_bytes, summary.entropy,
                 summary.entry_point_va, crc16, fnv, cfi.aslr_or_pie, cfi.dep_nx, cfi.stack_canary_present, cfi.hardening_score
             );
             (200, "application/json", body)
         }
         "/api/decompile" => {
             let blocks = lift_bytes_to_pcode_blocks(code_slice, summary.entry_point_va);
-            let res = GhidraPcodeDecompiler::emit_structured_c(&blocks, "entry_main", summary.entry_point_va);
+            let res = GhidraPcodeDecompiler::emit_structured_c(
+                &blocks,
+                "entry_main",
+                summary.entry_point_va,
+            );
             let escaped_c = json_escape(&res.c_source);
             (
                 200,
                 "application/json",
-                format!("{{\"status\":\"ok\",\"pcode_ops\":{},\"c_source\":\"{}\"}}", res.total_pcode_ops, escaped_c),
+                format!(
+                    "{{\"status\":\"ok\",\"pcode_ops\":{},\"c_source\":\"{}\"}}",
+                    res.total_pcode_ops, escaped_c
+                ),
             )
         }
         "/api/visor" => {
@@ -325,19 +569,29 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
                 "application/json",
                 format!(
                     "{{\"status\":\"ok\",\"steps\":{},\"auto_paged_faults\":{},\"final_rax\":\"0x{:x}\",\"halt_reason\":\"{}\"}}",
-                    vres.steps_executed, vres.auto_paged_faults, vres.final_rax, json_escape(&vres.halt_reason)
+                    vres.steps_executed, vres.auto_paged_faults, vres.final_rax, json_escape(vres.halt_reason)
                 ),
             )
         }
         "/api/yara" => {
             let mut v_eng = RustTaintVsaVulnEngine::new();
             let v_rep = v_eng.audit_binary_and_insns(&data, &[], cfi.rwx_sections_count > 0);
-            let bundle = synthesize_yara_sigma_and_layer2_bridge(&data, target_file, fnv, summary.entry_point_va, &v_rep.findings);
+            let bundle = synthesize_yara_sigma_and_layer2_bridge(
+                &data,
+                target_file,
+                fnv,
+                summary.entry_point_va,
+                &v_rep.findings,
+            );
             let esc_yara = json_escape(&bundle.yara_rule);
             (
                 200,
                 "application/json",
-                format!("{{\"status\":\"ok\",\"rule_name\":\"{}\",\"yara_rule\":\"{}\"}}", json_escape(&bundle.rule_name), esc_yara),
+                format!(
+                    "{{\"status\":\"ok\",\"rule_name\":\"{}\",\"yara_rule\":\"{}\"}}",
+                    json_escape(&bundle.rule_name),
+                    esc_yara
+                ),
             )
         }
         "/api/pipeline" => {
@@ -345,10 +599,17 @@ pub fn route_http_request(request_text: &str, default_path: Option<&str>) -> (u1
             (
                 200,
                 "application/json",
-                format!("{{\"status\":\"ok\",\"stages_completed\":{},\"fnv1a_64\":\"{}\"}}", prep.stages_completed, prep.fnv1a_64_hash),
+                format!(
+                    "{{\"status\":\"ok\",\"stages_completed\":{},\"fnv1a_64\":\"{}\"}}",
+                    prep.stages_completed, prep.fnv1a_64_hash
+                ),
             )
         }
-        _ => (404, "application/json", "{\"error\":\"Not found\"}".to_string()),
+        _ => (
+            404,
+            "application/json",
+            "{\"error\":\"Not found\"}".to_string(),
+        ),
     }
 }
 
@@ -383,7 +644,10 @@ fn handle_client(mut stream: TcpStream, default_path: Option<String>) {
 /// Start the standalone multi-threaded Native Rust Web Workbench Server on `127.0.0.1:port`
 pub fn serve_rust_web_workbench(port: u16, default_binary: Option<String>) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
-    println!("[+] 9R0JE6T-R10T Native Rust Web Studio listening on http://127.0.0.1:{}", port);
+    println!(
+        "[+] 9R0JE6T-R10T Native Rust Web Studio listening on http://127.0.0.1:{}",
+        port
+    );
     const MAX_CLIENTS: usize = 32;
     let active_clients = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming().flatten() {
@@ -398,16 +662,18 @@ pub fn serve_rust_web_workbench(port: u16, default_binary: Option<String>) -> st
         }
         let worker_active = Arc::clone(&active);
         let def_clone = default_binary.clone();
-        if std::thread::Builder::new().spawn(move || {
-            handle_client(stream, def_clone);
-            worker_active.fetch_sub(1, Ordering::SeqCst);
-        }).is_err() {
+        if std::thread::Builder::new()
+            .spawn(move || {
+                handle_client(stream, def_clone);
+                worker_active.fetch_sub(1, Ordering::SeqCst);
+            })
+            .is_err()
+        {
             active.fetch_sub(1, Ordering::SeqCst);
         }
     }
     Ok(())
 }
-
 
 #[cfg(test)]
 mod http_security_tests {
@@ -415,26 +681,48 @@ mod http_security_tests {
 
     #[test]
     fn origin_rejects_localhost_lookalike_hosts_and_other_ports() {
-        assert!(!is_trusted_localhost_origin("Origin: http://localhost.attacker.test\r\nHost: localhost:8080"));
-        assert!(!is_trusted_localhost_origin("Origin: https://127.0.0.1.attacker.test\r\nHost: 127.0.0.1:8080"));
-        assert!(is_trusted_localhost_origin("Origin: http://localhost:8080\r\nHost: localhost:8080"));
-        assert!(is_trusted_localhost_origin("Origin: http://127.0.0.1:8080\r\nHost: 127.0.0.1:8080"));
-        assert!(is_trusted_localhost_origin("Origin: http://[::1]:8080\r\nHost: [::1]:8080"));
-        assert!(!is_trusted_localhost_origin("Origin: http://localhost:3000\r\nHost: localhost:8080"));
+        assert!(!is_trusted_localhost_origin(
+            "Origin: http://localhost.attacker.test\r\nHost: localhost:8080"
+        ));
+        assert!(!is_trusted_localhost_origin(
+            "Origin: https://127.0.0.1.attacker.test\r\nHost: 127.0.0.1:8080"
+        ));
+        assert!(is_trusted_localhost_origin(
+            "Origin: http://localhost:8080\r\nHost: localhost:8080"
+        ));
+        assert!(is_trusted_localhost_origin(
+            "Origin: http://127.0.0.1:8080\r\nHost: 127.0.0.1:8080"
+        ));
+        assert!(is_trusted_localhost_origin(
+            "Origin: http://[::1]:8080\r\nHost: [::1]:8080"
+        ));
+        assert!(!is_trusted_localhost_origin(
+            "Origin: http://localhost:3000\r\nHost: localhost:8080"
+        ));
     }
 
     #[test]
     fn origin_rejects_dns_rebinding_and_cross_site_fetch_metadata() {
-        assert!(!is_trusted_localhost_origin("Host: attacker.example\r\nSec-Fetch-Site: same-origin"));
-        assert!(!is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: same-site"));
-        assert!(!is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: cross-site"));
-        assert!(is_trusted_localhost_origin("Host: localhost:8080\r\nSec-Fetch-Site: same-origin"));
+        assert!(!is_trusted_localhost_origin(
+            "Host: attacker.example\r\nSec-Fetch-Site: same-origin"
+        ));
+        assert!(!is_trusted_localhost_origin(
+            "Host: localhost:8080\r\nSec-Fetch-Site: same-site"
+        ));
+        assert!(!is_trusted_localhost_origin(
+            "Host: localhost:8080\r\nSec-Fetch-Site: cross-site"
+        ));
+        assert!(is_trusted_localhost_origin(
+            "Host: localhost:8080\r\nSec-Fetch-Site: same-origin"
+        ));
         assert!(is_trusted_localhost_origin("Host: localhost:8080"));
     }
 
     #[test]
     fn origin_rejects_userinfo_and_non_http_schemes() {
-        assert!(!is_trusted_localhost_origin("Origin: http://localhost@attacker.test"));
+        assert!(!is_trusted_localhost_origin(
+            "Origin: http://localhost@attacker.test"
+        ));
         assert!(!is_trusted_localhost_origin("Origin: file://localhost"));
         assert!(!is_trusted_localhost_origin("Origin: "));
     }
@@ -488,5 +776,33 @@ mod http_security_tests {
         assert!(!is_safe_path("../etc/passwd"));
         assert!(!is_safe_path("samples/../secret.bin"));
         assert!(is_safe_path("/tmp/sample.bin"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn path_guard_and_open_reject_symlink_escape() {
+        use std::os::unix::fs::symlink;
+
+        let root = std::env::temp_dir().join(format!("morrow-path-guard-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let secret = root.join("outside.bin");
+        let link = root.join("linked-target.bin");
+        fs::write(&secret, b"not-an-approved-target").unwrap();
+        symlink(&secret, &link).unwrap();
+
+        let link_text = link.to_string_lossy();
+        assert!(!is_safe_path(&link_text));
+        assert!(open_target_file(&link_text).is_err());
+
+        let request = format!(
+            "GET /api/analyze?path={} HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n",
+            link_text
+        );
+        assert_eq!(route_http_request(&request, None).0, 403);
+
+        fs::remove_file(&link).unwrap();
+        fs::remove_file(&secret).unwrap();
+        fs::remove_dir_all(&root).unwrap();
     }
 }

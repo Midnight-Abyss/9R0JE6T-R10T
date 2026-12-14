@@ -30,6 +30,12 @@ impl AcNode {
     }
 }
 
+impl Default for AcNode {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct YaraPattern {
     pub id: usize,
@@ -90,14 +96,16 @@ impl YaraAhoCorasickAutomaton {
     /// Build BFS failure links (`libyara/ahocorasick.c:yr_ac_create_failure_links`)
     pub fn build_failure_links(&mut self) {
         let mut queue = VecDeque::new();
-        let root_transitions: Vec<(u8, usize)> = self.nodes[0].next.iter().map(|(&b, &n)| (b, n)).collect();
+        let root_transitions: Vec<(u8, usize)> =
+            self.nodes[0].next.iter().map(|(&b, &n)| (b, n)).collect();
         for (_, child) in root_transitions {
             self.nodes[child].fail = 0;
             queue.push_back(child);
         }
 
         while let Some(u) = queue.pop_front() {
-            let transitions: Vec<(u8, usize)> = self.nodes[u].next.iter().map(|(&b, &v)| (b, v)).collect();
+            let transitions: Vec<(u8, usize)> =
+                self.nodes[u].next.iter().map(|(&b, &v)| (b, v)).collect();
             for (b, v) in transitions {
                 queue.push_back(v);
                 let mut f = self.nodes[u].fail;
@@ -148,6 +156,12 @@ impl YaraAhoCorasickAutomaton {
     }
 }
 
+impl Default for YaraAhoCorasickAutomaton {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Mandiant CAPA Feature & Statement AST Evaluator (`capa/engine.py`)
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CapaFeature {
@@ -164,7 +178,10 @@ pub enum CapaStatement {
     And(Vec<CapaStatement>),
     Or(Vec<CapaStatement>),
     Not(Box<CapaStatement>),
-    Some { min_count: usize, children: Vec<CapaStatement> },
+    Some {
+        min_count: usize,
+        children: Vec<CapaStatement>,
+    },
 }
 
 impl CapaStatement {
@@ -174,7 +191,10 @@ impl CapaStatement {
             CapaStatement::And(list) => list.iter().all(|c| c.evaluate(features)),
             CapaStatement::Or(list) => list.iter().any(|c| c.evaluate(features)),
             CapaStatement::Not(inner) => !inner.evaluate(features),
-            CapaStatement::Some { min_count, children } => {
+            CapaStatement::Some {
+                min_count,
+                children,
+            } => {
                 let matched = children.iter().filter(|c| c.evaluate(features)).count();
                 matched >= *min_count
             }

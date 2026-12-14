@@ -20,11 +20,18 @@ pub fn analyze_memory_and_unmap_pe(data: &mut [u8]) -> MemoryForensicsReport {
         let mut pe_offs = Vec::new();
         for i in 0..data.len().saturating_sub(64) {
             if &data[i..i + 2] == b"MZ" {
-                let lfanew = u32::from_le_bytes([data[i + 0x3C], data[i + 0x3D], data[i + 0x3E], data[i + 0x3F]]) as usize;
-                if lfanew > 0 && lfanew < 1024 && i + lfanew + 4 <= data.len() {
-                    if &data[i + lfanew..i + lfanew + 4] == b"PE\0\0" {
-                        pe_offs.push(i);
-                    }
+                let lfanew = u32::from_le_bytes([
+                    data[i + 0x3C],
+                    data[i + 0x3D],
+                    data[i + 0x3E],
+                    data[i + 0x3F],
+                ]) as usize;
+                if lfanew > 0
+                    && lfanew < 1024
+                    && i + lfanew + 4 <= data.len()
+                    && &data[i + lfanew..i + lfanew + 4] == b"PE\0\0"
+                {
+                    pe_offs.push(i);
                 }
             }
         }
@@ -52,11 +59,36 @@ pub fn analyze_memory_and_unmap_pe(data: &mut [u8]) -> MemoryForensicsReport {
                 if s_off + 40 > data.len() {
                     break;
                 }
-                let vsize = u32::from_le_bytes([data[s_off + 8], data[s_off + 9], data[s_off + 10], data[s_off + 11]]);
-                let vaddr = u32::from_le_bytes([data[s_off + 12], data[s_off + 13], data[s_off + 14], data[s_off + 15]]);
-                let rsize = u32::from_le_bytes([data[s_off + 16], data[s_off + 17], data[s_off + 18], data[s_off + 19]]);
-                let rptr = u32::from_le_bytes([data[s_off + 20], data[s_off + 21], data[s_off + 22], data[s_off + 23]]);
-                let chars = u32::from_le_bytes([data[s_off + 36], data[s_off + 37], data[s_off + 38], data[s_off + 39]]);
+                let vsize = u32::from_le_bytes([
+                    data[s_off + 8],
+                    data[s_off + 9],
+                    data[s_off + 10],
+                    data[s_off + 11],
+                ]);
+                let vaddr = u32::from_le_bytes([
+                    data[s_off + 12],
+                    data[s_off + 13],
+                    data[s_off + 14],
+                    data[s_off + 15],
+                ]);
+                let rsize = u32::from_le_bytes([
+                    data[s_off + 16],
+                    data[s_off + 17],
+                    data[s_off + 18],
+                    data[s_off + 19],
+                ]);
+                let rptr = u32::from_le_bytes([
+                    data[s_off + 20],
+                    data[s_off + 21],
+                    data[s_off + 22],
+                    data[s_off + 23],
+                ]);
+                let chars = u32::from_le_bytes([
+                    data[s_off + 36],
+                    data[s_off + 37],
+                    data[s_off + 38],
+                    data[s_off + 39],
+                ]);
 
                 // PE-sieve check: RWX section (`IMAGE_SCN_MEM_WRITE | IMAGE_SCN_MEM_EXECUTE`) indicates potential hollowing/unpacking
                 if (chars & 0x2000_0000) != 0 && (chars & 0x8000_0000) != 0 {

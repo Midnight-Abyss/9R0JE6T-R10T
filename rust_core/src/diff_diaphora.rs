@@ -76,11 +76,7 @@ pub fn diff_binaries_diaphora(primary: &[u8], secondary: &[u8], base_va: u64) ->
     let (m2, spp2) = extract_mnemonic_features(secondary, base_va);
 
     let max_len = m1.len().max(m2.len());
-    let common_prefix_or_pos = m1
-        .iter()
-        .zip(m2.iter())
-        .filter(|&(a, b)| a == b)
-        .count();
+    let common_prefix_or_pos = m1.iter().zip(m2.iter()).filter(|&(a, b)| a == b).count();
     let norm_sim = if max_len > 0 {
         (common_prefix_or_pos as f64) / (max_len as f64)
     } else {

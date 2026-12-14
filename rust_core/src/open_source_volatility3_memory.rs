@@ -47,7 +47,12 @@ pub fn translate_ia32e_va(phys_mem: &BTreeMap<u64, u64>, dtb: u64, va: u64) -> I
     let mut steps = Vec::new();
     let pml4_pa = (dtb & 0x000F_FFFF_FFFF_F000) + ((pml4_idx as u64) * 8);
     let pml4e = read_phys_u64(phys_mem, pml4_pa);
-    steps.push(PageWalkStep { level: "PML4", table_pa: pml4_pa, index: pml4_idx, entry_val: pml4e });
+    steps.push(PageWalkStep {
+        level: "PML4",
+        table_pa: pml4_pa,
+        index: pml4_idx,
+        entry_val: pml4e,
+    });
     if (pml4e & 1) == 0 {
         return Ia32eTranslation {
             virtual_address: va,
@@ -62,7 +67,12 @@ pub fn translate_ia32e_va(phys_mem: &BTreeMap<u64, u64>, dtb: u64, va: u64) -> I
 
     let pdpt_pa = (pml4e & 0x000F_FFFF_FFFF_F000) + ((pdpt_idx as u64) * 8);
     let pdpte = read_phys_u64(phys_mem, pdpt_pa);
-    steps.push(PageWalkStep { level: "PDPT", table_pa: pdpt_pa, index: pdpt_idx, entry_val: pdpte });
+    steps.push(PageWalkStep {
+        level: "PDPT",
+        table_pa: pdpt_pa,
+        index: pdpt_idx,
+        entry_val: pdpte,
+    });
     if (pdpte & 1) == 0 {
         return Ia32eTranslation {
             virtual_address: va,
@@ -90,7 +100,12 @@ pub fn translate_ia32e_va(phys_mem: &BTreeMap<u64, u64>, dtb: u64, va: u64) -> I
 
     let pd_pa = (pdpte & 0x000F_FFFF_FFFF_F000) + ((pd_idx as u64) * 8);
     let pde = read_phys_u64(phys_mem, pd_pa);
-    steps.push(PageWalkStep { level: "PD", table_pa: pd_pa, index: pd_idx, entry_val: pde });
+    steps.push(PageWalkStep {
+        level: "PD",
+        table_pa: pd_pa,
+        index: pd_idx,
+        entry_val: pde,
+    });
     if (pde & 1) == 0 {
         return Ia32eTranslation {
             virtual_address: va,
@@ -118,7 +133,12 @@ pub fn translate_ia32e_va(phys_mem: &BTreeMap<u64, u64>, dtb: u64, va: u64) -> I
 
     let pt_pa = (pde & 0x000F_FFFF_FFFF_F000) + ((pt_idx as u64) * 8);
     let pte = read_phys_u64(phys_mem, pt_pa);
-    steps.push(PageWalkStep { level: "PT", table_pa: pt_pa, index: pt_idx, entry_val: pte });
+    steps.push(PageWalkStep {
+        level: "PT",
+        table_pa: pt_pa,
+        index: pt_idx,
+        entry_val: pte,
+    });
     if (pte & 1) == 0 {
         return Ia32eTranslation {
             virtual_address: va,
@@ -154,7 +174,10 @@ pub struct CarvedKernelProcess {
 }
 
 /// Scan physical memory dump for `Proc` / `File` / `Driv` pool headers and detect DKOM-unlinked processes
-pub fn scan_kernel_pool_tags_and_dkom(raw_dump: &[u8], active_list_addrs: &BTreeSet<u64>) -> Vec<CarvedKernelProcess> {
+pub fn scan_kernel_pool_tags_and_dkom(
+    raw_dump: &[u8],
+    active_list_addrs: &BTreeSet<u64>,
+) -> Vec<CarvedKernelProcess> {
     let mut carved = Vec::new();
     if raw_dump.len() < 24 {
         return carved;
@@ -162,7 +185,12 @@ pub fn scan_kernel_pool_tags_and_dkom(raw_dump: &[u8], active_list_addrs: &BTree
     for i in 0..=(raw_dump.len() - 24) {
         let tag_slice = &raw_dump[i..i + 4];
         if tag_slice == b"Proc" || tag_slice == b"Pro\xe3" {
-            let pid = u32::from_le_bytes([raw_dump[i + 4], raw_dump[i + 5], raw_dump[i + 6], raw_dump[i + 7]]);
+            let pid = u32::from_le_bytes([
+                raw_dump[i + 4],
+                raw_dump[i + 5],
+                raw_dump[i + 6],
+                raw_dump[i + 7],
+            ]);
             let flink = u64::from_le_bytes(raw_dump[i + 8..i + 16].try_into().unwrap_or([0; 8]));
             let blink = u64::from_le_bytes(raw_dump[i + 16..i + 24].try_into().unwrap_or([0; 8]));
             let self_pa = i as u64;

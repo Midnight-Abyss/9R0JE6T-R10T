@@ -133,3 +133,9 @@ impl RrTimeTravelTimeline {
         None
     }
 }
+
+impl Default for RrTimeTravelTimeline {
+    fn default() -> Self {
+        Self::new()
+    }
+}

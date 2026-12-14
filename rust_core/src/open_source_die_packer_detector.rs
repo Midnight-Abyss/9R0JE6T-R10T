@@ -38,7 +38,10 @@ fn hex_nibble(c: u8) -> Option<u8> {
 
 /// Match a Detect-It-Easy (`DIE`) hex pattern (`"55 48 89 E5"` or `"60 BE ?? ?? ?? ?? 8D BE"`) at `data`
 pub fn compare_die_ep_signature(data: &[u8], pattern: &str) -> bool {
-    let clean: Vec<u8> = pattern.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    let clean: Vec<u8> = pattern
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
     let num_bytes = clean.len() / 2;
     if num_bytes == 0 || data.len() < num_bytes {
         return false;
@@ -81,7 +84,11 @@ fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
 /// Run Detect-It-Easy (`DIE`) EntryPoint + Binary Marker + Entropy scan on `data`
 pub fn scan_die_compiler_packer_signatures(data: &[u8], ep_offset: usize) -> DieAnalysisReport {
     let mut detections = Vec::new();
-    let ep_slice = if ep_offset < data.len() { &data[ep_offset..] } else { &[] };
+    let ep_slice = if ep_offset < data.len() {
+        &data[ep_offset..]
+    } else {
+        &[]
+    };
 
     // 1. EntryPoint byte signatures (DIE `db/PE/` & `db/ELF/`)
     if compare_die_ep_signature(ep_slice, "60 BE ?? ?? ?? ?? 8D BE ?? ?? ?? ?? 57") {
@@ -92,7 +99,9 @@ pub fn scan_die_compiler_packer_signatures(data: &[u8], ep_offset: usize) -> Die
             matched_by: "compareEP(60BE........8DBE........57)",
         });
     }
-    if compare_die_ep_signature(ep_slice, "55 48 89 E5") || compare_die_ep_signature(ep_slice, "F3 0F 1E FA 55 48 89 E5") {
+    if compare_die_ep_signature(ep_slice, "55 48 89 E5")
+        || compare_die_ep_signature(ep_slice, "F3 0F 1E FA 55 48 89 E5")
+    {
         detections.push(DieDetectionHit {
             category: "Compiler",
             name: "GCC / Clang x86_64 ABI Prologue",
@@ -144,7 +153,10 @@ pub fn scan_die_compiler_packer_signatures(data: &[u8], ep_offset: usize) -> Die
     }
 
     let ent = shannon_entropy(data);
-    let is_packed = ent >= 7.15 || detections.iter().any(|d| d.category == "Packer" || d.category == "Protector");
+    let is_packed = ent >= 7.15
+        || detections
+            .iter()
+            .any(|d| d.category == "Packer" || d.category == "Protector");
 
     DieAnalysisReport {
         overall_entropy: ent,

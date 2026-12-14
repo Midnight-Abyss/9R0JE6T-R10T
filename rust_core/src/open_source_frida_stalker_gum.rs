@@ -49,7 +49,8 @@ pub fn emit_x64_abs_jmp(target_va: u64) -> Vec<u8> {
 pub fn relocate_x86_64_insn(insn_bytes: &[u8], orig_va: u64, slab_va: u64) -> RelocatedInsn {
     // 1. Relative CALL (0xE8 rel32) or JMP (0xE9 rel32)
     if insn_bytes.len() == 5 && (insn_bytes[0] == 0xE8 || insn_bytes[0] == 0xE9) {
-        let orig_disp = i32::from_le_bytes([insn_bytes[1], insn_bytes[2], insn_bytes[3], insn_bytes[4]]) as i64;
+        let orig_disp =
+            i32::from_le_bytes([insn_bytes[1], insn_bytes[2], insn_bytes[3], insn_bytes[4]]) as i64;
         let target_va = (orig_va as i64).wrapping_add(5).wrapping_add(orig_disp) as u64;
         let new_disp = (target_va as i64).wrapping_sub((slab_va as i64).wrapping_add(5));
         if new_disp >= (i32::MIN as i64) && new_disp <= (i32::MAX as i64) {
@@ -74,8 +75,13 @@ pub fn relocate_x86_64_insn(insn_bytes: &[u8], orig_va: u64, slab_va: u64) -> Re
     }
 
     // 2. 7-byte REX.W RIP-relative LEA/MOV (`48 8D 05 disp32` or `48 8B 05 disp32`)
-    if insn_bytes.len() == 7 && insn_bytes[0] == 0x48 && (insn_bytes[1] == 0x8D || insn_bytes[1] == 0x8B) && (insn_bytes[2] & 0xC7) == 0x05 {
-        let orig_disp = i32::from_le_bytes([insn_bytes[3], insn_bytes[4], insn_bytes[5], insn_bytes[6]]) as i64;
+    if insn_bytes.len() == 7
+        && insn_bytes[0] == 0x48
+        && (insn_bytes[1] == 0x8D || insn_bytes[1] == 0x8B)
+        && (insn_bytes[2] & 0xC7) == 0x05
+    {
+        let orig_disp =
+            i32::from_le_bytes([insn_bytes[3], insn_bytes[4], insn_bytes[5], insn_bytes[6]]) as i64;
         let target_va = (orig_va as i64).wrapping_add(7).wrapping_add(orig_disp) as u64;
         let new_disp = (target_va as i64).wrapping_sub((slab_va as i64).wrapping_add(7));
         if new_disp >= (i32::MIN as i64) && new_disp <= (i32::MAX as i64) {
@@ -121,7 +127,11 @@ pub fn compile_stalker_basic_block(
         let rem = block_bytes.len() - off;
         let cur_orig_va = orig_entry_va + (off as u64);
         let cur_slab_va = slab_entry_va + (slab_bytes.len() as u64);
-        let insn_len = if rem >= 7 && block_bytes[off] == 0x48 && (block_bytes[off + 1] == 0x8D || block_bytes[off + 1] == 0x8B) && (block_bytes[off + 2] & 0xC7) == 0x05 {
+        let insn_len = if rem >= 7
+            && block_bytes[off] == 0x48
+            && (block_bytes[off + 1] == 0x8D || block_bytes[off + 1] == 0x8B)
+            && (block_bytes[off + 2] & 0xC7) == 0x05
+        {
             7
         } else if rem >= 5 && (block_bytes[off] == 0xE8 || block_bytes[off] == 0xE9) {
             5

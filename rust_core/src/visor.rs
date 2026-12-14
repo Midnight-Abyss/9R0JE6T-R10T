@@ -2,8 +2,8 @@
 //! Executes x64 instruction streams with stack-allocated registers and a lazy page-table
 //! (`BTreeMap<u64, [u8; 4096]>`) that allocates shadow pages on demand (<64 KB RAM footprint).
 
-use std::collections::BTreeMap;
 use crate::disasm::decode_x64_one;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone)]
 pub struct RustVisorResult {
@@ -93,9 +93,9 @@ impl RustMicroVisor {
                 break;
             }
             let mut ins_buf = [0u8; 16];
-            for i in 0..16 {
+            for (i, byte) in ins_buf.iter_mut().enumerate() {
                 let (page, off) = self.ensure_page(self.rip + (i as u64), false);
-                ins_buf[i] = page[off];
+                *byte = page[off];
             }
             let ins = match decode_x64_one(&ins_buf, 0, self.rip) {
                 Some(i) => i,
@@ -184,11 +184,9 @@ impl RustMicroVisor {
                         continue;
                     }
                 }
-                "jne" => {
-                    if !self.zf {
-                        self.rip = ins.imm_or_disp as u64;
-                        continue;
-                    }
+                "jne" if !self.zf => {
+                    self.rip = ins.imm_or_disp as u64;
+                    continue;
                 }
                 _ => {}
             }

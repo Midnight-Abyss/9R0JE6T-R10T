@@ -205,9 +205,9 @@ impl GhidraPcodeDecompiler {
                 }
             }
         }
-        for i in 0..n {
-            if idom[i] == usize::MAX {
-                idom[i] = 0;
+        for parent in &mut idom {
+            if *parent == usize::MAX {
+                *parent = 0;
             }
         }
         idom
@@ -222,9 +222,9 @@ impl GhidraPcodeDecompiler {
         let idom = Self::compute_dominators(blocks);
         let mut df: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n];
 
-        for b in 0..n {
-            if blocks[b].preds.len() >= 2 {
-                for &p in &blocks[b].preds {
+        for (b, block) in blocks.iter().enumerate() {
+            if block.preds.len() >= 2 {
+                for &p in &block.preds {
                     let mut runner = p;
                     while runner != idom[b] && runner < n {
                         df[runner].insert(b);
@@ -239,8 +239,8 @@ impl GhidraPcodeDecompiler {
 
         // Collect defined register varnodes per block
         let mut def_blocks: BTreeMap<(u64, &'static str, u8), BTreeSet<usize>> = BTreeMap::new();
-        for b in 0..n {
-            for op in &blocks[b].ops {
+        for (b, block) in blocks.iter().enumerate() {
+            for op in &block.ops {
                 if let Some(ref out) = op.output {
                     if out.space == AddrSpace::Register {
                         def_blocks
@@ -282,8 +282,8 @@ impl GhidraPcodeDecompiler {
         let mut ver_counters: BTreeMap<(u8, u64), u16> = BTreeMap::new();
         let mut current_ver: BTreeMap<(u8, u64), u16> = BTreeMap::new();
 
-        for b in 0..n {
-            for op in &mut blocks[b].ops {
+        for block in blocks.iter_mut() {
+            for op in &mut block.ops {
                 if op.opcode != PcodeOpCode::MultiEqual {
                     for inp in &mut op.inputs {
                         if inp.space == AddrSpace::Register {
@@ -321,7 +321,9 @@ impl GhidraPcodeDecompiler {
                 // Propagate known SSA constants into inputs
                 for inp in &mut op.inputs {
                     if inp.space == AddrSpace::Register {
-                        if let Some(&cval) = const_env.get(&(inp.space as u8, inp.offset, inp.ssa_ver)) {
+                        if let Some(&cval) =
+                            const_env.get(&(inp.space as u8, inp.offset, inp.ssa_ver))
+                        {
                             *inp = Varnode::constant(cval, inp.size);
                             simplified += 1;
                         }
@@ -329,23 +331,25 @@ impl GhidraPcodeDecompiler {
                 }
 
                 // RuleXorCollapse: v ^ v -> 0
-                if op.opcode == PcodeOpCode::IntXor && op.inputs.len() == 2 {
-                    if op.inputs[0].space == op.inputs[1].space
-                        && op.inputs[0].offset == op.inputs[1].offset
-                    {
-                        op.opcode = PcodeOpCode::Copy;
-                        op.inputs = vec![Varnode::constant(0, 8)];
-                        simplified += 1;
-                    }
+                if op.opcode == PcodeOpCode::IntXor
+                    && op.inputs.len() == 2
+                    && op.inputs[0].space == op.inputs[1].space
+                    && op.inputs[0].offset == op.inputs[1].offset
+                {
+                    op.opcode = PcodeOpCode::Copy;
+                    op.inputs = vec![Varnode::constant(0, 8)];
+                    simplified += 1;
                 }
 
                 // RuleAndMask: v & 0 -> 0
-                if op.opcode == PcodeOpCode::IntAnd && op.inputs.len() == 2 {
-                    if op.inputs[1].space == AddrSpace::Const && op.inputs[1].offset == 0 {
-                        op.opcode = PcodeOpCode::Copy;
-                        op.inputs = vec![Varnode::constant(0, 8)];
-                        simplified += 1;
-                    }
+                if op.opcode == PcodeOpCode::IntAnd
+                    && op.inputs.len() == 2
+                    && op.inputs[1].space == AddrSpace::Const
+                    && op.inputs[1].offset == 0
+                {
+                    op.opcode = PcodeOpCode::Copy;
+                    op.inputs = vec![Varnode::constant(0, 8)];
+                    simplified += 1;
                 }
 
                 // Constant folding on binary PcodeOps
@@ -374,10 +378,16 @@ impl GhidraPcodeDecompiler {
                 }
 
                 // Record constant COPY definitions
-                if op.opcode == PcodeOpCode::Copy && op.inputs.len() == 1 && op.inputs[0].space == AddrSpace::Const {
+                if op.opcode == PcodeOpCode::Copy
+                    && op.inputs.len() == 1
+                    && op.inputs[0].space == AddrSpace::Const
+                {
                     if let Some(ref out) = op.output {
                         if out.space == AddrSpace::Register {
-                            const_env.insert((out.space as u8, out.offset, out.ssa_ver), op.inputs[0].offset);
+                            const_env.insert(
+                                (out.space as u8, out.offset, out.ssa_ver),
+                                op.inputs[0].offset,
+                            );
                         }
                     }
                 }
@@ -432,7 +442,11 @@ impl GhidraPcodeDecompiler {
             "/* Ghidra P-Code & Heritage SSA Native Rust Decompiler (Entry: 0x{:x}) */",
             entry_va
         );
-        let _ = writeln!(c, "int64_t {}(int64_t arg1_rdi, int64_t arg2_rsi) {{", func_name);
+        let _ = writeln!(
+            c,
+            "int64_t {}(int64_t arg1_rdi, int64_t arg2_rsi) {{",
+            func_name
+        );
 
         for blk in &cloned {
             let _ = writeln!(c, "    /* Block_{} (0x{:x}) */", blk.block_id, blk.start_va);
@@ -443,8 +457,14 @@ impl GhidraPcodeDecompiler {
                 match op.opcode {
                     PcodeOpCode::MultiEqual => {
                         if let Some(ref out) = op.output {
-                            let args: Vec<String> = op.inputs.iter().map(|v| v.display_c()).collect();
-                            let _ = writeln!(c, "    /* {} = PHI({}) */", out.display_c(), args.join(", "));
+                            let args: Vec<String> =
+                                op.inputs.iter().map(|v| v.display_c()).collect();
+                            let _ = writeln!(
+                                c,
+                                "    /* {} = PHI({}) */",
+                                out.display_c(),
+                                args.join(", ")
+                            );
                         }
                     }
                     PcodeOpCode::Copy => {
@@ -472,7 +492,14 @@ impl GhidraPcodeDecompiler {
                             );
                         }
                     }
-                    PcodeOpCode::IntAdd | PcodeOpCode::IntSub | PcodeOpCode::IntXor | PcodeOpCode::IntAnd | PcodeOpCode::IntOr | PcodeOpCode::IntMult | PcodeOpCode::IntLeft | PcodeOpCode::IntRight => {
+                    PcodeOpCode::IntAdd
+                    | PcodeOpCode::IntSub
+                    | PcodeOpCode::IntXor
+                    | PcodeOpCode::IntAnd
+                    | PcodeOpCode::IntOr
+                    | PcodeOpCode::IntMult
+                    | PcodeOpCode::IntLeft
+                    | PcodeOpCode::IntRight => {
                         if let Some(ref out) = op.output {
                             if op.inputs.len() >= 2 {
                                 let sym = match op.opcode {
@@ -513,7 +540,11 @@ impl GhidraPcodeDecompiler {
                         }
                     }
                     PcodeOpCode::Return => {
-                        let ret_v = op.inputs.first().map(|v| v.display_c()).unwrap_or_else(|| "0".to_string());
+                        let ret_v = op
+                            .inputs
+                            .first()
+                            .map(|v| v.display_c())
+                            .unwrap_or_else(|| "0".to_string());
                         let _ = writeln!(c, "    return {};", ret_v);
                     }
                     _ => {}

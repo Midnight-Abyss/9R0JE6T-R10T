@@ -62,7 +62,11 @@ pub fn decompile_jvm_via_cfr_fernflower(
             }
             0x2A..=0x2D => {
                 let slot = op - 0x2A;
-                stack.push(if slot == 0 { "this".to_string() } else { format!("obj{}", slot) });
+                stack.push(if slot == 0 {
+                    "this".to_string()
+                } else {
+                    format!("obj{}", slot)
+                });
                 pc += 1;
             }
             0x3B..=0x3E => {
@@ -124,12 +128,18 @@ pub fn decompile_jvm_via_cfr_fernflower(
     }
 
     if let Some(ex) = exceptions.first() {
-        stmts.push(format!("        }} catch ({} ex_at_0x{:x}) {{", ex.catch_type, ex.handler_pc));
+        stmts.push(format!(
+            "        }} catch ({} ex_at_0x{:x}) {{",
+            ex.catch_type, ex.handler_pc
+        ));
         stmts.push("            throw ex_at_0x0;".to_string());
         stmts.push("        }".to_string());
     }
 
-    let mut out = format!("public class {} {{\n    public int {}(int arg0, int arg1) {{\n", class_name, method_name);
+    let mut out = format!(
+        "public class {} {{\n    public int {}(int arg0, int arg1) {{\n",
+        class_name, method_name
+    );
     for s in stmts {
         out.push_str(&s);
         out.push('\n');

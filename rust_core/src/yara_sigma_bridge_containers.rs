@@ -12,8 +12,8 @@
 //!        PDF (`/OpenAction`, `/JavaScript`), and OLE2 (`VBA` macros)
 //!   4. SARIF v2.1.0 & CycloneDX v1.5 SBOM JSON Synthesizer
 
-use std::fmt::Write;
 use crate::taint_vsa_vuln_scanner::RustCweFinding;
+use std::fmt::Write;
 
 #[derive(Debug, Clone)]
 pub struct RustYaraAndBridgeBundle {
@@ -27,8 +27,15 @@ pub struct RustYaraAndBridgeBundle {
 }
 
 const NOISE_STRINGS: &[&str] = &[
-    "kernel32.dll", "ntdll.dll", "msvcrt.dll", "user32.dll",
-    "getprocaddress", "loadlibrarya", ".text", ".rdata", ".data",
+    "kernel32.dll",
+    "ntdll.dll",
+    "msvcrt.dll",
+    "user32.dll",
+    "getprocaddress",
+    "loadlibrarya",
+    ".text",
+    ".rdata",
+    ".data",
 ];
 
 pub fn mask_entry_opcodes_yara(code: &[u8], max_len: usize) -> String {
@@ -55,7 +62,9 @@ pub fn detect_container_dropper_kind(data: &[u8]) -> &'static str {
     if data.windows(8).any(|w| w == b"MEI\x0c\x0b\x0a\x0b\x0e") {
         "PYINSTALLER_BUNDLE"
     } else if data.starts_with(b"PK\x03\x04") {
-        if data.windows(19).any(|w| w == b"AndroidManifest.xml") || data.windows(11).any(|w| w == b"classes.dex") {
+        if data.windows(19).any(|w| w == b"AndroidManifest.xml")
+            || data.windows(11).any(|w| w == b"classes.dex")
+        {
             "ANDROID_APK"
         } else {
             "ZIP_ARCHIVE"
@@ -122,17 +131,30 @@ pub fn synthesize_yara_sigma_and_layer2_bridge(
 
     // 2. SIGMA Rule
     let mut sigma = String::with_capacity(256);
-    let _ = writeln!(sigma, "title: Morrow Native Rust Detection for {}", artifact_name);
+    let _ = writeln!(
+        sigma,
+        "title: Morrow Native Rust Detection for {}",
+        artifact_name
+    );
     let _ = writeln!(sigma, "status: experimental");
-    let _ = writeln!(sigma, "logsource:\n    category: process_creation\n    product: windows");
+    let _ = writeln!(
+        sigma,
+        "logsource:\n    category: process_creation\n    product: windows"
+    );
     let _ = writeln!(sigma, "detection:\n    selection:\n        TargetFilename|endswith: '{}'\n    condition: selection", artifact_name);
 
     // 3. IDAPython & Ghidra & x64dbg Bridge
-    let mut ida = String::from("# Morrow Native Rust -> IDAPython Triage Overlay\nimport idc\n\ndef apply_triage():\n");
+    let mut ida = String::from(
+        "# Morrow Native Rust -> IDAPython Triage Overlay\nimport idc\n\ndef apply_triage():\n",
+    );
     let mut ghidra = String::from("# Morrow Native Rust -> Ghidra Triage Overlay\ndef apply_triage():\n    bm = currentProgram.getBookmarkManager()\n");
     let mut dd64_comments = Vec::new();
 
-    let _ = writeln!(ida, "    idc.set_name(0x{:x}, \"rust_triage_entry\", idc.SN_NOWARN)", entry_va);
+    let _ = writeln!(
+        ida,
+        "    idc.set_name(0x{:x}, \"rust_triage_entry\", idc.SN_NOWARN)",
+        entry_va
+    );
     for f in findings {
         let _ = writeln!(
             ida,
@@ -146,7 +168,10 @@ pub fn synthesize_yara_sigma_and_layer2_bridge(
         );
         dd64_comments.push(format!(
             "{{\"module\": \"{}\", \"address\": \"0x{:X}\", \"text\": \"[{}] {}\"}}",
-            artifact_name, f.location_va & 0xFFFF, f.cwe_id, f.sink_name
+            artifact_name,
+            f.location_va & 0xFFFF,
+            f.cwe_id,
+            f.sink_name
         ));
     }
     ida.push_str("apply_triage()\n");

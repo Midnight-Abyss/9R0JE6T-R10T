@@ -1,7 +1,10 @@
-# ============================================================================
-# Morrow (9R0JE6T-R10T v11.1.0-eternal) — Deterministic Lockfile
-# Generated for reproducible DevOps & CI verification (PATCH 4)
-# ============================================================================
+# LEGACY / PARTIAL DIRECT-PIN LIST — NOT A REPRODUCIBLE LOCKFILE
+# This file is not consumed by CI or package builds. It does not pin all
+# project dependencies, transitive dependencies, or artifact hashes.
+# Authoritative runtime requirements are declared in pyproject.toml; CI
+# currently resolves those ranges at install time. Generate a complete,
+# platform-aware hash lock before using this file for release deployment.
+# ----------------------------------------------------------------------------
 pefile==2023.2.7
 capstone==5.0.1
 z3-solver==4.13.0.0

@@ -80,8 +80,15 @@ pub fn scan_builtin_signatures(data: &[u8]) -> Vec<RustPatternHit> {
 
     // 1. GLIBC _start (endbr64; xor ebp, ebp; mov r9, rdx)
     let glibc_start: &[Option<u8>] = &[
-        Some(0xF3), Some(0x0F), Some(0x1E), Some(0xFA),
-        Some(0x31), Some(0xED), Some(0x49), Some(0x89), Some(0xD1),
+        Some(0xF3),
+        Some(0x0F),
+        Some(0x1E),
+        Some(0xFA),
+        Some(0x31),
+        Some(0xED),
+        Some(0x49),
+        Some(0x89),
+        Some(0xD1),
     ];
     for off in scan_wildcard_pattern(data, glibc_start) {
         out.push(RustPatternHit {
@@ -93,8 +100,16 @@ pub fn scan_builtin_signatures(data: &[u8]) -> Vec<RustPatternHit> {
 
     // 2. MSVC x64 __security_init_cookie
     let msvc_cookie: &[Option<u8>] = &[
-        Some(0x48), Some(0x89), Some(0x5C), Some(0x24), None,
-        Some(0x57), Some(0x48), Some(0x83), Some(0xEC), Some(0x20),
+        Some(0x48),
+        Some(0x89),
+        Some(0x5C),
+        Some(0x24),
+        None,
+        Some(0x57),
+        Some(0x48),
+        Some(0x83),
+        Some(0xEC),
+        Some(0x20),
     ];
     for off in scan_wildcard_pattern(data, msvc_cookie) {
         out.push(RustPatternHit {
@@ -110,7 +125,11 @@ pub fn scan_builtin_signatures(data: &[u8]) -> Vec<RustPatternHit> {
         (b"gets\0", "CWE-120:gets", "VULN_BUFFER_OVERFLOW"),
         (b"sprintf\0", "CWE-787:sprintf", "VULN_BUFFER_OVERFLOW"),
         (b"system\0", "CWE-78:system", "VULN_COMMAND_INJECTION"),
-        (b"VirtualAlloc\0", "CAPA:VirtualAlloc", "CAPABILITY_MEMORY_ALLOC"),
+        (
+            b"VirtualAlloc\0",
+            "CAPA:VirtualAlloc",
+            "CAPABILITY_MEMORY_ALLOC",
+        ),
     ];
     for &(needle, name, cat) in cwe_sinks {
         if needle.len() <= data.len() {

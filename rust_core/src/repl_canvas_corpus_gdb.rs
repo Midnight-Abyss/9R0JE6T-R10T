@@ -96,17 +96,17 @@ pub fn compute_simhash_64(data: &[u8]) -> u64 {
     let mut weights = [0i32; 64];
     for win in data.windows(4).step_by(2) {
         let h = fnv1a_64(win);
-        for bit in 0..64 {
+        for (bit, weight) in weights.iter_mut().enumerate() {
             if (h & (1u64 << bit)) != 0 {
-                weights[bit] += 1;
+                *weight += 1;
             } else {
-                weights[bit] -= 1;
+                *weight -= 1;
             }
         }
     }
     let mut simhash = 0u64;
-    for bit in 0..64 {
-        if weights[bit] > 0 {
+    for (bit, weight) in weights.iter().enumerate() {
+        if *weight > 0 {
             simhash |= 1u64 << bit;
         }
     }
@@ -206,7 +206,14 @@ pub fn run_interactive_rust_repl(initial_path: Option<String>) {
     let mut stdout = io::stdout();
 
     loop {
-        print!("rf-rust[{}]> ", if active_path.is_empty() { "none" } else { &active_path });
+        print!(
+            "rf-rust[{}]> ",
+            if active_path.is_empty() {
+                "none"
+            } else {
+                &active_path
+            }
+        );
         let _ = stdout.flush();
 
         let mut line = String::new();
@@ -224,36 +231,66 @@ pub fn run_interactive_rust_repl(initial_path: Option<String>) {
         match cmd {
             "quit" | "exit" | "q" => break,
             "help" | "?" => {
-                println!("Commands: load <path>, triage, decompile, visor, checksec, simhash, quit");
+                println!(
+                    "Commands: load <path>, triage, decompile, visor, checksec, simhash, quit"
+                );
             }
             "load" => {
                 if let Ok(b) = std::fs::read(arg) {
                     active_path = arg.to_string();
                     active_bytes = b;
-                    println!("[+] Loaded '{}' ({} bytes)", active_path, active_bytes.len());
+                    println!(
+                        "[+] Loaded '{}' ({} bytes)",
+                        active_path,
+                        active_bytes.len()
+                    );
                 } else {
                     println!("[-] Cannot read '{}'", arg);
                 }
             }
             "triage" => {
                 let s = parse_binary_zero_copy(&active_bytes);
-                println!("Format={} Arch={} Size={} Entropy={:.4} Entry=0x{:x}", s.format, s.architecture, s.size_bytes, s.entropy, s.entry_point_va);
+                println!(
+                    "Format={} Arch={} Size={} Entropy={:.4} Entry=0x{:x}",
+                    s.format, s.architecture, s.size_bytes, s.entropy, s.entry_point_va
+                );
             }
             "decompile" => {
                 let s = parse_binary_zero_copy(&active_bytes);
-                let blocks = lift_bytes_to_pcode_blocks(&active_bytes[..active_bytes.len().min(512)], s.entry_point_va);
-                let res = GhidraPcodeDecompiler::emit_structured_c(&blocks, "entry_main", s.entry_point_va);
+                let blocks = lift_bytes_to_pcode_blocks(
+                    &active_bytes[..active_bytes.len().min(512)],
+                    s.entry_point_va,
+                );
+                let res = GhidraPcodeDecompiler::emit_structured_c(
+                    &blocks,
+                    "entry_main",
+                    s.entry_point_va,
+                );
                 println!("{}", res.c_source);
             }
             "visor" => {
                 let s = parse_binary_zero_copy(&active_bytes);
                 let mut v = RustMicroVisor::new(s.entry_point_va);
-                let r = v.execute(s.entry_point_va, &active_bytes[..active_bytes.len().min(512)], 128);
-                println!("Steps={} Faults={} RAX=0x{:x} ({})", r.steps_executed, r.auto_paged_faults, r.final_rax, r.halt_reason);
+                let r = v.execute(
+                    s.entry_point_va,
+                    &active_bytes[..active_bytes.len().min(512)],
+                    128,
+                );
+                println!(
+                    "Steps={} Faults={} RAX=0x{:x} ({})",
+                    r.steps_executed, r.auto_paged_faults, r.final_rax, r.halt_reason
+                );
             }
             "checksec" => {
                 let c = audit_binary_checksec_and_cfi(&active_bytes);
-                println!("ASLR={} DEP={} CFG={} Canary={} Score={}/100", c.aslr_or_pie, c.dep_nx, c.control_flow_guard, c.stack_canary_present, c.hardening_score);
+                println!(
+                    "ASLR={} DEP={} CFG={} Canary={} Score={}/100",
+                    c.aslr_or_pie,
+                    c.dep_nx,
+                    c.control_flow_guard,
+                    c.stack_canary_present,
+                    c.hardening_score
+                );
             }
             "simhash" => {
                 println!("SimHash64: 0x{:016x}", compute_simhash_64(&active_bytes));

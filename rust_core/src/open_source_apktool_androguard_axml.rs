@@ -53,14 +53,17 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
     while i < data.len() {
         if data[i].is_ascii_graphic() {
             let start = i;
-            while i < data.len() && (data[i].is_ascii_graphic() || data[i] == b'.' || data[i] == b'_') {
+            while i < data.len()
+                && (data[i].is_ascii_graphic() || data[i] == b'.' || data[i] == b'_')
+            {
                 i += 1;
             }
             if i - start >= 4 {
                 let s = String::from_utf8_lossy(&data[start..i]).to_string();
                 if s.starts_with("android.permission.") {
                     permissions.push(s.clone());
-                } else if s.contains("Activity") || s.contains("Service") || s.contains("Receiver") {
+                } else if s.contains("Activity") || s.contains("Service") || s.contains("Receiver")
+                {
                     components.push(s.clone());
                 }
                 string_pool.push(s);
@@ -72,11 +75,17 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
 
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n");
     for perm in &permissions {
-        xml.push_str(&format!("    <uses-permission android:name=\"{}\" />\n", perm));
+        xml.push_str(&format!(
+            "    <uses-permission android:name=\"{}\" />\n",
+            perm
+        ));
     }
     xml.push_str("    <application>\n");
     for comp in &components {
-        xml.push_str(&format!("        <component android:name=\"{}\" />\n", comp));
+        xml.push_str(&format!(
+            "        <component android:name=\"{}\" />\n",
+            comp
+        ));
     }
     xml.push_str("    </application>\n</manifest>\n");
 

@@ -268,7 +268,7 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
                     "offset": 68,
                     "operation": "invert",
                     "patch_length": 1,
-                    "patch_sha256": hashlib.sha256(b"\\x75").hexdigest(),
+                    "patch_sha256": hashlib.sha256(bytes.fromhex("75")).hexdigest(),
                 },
             )
             patch_req = urllib.request.Request(

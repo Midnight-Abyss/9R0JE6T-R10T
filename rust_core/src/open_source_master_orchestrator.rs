@@ -11,13 +11,13 @@
 //!   4. YARA Aho-Corasick $O(N)$ Automaton + Galileo CFI/CET Hardening Audit
 //!      (`open_source_yara_ahocorasick_capa.rs` + `open_source_galileo_cfi_gadget_auditor.rs`)
 
-use crate::parsers::parse_binary_zero_copy;
 use crate::disasm::lift_bytes_to_pcode_blocks;
-use crate::open_source_die_packer_detector::scan_die_compiler_packer_signatures;
-use crate::open_source_rizin_esil::lift_and_exec_esil_x86_64;
 use crate::open_source_angr_vex_claripy::lift_x86_64_to_vex_irsb;
-use crate::open_source_yara_ahocorasick_capa::YaraAhoCorasickAutomaton;
+use crate::open_source_die_packer_detector::scan_die_compiler_packer_signatures;
 use crate::open_source_galileo_cfi_gadget_auditor::audit_binary_cfi_galileo_trie;
+use crate::open_source_rizin_esil::lift_and_exec_esil_x86_64;
+use crate::open_source_yara_ahocorasick_capa::YaraAhoCorasickAutomaton;
+use crate::parsers::parse_binary_zero_copy;
 
 #[derive(Debug, Clone)]
 pub struct OmniMasterAuditDossier {

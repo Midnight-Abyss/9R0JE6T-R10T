@@ -491,22 +491,30 @@ class ApprovalGrant:
         if float(self.issued_at) > (current_time + MAX_CLOCK_SKEW_SECONDS):
             return False, "Approval grant has future issue timestamp outside clock-skew policy"
 
-        # 3. Tenant binding check
-        if target_tenant_id is not None and self.tenant_id != target_tenant_id:
+        # 3. Tenant binding is mandatory; optional context must never skip verification.
+        if not isinstance(target_tenant_id, str) or not target_tenant_id.strip():
+            return False, "Target tenant binding is required to validate an approval grant"
+        if self.tenant_id != target_tenant_id:
             return False, f"Approval grant tenant mismatch ('{self.tenant_id}' != '{target_tenant_id}')"
 
         # 4. Operation binding check
         if self.operation != op_str:
             return False, f"Approval grant operation mismatch ('{self.operation}' != '{op_str}')"
 
-        # 5. Canonical target path binding check
-        if target_path is not None and self.target_path:
-            try:
-                canon_req_path = canonicalize_target_path(target_path)
-            except ValueError as err:
-                return False, str(err)
-            if self.target_path != canon_req_path:
-                return False, f"Approval grant target path mismatch ('{self.target_path}' != '{canon_req_path}')"
+        # 5. Canonical target path binding is mandatory for every issued grant.
+        if not isinstance(target_path, str) or not target_path.strip():
+            return False, "Target path binding is required to validate an approval grant"
+        if not isinstance(self.target_path, str) or not self.target_path.strip():
+            return False, "Approval grant is missing its signed target path binding"
+        try:
+            canon_grant_path = canonicalize_target_path(self.target_path)
+            canon_req_path = canonicalize_target_path(target_path)
+        except ValueError as err:
+            return False, str(err)
+        if self.target_path != canon_grant_path:
+            return False, "Approval grant stored target path is not canonical"
+        if self.target_path != canon_req_path:
+            return False, f"Approval grant target path mismatch ('{self.target_path}' != '{canon_req_path}')"
 
         # 6. Target SHA-256 binding check
         if grant_sha != req_sha:

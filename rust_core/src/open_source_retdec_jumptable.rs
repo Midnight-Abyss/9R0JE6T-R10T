@@ -28,10 +28,16 @@ impl RecoveredSwitchTable {
             for &c in cases {
                 out.push_str(&format!("{}    case {}:\n", pad, c));
             }
-            out.push_str(&format!("{}        goto loc_{:x}; // handler @ 0x{:x}\n", pad, target_va, target_va));
+            out.push_str(&format!(
+                "{}        goto loc_{:x}; // handler @ 0x{:x}\n",
+                pad, target_va, target_va
+            ));
         }
         out.push_str(&format!("{}    default:\n", pad));
-        out.push_str(&format!("{}        goto loc_{:x};\n", pad, self.default_target_va));
+        out.push_str(&format!(
+            "{}        goto loc_{:x};\n",
+            pad, self.default_target_va
+        ));
         out.push_str(&format!("{}}}\n", pad));
         out
     }

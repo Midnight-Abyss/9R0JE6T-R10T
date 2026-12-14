@@ -84,7 +84,10 @@ pub fn extract_cpio_newc_entries(data: &[u8]) -> Vec<CpioNewcEntry> {
         let name_start = off + 110;
         let name_end = (name_start + namesize).min(data.len());
         let raw_name = &data[name_start..name_end];
-        let clean_len = raw_name.iter().position(|&b| b == 0).unwrap_or(raw_name.len());
+        let clean_len = raw_name
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(raw_name.len());
         let name = String::from_utf8_lossy(&raw_name[..clean_len]).to_string();
 
         let data_offset = align4(name_start + namesize);

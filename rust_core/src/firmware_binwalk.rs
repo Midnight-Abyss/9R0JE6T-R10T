@@ -31,15 +31,39 @@ pub struct FirmwareAnalysisReport {
 const BINWALK_SIGNATURES: &[(&[u8], &str, &str)] = &[
     (b"hsqs", "SquashFS Filesystem (Little-Endian)", "FILESYSTEM"),
     (b"sqsh", "SquashFS Filesystem (Big-Endian)", "FILESYSTEM"),
-    (b"\x45\x3d\xcd\x28", "CramFS Embedded Filesystem", "FILESYSTEM"),
+    (
+        b"\x45\x3d\xcd\x28",
+        "CramFS Embedded Filesystem",
+        "FILESYSTEM",
+    ),
     (b"UBI#", "UBI Flash Eraseblock Header", "FILESYSTEM"),
     (b"070701", "ASCII cpio Archive (initramfs)", "ARCHIVE"),
-    (b"\x27\x05\x19\x56", "Das U-Boot uImage Header", "BOOTLOADER"),
-    (b"\xd0\x0d\xfe\xed", "Flattened Device Tree (DTB/FDT)", "DEVICETREE"),
+    (
+        b"\x27\x05\x19\x56",
+        "Das U-Boot uImage Header",
+        "BOOTLOADER",
+    ),
+    (
+        b"\xd0\x0d\xfe\xed",
+        "Flattened Device Tree (DTB/FDT)",
+        "DEVICETREE",
+    ),
     (b"\x1f\x8b\x08", "Gzip Compressed Stream", "COMPRESSION"),
-    (b"\xfd7zXZ\x00", "XZ / LZMA2 Compressed Stream", "COMPRESSION"),
-    (b"\x28\xb5\x2f\xfd", "Zstandard (Zstd) Compressed Stream", "COMPRESSION"),
-    (b"\x5d\x00\x00\x80\x00", "LZMA Compressed Stream", "COMPRESSION"),
+    (
+        b"\xfd7zXZ\x00",
+        "XZ / LZMA2 Compressed Stream",
+        "COMPRESSION",
+    ),
+    (
+        b"\x28\xb5\x2f\xfd",
+        "Zstandard (Zstd) Compressed Stream",
+        "COMPRESSION",
+    ),
+    (
+        b"\x5d\x00\x00\x80\x00",
+        "LZMA Compressed Stream",
+        "COMPRESSION",
+    ),
 ];
 
 pub fn scan_firmware_image(data: &[u8]) -> FirmwareAnalysisReport {

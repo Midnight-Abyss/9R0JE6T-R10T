@@ -99,7 +99,11 @@ impl GhidraCollapseStructureEngine {
             if addr == virt_exit {
                 0
             } else {
-                nodes.iter().position(|&x| x == addr).map(|i| i + 1).unwrap_or(999_999)
+                nodes
+                    .iter()
+                    .position(|&x| x == addr)
+                    .map(|i| i + 1)
+                    .unwrap_or(999_999)
             }
         };
 
@@ -184,7 +188,9 @@ impl GhidraCollapseStructureEngine {
                 } else if bm == "cmp" {
                     if let Some(rhs) = bops.split(',').nth(1) {
                         let clean = rhs.trim().trim_start_matches("0x");
-                        if let Ok(bound) = usize::from_str_radix(clean, if rhs.contains("0x") { 16 } else { 10 }) {
+                        if let Ok(bound) =
+                            usize::from_str_radix(clean, if rhs.contains("0x") { 16 } else { 10 })
+                        {
                             if (1..=256).contains(&bound) {
                                 max_cases = bound + 1;
                             }
@@ -192,7 +198,10 @@ impl GhidraCollapseStructureEngine {
                     }
                 } else if matches!(bm, "lea" | "adrp") {
                     if let Some(rhs) = bops.split(',').nth(1) {
-                        let clean = rhs.trim().trim_matches(|c| c == '[' || c == ']').trim_start_matches("0x");
+                        let clean = rhs
+                            .trim()
+                            .trim_matches(|c| c == '[' || c == ']')
+                            .trim_start_matches("0x");
                         if let Ok(tb) = u64::from_str_radix(clean, 16) {
                             table_base_va = tb;
                         }
@@ -222,10 +231,18 @@ impl GhidraCollapseStructureEngine {
                     va + 0x10 + (c_i as u64) * 0x10
                 };
                 cases.insert(c_i, target_va);
-                let _ = writeln!(sw_c, "    case {}:\n        sub_{:x}();\n        break;", c_i, target_va);
+                let _ = writeln!(
+                    sw_c,
+                    "    case {}:\n        sub_{:x}();\n        break;",
+                    c_i, target_va
+                );
             }
             if let Some(d_va) = default_va {
-                let _ = writeln!(sw_c, "    default:\n        sub_{:x}();\n        break;", d_va);
+                let _ = writeln!(
+                    sw_c,
+                    "    default:\n        sub_{:x}();\n        break;",
+                    d_va
+                );
             }
             sw_c.push('}');
 
@@ -253,7 +270,11 @@ impl GhidraCollapseStructureEngine {
             if matches!(base, "rsp" | "esp" | "rbp" | "ebp" | "rip") {
                 continue;
             }
-            let entry = by_base.entry(base.to_string()).or_default().entry(off).or_insert(sz);
+            let entry = by_base
+                .entry(base.to_string())
+                .or_default()
+                .entry(off)
+                .or_insert(sz);
             if sz > *entry {
                 *entry = sz;
             }
@@ -337,7 +358,8 @@ impl GhidraCollapseStructureEngine {
             visited.insert(b_va);
 
             // Detect natural loop back-edge (`succ <= b_va`)
-            let is_loop_head = blk.preds.iter().any(|&p| p >= b_va) || blk.succs.iter().any(|&s| s <= b_va);
+            let is_loop_head =
+                blk.preds.iter().any(|&p| p >= b_va) || blk.succs.iter().any(|&s| s <= b_va);
             if is_loop_head {
                 loops += 1;
                 let pred_str = blk.cond_predicate.as_deref().unwrap_or("loop_active");
@@ -352,7 +374,10 @@ impl GhidraCollapseStructureEngine {
             // Detect conditional branch (`succs.len() == 2`)
             if blk.succs.len() == 2 {
                 conds += 1;
-                let mut cond_expr = blk.cond_predicate.clone().unwrap_or_else(|| "cond_flag != 0".to_string());
+                let mut cond_expr = blk
+                    .cond_predicate
+                    .clone()
+                    .unwrap_or_else(|| "cond_flag != 0".to_string());
                 let t_va = blk.succs[0];
                 let f_va = blk.succs[1];
 

@@ -60,12 +60,20 @@ pub struct DeepMachoAuditReport {
 
 #[inline]
 fn u16_le(d: &[u8], o: usize) -> u16 {
-    if o + 2 <= d.len() { u16::from_le_bytes([d[o], d[o + 1]]) } else { 0 }
+    if o + 2 <= d.len() {
+        u16::from_le_bytes([d[o], d[o + 1]])
+    } else {
+        0
+    }
 }
 
 #[inline]
 fn u32_le(d: &[u8], o: usize) -> u32 {
-    if o + 4 <= d.len() { u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]) } else { 0 }
+    if o + 4 <= d.len() {
+        u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
+    } else {
+        0
+    }
 }
 
 #[inline]
@@ -81,7 +89,11 @@ fn u64_le(d: &[u8], o: usize) -> u64 {
 
 #[inline]
 fn u32_be(d: &[u8], o: usize) -> u32 {
-    if o + 4 <= d.len() { u32::from_be_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]) } else { 0 }
+    if o + 4 <= d.len() {
+        u32::from_be_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
+    } else {
+        0
+    }
 }
 
 fn read_cstr(d: &[u8], start: usize) -> String {
@@ -93,18 +105,29 @@ fn read_cstr(d: &[u8], start: usize) -> String {
         .position(|&b| b == 0)
         .map(|p| start + p)
         .unwrap_or((start + 256).min(d.len()));
-    std::str::from_utf8(&d[start..end]).unwrap_or("").to_string()
+    std::str::from_utf8(&d[start..end])
+        .unwrap_or("")
+        .to_string()
 }
 
 /// Deep zero-copy ELF64/ELF32 audit in native Rust
 pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
     if data.len() < 64 || &data[0..4] != b"\x7fELF" {
         return DeepElfAuditReport {
-            is_elf: false, is_64bit: false, endianness: "N/A", elf_type: "N/A",
-            machine_arch: "N/A", entry_va: 0, interpreter: String::new(),
-            relro_mode: "NO_RELRO", nx_enabled: false, pie_enabled: false,
-            stack_canary: false, shared_libraries_needed: Vec::new(),
-            imported_symbols: Vec::new(), exported_symbols: Vec::new(),
+            is_elf: false,
+            is_64bit: false,
+            endianness: "N/A",
+            elf_type: "N/A",
+            machine_arch: "N/A",
+            entry_va: 0,
+            interpreter: String::new(),
+            relro_mode: "NO_RELRO",
+            nx_enabled: false,
+            pie_enabled: false,
+            stack_canary: false,
+            shared_libraries_needed: Vec::new(),
+            imported_symbols: Vec::new(),
+            exported_symbols: Vec::new(),
             eh_frame_functions: Vec::new(),
         };
     }
@@ -113,9 +136,21 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
     let is_le = data[5] == 1;
     let e_type = u16_le(data, 16);
     let e_machine = u16_le(data, 18);
-    let entry_va = if is_64 { u64_le(data, 24) } else { u32_le(data, 24) as u64 };
-    let e_phoff = if is_64 { u64_le(data, 32) as usize } else { u32_le(data, 28) as usize };
-    let e_shoff = if is_64 { u64_le(data, 40) as usize } else { u32_le(data, 32) as usize };
+    let entry_va = if is_64 {
+        u64_le(data, 24)
+    } else {
+        u32_le(data, 24) as u64
+    };
+    let e_phoff = if is_64 {
+        u64_le(data, 32) as usize
+    } else {
+        u32_le(data, 28) as usize
+    };
+    let e_shoff = if is_64 {
+        u64_le(data, 40) as usize
+    } else {
+        u32_le(data, 32) as usize
+    };
     let e_phentsize = u16_le(data, if is_64 { 54 } else { 42 }) as usize;
     let e_phnum = u16_le(data, if is_64 { 56 } else { 44 }) as usize;
     let e_shentsize = u16_le(data, if is_64 { 58 } else { 46 }) as usize;
@@ -154,9 +189,17 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
             }
             let p_type = u32_le(data, off);
             let (p_flags, p_offset, p_filesz) = if is_64 {
-                (u32_le(data, off + 4), u64_le(data, off + 8) as usize, u64_le(data, off + 32) as usize)
+                (
+                    u32_le(data, off + 4),
+                    u64_le(data, off + 8) as usize,
+                    u64_le(data, off + 32) as usize,
+                )
             } else {
-                (u32_le(data, off + 24), u32_le(data, off + 4) as usize, u32_le(data, off + 16) as usize)
+                (
+                    u32_le(data, off + 24),
+                    u32_le(data, off + 4) as usize,
+                    u32_le(data, off + 16) as usize,
+                )
             };
 
             if p_type == 3 && p_offset < data.len() {
@@ -219,7 +262,10 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
             } else if sh_type == 1 && sh_size >= 32 && sh_offset + sh_size <= data.len() {
                 // Check if section looks like DWARF .eh_frame (CIE id == 0 followed by "zR" augmentation)
                 let slice = &data[sh_offset..sh_offset + sh_size];
-                if slice.len() >= 16 && u32_le(slice, 4) == 0 && slice[9..16].windows(2).any(|w| w == b"zR") {
+                if slice.len() >= 16
+                    && u32_le(slice, 4) == 0
+                    && slice[9..16].windows(2).any(|w| w == b"zR")
+                {
                     eh_frame_funcs = parse_dwarf_eh_frame(slice, sh_addr);
                 }
             }
@@ -232,8 +278,16 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
         let step = if is_64 { 16 } else { 8 };
         let mut cur = dyn_off;
         while cur + step <= dyn_off + dyn_sz {
-            let d_tag = if is_64 { u64_le(data, cur) } else { u32_le(data, cur) as u64 };
-            let d_val = if is_64 { u64_le(data, cur + 8) } else { u32_le(data, cur + 4) as u64 };
+            let d_tag = if is_64 {
+                u64_le(data, cur)
+            } else {
+                u32_le(data, cur) as u64
+            };
+            let d_val = if is_64 {
+                u64_le(data, cur + 8)
+            } else {
+                u32_le(data, cur + 4) as u64
+            };
             cur += step;
             if d_tag == 0 {
                 break;
@@ -242,7 +296,10 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
                 if !lib_s.is_empty() && !needed_libs.contains(&lib_s) {
                     needed_libs.push(lib_s);
                 }
-            } else if d_tag == 24 || (d_tag == 30 && (d_val & 0x8) != 0) || (d_tag == 0x6fff_fffb && (d_val & 0x1) != 0) {
+            } else if d_tag == 24
+                || (d_tag == 30 && (d_val & 0x8) != 0)
+                || (d_tag == 0x6fff_fffb && (d_val & 0x1) != 0)
+            {
                 bind_now = true;
             }
         }
@@ -256,7 +313,11 @@ pub fn audit_elf_deep(data: &[u8]) -> DeepElfAuditReport {
         let mut cur = dynsym_off;
         while cur + sym_step <= dynsym_off + dynsym_sz && (imports.len() + exports.len()) < 256 {
             let st_name = u32_le(data, cur) as usize;
-            let st_shndx = if is_64 { u16_le(data, cur + 6) } else { u16_le(data, cur + 14) };
+            let st_shndx = if is_64 {
+                u16_le(data, cur + 6)
+            } else {
+                u16_le(data, cur + 14)
+            };
             cur += sym_step;
             if st_name > 0 {
                 let s_name = read_cstr(data, dynstr_off + st_name);
@@ -312,7 +373,12 @@ pub fn parse_dwarf_eh_frame(eh_bytes: &[u8], section_va: u64) -> Vec<EhFrameFunc
         let cie_id = u32_le(eh_bytes, pos + 4);
         if cie_id != 0 && pos + 16 <= eh_bytes.len() {
             // FDE record: pc_begin (pcrel sdata4) and pc_range (udata4)
-            let pc_rel = i32::from_le_bytes([eh_bytes[pos + 8], eh_bytes[pos + 9], eh_bytes[pos + 10], eh_bytes[pos + 11]]) as i64;
+            let pc_rel = i32::from_le_bytes([
+                eh_bytes[pos + 8],
+                eh_bytes[pos + 9],
+                eh_bytes[pos + 10],
+                eh_bytes[pos + 11],
+            ]) as i64;
             let pc_range = u32_le(eh_bytes, pos + 12) as u64;
             let fn_start = ((section_va + (pos as u64) + 8) as i64).wrapping_add(pc_rel) as u64;
             // Scan FDE instructions for DW_CFA_def_cfa_offset (0x0E uleb128)
@@ -338,10 +404,17 @@ pub fn parse_dwarf_eh_frame(eh_bytes: &[u8], section_va: u64) -> Vec<EhFrameFunc
 pub fn audit_macho_deep(data: &[u8]) -> DeepMachoAuditReport {
     if data.len() < 28 {
         return DeepMachoAuditReport {
-            is_macho: false, is_fat_universal: false, architecture: "N/A",
-            pie_enabled: false, stack_canary: false, code_signed: false,
-            encrypted_binary: false, dylibs: Vec::new(), symbols: Vec::new(),
-            entitlements_xml: String::new(), entitlements_risks: Vec::new(),
+            is_macho: false,
+            is_fat_universal: false,
+            architecture: "N/A",
+            pie_enabled: false,
+            stack_canary: false,
+            code_signed: false,
+            encrypted_binary: false,
+            dylibs: Vec::new(),
+            symbols: Vec::new(),
+            entitlements_xml: String::new(),
+            entitlements_risks: Vec::new(),
         };
     }
 
@@ -353,17 +426,31 @@ pub fn audit_macho_deep(data: &[u8]) -> DeepMachoAuditReport {
         let valid_cpu = matches!(first_cputype, 7 | 12 | 0x0100_0007 | 0x0100_000C);
         if nfat == 0 || nfat > 16 || !valid_cpu {
             return DeepMachoAuditReport {
-                is_macho: false, is_fat_universal: false, architecture: "JVM_Class_Disambiguated",
-                pie_enabled: false, stack_canary: false, code_signed: false,
-                encrypted_binary: false, dylibs: Vec::new(), symbols: Vec::new(),
-                entitlements_xml: String::new(), entitlements_risks: Vec::new(),
+                is_macho: false,
+                is_fat_universal: false,
+                architecture: "JVM_Class_Disambiguated",
+                pie_enabled: false,
+                stack_canary: false,
+                code_signed: false,
+                encrypted_binary: false,
+                dylibs: Vec::new(),
+                symbols: Vec::new(),
+                entitlements_xml: String::new(),
+                entitlements_risks: Vec::new(),
             };
         }
         return DeepMachoAuditReport {
-            is_macho: true, is_fat_universal: true, architecture: "Universal_Fat_Binary",
-            pie_enabled: true, stack_canary: false, code_signed: false,
-            encrypted_binary: false, dylibs: Vec::new(), symbols: Vec::new(),
-            entitlements_xml: String::new(), entitlements_risks: Vec::new(),
+            is_macho: true,
+            is_fat_universal: true,
+            architecture: "Universal_Fat_Binary",
+            pie_enabled: true,
+            stack_canary: false,
+            code_signed: false,
+            encrypted_binary: false,
+            dylibs: Vec::new(),
+            symbols: Vec::new(),
+            entitlements_xml: String::new(),
+            entitlements_risks: Vec::new(),
         };
     }
 
@@ -371,15 +458,28 @@ pub fn audit_macho_deep(data: &[u8]) -> DeepMachoAuditReport {
     let is_le = matches!(magic_be, 0xCEFA_EDFE | 0xCFFA_EDFE);
     if !is_be && !is_le {
         return DeepMachoAuditReport {
-            is_macho: false, is_fat_universal: false, architecture: "N/A",
-            pie_enabled: false, stack_canary: false, code_signed: false,
-            encrypted_binary: false, dylibs: Vec::new(), symbols: Vec::new(),
-            entitlements_xml: String::new(), entitlements_risks: Vec::new(),
+            is_macho: false,
+            is_fat_universal: false,
+            architecture: "N/A",
+            pie_enabled: false,
+            stack_canary: false,
+            code_signed: false,
+            encrypted_binary: false,
+            dylibs: Vec::new(),
+            symbols: Vec::new(),
+            entitlements_xml: String::new(),
+            entitlements_risks: Vec::new(),
         };
     }
 
     let is_64 = matches!(magic_be, 0xFEED_FACF | 0xCFFA_EDFE);
-    let read_u32 = |o: usize| -> u32 { if is_be { u32_be(data, o) } else { u32_le(data, o) } };
+    let read_u32 = |o: usize| -> u32 {
+        if is_be {
+            u32_be(data, o)
+        } else {
+            u32_le(data, o)
+        }
+    };
 
     let cputype = read_u32(4);
     let ncmds = read_u32(16) as usize;
@@ -449,7 +549,8 @@ pub fn audit_macho_deep(data: &[u8]) -> DeepMachoAuditReport {
                         let blob_len = u32_be(cs_slice, ent_rel + 4) as usize;
                         let xml_end = (ent_rel + blob_len).min(cs_slice.len());
                         if ent_rel + 8 < xml_end {
-                            if let Ok(x_str) = std::str::from_utf8(&cs_slice[ent_rel + 8..xml_end]) {
+                            if let Ok(x_str) = std::str::from_utf8(&cs_slice[ent_rel + 8..xml_end])
+                            {
                                 ent_xml = x_str.to_string();
                             }
                         }

@@ -51,19 +51,45 @@ pub enum VexBinop {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VexExpr {
     RdTmp(u32),
-    Get { offset: u32, ty: VexType },
+    Get {
+        offset: u32,
+        ty: VexType,
+    },
     Const(u64),
-    Load { addr: Box<VexExpr>, ty: VexType },
-    Binop { op: VexBinop, lhs: Box<VexExpr>, rhs: Box<VexExpr> },
+    Load {
+        addr: Box<VexExpr>,
+        ty: VexType,
+    },
+    Binop {
+        op: VexBinop,
+        lhs: Box<VexExpr>,
+        rhs: Box<VexExpr>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VexStmt {
-    IMark { addr: u64, len: u32 },
-    WrTmp { tmp: u32, expr: VexExpr },
-    Put { offset: u32, expr: VexExpr },
-    Store { addr: VexExpr, data: VexExpr },
-    Exit { guard: VexExpr, dst: u64, jk: VexJumpKind },
+    IMark {
+        addr: u64,
+        len: u32,
+    },
+    WrTmp {
+        tmp: u32,
+        expr: VexExpr,
+    },
+    Put {
+        offset: u32,
+        expr: VexExpr,
+    },
+    Store {
+        addr: VexExpr,
+        data: VexExpr,
+    },
+    Exit {
+        guard: VexExpr,
+        dst: u64,
+        jk: VexJumpKind,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -93,14 +119,30 @@ impl VexIRSB {
     }
 
     pub fn pretty_print(&self) -> String {
-        let mut out = format!("IRSB {{ addr=0x{:x}, tmps={}, jumpkind={:?} }}\n", self.addr, self.tyenv.len(), self.jumpkind);
+        let mut out = format!(
+            "IRSB {{ addr=0x{:x}, tmps={}, jumpkind={:?} }}\n",
+            self.addr,
+            self.tyenv.len(),
+            self.jumpkind
+        );
         for s in &self.stmts {
             match s {
-                VexStmt::IMark { addr, len } => out.push_str(&format!("   ------ IMark(0x{:x}, {}) ------\n", addr, len)),
-                VexStmt::WrTmp { tmp, expr } => out.push_str(&format!("   t{} = {:?}\n", tmp, expr)),
-                VexStmt::Put { offset, expr } => out.push_str(&format!("   PUT(offset={}) = {:?}\n", offset, expr)),
-                VexStmt::Store { addr, data } => out.push_str(&format!("   STle({:?}) = {:?}\n", addr, data)),
-                VexStmt::Exit { guard, dst, jk } => out.push_str(&format!("   if ({:?}) {{ PUT(rip) = 0x{:x}; exit {:?} }}\n", guard, dst, jk)),
+                VexStmt::IMark { addr, len } => {
+                    out.push_str(&format!("   ------ IMark(0x{:x}, {}) ------\n", addr, len))
+                }
+                VexStmt::WrTmp { tmp, expr } => {
+                    out.push_str(&format!("   t{} = {:?}\n", tmp, expr))
+                }
+                VexStmt::Put { offset, expr } => {
+                    out.push_str(&format!("   PUT(offset={}) = {:?}\n", offset, expr))
+                }
+                VexStmt::Store { addr, data } => {
+                    out.push_str(&format!("   STle({:?}) = {:?}\n", addr, data))
+                }
+                VexStmt::Exit { guard, dst, jk } => out.push_str(&format!(
+                    "   if ({:?}) {{ PUT(rip) = 0x{:x}; exit {:?} }}\n",
+                    guard, dst, jk
+                )),
             }
         }
         out
@@ -124,13 +166,32 @@ pub fn lift_x86_64_to_vex_irsb(code: &[u8], base_va: u64, max_insns: usize) -> V
             let t_rsp = irsb.alloc_tmp(VexType::ItyI64);
             let t_ret = irsb.alloc_tmp(VexType::ItyI64);
             let t_new_rsp = irsb.alloc_tmp(VexType::ItyI64);
-            irsb.stmts.push(VexStmt::WrTmp { tmp: t_rsp, expr: VexExpr::Get { offset: 32, ty: VexType::ItyI64 } });
-            irsb.stmts.push(VexStmt::WrTmp { tmp: t_ret, expr: VexExpr::Load { addr: Box::new(VexExpr::RdTmp(t_rsp)), ty: VexType::ItyI64 } });
+            irsb.stmts.push(VexStmt::WrTmp {
+                tmp: t_rsp,
+                expr: VexExpr::Get {
+                    offset: 32,
+                    ty: VexType::ItyI64,
+                },
+            });
+            irsb.stmts.push(VexStmt::WrTmp {
+                tmp: t_ret,
+                expr: VexExpr::Load {
+                    addr: Box::new(VexExpr::RdTmp(t_rsp)),
+                    ty: VexType::ItyI64,
+                },
+            });
             irsb.stmts.push(VexStmt::WrTmp {
                 tmp: t_new_rsp,
-                expr: VexExpr::Binop { op: VexBinop::Add64, lhs: Box::new(VexExpr::RdTmp(t_rsp)), rhs: Box::new(VexExpr::Const(8)) },
+                expr: VexExpr::Binop {
+                    op: VexBinop::Add64,
+                    lhs: Box::new(VexExpr::RdTmp(t_rsp)),
+                    rhs: Box::new(VexExpr::Const(8)),
+                },
             });
-            irsb.stmts.push(VexStmt::Put { offset: 32, expr: VexExpr::RdTmp(t_new_rsp) });
+            irsb.stmts.push(VexStmt::Put {
+                offset: 32,
+                expr: VexExpr::RdTmp(t_new_rsp),
+            });
             irsb.next = VexExpr::RdTmp(t_ret);
             irsb.jumpkind = VexJumpKind::IjkRet;
             break;
@@ -145,7 +206,13 @@ pub fn lift_x86_64_to_vex_irsb(code: &[u8], base_va: u64, max_insns: usize) -> V
             irsb.stmts.push(VexStmt::IMark { addr: va, len: 4 });
             let t_src = irsb.alloc_tmp(VexType::ItyI64);
             let t_res = irsb.alloc_tmp(VexType::ItyI64);
-            irsb.stmts.push(VexStmt::WrTmp { tmp: t_src, expr: VexExpr::Get { offset: reg_off, ty: VexType::ItyI64 } });
+            irsb.stmts.push(VexStmt::WrTmp {
+                tmp: t_src,
+                expr: VexExpr::Get {
+                    offset: reg_off,
+                    ty: VexType::ItyI64,
+                },
+            });
             let binop = match subop {
                 5 => VexBinop::Sub64,
                 7 => VexBinop::CmpEQ64,
@@ -153,10 +220,17 @@ pub fn lift_x86_64_to_vex_irsb(code: &[u8], base_va: u64, max_insns: usize) -> V
             };
             irsb.stmts.push(VexStmt::WrTmp {
                 tmp: t_res,
-                expr: VexExpr::Binop { op: binop, lhs: Box::new(VexExpr::RdTmp(t_src)), rhs: Box::new(VexExpr::Const(imm)) },
+                expr: VexExpr::Binop {
+                    op: binop,
+                    lhs: Box::new(VexExpr::RdTmp(t_src)),
+                    rhs: Box::new(VexExpr::Const(imm)),
+                },
             });
             if subop != 7 {
-                irsb.stmts.push(VexStmt::Put { offset: reg_off, expr: VexExpr::RdTmp(t_res) });
+                irsb.stmts.push(VexStmt::Put {
+                    offset: reg_off,
+                    expr: VexExpr::RdTmp(t_res),
+                });
             } else {
                 // Conditional exit guard on comparison result
                 irsb.stmts.push(VexStmt::Exit {
@@ -204,7 +278,11 @@ impl ClaripySolver {
     }
 
     pub fn bvs(&mut self, name: &str, bits: u32) -> ClaripyBV {
-        let max_v = if bits >= 64 { u64::MAX } else { (1u64 << bits) - 1 };
+        let max_v = if bits >= 64 {
+            u64::MAX
+        } else {
+            (1u64 << bits) - 1
+        };
         let bv = ClaripyBV {
             name: name.to_string(),
             bits,
@@ -264,5 +342,11 @@ impl ClaripySolver {
             return out;
         }
         Vec::new()
+    }
+}
+
+impl Default for ClaripySolver {
+    fn default() -> Self {
+        Self::new()
     }
 }

@@ -435,6 +435,43 @@ class TestCentralAuthorizationBypass(unittest.TestCase):
             )
             self.assertFalse(ok, f"Mutation {mod} must invalidate ApprovalGrant (got {reason})")
 
+    def test_grant_validation_requires_tenant_and_target_path_context(self):
+        grant = self.issuer.issue_grant(
+            approver=self.verified_analyst,
+            operation=OperationType.STATIC_ANALYSIS,
+            target_path=self.target_elf,
+            target_sha256=self.target_sha256,
+            tenant_id="tenant-a",
+            parameters={"scope": "static"},
+        )
+        common = {
+            "operation": OperationType.STATIC_ANALYSIS,
+            "target_sha256": self.target_sha256,
+            "parameters": {"scope": "static"},
+            "signing_key": self.key_ring,
+        }
+
+        valid, reason = grant.is_valid_for(
+            **common, target_tenant_id=None, target_path=self.target_elf
+        )
+        self.assertFalse(valid)
+        self.assertIn("tenant binding is required", reason.lower())
+
+        valid, reason = grant.is_valid_for(
+            **common, target_tenant_id="tenant-a", target_path=None
+        )
+        self.assertFalse(valid)
+        self.assertIn("target path binding is required", reason.lower())
+
+        empty_path_data = grant.to_dict()
+        empty_path_data["target_path"] = ""
+        empty_path_grant = ApprovalGrant.from_dict(empty_path_data)
+        valid, reason = empty_path_grant.is_valid_for(
+            **common, target_tenant_id="tenant-a", target_path=self.target_elf
+        )
+        self.assertFalse(valid)
+        self.assertIn("missing its signed target path", reason.lower())
+
     def test_stale_expired_and_future_dated_approval_grants_denied(self):
         """Phase 4.1 §2 Req 7: Expired and future-dated grants outside clock skew must be rejected."""
         now = time.time()

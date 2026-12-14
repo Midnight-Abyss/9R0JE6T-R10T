@@ -35,10 +35,11 @@ pub struct RustDeobfuscationReport {
 }
 
 const STANDARD_B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+type MbaCandidate = (&'static str, fn(u8, u8) -> u8);
 
 /// Canonical 2-variable candidate functions `(name, fn(u8, u8) -> u8)` for 256-point truth-table synthesis
 pub fn simplify_mba_by_truth_table(eval_fn: fn(u8, u8) -> u8, orig_expr: &str) -> RustMbaResult {
-    let candidates: &[(&str, fn(u8, u8) -> u8)] = &[
+    let candidates: &[MbaCandidate] = &[
         ("0", |_, _| 0),
         ("x", |x, _| x),
         ("y", |_, y| y),
@@ -238,7 +239,10 @@ pub fn deobfuscate_strings_and_crypto(data: &[u8]) -> RustDeobfuscationReport {
 
     // 5. RC4 256-Byte Key-Scheduling Algorithm (KSA) loop signatures (`3D 00 01 00 00` cmp eax, 256)
     let mut rc4_offs = Vec::new();
-    for pat in &[&b"\x3d\x00\x01\x00\x00"[..], &b"\x81\xf9\x00\x01\x00\x00"[..]] {
+    for pat in &[
+        &b"\x3d\x00\x01\x00\x00"[..],
+        &b"\x81\xf9\x00\x01\x00\x00"[..],
+    ] {
         let mut rpos = 0usize;
         while let Some(rel) = data[rpos..].windows(pat.len()).position(|w| w == *pat) {
             rc4_offs.push(rpos + rel);

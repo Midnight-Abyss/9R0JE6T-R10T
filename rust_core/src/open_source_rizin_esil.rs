@@ -70,19 +70,39 @@ impl RzEsilVM {
         }
         match t {
             "$$" => self.pc,
-            "$z" => if self.last_result == 0 { 1 } else { 0 },
+            "$z" => {
+                if self.last_result == 0 {
+                    1
+                } else {
+                    0
+                }
+            }
             "$s" => (self.last_result >> (self.last_bits.saturating_sub(1))) & 1,
-            "$b" => if self.last_lhs < self.last_rhs { 1 } else { 0 },
+            "$b" => {
+                if self.last_lhs < self.last_rhs {
+                    1
+                } else {
+                    0
+                }
+            }
             "$c" => {
                 let sum = (self.last_lhs as u128) + (self.last_rhs as u128);
-                if sum > (u64::MAX as u128) { 1 } else { 0 }
+                if sum > (u64::MAX as u128) {
+                    1
+                } else {
+                    0
+                }
             }
             "$o" => {
                 let sign_mask = 1u64 << (self.last_bits.saturating_sub(1));
                 let l_sign = self.last_lhs & sign_mask;
                 let r_sign = self.last_rhs & sign_mask;
                 let res_sign = self.last_result & sign_mask;
-                if (l_sign != r_sign) && (l_sign != res_sign) { 1 } else { 0 }
+                if (l_sign != r_sign) && (l_sign != res_sign) {
+                    1
+                } else {
+                    0
+                }
             }
             _ => {
                 if let Some(hex) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
@@ -175,7 +195,11 @@ impl RzEsilVM {
                         "==" => {
                             let diff = lhs.wrapping_sub(rhs);
                             self.last_result = diff;
-                            if diff == 0 { 1 } else { 0 }
+                            if diff == 0 {
+                                1
+                            } else {
+                                0
+                            }
                         }
                         _ => 0,
                     };
@@ -233,7 +257,11 @@ pub struct EsilInsnStep {
 }
 
 /// Lift x86_64 machine bytes into Rizin ESIL strings and evaluate them in `RzEsilVM`
-pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) -> (RzEsilVM, Vec<EsilInsnStep>) {
+pub fn lift_and_exec_esil_x86_64(
+    code: &[u8],
+    base_va: u64,
+    max_steps: usize,
+) -> (RzEsilVM, Vec<EsilInsnStep>) {
     let mut vm = RzEsilVM::new(base_va);
     let mut trace = Vec::new();
     let mut off = 0usize;
@@ -248,7 +276,11 @@ pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) ->
         if b0 == 0x50 + 5 {
             let esil = "8,rsp,-=,rbp,rsp,=[8]".to_string();
             vm.eval_esil(&esil);
-            trace.push(EsilInsnStep { va, mnemonic: "push rbp".into(), esil });
+            trace.push(EsilInsnStep {
+                va,
+                mnemonic: "push rbp".into(),
+                esil,
+            });
             off += 1;
             continue;
         }
@@ -256,7 +288,11 @@ pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) ->
         if b0 == 0x58 + 5 {
             let esil = "rsp,[8],rbp,=,8,rsp,+=".to_string();
             vm.eval_esil(&esil);
-            trace.push(EsilInsnStep { va, mnemonic: "pop rbp".into(), esil });
+            trace.push(EsilInsnStep {
+                va,
+                mnemonic: "pop rbp".into(),
+                esil,
+            });
             off += 1;
             continue;
         }
@@ -264,24 +300,37 @@ pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) ->
         if b0 == 0xC3 {
             let esil = "rsp,[8],rip,=,8,rsp,+=".to_string();
             vm.eval_esil(&esil);
-            trace.push(EsilInsnStep { va, mnemonic: "ret".into(), esil });
+            trace.push(EsilInsnStep {
+                va,
+                mnemonic: "ret".into(),
+                esil,
+            });
             break;
         }
         // xor eax, eax (0x31 0xc0) -> rax,rax,^=,$z,zf,=,0,cf,=,0,of,=
         if off + 2 <= code.len() && b0 == 0x31 && code[off + 1] == 0xC0 {
             let esil = "rax,rax,^=,$z,zf,=,0,cf,=,0,of,=".to_string();
             vm.eval_esil(&esil);
-            trace.push(EsilInsnStep { va, mnemonic: "xor eax, eax".into(), esil });
+            trace.push(EsilInsnStep {
+                va,
+                mnemonic: "xor eax, eax".into(),
+                esil,
+            });
             off += 2;
             continue;
         }
         // mov eax, imm32 (0xb8 .. 0xbf)
         if (0xB8..=0xBF).contains(&b0) && off + 5 <= code.len() {
             let reg = REGS64[(b0 - 0xB8) as usize];
-            let imm = u32::from_le_bytes([code[off + 1], code[off + 2], code[off + 3], code[off + 4]]);
+            let imm =
+                u32::from_le_bytes([code[off + 1], code[off + 2], code[off + 3], code[off + 4]]);
             let esil = format!("0x{:x},{},=", imm, reg);
             vm.eval_esil(&esil);
-            trace.push(EsilInsnStep { va, mnemonic: format!("mov {}, 0x{:x}", reg, imm), esil });
+            trace.push(EsilInsnStep {
+                va,
+                mnemonic: format!("mov {}, 0x{:x}", reg, imm),
+                esil,
+            });
             off += 5;
             continue;
         }
@@ -294,7 +343,11 @@ pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) ->
             if op == 0x89 && (modrm >> 6) == 3 {
                 let esil = format!("{},{},=", reg, rm);
                 vm.eval_esil(&esil);
-                trace.push(EsilInsnStep { va, mnemonic: format!("mov {}, {}", rm, reg), esil });
+                trace.push(EsilInsnStep {
+                    va,
+                    mnemonic: format!("mov {}, {}", rm, reg),
+                    esil,
+                });
                 off += 3;
                 continue;
             }
@@ -304,20 +357,36 @@ pub fn lift_and_exec_esil_x86_64(code: &[u8], base_va: u64, max_steps: usize) ->
                 let (mn, esil) = match subop {
                     0 => (
                         format!("add {}, 0x{:x}", rm, imm),
-                        format!("0x{:x},{},+=,$z,zf,=,$s,sf,=,$c,cf,=,$o,of,=", imm as u64, rm),
+                        format!(
+                            "0x{:x},{},+=,$z,zf,=,$s,sf,=,$c,cf,=,$o,of,=",
+                            imm as u64, rm
+                        ),
                     ),
                     5 => (
                         format!("sub {}, 0x{:x}", rm, imm),
-                        format!("0x{:x},{},-=,$z,zf,=,$s,sf,=,$b,cf,=,$o,of,=", imm as u64, rm),
+                        format!(
+                            "0x{:x},{},-=,$z,zf,=,$s,sf,=,$b,cf,=,$o,of,=",
+                            imm as u64, rm
+                        ),
                     ),
                     7 => (
                         format!("cmp {}, 0x{:x}", rm, imm),
-                        format!("0x{:x},{},==,$z,zf,=,$s,sf,=,$b,cf,=,$o,of,=", imm as u64, rm),
+                        format!(
+                            "0x{:x},{},==,$z,zf,=,$s,sf,=,$b,cf,=,$o,of,=",
+                            imm as u64, rm
+                        ),
                     ),
-                    _ => (format!("alu {}, 0x{:x}", rm, imm), format!("0x{:x},{},+=", imm as u64, rm)),
+                    _ => (
+                        format!("alu {}, 0x{:x}", rm, imm),
+                        format!("0x{:x},{},+=", imm as u64, rm),
+                    ),
                 };
                 vm.eval_esil(&esil);
-                trace.push(EsilInsnStep { va, mnemonic: mn, esil });
+                trace.push(EsilInsnStep {
+                    va,
+                    mnemonic: mn,
+                    esil,
+                });
                 off += 4;
                 continue;
             }

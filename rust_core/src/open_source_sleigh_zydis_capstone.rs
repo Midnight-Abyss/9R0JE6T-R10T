@@ -43,17 +43,15 @@ pub struct ZydisDecodedInsnRust {
 }
 
 const RV_REGS: [&str; 32] = [
-    "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
-    "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
-    "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
-    "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
+    "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4",
+    "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4",
+    "t5", "t6",
 ];
 
 const ARM64_XREGS: [&str; 32] = [
-    "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7",
-    "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15",
-    "x16", "x17", "x18", "x19", "x20", "x21", "x22", "x23",
-    "x24", "x25", "x26", "x27", "x28", "x29", "x30", "sp",
+    "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14",
+    "x15", "x16", "x17", "x18", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27",
+    "x28", "x29", "x30", "sp",
 ];
 
 /// Decode and lift a RISC-V (`RV64GC` 16-bit compressed `C.` or 32-bit base) instruction to Ghidra P-Code
@@ -82,7 +80,10 @@ pub fn decode_and_lift_riscv_sleigh(code: &[u8], va: u64) -> Option<ZydisDecoded
                     length: 2,
                     arch: "riscv64c",
                     mnemonic: "c.addi",
-                    operands: vec![ZydisOperandRust::Reg(RV_REGS[rd]), ZydisOperandRust::Imm(simm)],
+                    operands: vec![
+                        ZydisOperandRust::Reg(RV_REGS[rd]),
+                        ZydisOperandRust::Imm(simm),
+                    ],
                     flags_written: 0,
                     flags_read: 0,
                     lifted_pcode: vec![PcodeOp {
@@ -104,7 +105,10 @@ pub fn decode_and_lift_riscv_sleigh(code: &[u8], va: u64) -> Option<ZydisDecoded
                     length: 2,
                     arch: "riscv64c",
                     mnemonic: "c.li",
-                    operands: vec![ZydisOperandRust::Reg(RV_REGS[rd]), ZydisOperandRust::Imm(imm as i64)],
+                    operands: vec![
+                        ZydisOperandRust::Reg(RV_REGS[rd]),
+                        ZydisOperandRust::Imm(imm as i64),
+                    ],
                     flags_written: 0,
                     flags_read: 0,
                     lifted_pcode: vec![PcodeOp {
@@ -258,7 +262,10 @@ pub fn decode_and_lift_arm64_sleigh(code: &[u8], va: u64) -> Option<ZydisDecoded
             length: 4,
             arch: "arm64",
             mnemonic: "movz",
-            operands: vec![ZydisOperandRust::Reg(ARM64_XREGS[rd]), ZydisOperandRust::Imm(imm16)],
+            operands: vec![
+                ZydisOperandRust::Reg(ARM64_XREGS[rd]),
+                ZydisOperandRust::Imm(imm16),
+            ],
             flags_written: 0,
             flags_read: 0,
             lifted_pcode: vec![PcodeOp {
@@ -293,7 +300,11 @@ pub fn decode_and_lift_arm64_sleigh(code: &[u8], va: u64) -> Option<ZydisDecoded
             flags_read: 0,
             lifted_pcode: vec![PcodeOp {
                 seq_addr: va,
-                opcode: if is_sub { PcodeOpCode::IntSub } else { PcodeOpCode::IntAdd },
+                opcode: if is_sub {
+                    PcodeOpCode::IntSub
+                } else {
+                    PcodeOpCode::IntAdd
+                },
                 output: Some(dst_vn),
                 inputs: vec![src_vn, Varnode::constant(imm12 as u64, 8)],
                 dead: false,

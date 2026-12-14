@@ -32,7 +32,11 @@ impl JadxRegion {
         let pad = "    ".repeat(indent);
         match self {
             JadxRegion::Statement(s) => format!("{}{};\n", pad, s),
-            JadxRegion::IfRegion { condition, then_branch, else_branch } => {
+            JadxRegion::IfRegion {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
                 let mut out = format!("{}if ({}) {{\n", pad, condition);
                 for r in then_branch {
                     out.push_str(&r.to_java_code(indent + 1));
@@ -110,7 +114,10 @@ pub fn decompile_dalvik_via_jadx_regions(method_name: &str, insns: &[u16]) -> St
                     0x96 => "|",
                     _ => "^",
                 };
-                regions.push(JadxRegion::Statement(format!("v{} = v{} {} v{}", dst, r1, sym, r2)));
+                regions.push(JadxRegion::Statement(format!(
+                    "v{} = v{} {} v{}",
+                    dst, r1, sym, r2
+                )));
                 idx += 2;
             }
             _ => {
@@ -119,7 +126,10 @@ pub fn decompile_dalvik_via_jadx_regions(method_name: &str, insns: &[u16]) -> St
         }
     }
 
-    let mut out = format!("public class JadxDecompiled {{\n    public static int {}(int p0, int p1) {{\n", method_name);
+    let mut out = format!(
+        "public class JadxDecompiled {{\n    public static int {}(int p0, int p1) {{\n",
+        method_name
+    );
     for r in &regions {
         out.push_str(&r.to_java_code(2));
     }

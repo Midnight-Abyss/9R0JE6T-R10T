@@ -14,8 +14,8 @@
 //!   7. `ActionInferTypes` (`TypeLattice`): Forward & backward constraint-based C type recovery
 //!      (`TYPE_UNKNOWN < TYPE_BOOL < TYPE_INT < TYPE_UINT < TYPE_FLOAT < TYPE_PTR < TYPE_STRUCT_PTR`).
 
+use crate::pcode_ssa::{AddrSpace, PcodeBasicBlock, PcodeOpCode, Varnode};
 use std::collections::BTreeMap;
-use crate::pcode_ssa::{AddrSpace, PcodeBasicBlock, PcodeOp, PcodeOpCode, Varnode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
@@ -48,7 +48,13 @@ impl GhidraMetaType {
                 4 => "uint32_t",
                 _ => "uint64_t",
             },
-            GhidraMetaType::TypeFloat => if size_bytes == 4 { "float" } else { "double" },
+            GhidraMetaType::TypeFloat => {
+                if size_bytes == 4 {
+                    "float"
+                } else {
+                    "double"
+                }
+            }
             GhidraMetaType::TypeCode => "void (*)(void)",
             GhidraMetaType::TypePtr => "void *",
             GhidraMetaType::TypeStructPtr => "struct_recovered_t *",
@@ -57,7 +63,11 @@ impl GhidraMetaType {
     }
 
     pub fn meet(self, other: Self) -> Self {
-        if self >= other { self } else { other }
+        if self >= other {
+            self
+        } else {
+            other
+        }
     }
 }
 
@@ -72,7 +82,9 @@ pub struct GhidraRuleActionAndTypeEngine;
 
 impl GhidraRuleActionAndTypeEngine {
     /// Execute Ghidra's iterative `ActionPool` algebraic P-Code rewrite rules to a fixed point
-    pub fn apply_action_pool_rules(blocks: &mut [PcodeBasicBlock]) -> BTreeMap<&'static str, usize> {
+    pub fn apply_action_pool_rules(
+        blocks: &mut [PcodeBasicBlock],
+    ) -> BTreeMap<&'static str, usize> {
         let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
         let mut changed = true;
         let mut passes = 0usize;
@@ -98,12 +110,12 @@ impl GhidraRuleActionAndTypeEngine {
                             | PcodeOpCode::IntEqual
                             | PcodeOpCode::IntNotEqual
                     ) && op.inputs.len() == 2
+                        && op.inputs[0].space == AddrSpace::Const
+                        && op.inputs[1].space != AddrSpace::Const
                     {
-                        if op.inputs[0].space == AddrSpace::Const && op.inputs[1].space != AddrSpace::Const {
-                            op.inputs.swap(0, 1);
-                            *counts.entry("RuleTermOrder").or_insert(0) += 1;
-                            changed = true;
-                        }
+                        op.inputs.swap(0, 1);
+                        *counts.entry("RuleTermOrder").or_insert(0) += 1;
+                        changed = true;
                     }
 
                     // 2. RuleAddMultCollapse: v + 0 -> COPY(v), v * 1 -> COPY(v), v * 0 -> COPY(0), v + v -> v * 2
@@ -125,7 +137,10 @@ impl GhidraRuleActionAndTypeEngine {
                         }
                     }
 
-                    if op.opcode == PcodeOpCode::IntMult && op.inputs.len() == 2 && op.inputs[1].space == AddrSpace::Const {
+                    if op.opcode == PcodeOpCode::IntMult
+                        && op.inputs.len() == 2
+                        && op.inputs[1].space == AddrSpace::Const
+                    {
                         let c = op.inputs[1].offset;
                         if c == 0 {
                             op.opcode = PcodeOpCode::Copy;
@@ -151,7 +166,9 @@ impl GhidraRuleActionAndTypeEngine {
                             changed = true;
                             continue;
                         }
-                        if op.inputs[0].space == op.inputs[1].space && op.inputs[0].offset == op.inputs[1].offset {
+                        if op.inputs[0].space == op.inputs[1].space
+                            && op.inputs[0].offset == op.inputs[1].offset
+                        {
                             op.opcode = PcodeOpCode::Copy;
                             op.inputs = vec![Varnode::constant(0, 8)];
                             *counts.entry("RuleSubCancel").or_insert(0) += 1;
@@ -169,7 +186,9 @@ impl GhidraRuleActionAndTypeEngine {
                             changed = true;
                             continue;
                         }
-                        if op.inputs[0].space == op.inputs[1].space && op.inputs[0].offset == op.inputs[1].offset {
+                        if op.inputs[0].space == op.inputs[1].space
+                            && op.inputs[0].offset == op.inputs[1].offset
+                        {
                             op.opcode = PcodeOpCode::Copy;
                             op.inputs = vec![Varnode::constant(0, 8)];
                             *counts.entry("RuleXorCollapse").or_insert(0) += 1;
@@ -263,12 +282,16 @@ impl GhidraRuleActionAndTypeEngine {
     pub fn propagate_types_lattice(blocks: &[PcodeBasicBlock]) -> BTreeMap<String, &'static str> {
         let mut lattice: BTreeMap<String, (GhidraMetaType, u8)> = BTreeMap::new();
 
-        let update_vn = |vn: &Varnode, new_t: GhidraMetaType, map: &mut BTreeMap<String, (GhidraMetaType, u8)>| {
+        let update_vn = |vn: &Varnode,
+                         new_t: GhidraMetaType,
+                         map: &mut BTreeMap<String, (GhidraMetaType, u8)>| {
             if vn.space == AddrSpace::Const {
                 return;
             }
             let key = vn.display_c();
-            let entry = map.entry(key).or_insert((GhidraMetaType::TypeUnknown, vn.size));
+            let entry = map
+                .entry(key)
+                .or_insert((GhidraMetaType::TypeUnknown, vn.size));
             entry.0 = entry.0.meet(new_t);
         };
 
@@ -292,12 +315,18 @@ impl GhidraRuleActionAndTypeEngine {
                                 update_vn(addr_in, GhidraMetaType::TypePtr, &mut lattice);
                             }
                         }
-                        PcodeOpCode::IntSLess | PcodeOpCode::IntSLessEqual | PcodeOpCode::IntSRight | PcodeOpCode::IntSext => {
+                        PcodeOpCode::IntSLess
+                        | PcodeOpCode::IntSLessEqual
+                        | PcodeOpCode::IntSRight
+                        | PcodeOpCode::IntSext => {
                             for inp in &op.inputs {
                                 update_vn(inp, GhidraMetaType::TypeInt, &mut lattice);
                             }
                             if let Some(ref out) = op.output {
-                                let out_t = if matches!(op.opcode, PcodeOpCode::IntSLess | PcodeOpCode::IntSLessEqual) {
+                                let out_t = if matches!(
+                                    op.opcode,
+                                    PcodeOpCode::IntSLess | PcodeOpCode::IntSLessEqual
+                                ) {
                                     GhidraMetaType::TypeBool
                                 } else {
                                     GhidraMetaType::TypeInt
@@ -305,7 +334,10 @@ impl GhidraRuleActionAndTypeEngine {
                                 update_vn(out, out_t, &mut lattice);
                             }
                         }
-                        PcodeOpCode::IntLess | PcodeOpCode::IntLessEqual | PcodeOpCode::IntEqual | PcodeOpCode::IntNotEqual => {
+                        PcodeOpCode::IntLess
+                        | PcodeOpCode::IntLessEqual
+                        | PcodeOpCode::IntEqual
+                        | PcodeOpCode::IntNotEqual => {
                             for inp in &op.inputs {
                                 update_vn(inp, GhidraMetaType::TypeUint, &mut lattice);
                             }

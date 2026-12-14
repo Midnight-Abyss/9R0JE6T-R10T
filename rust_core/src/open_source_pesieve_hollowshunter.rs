@@ -48,7 +48,12 @@ fn classify_inline_patch(mem_slice: &[u8]) -> PeSievePatchKind {
     if mem_slice.len() >= 6 && mem_slice[0] == 0x68 && mem_slice[5] == 0xC3 {
         return PeSievePatchKind::PushRetTrampoline68C3;
     }
-    if mem_slice.len() >= 12 && mem_slice[0] == 0x48 && mem_slice[1] == 0xB8 && mem_slice[10] == 0xFF && mem_slice[11] == 0xE0 {
+    if mem_slice.len() >= 12
+        && mem_slice[0] == 0x48
+        && mem_slice[1] == 0xB8
+        && mem_slice[10] == 0xFF
+        && mem_slice[11] == 0xE0
+    {
         return PeSievePatchKind::MovRaxJmpRax48B8;
     }
     PeSievePatchKind::GenericCodeModification
@@ -100,7 +105,10 @@ pub fn scan_module_pesieve_integrity(
         }
     }
 
-    let is_hollowed_or_hooked = header_wiped || header_modified || !code_patches.is_empty() || !hijacked_iat_slots.is_empty();
+    let is_hollowed_or_hooked = header_wiped
+        || header_modified
+        || !code_patches.is_empty()
+        || !hijacked_iat_slots.is_empty();
 
     PeSieveScanReport {
         header_wiped,

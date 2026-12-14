@@ -85,7 +85,10 @@ pub fn demangle_rust_or_cpp_symbol(sym: &str) -> String {
         }
     }
 
-    if let Some(after_av) = sym.strip_prefix(".?AV").or_else(|| sym.strip_prefix(".?AU")) {
+    if let Some(after_av) = sym
+        .strip_prefix(".?AV")
+        .or_else(|| sym.strip_prefix(".?AU"))
+    {
         return after_av.trim_end_matches('@').replace("@@", "::");
     }
 
@@ -93,7 +96,10 @@ pub fn demangle_rust_or_cpp_symbol(sym: &str) -> String {
 }
 
 /// Full zero-copy scan for C++ RTTI, Go `pclntab`, Rust symbols, PDB `RSDS`/MSF7, Rich Header, and Direct Syscalls
-pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSymbolsAndMetadataReport {
+pub fn analyze_symbols_rtti_pdb_syscalls(
+    data: &[u8],
+    image_base: u64,
+) -> RustSymbolsAndMetadataReport {
     let n = data.len();
     let mut cpp_classes = Vec::new();
     let mut go_funcs = Vec::new();
@@ -103,7 +109,10 @@ pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSy
 
     // 1. Scan for MSVC RTTI TypeDescriptor (`.?AV...@@`)
     let mut pos = 0usize;
-    while let Some(rel) = data[pos..].windows(4).position(|w| w == b".?AV" || w == b".?AU") {
+    while let Some(rel) = data[pos..]
+        .windows(4)
+        .position(|w| w == b".?AV" || w == b".?AU")
+    {
         let hit = pos + rel;
         let end = data[hit..(hit + 96).min(n)]
             .iter()
@@ -134,9 +143,13 @@ pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSy
     }
     if go_ver.is_some() {
         for chunk in data.split(|&b| b == 0) {
-            if (6..=64).contains(&chunk.len()) && chunk.iter().all(|&b| (0x21..=0x7E).contains(&b)) {
+            if (6..=64).contains(&chunk.len()) && chunk.iter().all(|&b| (0x21..=0x7E).contains(&b))
+            {
                 if let Ok(s) = std::str::from_utf8(chunk) {
-                    if (s.starts_with("main.") || s.starts_with("runtime.") || s.starts_with("crypto/") || s.starts_with("net/"))
+                    if (s.starts_with("main.")
+                        || s.starts_with("runtime.")
+                        || s.starts_with("crypto/")
+                        || s.starts_with("net/"))
                         && !go_funcs.contains(&s.to_string())
                     {
                         go_funcs.push(s.to_string());
@@ -183,7 +196,10 @@ pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSy
                 .map(|e| p_start + e)
                 .unwrap_or((p_start + 64).min(n));
             let pdb_path = std::str::from_utf8(&data[p_start..p_end]).unwrap_or("unknown.pdb");
-            let pdb_fname = pdb_path.rsplit(&['/', '\\'][..]).next().unwrap_or("unknown.pdb");
+            let pdb_fname = pdb_path
+                .rsplit(&['/', '\\'][..])
+                .next()
+                .unwrap_or("unknown.pdb");
             let url = format!(
                 "https://msdl.microsoft.com/download/symbols/{}/{}/{}",
                 pdb_fname, guid_hex, pdb_fname
@@ -199,10 +215,18 @@ pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSy
             let rec_len = u16::from_le_bytes([data[p_cur], data[p_cur + 1]]) as usize;
             let rec_type = u16::from_le_bytes([data[p_cur + 2], data[p_cur + 3]]);
             if rec_type == 0x110E && (14..=512).contains(&rec_len) && p_cur + 2 + rec_len <= n {
-                let sym_off = u32::from_le_bytes([data[p_cur + 8], data[p_cur + 9], data[p_cur + 10], data[p_cur + 11]]) as u64;
+                let sym_off = u32::from_le_bytes([
+                    data[p_cur + 8],
+                    data[p_cur + 9],
+                    data[p_cur + 10],
+                    data[p_cur + 11],
+                ]) as u64;
                 let sym_sec = u16::from_le_bytes([data[p_cur + 12], data[p_cur + 13]]) as u64;
                 let n_start = p_cur + 14;
-                if let Some(nul_rel) = data[n_start..p_cur + 2 + rec_len].iter().position(|&b| b == 0) {
+                if let Some(nul_rel) = data[n_start..p_cur + 2 + rec_len]
+                    .iter()
+                    .position(|&b| b == 0)
+                {
                     if let Ok(s_name) = std::str::from_utf8(&data[n_start..n_start + nul_rel]) {
                         let va = image_base + sym_sec.max(1) * 0x1000 + sym_off;
                         pdb_syms.push((s_name.to_string(), va));
@@ -236,7 +260,8 @@ pub fn analyze_symbols_rtti_pdb_syscalls(data: &[u8], image_base: u64) -> RustSy
             let lookback = sc_pos.saturating_sub(16);
             for k in (lookback..sc_pos).rev() {
                 if data[k] == 0xB8 && k + 5 <= sc_pos {
-                    let ssn = u32::from_le_bytes([data[k + 1], data[k + 2], data[k + 3], data[k + 4]]);
+                    let ssn =
+                        u32::from_le_bytes([data[k + 1], data[k + 2], data[k + 3], data[k + 4]]);
                     if ssn <= 0x2000 {
                         syscalls.push((sc_pos, ssn));
                         break;

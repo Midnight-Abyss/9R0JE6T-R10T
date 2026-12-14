@@ -100,7 +100,12 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
         let major = read_u16_be(data, 6);
         let cp_count = read_u16_be(data, 8) as usize;
         let jdk_ver = if major >= 45 {
-            format!("Java SE {} (Class v{}.{})", major.saturating_sub(44), major, minor)
+            format!(
+                "Java SE {} (Class v{}.{})",
+                major.saturating_sub(44),
+                major,
+                minor
+            )
         } else {
             format!("Class v{}.{}", major, minor)
         };
@@ -142,7 +147,11 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             .collect();
 
         let mut java_src = String::with_capacity(512);
-        let _ = writeln!(java_src, "// Decompiled JVM Class ({}) — Native Rust Recaf/CFR Engine", jdk_ver);
+        let _ = writeln!(
+            java_src,
+            "// Decompiled JVM Class ({}) — Native Rust Recaf/CFR Engine",
+            jdk_ver
+        );
         let _ = writeln!(java_src, "public class RecoveredJvmClass {{");
         let _ = writeln!(java_src, "    public static void main(String[] args) {{");
         for s in cp_strings.iter().take(6) {
@@ -284,7 +293,9 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
                             let u16_slice = &data[u_cur..u_cur + len_b - 1];
                             u_cur += len_b;
                             let chars: Vec<u16> = u16_slice
-                                .chunks_exact(2)
+                                .as_chunks::<2>()
+                                .0
+                                .iter()
                                 .map(|c| u16::from_le_bytes([c[0], c[1]]))
                                 .collect();
                             if let Ok(decoded) = String::from_utf16(&chars) {

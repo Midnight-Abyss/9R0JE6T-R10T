@@ -200,16 +200,37 @@ pub struct IntentClassifier;
 
 impl IntentClassifier {
     const CONFIG_KEYWORDS: &'static [&'static str] = &[
-        "config", "configuration", "settings", "embedded", "c2", "endpoint", "url", "domain",
-        "key", "secret",
+        "config",
+        "configuration",
+        "settings",
+        "embedded",
+        "c2",
+        "endpoint",
+        "url",
+        "domain",
+        "key",
+        "secret",
     ];
     const CRASH_KEYWORDS: &'static [&'static str] = &[
-        "crash", "fault", "core dump", "segfault", "sigsegv", "null pointer", "exception",
-        "panic", "root cause",
+        "crash",
+        "fault",
+        "core dump",
+        "segfault",
+        "sigsegv",
+        "null pointer",
+        "exception",
+        "panic",
+        "root cause",
     ];
     const INPUT_KEYWORDS: &'static [&'static str] = &[
-        "validate", "validation", "sanitize", "boundary", "bounds check", "length check",
-        "filter", "parameter",
+        "validate",
+        "validation",
+        "sanitize",
+        "boundary",
+        "bounds check",
+        "length check",
+        "filter",
+        "parameter",
     ];
     const DATAFLOW_KEYWORDS: &'static [&'static str] = &[
         "trace",
@@ -474,131 +495,50 @@ impl InvestigationStateRust {
         }
     }
 
-    pub fn advance_stage(&mut self, is_hil_approved: bool) -> StageStatusRust {
+    /// Advance the investigation plan without fabricating tool results or evidence.
+    ///
+    /// Tool adapters must append independently verified evidence. Dynamic execution
+    /// remains blocked until this Rust layer can validate a signed HIL grant.
+    pub fn advance_stage(&mut self) -> StageStatusRust {
         if self.status == StageStatusRust::Completed || self.status == StageStatusRust::Failed {
             return self.status.clone();
         }
-
         self.status = StageStatusRust::Running;
-
         match self.current_stage_idx {
-            1 => {
-                // Stage 1: Intake
-                self.evidence.push(EvidenceItemRust {
-                    id: format!("ev_rust_01_{}", self.evidence.len()),
-                    stage_name: "Stage 1: Intake",
-                    source_tool_id: "rust_zero_copy_parser",
-                    address_va: 0x0,
-                    summary: "Binary format verified via native zero-copy parser".to_string(),
-                    confidence: 1.0,
-                });
-                self.current_stage_idx = 2;
-            }
-            2 => {
-                // Stage 2: Recon
-                self.evidence.push(EvidenceItemRust {
-                    id: format!("ev_rust_02_{}", self.evidence.len()),
-                    stage_name: "Stage 2: Reconnaissance",
-                    source_tool_id: "rust_zero_copy_parser",
-                    address_va: 0x401000,
-                    summary: "Mitigations and entry points resolved".to_string(),
-                    confidence: 0.95,
-                });
-                self.current_stage_idx = 3;
-            }
-            3 => {
-                // Stage 3: Static Analysis
-                self.evidence.push(EvidenceItemRust {
-                    id: format!("ev_rust_03_{}", self.evidence.len()),
-                    stage_name: "Stage 3: Static Analysis",
-                    source_tool_id: "ghidra_pcode_ssa",
-                    address_va: 0x401000,
-                    summary: "Structured C emitted from SSA basic blocks".to_string(),
-                    confidence: 0.90,
-                });
-                self.current_stage_idx = 4;
-            }
+            1..=3 => self.current_stage_idx += 1,
             4 => {
-                // Stage 4: Hypotheses
-                self.hypotheses.push(HypothesisRust {
-                    id: format!("hypo_rust_{}", self.hypotheses.len()),
-                    claim: format!("Claim aligns with objective: {}", self.objective_type.as_str()),
-                    confidence: 0.70,
-                    status: HypothesisStatusRust::Untested,
-                    supporting_evidence_count: 0,
-                    contradictory_evidence_count: 0,
-                });
-
-                if self.objective_type.requires_dynamic() {
-                    self.current_stage_idx = 5;
+                self.current_stage_idx = if self.objective_type.requires_dynamic() {
+                    5
                 } else {
-                    self.current_stage_idx = 7; // Skip to static deeper investigation
-                }
+                    7
+                };
             }
-            5 => {
-                // Stage 5: Dynamic Planning
-                if !is_hil_approved {
-                    self.status = StageStatusRust::BlockedHIL;
-                    self.hil_blocked_reason = Some(
-                        "Dynamic execution requires operator authorization via Human-In-The-Loop gate".to_string()
-                    );
-                    return self.status.clone();
-                }
-                self.current_stage_idx = 6;
+            5 | 6 => {
+                self.status = StageStatusRust::BlockedHIL;
+                self.hil_blocked_reason = Some(
+                    "Dynamic execution is disabled until a signed, target-bound HIL grant is verified".to_string(),
+                );
+                return self.status.clone();
             }
-            6 => {
-                // Stage 6: Sandboxed Execution
-                self.evidence.push(EvidenceItemRust {
-                    id: format!("ev_rust_06_{}", self.evidence.len()),
-                    stage_name: "Stage 6: Sandboxed Execution",
-                    source_tool_id: "underconstrained_visor",
-                    address_va: 0x401000,
-                    summary: "Force-executed in isolated micro-visor without fault".to_string(),
-                    confidence: 0.92,
-                });
-                if let Some(h) = self.hypotheses.first_mut() {
-                    h.status = HypothesisStatusRust::Supported;
-                    h.supporting_evidence_count += 1;
-                    h.confidence = 0.92;
-                }
-                self.current_stage_idx = 8;
-            }
-            7 => {
-                // Stage 7: Deeper Investigation
-                self.evidence.push(EvidenceItemRust {
-                    id: format!("ev_rust_07_{}", self.evidence.len()),
-                    stage_name: "Stage 7: Deeper Investigation",
-                    source_tool_id: "datalog_vsa_taint",
-                    address_va: 0x401000,
-                    summary: "Inter-procedural taint flow traced cleanly".to_string(),
-                    confidence: 0.88,
-                });
-                if let Some(h) = self.hypotheses.first_mut() {
-                    h.status = HypothesisStatusRust::Supported;
-                    h.supporting_evidence_count += 1;
-                    h.confidence = 0.88;
-                }
-                self.current_stage_idx = 8;
-            }
-            8 => {
-                // Stage 8: Validation
-                self.current_stage_idx = 9;
-            }
-            9 => {
-                // Stage 9: Deliverables
-                self.status = StageStatusRust::Completed;
-            }
+            7 => self.current_stage_idx = 8,
+            8 => self.current_stage_idx = 9,
+            9 => self.status = StageStatusRust::Completed,
             _ => {
-                self.status = StageStatusRust::Completed;
+                self.status = StageStatusRust::Failed;
+                self.hil_blocked_reason = Some("Invalid investigation stage index".to_string());
             }
         }
-
         self.status.clone()
     }
 }
 
 // --- C-ABI FFI Exports ---
 
+/// Classify bounded operator intent and return a complete JSON result.
+///
+/// # Safety
+/// intent_ptr must be readable for intent_len bytes. out_buf must be writable
+/// for out_buf_cap bytes. Both ranges must remain valid for the duration of the call.
 #[no_mangle]
 pub unsafe extern "C" fn rf_rust_intent_classify(
     intent_ptr: *const u8,
@@ -606,7 +546,12 @@ pub unsafe extern "C" fn rf_rust_intent_classify(
     out_buf: *mut u8,
     out_buf_cap: usize,
 ) -> usize {
-    if intent_ptr.is_null() || intent_len == 0 || out_buf.is_null() || out_buf_cap == 0 {
+    if intent_ptr.is_null()
+        || intent_len == 0
+        || intent_len > crate::natural_language_compiler::MAX_INTENT_BYTES
+        || out_buf.is_null()
+        || out_buf_cap == 0
+    {
         return 0;
     }
     let slice = std::slice::from_raw_parts(intent_ptr, intent_len);
@@ -622,10 +567,12 @@ pub unsafe extern "C" fn rf_rust_intent_classify(
         conf
     );
     let bytes = json_res.as_bytes();
-    let copy_len = bytes.len().min(out_buf_cap - 1);
-    std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, copy_len);
-    *out_buf.add(copy_len) = 0;
-    copy_len
+    if bytes.len() >= out_buf_cap {
+        return 0;
+    }
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, bytes.len());
+    *out_buf.add(bytes.len()) = 0;
+    bytes.len()
 }
 
 #[cfg(test)]
@@ -634,11 +581,13 @@ mod tests {
 
     #[test]
     fn test_intent_classification() {
-        let (obj, conf) = IntentClassifier::classify("Trace data flow from socket input to memory copy");
+        let (obj, conf) =
+            IntentClassifier::classify("Trace data flow from socket input to memory copy");
         assert_eq!(obj, InvestigationObjectiveType::DataFlowTracing);
         assert!(conf >= 0.7);
 
-        let (obj2, _) = IntentClassifier::classify("Find buffer overflow vulnerability in heap parsing");
+        let (obj2, _) =
+            IntentClassifier::classify("Find buffer overflow vulnerability in heap parsing");
         assert_eq!(obj2, InvestigationObjectiveType::VulnerabilityResearch);
 
         let (obj3, _) = IntentClassifier::classify("Extract embedded C2 url and encryption keys");
@@ -671,8 +620,7 @@ mod tests {
 
     #[test]
     fn test_classifier_general_recon_fallback() {
-        let (objective, confidence) =
-            IntentClassifier::classify("Analyze this executable");
+        let (objective, confidence) = IntentClassifier::classify("Analyze this executable");
         assert_eq!(objective, InvestigationObjectiveType::GeneralRecon);
         assert_eq!(confidence, 0.50);
     }
@@ -690,51 +638,43 @@ mod tests {
     }
 
     #[test]
-    fn test_investigation_lifecycle_with_hil() {
+    fn test_investigation_lifecycle_fails_closed_without_verified_hil() {
         let mut inv = InvestigationStateRust::new(
             "inv_001",
             "Root cause analysis of crash and sigsegv in memory",
         );
-        assert_eq!(inv.objective_type, InvestigationObjectiveType::CrashRootCause);
+        assert_eq!(
+            inv.objective_type,
+            InvestigationObjectiveType::CrashRootCause
+        );
         assert_eq!(inv.status, StageStatusRust::Initialized);
 
         // Advance Stage 1 (Intake)
-        inv.advance_stage(false);
+        inv.advance_stage();
         assert_eq!(inv.current_stage_idx, 2);
 
         // Advance Stage 2 (Recon)
-        inv.advance_stage(false);
+        inv.advance_stage();
         assert_eq!(inv.current_stage_idx, 3);
 
         // Advance Stage 3 (Static)
-        inv.advance_stage(false);
+        inv.advance_stage();
         assert_eq!(inv.current_stage_idx, 4);
 
         // Advance Stage 4 (Hypotheses) -> Since CrashRootCause requires dynamic, goes to Stage 5
-        inv.advance_stage(false);
+        inv.advance_stage();
         assert_eq!(inv.current_stage_idx, 5);
 
         // Advance Stage 5 without HIL approval -> Blocks on HIL!
-        let status = inv.advance_stage(false);
+        let status = inv.advance_stage();
         assert_eq!(status, StageStatusRust::BlockedHIL);
         assert!(inv.hil_blocked_reason.is_some());
 
-        // Now operator approves HIL -> advances to Stage 6
-        let status2 = inv.advance_stage(true);
-        assert_eq!(status2, StageStatusRust::Running);
-        assert_eq!(inv.current_stage_idx, 6);
-
-        // Advance through Stage 6 (Execution) -> jumps to Stage 8
-        inv.advance_stage(true);
-        assert_eq!(inv.current_stage_idx, 8);
-
-        // Advance Stage 8 (Validation) -> Stage 9
-        inv.advance_stage(true);
-        assert_eq!(inv.current_stage_idx, 9);
-
-        // Advance Stage 9 (Deliverables) -> Completed
-        let final_status = inv.advance_stage(true);
-        assert_eq!(final_status, StageStatusRust::Completed);
-        assert_eq!(inv.hypotheses[0].status, HypothesisStatusRust::Supported);
+        // A stage caller cannot manufacture HIL approval or claim execution evidence.
+        let status2 = inv.advance_stage();
+        assert_eq!(status2, StageStatusRust::BlockedHIL);
+        assert_eq!(inv.current_stage_idx, 5);
+        assert!(inv.evidence.is_empty());
+        assert!(inv.hypotheses.is_empty());
     }
 }

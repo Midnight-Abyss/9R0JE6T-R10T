@@ -36,15 +36,20 @@ pub fn align_protocol_messages_nw(msg_a: &[u8], msg_b: &[u8]) -> Vec<NetzobInfer
     let gap_score = -2i32;
 
     let mut dp = vec![vec![0i32; m + 1]; n + 1];
-    for i in 0..=n {
-        dp[i][0] = (i as i32) * gap_score;
+    for (i, row) in dp.iter_mut().enumerate() {
+        row[0] = (i as i32) * gap_score;
     }
-    for j in 0..=m {
-        dp[0][j] = (j as i32) * gap_score;
+    for (j, cell) in dp[0].iter_mut().enumerate() {
+        *cell = (j as i32) * gap_score;
     }
     for i in 1..=n {
         for j in 1..=m {
-            let diag = dp[i - 1][j - 1] + if msg_a[i - 1] == msg_b[j - 1] { match_score } else { mismatch_score };
+            let diag = dp[i - 1][j - 1]
+                + if msg_a[i - 1] == msg_b[j - 1] {
+                    match_score
+                } else {
+                    mismatch_score
+                };
             let up = dp[i - 1][j] + gap_score;
             let left = dp[i][j - 1] + gap_score;
             dp[i][j] = diag.max(up).max(left);
@@ -110,8 +115,14 @@ pub fn dissect_l7_packet_rust(payload: &[u8]) -> L7DissectionResult {
             ja4_fingerprint: None,
         };
     }
-    if payload.starts_with(b"GET ") || payload.starts_with(b"POST ") || payload.starts_with(b"HTTP/") {
-        let line = payload.split(|&b| b == b'\r' || b == b'\n').next().unwrap_or(&[]);
+    if payload.starts_with(b"GET ")
+        || payload.starts_with(b"POST ")
+        || payload.starts_with(b"HTTP/")
+    {
+        let line = payload
+            .split(|&b| b == b'\r' || b == b'\n')
+            .next()
+            .unwrap_or(&[]);
         return L7DissectionResult {
             protocol: "HTTP",
             summary: String::from_utf8_lossy(line).to_string(),

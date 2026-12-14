@@ -12,7 +12,6 @@
 //!   morrow-rs imhex <binary_path> [pattern]
 //!   morrow-rs diff <primary_path> <secondary_path>
 
-
 use std::env;
 use std::fs;
 use std::process;
@@ -20,23 +19,25 @@ use std::time::Instant;
 
 use reverse_forge_core::bytecode_jvm_dex_clr_wasm::analyze_managed_bytecode;
 use reverse_forge_core::checksec_cfi_audit::audit_binary_checksec_and_cfi;
+use reverse_forge_core::deobfuscation_floss_mba::deobfuscate_strings_and_crypto;
+use reverse_forge_core::deobfuscators_advanced_open_source::{
+    inspect_and_locate_upx_oep, scan_function_boundaries_rizin,
+};
 use reverse_forge_core::diff_diaphora::diff_binaries_diaphora;
 use reverse_forge_core::disasm::lift_bytes_to_pcode_blocks;
+use reverse_forge_core::elf_macho_deep::{audit_elf_deep, audit_macho_deep};
 use reverse_forge_core::firmware_binwalk::scan_firmware_image;
 use reverse_forge_core::imhex_patcher::evaluate_imhex_pattern;
 use reverse_forge_core::memory_volatility_pesieve::analyze_memory_and_unmap_pe;
 use reverse_forge_core::network_pcap_netzob::dissect_pcap_and_infer_protocol;
 use reverse_forge_core::parsers::parse_binary_zero_copy;
 use reverse_forge_core::pcode_ssa::GhidraPcodeDecompiler;
+use reverse_forge_core::pipeline_sarif_sbom_rfdb::run_12_stage_pipeline_rust;
 use reverse_forge_core::scanner::{compute_flirt_crc16, fnv1a_64, scan_builtin_signatures};
-use reverse_forge_core::visor::RustMicroVisor;
-use reverse_forge_core::deobfuscation_floss_mba::deobfuscate_strings_and_crypto;
 use reverse_forge_core::symbols_rtti_golang_rust_pdb::analyze_symbols_rtti_pdb_syscalls;
 use reverse_forge_core::taint_vsa_vuln_scanner::RustTaintVsaVulnEngine;
+use reverse_forge_core::visor::RustMicroVisor;
 use reverse_forge_core::yara_sigma_bridge_containers::synthesize_yara_sigma_and_layer2_bridge;
-use reverse_forge_core::elf_macho_deep::{audit_elf_deep, audit_macho_deep};
-use reverse_forge_core::pipeline_sarif_sbom_rfdb::run_12_stage_pipeline_rust;
-use reverse_forge_core::deobfuscators_advanced_open_source::{inspect_and_locate_upx_oep, scan_function_boundaries_rizin};
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -60,7 +61,10 @@ fn main() {
 
     if cmd == "diff" {
         if args.len() < 4 {
-            eprintln!("Usage: {} diff <primary_binary> <secondary_binary>", args[0]);
+            eprintln!(
+                "Usage: {} diff <primary_binary> <secondary_binary>",
+                args[0]
+            );
             process::exit(1);
         }
         let sec_data = fs::read(&args[3]).unwrap_or_default();
@@ -94,9 +98,7 @@ fn main() {
             let elapsed_us = t0.elapsed().as_micros();
 
             println!("{{");
-            println!(
-                "  \"engine\": \"morrow-rs (16-Category Standalone Native Rust Suite)\","
-            );
+            println!("  \"engine\": \"morrow-rs (16-Category Standalone Native Rust Suite)\",");
             println!("  \"version\": \"0.0.1\",");
             println!("  \"elapsed_microseconds\": {},", elapsed_us);
             println!("  \"format\": \"{}\",", summary.format);

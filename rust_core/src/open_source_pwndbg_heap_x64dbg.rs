@@ -44,7 +44,11 @@ pub const fn demangle_safe_link(chunk_addr: u64, mangled_ptr: u64) -> u64 {
 }
 
 /// Parse a raw 32-byte glibc `malloc_chunk` at `chunk_addr`
-pub fn parse_ptmalloc_chunk(chunk_addr: u64, raw: &[u8], safe_linking: bool) -> Option<PtmallocChunk> {
+pub fn parse_ptmalloc_chunk(
+    chunk_addr: u64,
+    raw: &[u8],
+    safe_linking: bool,
+) -> Option<PtmallocChunk> {
     if raw.len() < 32 {
         return None;
     }
@@ -71,7 +75,10 @@ pub fn parse_ptmalloc_chunk(chunk_addr: u64, raw: &[u8], safe_linking: bool) -> 
 }
 
 /// Audit a `tcache` / `fastbin` singly-linked list of chunks for double-free cycles and 16-byte alignment violations
-pub fn audit_tcache_fastbin_list(chunks: &BTreeMap<u64, PtmallocChunk>, head_addr: u64) -> HeapArenaAuditReport {
+pub fn audit_tcache_fastbin_list(
+    chunks: &BTreeMap<u64, PtmallocChunk>,
+    head_addr: u64,
+) -> HeapArenaAuditReport {
     let mut visited = BTreeSet::new();
     let mut cycle_nodes = Vec::new();
     let mut double_free = false;
@@ -106,7 +113,12 @@ pub fn audit_tcache_fastbin_list(chunks: &BTreeMap<u64, PtmallocChunk>, head_add
 /// Encode an x86_64 `DR7` hardware breakpoint control register value (`TitanEngine` / `x64dbg` convention)
 /// `slot`: 0..=3 (`DR0`..`DR3`), `rw_cond`: `0b00` (exec), `0b01` (write), `0b11` (read/write),
 /// `byte_len`: 1, 2, 4, or 8 bytes.
-pub const fn encode_x64_dr7_watchpoint(current_dr7: u64, slot: usize, rw_cond: u8, byte_len: usize) -> u64 {
+pub const fn encode_x64_dr7_watchpoint(
+    current_dr7: u64,
+    slot: usize,
+    rw_cond: u8,
+    byte_len: usize,
+) -> u64 {
     if slot > 3 {
         return current_dr7;
     }

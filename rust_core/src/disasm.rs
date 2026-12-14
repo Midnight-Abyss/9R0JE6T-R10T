@@ -2,11 +2,11 @@
 //! Decodes x86/x64, ARM64, and RISC-V machine code into stack-allocated `StackInsn` structs
 //! (`Copy`, 0 heap allocations during decoding) and lifts them directly into Ghidra `PcodeOp` streams.
 
-use crate::pcode_ssa::{AddrSpace, PcodeBasicBlock, PcodeOp, PcodeOpCode, Varnode};
+use crate::pcode_ssa::{PcodeBasicBlock, PcodeOp, PcodeOpCode, Varnode};
 
 pub const X64_REG_NAMES: [&str; 16] = [
-    "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
-    "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
+    "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13",
+    "r14", "r15",
 ];
 
 #[derive(Debug, Clone, Copy)]
@@ -38,9 +38,17 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
         if b == 0x66 || b == 0xF2 || b == 0xF3 {
             if pos + 4 <= code.len() && &code[pos..pos + 4] == b"\xf3\x0f\x1e\xfa" {
                 return Some(StackInsn {
-                    va, size: 4, mnemonic: "endbr64", dst_reg: 0, src_reg: 0,
-                    imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-                    is_branch: false, is_call: false, is_ret: false,
+                    va,
+                    size: 4,
+                    mnemonic: "endbr64",
+                    dst_reg: 0,
+                    src_reg: 0,
+                    imm_or_disp: 0,
+                    is_mem_dst: false,
+                    is_mem_src: false,
+                    is_branch: false,
+                    is_call: false,
+                    is_ret: false,
                 });
             }
             pos += 1;
@@ -62,37 +70,77 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
 
     if op == 0x90 {
         return Some(StackInsn {
-            va, size: prefix_len + 1, mnemonic: "nop", dst_reg: 0, src_reg: 0,
-            imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 1,
+            mnemonic: "nop",
+            dst_reg: 0,
+            src_reg: 0,
+            imm_or_disp: 0,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
     if op == 0xC3 || op == 0xCB {
         return Some(StackInsn {
-            va, size: prefix_len + 1, mnemonic: "ret", dst_reg: 0, src_reg: 0,
-            imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: true,
+            va,
+            size: prefix_len + 1,
+            mnemonic: "ret",
+            dst_reg: 0,
+            src_reg: 0,
+            imm_or_disp: 0,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: true,
         });
     }
     if op == 0xC9 {
         return Some(StackInsn {
-            va, size: prefix_len + 1, mnemonic: "leave", dst_reg: 4, src_reg: 5,
-            imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 1,
+            mnemonic: "leave",
+            dst_reg: 4,
+            src_reg: 5,
+            imm_or_disp: 0,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
     if (0x50..=0x57).contains(&op) {
         return Some(StackInsn {
-            va, size: prefix_len + 1, mnemonic: "push", dst_reg: 4, src_reg: (op - 0x50) + rex_b * 8,
-            imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 1,
+            mnemonic: "push",
+            dst_reg: 4,
+            src_reg: (op - 0x50) + rex_b * 8,
+            imm_or_disp: 0,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
     if (0x58..=0x5F).contains(&op) {
         return Some(StackInsn {
-            va, size: prefix_len + 1, mnemonic: "pop", dst_reg: (op - 0x58) + rex_b * 8, src_reg: 4,
-            imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 1,
+            mnemonic: "pop",
+            dst_reg: (op - 0x58) + rex_b * 8,
+            src_reg: 4,
+            imm_or_disp: 0,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
     if (0xB8..=0xBF).contains(&op) && pos + 5 <= code.len() {
@@ -101,34 +149,68 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
             let mut b8 = [0u8; 8];
             b8.copy_from_slice(&code[pos + 1..pos + 9]);
             return Some(StackInsn {
-                va, size: prefix_len + 9, mnemonic: "movabs", dst_reg: reg, src_reg: 0xFF,
-                imm_or_disp: i64::from_le_bytes(b8), is_mem_dst: false, is_mem_src: false,
-                is_branch: false, is_call: false, is_ret: false,
+                va,
+                size: prefix_len + 9,
+                mnemonic: "movabs",
+                dst_reg: reg,
+                src_reg: 0xFF,
+                imm_or_disp: i64::from_le_bytes(b8),
+                is_mem_dst: false,
+                is_mem_src: false,
+                is_branch: false,
+                is_call: false,
+                is_ret: false,
             });
         }
-        let imm32 = u32::from_le_bytes([code[pos + 1], code[pos + 2], code[pos + 3], code[pos + 4]]) as i64;
+        let imm32 =
+            u32::from_le_bytes([code[pos + 1], code[pos + 2], code[pos + 3], code[pos + 4]]) as i64;
         return Some(StackInsn {
-            va, size: prefix_len + 5, mnemonic: "mov_imm", dst_reg: reg, src_reg: 0xFF,
-            imm_or_disp: imm32, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 5,
+            mnemonic: "mov_imm",
+            dst_reg: reg,
+            src_reg: 0xFF,
+            imm_or_disp: imm32,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
     if op == 0xE8 && pos + 5 <= code.len() {
-        let rel32 = i32::from_le_bytes([code[pos + 1], code[pos + 2], code[pos + 3], code[pos + 4]]) as i64;
+        let rel32 =
+            i32::from_le_bytes([code[pos + 1], code[pos + 2], code[pos + 3], code[pos + 4]]) as i64;
         let sz = prefix_len + 5;
         return Some(StackInsn {
-            va, size: sz, mnemonic: "call", dst_reg: 0, src_reg: 0xFF,
-            imm_or_disp: (va as i64) + (sz as i64) + rel32, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: true, is_ret: false,
+            va,
+            size: sz,
+            mnemonic: "call",
+            dst_reg: 0,
+            src_reg: 0xFF,
+            imm_or_disp: (va as i64) + (sz as i64) + rel32,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: true,
+            is_ret: false,
         });
     }
     if (0x70..=0x7F).contains(&op) && pos + 2 <= code.len() {
         let rel8 = (code[pos + 1] as i8) as i64;
         let sz = prefix_len + 2;
         return Some(StackInsn {
-            va, size: sz, mnemonic: if op == 0x74 { "je" } else { "jne" }, dst_reg: 0, src_reg: 0xFF,
-            imm_or_disp: (va as i64) + (sz as i64) + rel8, is_mem_dst: false, is_mem_src: false,
-            is_branch: true, is_call: false, is_ret: false,
+            va,
+            size: sz,
+            mnemonic: if op == 0x74 { "je" } else { "jne" },
+            dst_reg: 0,
+            src_reg: 0xFF,
+            imm_or_disp: (va as i64) + (sz as i64) + rel8,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: true,
+            is_call: false,
+            is_ret: false,
         });
     }
     if matches!(op, 0x89 | 0x8B | 0x01 | 0x29 | 0x31 | 0x39) && pos + 2 <= code.len() {
@@ -146,9 +228,17 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
         if mod_bits == 3 {
             let (dst, src) = if op == 0x8B { (reg, rm) } else { (rm, reg) };
             return Some(StackInsn {
-                va, size: prefix_len + 2, mnemonic: mn, dst_reg: dst, src_reg: src,
-                imm_or_disp: 0, is_mem_dst: false, is_mem_src: false,
-                is_branch: false, is_call: false, is_ret: false,
+                va,
+                size: prefix_len + 2,
+                mnemonic: mn,
+                dst_reg: dst,
+                src_reg: src,
+                imm_or_disp: 0,
+                is_mem_dst: false,
+                is_mem_src: false,
+                is_branch: false,
+                is_call: false,
+                is_ret: false,
             });
         } else if mod_bits == 1 && pos + 3 <= code.len() {
             let disp8 = (code[pos + 2] as i8) as i64;
@@ -158,9 +248,17 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
                 (rm, reg, true, false)
             };
             return Some(StackInsn {
-                va, size: prefix_len + 3, mnemonic: mn, dst_reg: dst, src_reg: src,
-                imm_or_disp: disp8, is_mem_dst: m_dst, is_mem_src: m_src,
-                is_branch: false, is_call: false, is_ret: false,
+                va,
+                size: prefix_len + 3,
+                mnemonic: mn,
+                dst_reg: dst,
+                src_reg: src,
+                imm_or_disp: disp8,
+                is_mem_dst: m_dst,
+                is_mem_src: m_src,
+                is_branch: false,
+                is_call: false,
+                is_ret: false,
             });
         }
     }
@@ -177,16 +275,32 @@ pub fn decode_x64_one(code: &[u8], offset: usize, va: u64) -> Option<StackInsn> 
             _ => "alu_imm",
         };
         return Some(StackInsn {
-            va, size: prefix_len + 3, mnemonic: mn, dst_reg: rm, src_reg: 0xFF,
-            imm_or_disp: imm8, is_mem_dst: false, is_mem_src: false,
-            is_branch: false, is_call: false, is_ret: false,
+            va,
+            size: prefix_len + 3,
+            mnemonic: mn,
+            dst_reg: rm,
+            src_reg: 0xFF,
+            imm_or_disp: imm8,
+            is_mem_dst: false,
+            is_mem_src: false,
+            is_branch: false,
+            is_call: false,
+            is_ret: false,
         });
     }
 
     Some(StackInsn {
-        va, size: prefix_len + 1, mnemonic: "db", dst_reg: 0, src_reg: 0,
-        imm_or_disp: op as i64, is_mem_dst: false, is_mem_src: false,
-        is_branch: false, is_call: false, is_ret: false,
+        va,
+        size: prefix_len + 1,
+        mnemonic: "db",
+        dst_reg: 0,
+        src_reg: 0,
+        imm_or_disp: op as i64,
+        is_mem_dst: false,
+        is_mem_src: false,
+        is_branch: false,
+        is_call: false,
+        is_ret: false,
     })
 }
 
