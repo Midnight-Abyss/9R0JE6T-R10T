@@ -22,6 +22,7 @@ v30.0.0 Studio & Functional Overhaul:
 from __future__ import annotations
 
 import concurrent.futures
+import hashlib
 from datetime import datetime, timezone
 import html
 import http.server
@@ -29,6 +30,7 @@ import math
 import json
 import os
 import socketserver
+import stat
 import struct
 import subprocess
 import sys
@@ -3269,7 +3271,7 @@ function openPatchModal() {
         });
         logConsole('AUTHORIZED PATCH RESULT', JSON.stringify(result, null, 2));
         setStatus('PATCH ACCEPTED BY SERVER · RELOADING ARTIFACT', 'var(--success)');
-        loadBinaryFromServer(path);
+        loadBinaryFromServer(result.patched_path || path);
       } catch (error) {
         setStatus('PATCH REJECTED: ' + error.message, 'var(--danger)');
         logConsole('PATCH REJECTED', error.message);
@@ -4019,6 +4021,85 @@ window.addEventListener('DOMContentLoaded', () => {
 """
 
 
+MAX_PATCH_BYTES = 64 * 1024
+
+
+def _prepare_patch_request(payload: Dict[str, Any]):
+    """Validate every caller-controlled patch parameter before HIL evaluation."""
+    if not isinstance(payload, dict):
+        raise ValueError("Patch payload must be a JSON object")
+    raw_offset = payload.get("offset", "0x0")
+    if isinstance(raw_offset, bool) or not isinstance(raw_offset, (str, int)):
+        raise ValueError("Patch offset must be an integer or numeric string")
+    offset_text = str(raw_offset).strip()
+    if not offset_text or len(offset_text) > 18:
+        raise ValueError("Patch offset is outside the supported format")
+    try:
+        offset = int(offset_text, 16) if offset_text.lower().startswith("0x") else int(offset_text, 10)
+    except ValueError as exc:
+        raise ValueError("Patch offset is invalid") from exc
+    if offset < 0 or offset > (2**63 - 1):
+        raise ValueError("Patch offset is outside supported bounds")
+
+    operation = str(payload.get("operation", "nop")).lower()
+    if operation not in {"nop", "invert", "ret0", "ret1", "raw"}:
+        raise ValueError("Unsupported patch operation")
+
+    parameters: Dict[str, Any] = {"offset": offset, "operation": operation}
+    patch_bytes = None
+    patch_length = None
+    if operation == "nop":
+        patch_length = payload.get("length", 1)
+        if isinstance(patch_length, bool) or not isinstance(patch_length, int) or not 1 <= patch_length <= MAX_PATCH_BYTES:
+            raise ValueError(f"NOP length must be between 1 and {MAX_PATCH_BYTES} bytes")
+        parameters["length"] = patch_length
+    elif operation == "raw":
+        raw_hex = payload.get("hex_bytes")
+        if not isinstance(raw_hex, str) or not raw_hex or len(raw_hex) > MAX_PATCH_BYTES * 2 + MAX_PATCH_BYTES:
+            raise ValueError("Raw patch bytes are required and must fit the patch limit")
+        try:
+            patch_bytes = bytes.fromhex(raw_hex)
+        except ValueError as exc:
+            raise ValueError("Raw patch bytes must be valid hexadecimal") from exc
+        if not 1 <= len(patch_bytes) <= MAX_PATCH_BYTES:
+            raise ValueError(f"Raw patch length must be between 1 and {MAX_PATCH_BYTES} bytes")
+        patch_length = len(patch_bytes)
+        parameters["patch_length"] = patch_length
+        parameters["patch_sha256"] = hashlib.sha256(patch_bytes).hexdigest()
+    return offset, operation, parameters, patch_length, patch_bytes
+
+
+def _read_patch_target(path: str, max_bytes: int) -> bytes:
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as handle:
+        metadata = os.fstat(handle.fileno())
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("Patch target must be a regular file")
+        if metadata.st_size > max_bytes:
+            raise ValueError("Patch target exceeds the bounded patch input size")
+        data = handle.read(max_bytes + 1)
+        if len(data) > max_bytes or len(data) != metadata.st_size:
+            raise ValueError("Patch target changed or exceeded the bounded read size")
+        return data
+
+
+def _write_patch_artifact(data: bytes) -> str:
+    fd, path = tempfile.mkstemp(prefix="morrow-patched-", suffix=".bin")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except Exception:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        raise
+    return path
+
+
 class PathSecurityValidator:
     """Hardened security boundary preventing path traversal and access to sensitive system files."""
 
@@ -4643,10 +4724,11 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
             try:
                 from reverse_forge.binary_patcher import BinaryPatcherEngine
                 payload = json.loads(raw_body.decode("utf-8"))
-                off_s = str(payload.get("offset", "0x0"))
-                file_off = int(off_s, 16) if off_s.lower().startswith("0x") else int(off_s, 10)
-                op = str(payload.get("operation", "nop")).lower()
-                target_sha256 = ProvenanceManager.compute_hashes(bin_path)["sha256"]
+                file_off, op, patch_parameters, patch_length, raw_patch_bytes = _prepare_patch_request(payload)
+                # Hash and patch the same bounded byte snapshot. The source is never
+                # reopened after authorization, eliminating a path-swap window.
+                orig_data = _read_patch_target(bin_path, self.MAX_UPLOAD_BYTES)
+                target_sha256 = hashlib.sha256(orig_data).hexdigest()
                 grant = self._extract_approval_grant(payload)
                 boundary = get_authorization_boundary()
                 permitted, dec, reason, _ = boundary.evaluate_request(
@@ -4655,7 +4737,7 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                     target_path=bin_path,
                     target_sha256=target_sha256,
                     target_tenant_id=user.tenant_id,
-                    parameters={"offset": off_s, "operation": op},
+                    parameters=patch_parameters,
                     scope_ledger=scope,
                     approval_grant=grant,
                     hil_callback=self.hil_callback,
@@ -4663,11 +4745,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 if not permitted:
                     self._json_response({"status": "error", "decision": dec.value, "error": reason}, status=403)
                     return
-                with open(bin_path, "rb") as f:
-                    orig_data = f.read(self.MAX_UPLOAD_BYTES)
                 patcher = BinaryPatcherEngine(orig_data)
                 if op == "nop":
-                    tx = patcher.nop_range(file_off, int(payload.get("length", 1)))
+                    tx = patcher.nop_range(file_off, patch_length)
                 elif op == "invert":
                     tx = patcher.invert_conditional_branch(file_off)
                 elif op == "ret0":
@@ -4675,12 +4755,9 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 elif op == "ret1":
                     tx = patcher.patch_function_return(file_off, return_value=1)
                 else:
-                    raw_hex = str(payload.get("hex_bytes", "90"))
-                    tx = patcher.apply_raw_patch(file_off, bytes.fromhex(raw_hex), description="Web UI patch")
-                patch_dir = os.path.join(tempfile.gettempdir(), "reverse_forge_uploads")
-                os.makedirs(patch_dir, exist_ok=True)
-                patched_path = os.path.join(patch_dir, "patched_" + os.path.basename(bin_path))
-                summary = patcher.save_patched_binary(patched_path)
+                    tx = patcher.apply_raw_patch(file_off, raw_patch_bytes, description="Web UI patch")
+                patched_path = _write_patch_artifact(bytes(patcher.working_bytes))
+                summary = patcher.get_patch_summary()
                 self._json_response({
                     "status": "ok",
                     "patched_path": patched_path,

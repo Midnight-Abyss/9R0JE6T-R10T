@@ -367,6 +367,53 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         self.assertEqual(status, 414)
         self.assertEqual(payload.get("status"), "error")
 
+    def test_patch_parameters_bind_all_mutation_inputs(self):
+        from reverse_forge.gui_server import _prepare_patch_request
+
+        offset, operation, first, length, _ = _prepare_patch_request(
+            {"offset": "0x20", "operation": "nop", "length": 4}
+        )
+        self.assertEqual((offset, operation, length), (32, "nop", 4))
+        _, _, second, _, _ = _prepare_patch_request(
+            {"offset": "0x20", "operation": "nop", "length": 8}
+        )
+        self.assertNotEqual(first, second)
+
+        _, _, raw_a, _, bytes_a = _prepare_patch_request(
+            {"offset": 32, "operation": "raw", "hex_bytes": "90 90"}
+        )
+        _, _, raw_b, _, bytes_b = _prepare_patch_request(
+            {"offset": 32, "operation": "raw", "hex_bytes": "cc cc"}
+        )
+        self.assertNotEqual(raw_a, raw_b)
+        self.assertNotEqual(bytes_a, bytes_b)
+
+    def test_patch_request_rejects_unbounded_or_unknown_mutations(self):
+        from reverse_forge.gui_server import _prepare_patch_request
+
+        for payload in (
+            {"offset": 0, "operation": "nop", "length": 0},
+            {"offset": 0, "operation": "nop", "length": 65537},
+            {"offset": 0, "operation": "unknown"},
+            {"offset": -1, "operation": "nop"},
+            {"offset": 0, "operation": "raw", "hex_bytes": "zz"},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                _prepare_patch_request(payload)
+
+    def test_patch_artifact_uses_unpredictable_private_file(self):
+        import stat
+        from reverse_forge.gui_server import _write_patch_artifact
+
+        path = _write_patch_artifact(b"patched")
+        try:
+            self.assertTrue(os.path.isfile(path))
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            with open(path, "rb") as handle:
+                self.assertEqual(handle.read(), b"patched")
+        finally:
+            os.unlink(path)
+
     def test_debugger_sessions_are_isolated_by_tenant_and_user(self):
         from reverse_forge.gui_server import GUIWorkbenchHandler
 
