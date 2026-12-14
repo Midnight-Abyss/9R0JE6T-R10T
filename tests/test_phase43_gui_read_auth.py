@@ -444,8 +444,8 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         self.assertIsNot(other_user, other_tenant)
         with first_lock:
             first.step_into()
-        self.assertEqual(other_user.snapshot().rip, "0x401000")
-        self.assertEqual(other_tenant.snapshot().rip, "0x401000")
+        self.assertEqual(int(other_user.snapshot().rip, 16), 0x401000)
+        self.assertEqual(int(other_tenant.snapshot().rip, 16), 0x401000)
         reset, _ = GUIWorkbenchHandler._get_debugger_session(_VerifiedPrincipal(), reset=True)
         self.assertIsNot(first, reset)
         GUIWorkbenchHandler.debugger_sessions.clear()

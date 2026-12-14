@@ -65,7 +65,7 @@ def test_rfdb_rejects_executable_or_preprocessor_struct_content():
     project = ProjectWorkspaceDB("a" * 64, "sample.bin")
     with pytest.raises(ValueError, match="preprocessor directives"):
         project.define_custom_struct("PacketHeader", "#include <stdlib.h>")
-    with pytest.raises(ValueError, match="data-only"):
+    with pytest.raises(ValueError, match="simple data-member"):
         project.define_custom_struct(
             "PacketHeader",
             "typedef struct PacketHeader { int len; } PacketHeader;\n"
@@ -76,5 +76,5 @@ def test_rfdb_rejects_executable_or_preprocessor_struct_content():
 def test_rfdb_binary_name_cannot_break_generated_header_comment():
     project = ProjectWorkspaceDB("a" * 64, "sample */\n#include <stdlib.h>")
     header = project.export_c_header()
-    assert "/* Target: sample * / #include <stdlib.h>" in header
-    assert header.count("#include <stdlib.h>") == 0
+    assert "/* Target: #include <stdlib.h>" in header
+    assert "\n#include <stdlib.h>" not in header

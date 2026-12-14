@@ -83,7 +83,7 @@ def test_patch_ui_requires_server_authorization_and_never_mutates_local_disassem
     assert "fetchWorkbenchJson" in patch_ui
     assert "ins.mnem =" not in patch_ui
     assert "PATCH REJECTED:" in patch_ui
-    assert "loadBinaryFromServer(path)" in patch_ui
+    assert "loadBinaryFromServer(result.patched_path || path)" in patch_ui
 
 
 def test_inspector_does_not_invent_bytes_or_instructions():

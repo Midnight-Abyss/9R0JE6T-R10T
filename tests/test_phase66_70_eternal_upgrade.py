@@ -198,7 +198,7 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
         class QuietServer(socketserver.TCPServer):
             allow_reuse_address = True
 
-        GUIWorkbenchHandler.active_debugger = None
+        GUIWorkbenchHandler.debugger_sessions.clear()
         httpd = QuietServer(("127.0.0.1", 0), GUIWorkbenchHandler)
         port = httpd.server_address[1]
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -263,7 +263,12 @@ class TestPhase69To70LiveWebPatchingPersistentDebuggerAndEternalCLI(unittest.Tes
                 target_path=sample_path,
                 target_sha256=target_sha,
                 tenant_id="default_tenant",
-                parameters={"offset": "68", "operation": "invert"},
+                parameters={
+                    "offset": 68,
+                    "operation": "invert",
+                    "patch_length": 1,
+                    "patch_sha256": hashlib.sha256(b"\\x75").hexdigest(),
+                },
             )
             patch_req = urllib.request.Request(
                 f"{base_url}/api/patch?path={sample_path}",

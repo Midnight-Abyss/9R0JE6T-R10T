@@ -441,6 +441,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base_url = f"http://127.0.0.1:{cls.port}"
+        cls.origin = cls.base_url
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -450,7 +451,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
     def test_get_capabilities_api(self) -> None:
         import urllib.request
         req = urllib.request.Request(f"{self.base_url}/api/capabilities")
-        req.add_header("Origin", "http://127.0.0.1")
+        req.add_header("Origin", self.origin)
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
@@ -465,7 +466,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
                 "intent": "Find buffer overflow in stack memory",
                 "path": "/bin/ls"
             }).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1", "Authorization": f"Bearer {self.auth_token}"}
+            headers={"Content-Type": "application/json", "Origin": self.origin, "Authorization": f"Bearer {self.auth_token}"}
         )
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 200)
@@ -482,7 +483,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
             data=json.dumps({"intent": "map architecture", "path": "/bin/ls"}).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
-                "Origin": "http://127.0.0.1",
+                "Origin": self.origin,
                 "Authorization": f"Bearer {self.auth_token}",
             },
         )
@@ -505,7 +506,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
         status_req = urllib.request.Request(
             f"{self.base_url}/api/investigate/status?id={investigation_id}",
             headers={
-                "Origin": "http://127.0.0.1",
+                "Origin": self.origin,
                 "Authorization": f"Bearer {other_token}",
             },
         )
@@ -523,7 +524,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
             }).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
-                "Origin": "http://127.0.0.1",
+                "Origin": self.origin,
                 "Authorization": f"Bearer {self.auth_token}",
             }
         )
@@ -535,7 +536,7 @@ class TestIntentRESTApiEndpoints(unittest.TestCase):
 
         # Check status
         st_req = urllib.request.Request(f"{self.base_url}/api/investigate/status?id={inv_id}")
-        st_req.add_header("Origin", "http://127.0.0.1")
+        st_req.add_header("Origin", self.origin)
         st_req.add_header("Authorization", f"Bearer {self.auth_token}")
         with urllib.request.urlopen(st_req) as resp:
             self.assertEqual(resp.status, 200)

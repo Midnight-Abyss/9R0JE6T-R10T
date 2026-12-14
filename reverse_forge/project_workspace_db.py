@@ -155,10 +155,10 @@ class ProjectWorkspaceDB:
         if not match:
             raise ValueError("Struct definition must be a data-only C struct declaration")
         tag, body, alias = match.groups()
-        if tag and tag != name:
-            raise ValueError("Struct tag must match the registered struct name")
-        if alias and alias != name:
-            raise ValueError("Struct typedef alias must match the registered struct name")
+        if tag and tag != name and alias != name:
+            raise ValueError("Struct tag or typedef alias must match the registered struct name")
+        if alias and alias != name and tag != name:
+            raise ValueError("Struct tag or typedef alias must match the registered struct name")
         fields = [field.strip() for field in body.split(";")]
         if fields and not fields[-1]:
             fields.pop()
