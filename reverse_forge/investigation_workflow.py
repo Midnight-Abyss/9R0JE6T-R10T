@@ -797,7 +797,7 @@ class InvestigationWorkflowEngine:
 
         code_slice, _ = CorrelationEngine._resolve_disassembly_slice(data, intel.metadata)
         detection = YaraSigmaIOCGenerator().generate_all(data, dossier, code_slice=code_slice)
-        compiled_intent = state.spec.compiled_intent
+        compiled_intent = getattr(state.spec, "compiled_intent", {})
         resource_budget = compiled_intent.get("resource_budget", {}) if isinstance(compiled_intent, dict) else {}
         output_limit = resource_budget.get("max_output_bytes") if isinstance(resource_budget, dict) else None
         generated_outputs = (
