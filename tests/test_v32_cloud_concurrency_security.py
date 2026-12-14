@@ -80,18 +80,21 @@ class TestBackgroundJobManager(unittest.TestCase):
             time.sleep(0.05)
             return x * y
 
-        job_id = mgr.submit_job("multiply_task", sample_work, 6, 7)
+        job_id = mgr.submit_job(
+            "multiply_task", sample_work, 6, 7,
+            owner_uid="analyst-v32", tenant_id="tenant-v32",
+        )
         self.assertTrue(job_id.startswith("job_"))
 
-        # Poll for completion
+        # Poll for completion using the exact owner and tenant.
         for _ in range(30):
-            job = mgr.get_job(job_id)
+            job = mgr.get_job(job_id, owner_uid="analyst-v32", tenant_id="tenant-v32")
             self.assertIsNotNone(job)
             if job["status"] == "COMPLETED":
                 break
             time.sleep(0.02)
 
-        final_job = mgr.get_job(job_id)
+        final_job = mgr.get_job(job_id, owner_uid="analyst-v32", tenant_id="tenant-v32")
         self.assertEqual(final_job["status"], "COMPLETED")
         self.assertEqual(final_job["progress_pct"], 100)
         self.assertEqual(final_job["result"], 42)
@@ -104,17 +107,21 @@ class TestBackgroundJobManager(unittest.TestCase):
         def failing_task():
             raise ValueError("Intentional simulated failure in worker")
 
-        job_id = mgr.submit_job("failing_task", failing_task)
+        job_id = mgr.submit_job(
+            "failing_task", failing_task,
+            owner_uid="analyst-v32", tenant_id="tenant-v32",
+        )
 
         for _ in range(30):
-            job = mgr.get_job(job_id)
+            job = mgr.get_job(job_id, owner_uid="analyst-v32", tenant_id="tenant-v32")
             if job["status"] == "FAILED":
                 break
             time.sleep(0.02)
 
-        final_job = mgr.get_job(job_id)
+        final_job = mgr.get_job(job_id, owner_uid="analyst-v32", tenant_id="tenant-v32")
         self.assertEqual(final_job["status"], "FAILED")
-        self.assertIn("Intentional simulated failure", final_job["error"])
+        self.assertEqual(final_job["error_type"], "ValueError")
+        self.assertNotIn("Intentional simulated failure", final_job["error"])
         self.assertIsNone(final_job["result"])
 
 
