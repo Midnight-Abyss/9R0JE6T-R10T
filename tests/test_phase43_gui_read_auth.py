@@ -388,6 +388,11 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         self.assertNotEqual(raw_a, raw_b)
         self.assertNotEqual(bytes_a, bytes_b)
 
+        from reverse_forge.gui_server import _bind_patch_result
+        bound_a = _bind_patch_result({"offset": 32, "operation": "invert"}, b"\\x74")
+        bound_b = _bind_patch_result({"offset": 32, "operation": "invert"}, b"\\x75")
+        self.assertNotEqual(bound_a, bound_b)
+
     def test_patch_request_rejects_unbounded_or_unknown_mutations(self):
         from reverse_forge.gui_server import _prepare_patch_request
 
@@ -409,6 +414,7 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         try:
             self.assertTrue(os.path.isfile(path))
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            self.assertEqual(os.stat(os.path.dirname(path)).st_mode & 0o777, 0o700)
             with open(path, "rb") as handle:
                 self.assertEqual(handle.read(), b"patched")
         finally:

@@ -4084,9 +4084,20 @@ def _read_patch_target(path: str, max_bytes: int) -> bytes:
         return data
 
 
+def _bind_patch_result(parameters: Dict[str, Any], patched_bytes: bytes) -> Dict[str, Any]:
+    bound = dict(parameters)
+    bound["patch_length"] = len(patched_bytes)
+    bound["patch_sha256"] = hashlib.sha256(patched_bytes).hexdigest()
+    return bound
+
+
 def _write_patch_artifact(data: bytes) -> str:
-    fd, path = tempfile.mkstemp(prefix="morrow-patched-", suffix=".bin")
+    directory = tempfile.mkdtemp(prefix="morrow-patch-")
+    path = os.path.join(directory, "patched.bin")
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
     try:
+        fd = os.open(path, flags, 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
@@ -4094,6 +4105,10 @@ def _write_patch_artifact(data: bytes) -> str:
     except Exception:
         try:
             os.unlink(path)
+        except OSError:
+            pass
+        try:
+            os.rmdir(directory)
         except OSError:
             pass
         raise
@@ -4729,6 +4744,20 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 # reopened after authorization, eliminating a path-swap window.
                 orig_data = _read_patch_target(bin_path, self.MAX_UPLOAD_BYTES)
                 target_sha256 = hashlib.sha256(orig_data).hexdigest()
+                patcher = BinaryPatcherEngine(orig_data)
+                if op == "nop":
+                    tx = patcher.nop_range(file_off, patch_length)
+                elif op == "invert":
+                    tx = patcher.invert_conditional_branch(file_off)
+                elif op == "ret0":
+                    tx = patcher.patch_function_return(file_off, return_value=0)
+                elif op == "ret1":
+                    tx = patcher.patch_function_return(file_off, return_value=1)
+                else:
+                    tx = patcher.apply_raw_patch(file_off, raw_patch_bytes, description="Web UI patch")
+                patch_parameters = _bind_patch_result(
+                    patch_parameters, bytes.fromhex(tx.patched_bytes_hex)
+                )
                 grant = self._extract_approval_grant(payload)
                 boundary = get_authorization_boundary()
                 permitted, dec, reason, _ = boundary.evaluate_request(
@@ -4745,17 +4774,6 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
                 if not permitted:
                     self._json_response({"status": "error", "decision": dec.value, "error": reason}, status=403)
                     return
-                patcher = BinaryPatcherEngine(orig_data)
-                if op == "nop":
-                    tx = patcher.nop_range(file_off, patch_length)
-                elif op == "invert":
-                    tx = patcher.invert_conditional_branch(file_off)
-                elif op == "ret0":
-                    tx = patcher.patch_function_return(file_off, return_value=0)
-                elif op == "ret1":
-                    tx = patcher.patch_function_return(file_off, return_value=1)
-                else:
-                    tx = patcher.apply_raw_patch(file_off, raw_patch_bytes, description="Web UI patch")
                 patched_path = _write_patch_artifact(bytes(patcher.working_bytes))
                 summary = patcher.get_patch_summary()
                 self._json_response({
