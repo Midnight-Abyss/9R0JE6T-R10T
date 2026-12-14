@@ -4061,8 +4061,8 @@ class BackgroundJobManager:
         max_workers: int = 4,
         max_pending: int = 16,
         max_per_principal: int = 2,
-        max_retained_jobs: int = 256,
-        max_result_bytes: int = 2 * 1024 * 1024,
+        max_retained_jobs: int = 128,
+        max_result_bytes: int = 1024 * 1024,
     ):
         if min(max_workers, max_pending, max_per_principal, max_retained_jobs, max_result_bytes) <= 0:
             raise ValueError("Background job limits must be positive")
@@ -4125,12 +4125,16 @@ class BackgroundJobManager:
                 current["progress_pct"] = 15
             try:
                 result = fn(*args, **kwargs)
-                encoded = json.dumps(result, ensure_ascii=False, default=str).encode("utf-8")
-                if len(encoded) > self.max_result_bytes:
+                encoded_size = 0
+                for chunk in json.JSONEncoder(ensure_ascii=False, default=str).iterencode(result):
+                    encoded_size += len(chunk.encode("utf-8"))
+                    if encoded_size > self.max_result_bytes:
+                        break
+                if encoded_size > self.max_result_bytes:
                     result = {
                         "truncated": True,
                         "reason": "result_exceeded_retention_limit",
-                        "result_bytes": len(encoded),
+                        "result_bytes_at_least": encoded_size,
                         "max_result_bytes": self.max_result_bytes,
                     }
                     result_truncated = True
@@ -4209,6 +4213,8 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
     default_binary_path: Optional[str] = None
     # Project state is isolated by tenant, principal and immutable target digest.
     project_dbs: Dict[Tuple[str, str, str], ProjectWorkspaceDB] = {}
+    MAX_PROJECT_WORKSPACES: int = 512
+    MAX_PROJECTS_PER_PRINCIPAL: int = 32
     active_debugger: Any = None
     MAX_UPLOAD_BYTES: int = 32 * 1024 * 1024
 
@@ -4236,6 +4242,14 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         with type(self).project_lock:
             project = type(self).project_dbs.get(project_key)
             if project is None:
+                principal_projects = sum(
+                    1 for key in type(self).project_dbs
+                    if key[0] == project_key[0] and key[1] == project_key[1]
+                )
+                if principal_projects >= self.MAX_PROJECTS_PER_PRINCIPAL:
+                    raise RuntimeError("Principal project workspace limit reached")
+                if len(type(self).project_dbs) >= self.MAX_PROJECT_WORKSPACES:
+                    raise RuntimeError("Global project workspace capacity reached")
                 project = ProjectWorkspaceDB(digest, os.path.basename(binary_path))
                 type(self).project_dbs[project_key] = project
             # Keep the active project on this request handler only; never on the class.
@@ -4317,9 +4331,13 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
         control_routes = {
             "/api/investigate/compile", "/api/investigate/start", "/api/investigate/approve",
             "/api/pipeline", "/api/cloud/sync", "/api/force-exec", "/api/debug",
+            "/api/annotate", "/api/project/import",
         }
         if path in control_routes and content_len > 64 * 1024:
             self._json_response({"status": "error", "error": "Control request exceeds the 64 KiB limit"}, status=413)
+            return
+        if path == "/api/patch" and content_len > 1024 * 1024:
+            self._json_response({"status": "error", "error": "Patch request exceeds the 1 MiB limit"}, status=413)
             return
 
         raw_body = self.rfile.read(content_len)
@@ -5333,6 +5351,37 @@ class GUIWorkbenchHandler(http.server.BaseHTTPRequestHandler):
 class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 32
+    max_concurrent_requests = 32
+    request_slots = threading.BoundedSemaphore(max_concurrent_requests)
+
+    def get_request(self):
+        request, client_address = super().get_request()
+        request.settimeout(15)
+        return request, client_address
+
+    def process_request(self, request, client_address):
+        if not self.request_slots.acquire(blocking=False):
+            try:
+                request.sendall(
+                    b"HTTP/1.1 503 Service Unavailable\\r\\n"
+                    b"Connection: close\\r\\nContent-Length: 0\\r\\n\\r\\n"
+                )
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.request_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.request_slots.release()
 
 
 def start_gui_workbench(port: int = 8080, open_browser: bool = True, binary_path: Optional[str] = None) -> None:
