@@ -45,7 +45,68 @@ Relevant commits:
 Percentages are engineering estimates, not test coverage or certification claims.
 
 
-This section is authoritative for the current execution state. Earlier checkpoint notes below are retained as historical evidence where useful; stale status statements are superseded by this section.
+## 0. Final execution-map closure — 2026-12-14
+
+### Accepted code checkpoint
+
+- **Branch:** `main`
+- **Code checkpoint:** `155d25faeda52816bf4bfa5387c7a90d9ae0a301`
+- **Execution map:** closed for this planned wave. This does not mean the product or security audit is complete.
+- **Next workstream:** full-scale source audit, beginning after the map's hosted qualification gates passed.
+
+### Final hosted proof
+
+All workflows for code checkpoint `155d25faeda52816bf4bfa5387c7a90d9ae0a301` completed successfully:
+
+- [Morrow CI — Phase 4.1 Hardened Pipeline, run 49240618174](https://github.com/Midnight-Abyss/Morrow/actions/runs/49240618174): **16/16 jobs successful**.
+  - Python 3.10, 3.11 and 3.12 full regression: each **1,295 passed, 6 skipped, 124 subtests passed**, with 1 warning.
+  - Rust/C native verification: **38 passed, 0 failed**; formatting/Clippy/native checks passed.
+  - Wheel and source distribution installation verified on Python 3.10, 3.11 and 3.12.
+  - Native builds passed for Linux x86-64, Windows x86-64, macOS x86-64 and macOS ARM64.
+  - Real host-binary qualification passed for ELF, PE and Mach-O.
+  - Windows worker-containment qualification and release evidence/provenance passed.
+- [Ground-truth corpus, run 49240618082](https://github.com/Midnight-Abyss/Morrow/actions/runs/49240618082): **3/3** platform corpus jobs passed (ELF, PE, Mach-O).
+- [iOS native qualification, run 49240618110](https://github.com/Midnight-Abyss/Morrow/actions/runs/49240618110): **1/1** ARM64 device/simulator job passed.
+
+These are hosted CI results for this exact commit, not a claim of exhaustive correctness or security certification.
+
+### Work completed in this execution map
+
+- GUI project state is scoped by tenant, user and target digest; request-local active-project state replaced the unsafe class-level pointer.
+- Protected GET routes have default-deny authentication coverage; legacy mutation GET stubs are checked for 405 behavior; an AST route inventory guard detects route drift.
+- Rust natural-language intent compilation gained contrastive negation boundaries, objective phrase corpus tests, safer objective negation scoping, resource-budget parsing and separate treatment of dynamic execution and artifact modification.
+- Python capability integration accepts the explicit `SAFE_IN_PROCESS` review state and retains fail-closed handling for unreviewed capabilities.
+- General reconnaissance fallback remains conservative without converting every unresolved note into forced operator clarification.
+- Plural and abbreviated vulnerability-research language is recognized.
+
+### Final execution-map estimates
+
+| Measure | Completion | Evidence state |
+|---|---:|---|
+| Execution-map implementation tasks | **100%** | All tasks selected for this wave implemented or explicitly deferred below |
+| Hosted qualification for checkpoint | **100%** | 20/20 jobs across CI, ground truth and iOS passed |
+| API trust-boundary map tasks | **100%** | Inventory, default-deny regression and identified project isolation fix complete; deeper route audit moved to full audit |
+| NLP compiler map tasks | **100%** | Selected grammar/resource/HIL integration tasks complete; broader formal grammar and held-out corpus are audit/backlog items |
+| Documentation checkpoint synchronization | **100%** | This checkpoint and route audit updated after hosted validation |
+
+Percentages describe completion of the bounded execution map, not total codebase maturity, test coverage, or security assurance. The full audit may reopen and reclassify items.
+
+### Explicitly deferred to the full-scale code audit
+
+- Route-by-route BOLA/object ownership, path traversal, symlink/hard-link/race handling, resource budgets, cancellation and error redaction.
+- Rust unsafe/FFI contracts, panic boundaries, pointer/length validation and ABI ownership.
+- Worker containment differences by host and descendant process cleanup.
+- Persistence transaction integrity, replay/corruption recovery and cross-tenant boundaries.
+- Learning-store provenance, poisoning resistance and deterministic replay.
+- Parser robustness, malformed binary behavior, memory/CPU complexity and fuzzing gaps.
+- Supply-chain pinning, build reproducibility, release artifact verification and secret leakage.
+- Dead, orphaned, shadowed or misleading capability registrations and scrapped/deferred implementation ideas.
+
+The full-scale audit is a separate workstream and is **not** included in the 100% execution-map figure.
+
+## Historical checkpoints
+
+ Earlier checkpoint notes below are retained as historical evidence where useful; stale status statements are superseded by this section.
 
 ### Current repository state
 
