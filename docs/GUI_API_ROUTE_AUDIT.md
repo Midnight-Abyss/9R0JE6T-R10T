@@ -1,6 +1,6 @@
 # Morrow GUI API Route Inventory and Trust-Boundary Audit
 
-**Snapshot:** source-code checkpoint `0c0ee3f1d544390a40893be48cd329bf9670f667`  
+**Snapshot:** source-code checkpoint `155d25faeda52816bf4bfa5387c7a90d9ae0a301`  
 **Source:** `reverse_forge/gui_server.py`  
 **Status:** static source inventory; not a live deployment assessment and not a declaration that every route is secure.
 
@@ -105,6 +105,11 @@ At source checkpoint `0c0ee3f1d544390a40893be48cd329bf9670f667`, the legacy GUI'
 - Function analysis, bridge export and whole-target analysis bind their annotation context to the authenticated principal and target.
 
 Regression coverage was added for same-principal reuse, cross-user isolation, cross-tenant isolation, different-target isolation and unauthenticated binding rejection. These tests are committed; hosted execution for this incremental commit has not yet been observed. This closes the identified shared-project-state exposure in the covered code paths, not the complete route audit.
+
+
+## Latest route-drift regression
+
+At checkpoint `155d25faeda52816bf4bfa5387c7a90d9ae0a301`, `tests/test_phase43_gui_read_auth.py` additionally parses the handler's GET route literals and compares them with the explicit protected/public/405 route sets. A new GET API branch therefore causes the test to fail until its access classification is reviewed. This check detects inventory drift; it does not prove route-local object authorization or resource safety.
 
 ## Prioritized execution queue
 
