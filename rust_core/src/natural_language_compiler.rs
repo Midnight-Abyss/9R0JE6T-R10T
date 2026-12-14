@@ -145,7 +145,10 @@ fn clause_tokens<'a>(tokens: &'a [String]) -> Vec<&'a [String]> {
     let mut clauses = Vec::new();
     let mut start = 0;
     for (index, token) in tokens.iter().enumerate() {
-        if matches!(token.as_str(), "and" | "then" | "also" | "plus" | "afterwards" | "or" | "§") {
+        if matches!(
+            token.as_str(),
+            "and" | "then" | "also" | "plus" | "afterwards" | "or" | "but" | "however" | "§"
+        ) {
             if index > start {
                 clauses.push(&tokens[start..index]);
             }
@@ -532,6 +535,18 @@ mod tests {
     fn negated_objective_is_not_selected() {
         let plan = compile_intent("Do not perform vulnerability research; map the architecture").unwrap();
         assert_eq!(plan.objectives, vec![Objective::ArchitectureMapping]);
+    }
+
+    #[test]
+    fn contrastive_negation_preserves_the_positive_following_objective() {
+        let plan = compile_intent(
+            "Do not perform vulnerability research, but trace data flow from input to sink",
+        )
+        .unwrap();
+
+        assert_eq!(plan.objectives, vec![Objective::DataFlowTracing]);
+        assert!(plan.unresolved.iter().any(|item| item.contains("negated objective")));
+        assert!(plan.ambiguous);
     }
 
     #[test]
