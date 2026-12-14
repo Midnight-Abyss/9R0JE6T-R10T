@@ -1,9 +1,78 @@
 # Morrow execution reconstruction — 2026-12-14
 
-**Baseline:** `main` at `a6cb59138adc7e732459b50e9a0c58491404bcf4`  
+**Baseline:** `main` at `913453f077c13236d622b199a049e934c44fa6e7` (live reconciliation; supersedes the earlier `a6cb591` checkpoint)  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Execution policy:** direct-to-main; no hanging PRs; priority-first, easiest-to-hardest within priority, dependency-aware and non-linear.  
 **Scope constraint:** implement dependable, testable capabilities only. Do not introduce experimental features, speculative engines, or feature-flagged research prototypes into this execution phase.
+
+## 0. Live reconciliation — 2026-12-14
+
+This section is authoritative for the current execution state. Earlier checkpoint notes below are retained as historical evidence where useful; stale status statements are superseded by this section.
+
+### Current repository state
+
+- Branch: `main`
+- HEAD: `913453f077c13236d622b199a049e934c44fa6e7`
+- The previous documented checkpoint `a6cb59138adc7e732459b50e9a0c58491404bcf4` is 136 commits behind `f5833d869c8c94e90c5a5e5fc9d0175a88d4e463), followed by two compatibility-fix commits.
+- No open pull requests were present during reconciliation. The two compatibility fixes were committed directly to `main`.
+- Latest commit: [913453f — keep legacy deliverable generation compatible with older specs](https://github.com/Midnight-Abyss/Morrow/commit/913453f077c13236d622b199a049e934c44fa6e7).
+- The current CI, ground-truth and iOS workflows are running against this commit: [CI](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418219), [ground-truth](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418204), [iOS](https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418245).
+
+### Current estimates
+
+These are engineering estimates, not test-derived percentages. They should be recalculated after the current hosted matrix completes.
+
+| Measure | Current estimate | Proof state |
+|---|---:|---|
+| Overall implementation maturity | **75%** | Major runtime, static-analysis, native and local-learning foundations exist; semantic depth and product integration remain |
+| Proof/validation closure | **65%** | Previous full regression exposed four compatibility failures in all three Python versions; fixes are committed and revalidation is running |
+| Runtime integrity/recovery | **82%** | Journaling, checkpoint binding, safe replay, cancellation and worker isolation exist; OS containment remains host-dependent |
+| Core static analysis | **76%** | ELF/PE/Mach-O, CFG, data-flow, VSA, taint and evidence graph are substantial; loader, heap and architecture gaps remain |
+| Natural-language intent compilation | **62%** | Rust typed compiler and bridge are integrated; grammar coverage, source-span provenance, richer slots and held-out corpus remain |
+| Legacy GUI/API assurance | **60%** | Default-deny read authentication and critical route controls exist; full 41-path authorization/resource audit remains open |
+| Documentation consistency | **78%** | Core execution map and gap documents exist; older phase/capability records still require reconciliation |
+
+### Current CI regression and remediation
+
+The last completed main CI run before the current fixes failed in the full Python regression step on Python 3.10, 3.11 and 3.12. Each matrix leg reported **1,276 passed, 4 failed, 6 skipped and 84 subtests passed**.
+
+All four failures shared one cause: legacy test fixtures construct `state.spec` as a `SimpleNamespace` without the newly optional `compiled_intent` field. `_read_stage_prefix()` accessed that field directly while applying optional compiled input budgets.
+
+- [2486f37](https://github.com/Midnight-Abyss/Morrow/commit/2486f374844c3d4d9a390d07215595af2d34123d) changed the prefix reader to use a safe empty-metadata default.
+- [913453f](https://github.com/Midnight-Abyss/Morrow/commit/913453f077c13236d622b199a049e934c44fa6e7) applied the same compatibility behavior to stage-9 output-budget handling.
+- The existing four regressions exercise the affected prefix/validation paths. The latest CI, ground-truth and iOS workflows are in progress; do not mark the fix validated until the final run results are green.
+
+The earlier run's dedicated trust-boundary, authentication, scope-ledger, HIL, differential-analysis and native ABI steps passed. The failures occurred in the full regression suite, not those dedicated security gates.
+
+### Rust-first natural-language compiler — actual state
+
+The earlier Python-authoritative/shadow-only description is obsolete.
+
+- `rust_core/src/natural_language_compiler.rs` is the native compiler. Its typed plan uses schema version 2.
+- The compiler bounds input to 4,096 bytes, 512 tokens and 32 clauses.
+- Implemented behavior includes deterministic whitespace/case normalization, token-boundary phrase matching, multi-objective conjunctions, alternatives and clarification flags, basic negation handling, target-path extraction, PE/ELF/Mach-O/WASM format hints, x86/x64/ARM64/MIPS architecture hints, evidence requests, and time/iteration budget parsing with hard ceilings.
+- Static-only intent takes precedence over dynamic requests. Explicit dynamic verbs set HIL requirements. Static data-flow tracing alone does not request runtime execution.
+- The compiler emits a typed JSON plan through `rf_rust_intent_compile`; it does not emit shell/source code or execute capabilities.
+- `IntentCompiler` calls Rust first whenever the native compiler is available. An invalid native plan fails closed. The Python keyword classifier is retained only as a compatibility fallback when the native compiler is unavailable.
+- Capability selection is still a bounded list of registry IDs, not a complete dependency-edge DAG. Target canonicalization, scope authorization and dispatch remain separate gates.
+
+Remaining NLP gaps: formal/compositional grammar beyond the current phrase-and-clause parser; source-span provenance; robust conditional and scope clauses; explicit output-format/priority slots; full parsing of input/output/capability budgets; typed dependency edges; contradiction resolution beyond current ambiguity flags; a versioned held-out paraphrase/adversarial corpus; and objective/slot/safety metrics.
+
+### Current API surface and trust-boundary status
+
+The current source inventory in `reverse_forge/gui_server.py` is **41 unique API paths plus the root page**. The handler contains 11 POST branches and 34 GET branches; the branch totals include repeated paths across methods. Four legacy GET operations (pipeline, cloud sync, force-exec and debugger) are rejection stubs returning 405; the state-changing operations are POST-only.
+
+Verified source controls include:
+
+- Trusted-origin checks on GET and POST requests.
+- Default-deny authentication for API reads, with only `/api/status` and `/api/capabilities` public.
+- Verified bearer authentication and role checks on sensitive control/write routes.
+- Investigation and job owner/tenant binding, with exact ownership checks for job status and investigation status.
+- POST-only handling for pipeline, cloud sync, force-exec and debugger control.
+- Request-body ceilings, including 64 KiB for control requests and a 32 MiB upload ceiling.
+- Signed, target-bound HIL authorization for force-exec and artifact mutation paths.
+
+This is source and regression-test evidence, not proof that every deployment is correctly configured or that every route has a complete resource contract. Remaining audit work: route-by-route object ownership, path canonicalization and symlink behavior, per-route input schemas, concurrency admission, CPU/wall-time budgets, cancellation, output redaction, error behavior, security headers/CSP, origin edge cases, and method/response contract parity. The standalone Rust HTTP server remains loopback-only and unauthenticated; origin validation is not authentication.
 
 ## 1. Status and measurement model
 
@@ -72,7 +141,7 @@ Required stages:
 6. Plan lowering: compile the typed IR into a bounded capability DAG using the existing registry; validate dependencies, static-only policy, resource budgets and unsupported operations before dispatch.
 7. Explainability: return normalized intent, parse tree/IR, selected capabilities, rejected capabilities, assumptions, unresolved slots and reasons.
 8. Regression corpus: paraphrases, grammar variants, typos, negation, conjunctions, adversarial/prompt-injection text, ambiguous phrases, conflicting requests and unsupported objectives. Score exact objective accuracy, slot accuracy, safety false-allow rate and plan validity.
-9. Native parity: Python remains authoritative; Rust classifier remains shadow-only until it passes the same versioned corpus and parity gates. Never let classifier output authorize an operation.
+9. Native parity: Rust is authoritative for intent compilation whenever the native compiler is available; Python is a compatibility fallback only when native compilation is unavailable. Never let compiler output authorize an operation.
 
 Current implementation evidence and limitations:
 - `reverse_forge/intent_engine.py` has nine objective enum values (eight keyword maps plus GENERAL_RECON fallback).
@@ -80,7 +149,7 @@ Current implementation evidence and limitations:
 - It does not implement a formal grammar, token boundaries, negation, clause composition, slot extraction or ambiguity resolution.
 - Dynamic/HIL flags are inferred from keyword presence. For example, `trace` appears in data-flow language and also triggers the dynamic-intent check. This conflates static trace analysis with live execution intent.
 - Format assumptions default to a standard PE/ELF executable even when the format is unknown; assumptions must be explicit and non-authoritative.
-- Python is the default authority; optional Rust shadow telemetry exists. Native authoritative mode is opt-in and must remain disabled until parity qualification.
+- Rust is the default authority for new production capabilities and for intent compilation when the native library is available. Python remains compatibility/orchestration glue during migration.
 
 Acceptance gate:
 - Versioned grammar and IR schema.
@@ -108,43 +177,34 @@ Acceptance gate:
 
 ## 4. HTTP endpoint inventory and assessment queue
 
-Static source inventory of `reverse_forge/gui_server.py` found **42 explicit API paths**: 7 POST and 35 GET, in addition to the root page. This is a source inventory, not a live-server test or a claim that every route is reachable in every deployment.
+The live route inventory is summarized in section 0. The old per-route observations from the first audit are retained in Git history; they must not be treated as current findings without rechecking the latest handler.
 
-### P0 — Assess first
+### P0 — Finish trust-boundary closure
 
-| Method | Path | Source observation | Required validation |
-|---|---|---|---|
-| POST | `/api/investigate/compile` | Handler parses intent/path and compiles a spec; no route-local auth check is visible | Auth policy, request size/schema, path disclosure, parser DoS, target scope |
-| POST | `/api/investigate/start` | Creates investigation and queues a background job; no route-local auth check is visible | Authentication, authorization, tenant binding, job exhaustion, duplicate submissions, budgets |
-| GET | `/api/jobs` | Returns job by caller-supplied ID without route-local auth visible | Job ownership, tenant isolation, IDOR, output leakage |
-| GET | `/api/investigate/status` | Returns investigation state by ID without route-local auth visible | Ownership, tenant isolation, IDOR, sensitive target/evidence disclosure |
-| GET | `/api/cloud/sync` | Performs cloud synchronization from a GET handler; verified auth and modify role are checked | Change to POST, CSRF/origin semantics, replay/idempotency, tenant/path binding, bounded input |
-| GET | `/api/debug` | GET actions include reset, step, continue and breakpoint operations | Side-effecting GET, authorization, session isolation, shared debugger races |
-| GET | `/api/force-exec` | Verified auth, RBAC, scope and approval-grant checks are present; invokes bounded in-memory micro-visor | Grant replay, target hash binding, scope bypass, CPU/memory budget, concurrent invocation and audit evidence |
-
-The absence of a route-local check is a **review lead**, not by itself proof of a vulnerability: inspect class-wide middleware, trusted-origin behavior, deployment exposure and caller context before assigning severity.
-
-### P1 — Assess next
-
-| Method | Path group | Required validation |
+| Route group | Existing control evidence | Remaining validation |
 |---|---|---|
-| GET | `/api/function`, `/api/decompile`, `/api/decompile-fuse`, `/api/analyze`, `/api/cfg`, `/api/inspect`, `/api/query`, `/api/hex` | Path traversal/symlinks, target size, bounded reads, CPU/memory exhaustion, output limits, stale project binding |
-| GET | `/api/pcap`, `/api/memory-dump`, `/api/container`, `/api/bytecode`, `/api/config-extract`, `/api/vulns`, `/api/yara`, `/api/bridge`, `/api/imhex` | Parser fuzz regressions, range limits, decompression/resource budgets, path scope and error leakage |
-| GET | `/api/native-rust`, `/api/rust-bench` | Command allowlist, worker isolation, concurrency and resource exhaustion |
-| GET | `/api/load`, `/api/pipeline` | State mutation through GET, job admission controls, path binding, cancellation and replay |
-| GET | `/api/project/export`, `/api/project/state`, `/api/export-header` | Project ownership, sensitive metadata, tenant separation and output limits |
-| POST | `/api/upload`, `/api/annotate`, `/api/project/import`, `/api/patch` | Auth/RBAC, approval grant, path validation, file size, transaction atomicity and audit log |
+| `/api/investigate/compile`, `/api/investigate/start`, `/api/investigate/approve` | Verified bearer principal; start requires analyst/lead role; tenant/owner binding; HIL approval gate | Schema fuzzing, request budgets, replay/duplicate submission, owner-bound approval, cancellation |
+| `/api/jobs`, `/api/investigate/status` | Verified principal and owner/tenant checks | Cross-user/cross-tenant regression for every lookup path; output redaction and pagination/size limits |
+| `/api/pipeline`, `/api/cloud/sync`, `/api/force-exec`, `/api/debug` | Mutations are POST-only; old GET routes return 405; sensitive operations require auth/RBAC; force-exec retains signed target-bound HIL grant | Replay/idempotency, concurrent execution, cancellation, audit provenance and target identity revalidation |
+| Target/project read endpoints | Default-deny verified authentication for API reads except public status/capabilities | Per-route object ownership, path/symlink tests, output-size limits, error redaction and CPU/wall budgets |
+| Upload/import/annotate/patch endpoints | Verified authentication/RBAC, path validation and authorization checks on sensitive mutations | Multipart/body fuzzing, transaction atomicity, approval binding, file growth and audit completeness |
 
-### P2 — Contract and operational checks
+### P1 — Resource and contract qualification
 
-- GET `/api/status`: information disclosure and truthful runtime/version metadata.
-- GET `/api/capabilities`: ensure catalog does not advertise unwired or policy-blocked capabilities as executable.
-- GET `/api/cloud/status`: ensure unauthenticated callers cannot receive account or tenant details.
-- GET `/api/canvas`: input bounds and CPU/memory limits.
-- POST `/api/investigate/approve`: single-use grant, principal/tenant/target binding, TOCTOU revalidation and approval audit.
-- Root `/` and `/index.html`: security headers, origin/CSP policy and static asset integrity.
+- Generate a machine-readable route manifest from the handler source, including method, path, handler, authentication policy, authorization policy, body schema, resource limits and side effects.
+- Add a table-driven integration test for every route: unauthenticated, malformed, oversized, unauthorized, cross-tenant, valid owner and cancellation cases as applicable.
+- Verify that API-triggered investigations use the same bounded controller, registry and policy contract as CLI execution.
+- Verify that no read endpoint leaks host paths, bearer material, tenant metadata or another user's analysis state.
+- Keep 405 behavior for legacy state-changing GET routes and test that it remains side-effect free.
 
-Endpoint test standards: OWASP ASVS access control and input validation; OWASP API Security Top 10 (especially BOLA, unrestricted resource consumption, security misconfiguration and unsafe API consumption); NIST SSDF for release evidence. Treat each handler as a separate trust boundary.
+### P2 — Operational and browser surface
+
+- Review status/capability metadata for information disclosure and truthful runtime state.
+- Validate CSP, security headers, origin parsing and browser credential lifetime.
+- Confirm that GUI status, partial, blocked, uncertain, cancelled, failed and resumable states match controller semantics.
+- Keep the standalone Rust server loopback-only until authentication and authorization are implemented and independently tested.
+
+Apply OWASP ASVS access-control/input-validation requirements, OWASP API Security Top 10 BOLA and unrestricted-resource-consumption controls, and NIST SSDF evidence practices. A missing route-local check is a review lead, not a vulnerability finding, until shared middleware and deployment context are inspected.
 
 ## 5. Recovered deferred, rejected and repaired work
 
@@ -167,32 +227,40 @@ These entries are reconstructed from prior execution notes and current repositor
 
 The historical Phase Q/R/S incidents were repaired work, not abandoned product ideas. The older return-propagation and alias-analysis decisions remain legitimate backlog items only where new evidence can support them.
 
-## 6. Next execution phase — Natural-language compiler and endpoint trust-boundary closure
+## 6. Next execution phase — regression closure, NLP qualification and API assurance
 
-The next phase is a combined correctness increment, not a research prototype.
+This is a correctness and integration phase, not an experimental research phase.
 
-**Workstream A — Endpoint trust boundary**
-1. Build a machine-readable method/path/handler inventory from the current source.
-2. Trace class-wide origin/auth handling and per-route auth/scope checks.
-3. Add regression tests for investigation compile/start, job/status ownership and side-effecting GET handlers.
-4. Move state-changing GET operations to POST where compatibility permits; retain explicit deprecation behavior for existing clients.
-5. Apply request-size, concurrency, work-budget and cancellation limits.
-6. Run the focused endpoint suite, full Python suite, native tests and all three hosted workflows.
+**Workstream A — Close the current regression**
+1. Wait for the current Python 3.10/3.11/3.12, Rust/C, binary-format, ground-truth and iOS workflows.
+2. If any failure remains, retrieve the exact job log, reproduce the smallest failing test, fix the implementation rather than relaxing the assertion, and rerun the complete relevant matrix.
+3. Confirm both legacy-spec compatibility paths: bounded-prefix input-budget lookup and stage-9 output-budget lookup.
+4. Record the final commit SHA and exact workflow conclusions in this document.
 
-**Workstream B — Grammar-to-plan compiler**
-1. Define a versioned typed intent IR and grammar contract.
-2. Implement normalization, tokenization, clause/slot parsing, negation and ambiguity handling deterministically.
-3. Lower valid IR into a bounded capability DAG; enforce static-only policy before dispatch.
-4. Preserve Python authority; compare Rust in shadow mode only.
-5. Add a versioned paraphrase/adversarial corpus and safety-specific metrics.
-6. Integrate only after parser, planner and policy tests pass.
+**Workstream B — Finish the API route assurance**
+1. Generate the machine-readable method/path/handler manifest from current source.
+2. Map every route to authentication, authorization, owner/tenant, target scope, request schema, size/concurrency/work budget, cancellation and audit behavior.
+3. Add table-driven positive and negative integration tests across all 41 unique API paths.
+4. Verify that old state-changing GET routes remain 405-only.
+5. Close the remaining path/symlink, object-ownership, resource-exhaustion, error-redaction and response-contract gaps.
 
-**Workstream C — Recovery of useful deferred work**
-- Return-value propagation: assess the required ABI and oracle fixtures; implement only if evidence supports a bounded contract.
-- Heap/escaped-pointer/interprocedural aliasing: first define conservative unknown semantics and test corpus; do not reuse unsound heuristics.
-- Specialist range/stream contracts: continue independent engines when exact reads, cancellation and coverage can be proven.
+**Workstream C — Qualify the Rust grammar compiler**
+1. Freeze the schema-v2 contract and publish a versioned corpus.
+2. Add paraphrase, typo, negation, conjunction, alternatives, conditional, conflicting-budget, path-with-spaces, Unicode, quoted-literal and adversarial/prompt-injection cases.
+3. Add missing typed slots and source-span provenance without turning the parser into an arbitrary code generator.
+4. Lower the typed plan into a dependency-aware capability DAG only after registry and policy validation.
+5. Measure objective accuracy, slot accuracy, ambiguity precision/recall, plan validity and safety false-allow rate on held-out inputs.
+6. Keep Python only as a compatibility fallback; never let classifier output independently authorize dispatch.
 
-**Non-linear scheduling rule:** finish any independent endpoint or parser slice as soon as its contract and tests are complete; do not wait for unrelated hard items. Never bypass failing tests, loosen assertions to make CI green, or merge unverified dependent work.
+**Workstream D — Continue independent high-value analysis slices**
+- Specialist range/stream contracts where exact reads, cancellation and coverage can be proven.
+- Mach-O chained fixups and lazy/threaded binding.
+- PE relocation-to-operand and pointer-table correlation.
+- Tail-call, indirect jump/call, unwind and exception-edge recovery.
+- Heap lifetime, escaped-pointer identity and conservative interprocedural alias summaries.
+- AArch64 decoder/lifter/ABI differential qualification.
+
+**Non-linear scheduling rule:** ship an independent slice as soon as its contract and tests are complete. Do not wait for unrelated hard items, but do not merge a dependent slice while its prerequisite is failing. Do not introduce speculative features or weaken evidence semantics to make a test pass.
 
 ## 7. Proof checklist for phase closure
 
@@ -204,16 +272,16 @@ The next phase is a combined correctness increment, not a research prototype.
 - [ ] Intent grammar and IR schema versioned.
 - [ ] Negation, ambiguity, conjunction and conflicting-constraint tests pass.
 - [ ] Static-only policy cannot be bypassed by natural-language phrasing.
-- [ ] Python/Rust shadow parity measured on held-out corpus.
+- [ ] Rust compiler objective/slot accuracy, plan validity and safety false-allow metrics measured on a held-out corpus.
 - [ ] Full local test suite, native qualification and all hosted workflows pass.
 - [ ] README, feature map, capability matrix and roadmap agree with observed implementation.
 
 ## 8. Evidence references
 
-- Latest commit: https://github.com/Midnight-Abyss/Morrow/commit/f421ee84bed4bef48c49b50de5f2dedbcb95bba8
-- Main CI: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671685
-- iOS qualification: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671826
-- Ground-truth corpus: https://github.com/Midnight-Abyss/Morrow/actions/runs/49165671684
+- Latest reconciled commit: https://github.com/Midnight-Abyss/Morrow/commit/913453f077c13236d622b199a049e934c44fa6e7
+- Main CI (current run): https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418219
+- iOS qualification (current run): https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418245
+- Ground-truth corpus (current run): https://github.com/Midnight-Abyss/Morrow/actions/runs/49232418204
 - Feature gap map: https://github.com/Midnight-Abyss/Morrow/blob/main/docs/FEATURE_GAP_MAP.md
 - Rolling roadmap: https://github.com/Midnight-Abyss/Morrow/blob/main/docs/ROADMAP_NEXT_WAVE.md
 
