@@ -12,6 +12,7 @@ import json
 import os
 import socketserver
 import struct
+import hashlib
 import subprocess
 import sys
 import tempfile
