@@ -302,12 +302,12 @@ Archive triage now exposes `triage_container_range(read_range, target_size)` for
 
 See [the full execution reconstruction](EXECUTION_RECONSTRUCTION_2026-12-14.md) for the verified checkpoint, evidence links, API endpoint assessment queue, recovered deferred decisions, and next phase.
 
-**Estimated project maturity:** 72% implementation; 68% proof/validation closure. These are engineering estimates, not automated metrics. Latest main CI, iOS native qualification, and ground-truth corpus workflows all pass on `a6cb59138adc7e732459b50e9a0c58491404bcf4`; these three workflows do not establish universal correctness.
+**Live estimated project maturity:** 75% implementation; 65% proof/validation closure. These are engineering estimates, not automated metrics. The current main CI, iOS native qualification, and ground-truth corpus workflows are running against `913453f077c13236d622b199a049e934c44fa6e7`; the immediately preceding main CI run exposed four legacy-spec compatibility failures, now fixed in two commits. Do not claim the current matrix is green until the active runs finish.
 
 ### Additional P0/P2 execution priorities
 
-- **P0 — API trust-boundary closure:** assess all 42 explicit GUI API paths, with first priority on unauthenticated investigation compilation/start, job and investigation status ownership, side-effecting GET handlers, and resource admission controls. A missing route-local auth check is a review lead until class-wide middleware and deployment context are verified.
-- **P2 — Natural-language grammar compiler:** the existing intent engine is a keyword-scoring classifier, not a full grammar parser. Build deterministic normalization, tokenization, compositional grammar, typed intent IR, slot validation, ambiguity/negation handling, and bounded capability-DAG lowering. Python remains authoritative; Rust stays shadow-only until held-out parity and safety gates pass.
+- **P0 — API trust-boundary closure:** finish the 41-unique-path GUI API audit. Verified-principal controls, owner/tenant binding for investigations and jobs, and POST-only mutation routes are implemented; route-by-route object ownership, path handling, resource admission, cancellation and output redaction remain. A missing route-local auth check is a review lead until class-wide middleware and deployment context are verified.
+- **P2 — Natural-language grammar compiler:** a Rust-first deterministic phrase/clause compiler and schema-v2 typed intent plan are implemented. Rust is authoritative whenever the native compiler is available; Python is a compatibility fallback only when native compilation is unavailable. Expand grammar composition, source-span provenance, budget slots, dependency-edge DAG lowering and held-out objective/slot/safety qualification.
 - **Implementation exclusion:** no experimental features or speculative prototypes are admitted to this execution phase. Only capabilities with contracts, regression coverage, resource bounds, and reproducible proof are eligible.
 
 
@@ -321,7 +321,7 @@ Implemented and committed:
 - Standalone Rust HTTP API gains bounded POST compilation, strict localhost Origin parsing, path traversal checks and bounded target reads.
 
 Still open:
-- Full trust-boundary audit of the 42 legacy Python GUI API paths, especially investigation/job ownership and resource exhaustion.
+- Full trust-boundary audit of the 41 unique legacy Python GUI API paths, especially investigation/job ownership and resource exhaustion.
 - Complete typed dependency DAG, target selector and evidence/budget slots.
 - Held-out NLP accuracy and safety false-allow qualification.
 - Hosted Rust/Python/platform regression on the final commit.
@@ -332,7 +332,7 @@ The standalone Rust server is unauthenticated and loopback-only. Do not expose i
 
 Implemented: verified authentication on investigation compile/start; analyst/lead authorization for start; tenant-bound investigations; owner/tenant-bound background jobs; authenticated owner-only job reads; tenant-protected investigation status; POST-only pipeline, cloud sync, force-exec and debugger controls; 405 on legacy side-effecting GET routes; in-memory-only UI token prompt.
 
-Still open: full route-by-route authorization of the remaining GUI read surface, request/concurrency budgets, cancellation, error redaction and full regression proof. The 42-path audit is not closed.
+Still open: full route-by-route authorization of the remaining GUI read surface, request/concurrency budgets, cancellation, error redaction and full regression proof. The 41-path audit is not closed.
 
 
 ### API inventory reconciliation after method migration
