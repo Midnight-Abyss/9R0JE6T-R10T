@@ -340,6 +340,33 @@ class TestGuiReadApiAuthentication(unittest.TestCase):
         with self.assertRaises(PermissionError):
             manager.submit_job("anonymous", lambda: None)
 
+    def test_analysis_get_routes_enforce_parameter_and_work_budgets(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin") as target:
+            target.write(b"MZ" + (b"\\x00" * 256))
+            target.flush()
+            encoded_path = urllib.parse.quote(target.name)
+            requests = (
+                (f"/api/hex?path={encoded_path}&rows=0", 400),
+                (f"/api/hex?path={encoded_path}&offset=-1", 400),
+                (f"/api/imhex?path={encoded_path}&pattern=" + urllib.parse.quote("x" * 8193), 413),
+                (f"/api/query?path={encoded_path}&q=" + urllib.parse.quote("x" * 257), 413),
+                ("/api/canvas?zoom=nan", 400),
+                ("/api/canvas?zoom=inf", 400),
+                ("/api/canvas?zoom=5.0", 400),
+                ("/api/jobs?id=not-a-job-id", 400),
+            )
+            with patch.object(GUIWorkbenchHandler, "_get_auth_user", return_value=_VerifiedPrincipal()):
+                for path, expected_status in requests:
+                    with self.subTest(path=path[:100]):
+                        status, payload = self._get(path)
+                        self.assertEqual(status, expected_status)
+                        self.assertEqual(payload.get("status"), "error")
+
+    def test_get_query_string_has_a_hard_size_limit(self):
+        status, payload = self._get("/api/canvas?x=" + ("a" * 8200))
+        self.assertEqual(status, 414)
+        self.assertEqual(payload.get("status"), "error")
+
     def test_legacy_mutation_get_routes_are_method_rejected(self):
         # These paths must never trigger state changes through GET, even with no token.
         for path in (
