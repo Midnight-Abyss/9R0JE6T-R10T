@@ -25,10 +25,10 @@ class LiveDomainEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "psrcat.db"
             path.write_text(
-                "@------------------------------\\n"
-                "PSRJ J1234+5678\\nBINARY DD\\nA1 1.234\\nPB 0.123\\nECC 0.01\\n"
-                "@------------------------------\\n"
-                "PSRB B9999+99\\nBINARY ELL1\\nA1 2.5\\nPB 0.5\\n",
+                "@------------------------------\n"
+                "PSRJ J1234+5678\nBINARY DD\nA1 1.234\nPB 0.123\nECC 0.01\n"
+                "@------------------------------\n"
+                "PSRB B9999+99\nBINARY ELL1\nA1 2.5\nPB 0.5\n",
                 encoding="latin-1",
             )
             expected = {"PSRJ": "J1234+5678", "BINARY": "DD", "A1": "1.234", "PB": "0.123", "ECC": "0.01"}
