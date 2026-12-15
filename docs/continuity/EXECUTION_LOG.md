@@ -1,3 +1,14 @@
+## 2026-12-16 — Gaia oracle disagreement isolated and corrected
+
+- **PR #56 live workflow run:** `49661800712` acquired all 40 observational/materials records and created artifact `16936529130` (SHA-256 `e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd`). It failed the final oracle gate: 30 agree, 10 disagree.
+- **Disagreement scope:** all ten disagreements were Gaia DR3 SB1 records. The stdlib acquisition parser strips whitespace from the `Source` field; pandas retained leading spaces in the fixed-width VizieR TSV values. The oracle compared unnormalized pandas strings to normalized IDs and reported false disagreements. The other 30 ATNF/Zenodo/PubChem records agreed.
+- **Correction:** `scripts/qualify_live_domain_records.py` now compares `frame["Source"].astype(str).str.strip()` to the normalized source ID. Added a regression test using a VizieR TSV row with leading whitespace.
+- **Acquisition orchestration:** `collect_gaia_records()` in `reverse_forge/live_domain_data.py` now owns mirror-aware fetch, strict TSV parsing, ten-row minimum and snapshot provenance. `scripts/acquire_live_domain_data.py` calls the helper once; the undefined duplicate `gaia_sources` loop is removed.
+- **PR #56 current head before this log update:** `a9e2833afb302573088734b7c66d56044455ad21`; branch `research/gaia-acquisition-fix-20261216`; draft PR #56 open.
+- **Fresh validation:** live run `49662433564` in progress at last check; CI run `49662433548` pending; ground-truth run `49662433300` in progress. Refresh all before claiming completion.
+- **Important:** the 40-row batch in artifact `16936529130` is not accepted because its oracle gate failed. Do not merge it into the checked-in evidence ledger.
+- **No target execution, no vulnerability labels, no license upgrades, no checked-in manifest import.**
+
 ## 2026-12-16 — Gaia acquisition orchestration defect isolated
 
 - **PR #55:** merged at `c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a`. Its VizieR parser regression tests passed in live run `49660751807`.
