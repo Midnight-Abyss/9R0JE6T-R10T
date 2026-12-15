@@ -94,6 +94,16 @@ No format may be called fully supported merely because its magic bytes are recog
 - Support cancellation, crash recovery, safe cleanup, and no-input-mutation guarantees by default.
 - Use Rust for performance-critical parsers, IR, graph/data-flow engines, and isolated native components where it improves correctness or performance; retain Python for orchestration and research velocity. Assembly is reserved for measured, justified hot paths—not assumed to be universally faster.
 
+### FR-10 — Real-artifact corpus acquisition and qualification
+- Maintain a versioned acquisition manifest for each binary family, with source URL, immutable revision or release, license identifier, acquisition timestamp, SHA-256, size, architecture/ABI, toolchain/runtime version where known, and redistribution status.
+- Establish a baseline of at least ten distinct artifact hashes per supported family. Prefer at least three independent source projects per family; increase source diversity rather than counting rebuilds or version duplicates as independent samples.
+- Cover executable, shared-library, object, managed-runtime, mobile-package, and bytecode variants where the family supports them. Record architecture, ABI, endianness, compiler, linker, optimization, stripping, and signature dimensions when available.
+- Verify downloads against official checksums or repository/package index metadata. Record verification method and result; do not infer integrity from HTTPS alone.
+- Keep third-party raw binaries outside Git unless redistribution rights are explicitly verified. Commit hashes, provenance, analysis records, and reproducible acquisition instructions instead.
+- Run analyzers individually and in bounded parallel batches. Preserve per-artifact output, resource limits, truncation state, and independent-oracle comparisons.
+- Treat oracle disagreement as an unresolved differential case until independently triaged. Never convert successful parsing, a clean scanner result, or format agreement into a verified-negative security label.
+- Default to static analysis. Installation, loading, or execution requires an explicitly authorized and isolated target environment.
+
 ## 4. Non-functional requirements
 - **Correctness:** malformed input never becomes trusted structure; bounds and integer arithmetic are checked.
 - **Soundness transparency:** every analysis states assumptions and unsupported semantics.

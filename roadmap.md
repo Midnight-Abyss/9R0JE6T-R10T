@@ -222,3 +222,42 @@ Report progress separately for implementation, tests, independent-oracle validat
 - The audit found nine artifact hashes with cross-version group conflicts; normalization updated 297 records and eliminated all conflicts.
 - Idempotence verified: a second --check run made zero changes. Current corpus: 325 records, 184 unique artifacts, 4 connected split groups.
 - Four split groups are insufficient for meaningful held-out ML evaluation. Fine-tuning remains blocked pending substantially more independent artifact/source families and adjudicated labels.
+
+## Execution checkpoint — real-artifact expansion v0.9–v0.14
+
+**Phase 1 progress: corpus breadth materially improved; quality exit gate remains open.**
+
+### Acquisition and analysis
+
+- Added ten real-world x86-64 ELF executables from ten independent Rust projects in Assemblage. Morrow ELFAnalyzer was compared against GNU readelf, GNU objdump, and file(1): 10/10 selected header/class/entry checks agreed.
+- Added ten Windows x86-64 PE executables from ten official GitHub releases. Morrow PEAnalyzer, GNU objdump, and file(1): 10/10 PE identification, architecture, and entry-point checks agreed.
+- Added ten macOS x86-64 Mach-O executables from official GitHub releases. Morrow MachOAnalyzer and file(1): 10/10 format and architecture identifications agreed.
+- Added ten WASM v1 modules from Binaryen, WABT, and wasm-bindgen. Morrow BytecodeManagedEngine and file(1) recognized all ten. Wasmtime 51.0.0 accepted eight during compile/validation; two remain unresolved validator disagreements and are not classified as Morrow defects.
+- Added ten F-Droid APK package releases across ten apps. All ten downloaded APK hashes matched official F-Droid index metadata; all ten ZIP CRC checks passed. Morrow archive triage generated four records per APK, and 27 DEX members received bounded BytecodeManagedEngine analysis. One APK is byte-identical to an earlier seed artifact, so the batch adds nine unique APK hashes.
+- Added ten .NET CLR assemblies from official NuGet packages with MIT, Apache-2.0, or BSD-3-Clause license expressions. Morrow BytecodeManagedEngine identified all ten as DOTNET_CLR; dnfile found CLR metadata and an Assembly table in all ten. dnfile emitted one compressed-integer warning during the batch; this remains an unresolved parser/oracle warning requiring per-artifact triage.
+
+### Dataset state
+
+- Dataset versions v0.9 through v0.14 now include 60 downloaded artifacts across ELF, PE, Mach-O, WASM, Android APK/DEX, and .NET CLR. Because one APK duplicates an earlier seed artifact, these add 59 unique artifact hashes.
+- Current corpus: **415 JSONL records, 243 unique artifact hashes, 46 connected split groups**.
+- Global SHA-256 split normalization reports zero unresolved conflicts; the follow-up check-only run reports zero changes.
+- All records remain unreviewed. There are still zero adjudicated vulnerability-positive labels and zero verified-negative controls. The corpus is not ML-split-ready and is not fine-tuning-ready.
+- Third-party raw binaries and package archives remain outside Git. Only hashes, provenance, analysis observations, and evidence records are committed. No downloaded executable, APK, or assembly was installed or executed.
+
+### Validation and repository state
+
+- Full Python suite after the v0.12 format expansion: **1,322 passed, 8 skipped, 129 subtests passed**, one expected duplicate-ZIP warning, 194.43 seconds. This full run preceded the later APK/.NET data-only additions.
+- After v0.14, focused dataset integrity and fixture-builder tests: **3 passed**. Split normalization check: **243 hashes, 46 groups, zero conflicts**.
+- Latest pushed commit: 76059d4 — data: add Android APK and .NET CLR samples. Main was clean and synchronized at the checkpoint.
+
+### Next execution order
+
+1. Triage the two Wasmtime-rejected WASM modules and capture exact validator diagnostics, feature requirements, and a second independent validator result.
+2. Isolate the dnfile compressed-integer warning to a specific assembly and compare the affected metadata stream with another CLR metadata reader.
+3. Add reproducible acquisition and analysis scripts for the six completed families; current batch commands must become deterministic, reviewable tooling rather than one-off cloud commands.
+4. Expand architecture and ABI diversity: ELF ARM/AArch64/RISC-V/big-endian, PE ARM64/PE32, Mach-O arm64/fat, and WASM component/feature variants.
+5. Add JVM class/JAR, eBPF, firmware, object/archive, and additional mobile/runtime families; do not mark a family qualified on ten samples alone.
+6. Adjudicate seeded positives and bounded negatives with independent ground truth. Preserve unreviewed labels until that review exists.
+7. Publish per-format/per-architecture parser and semantic scorecards before considering model training.
+
+**Decision:** keep fine-tuning disabled. The next bottleneck is independent semantic validation and ground-truth adjudication, not raw sample count.
