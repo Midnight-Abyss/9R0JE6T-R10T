@@ -1,0 +1,113 @@
+# Preliminary Technology Readiness Baseline — 2026-12-16
+
+## Executive determination
+
+This is a repository-manifest audit, not a completed cloud-side artifact rehash or an independently witnessed operational demonstration. It deliberately does **not** assign Morrow a formal TRL number. A defensible TRL requires evidence against the applicable system-level criteria, relevant operating environment, verification plan, and acceptance requirements.
+
+The current evidence supports a conclusion that Morrow is still in an early integrated-development stage. The 45-domain catalog is a taxonomy and partial implementation inventory; it is not evidence that 45 production-qualified capabilities exist.
+
+## Evidence inspected
+
+- `capabilities/catalog.json` — 45 capability entries; blob SHA: `9ddde8761ad8c0ac5622315ef412b3fb46a007d4`.
+- `training_data/manifests/scope_45x10.json` — 45 evidence entries; blob SHA: `ba02d7819a118d55c127201f3df2270d2c88d42e`.
+- `training_data/manifest.json` — dataset inventory, versions, split metadata and fine-tuning gate.
+- `training_data/quality_report.md` — per-version corpus history and recorded regression/oracle results.
+- `scripts/audit_training_corpus.py` — structural manifest, provenance-field, label-status and split-group integrity audit implementation.
+
+The current branch at audit time was `main`. This report is committed separately on `research/trl-baseline-20261216` so the baseline does not silently alter main.
+
+## Scope and evidence findings
+
+| Measure | Manifest value | Interpretation |
+|---|---:|---|
+| Catalog domains | 45 | Scope taxonomy only |
+| Scope manifest entries | 45 | One record per catalog domain |
+| Entries marked target_met | 40 | Existing status semantics are too permissive |
+| Entries marked shortfall | 5 | Does not capture all real-world evidence gaps |
+| Binary-format / code-artifact domains | 27 | Executable, object, library, runtime, firmware, kernel, memory and raw-code domains |
+| Binary domains with >=10 upstream or upstream-source compiled artifacts recorded | 10 | Manifest counts only; not rehashed in this audit |
+| Binary domains with 1–9 such artifacts recorded | 7 | Below the initial ten-real-artifact floor |
+| Binary domains with no upstream or upstream-source compiled artifacts recorded | 10 | Generated fixtures cannot substitute for real-world diversity |
+| Non-binary domains with >=10 live domain records | 4 | Scientific/material datasets; require dataset-specific validation |
+| Non-binary domains with >=10 synthetic formal-domain records | 4 | Require independent properties/oracles; not binary artifacts |
+| Fine-tuning ready | No | Correctly blocked in the manifest |
+
+The 10 binary domains meeting the *recorded count* are PE, ELF, Mach-O, XBE, XEX, .NET CLR, WebAssembly, APK/DEX, raw firmware, and Motorola S-record. XBE's count includes ten locally compiled outputs from upstream sample source; this is a different evidence class from ten independently acquired upstream binaries.
+
+The seven binary domains below ten recorded upstream/compiled samples are a.out (3), NE (2), LE/LX (5), Intel HEX (7), eBPF (3), kernel modules (3), and core dumps (7). Ten additional binary domains have only generated fixtures recorded: universal Mach-O, COFF, COM, static archives, shared libraries, JVM class, JAR, UF2, DTB, and PIC/shellcode.
+
+## Critical measurement defect
+
+The current `scope_45x10.json` has 40 `target_met` entries, but the same manifest records 20 domains whose ten-unit evidence target is met only by generated binary fixtures. A further set of mixed-source records can combine upstream candidates and generated fixtures to reach ten aggregate units. This is acceptable for parser regression coverage, but not for claiming ten real-world artifacts.
+
+The current field `current_evidence_units` conflates evidence classes. The next schema should report independent counters and gates rather than a single total:
+- upstream binary artifacts;
+- independently compiled artifacts from pinned source;
+- first-party generated fixtures;
+- malformed/adversarial fixtures;
+- live scientific or financial records;
+- synthetic/formal reference vectors;
+- independently validated artifacts;
+- artifacts actually analyzed by the current Morrow revision.
+
+A domain's status must be computed from its domain-specific evidence policy. Generated fixtures remain valuable, but must never satisfy an upstream-real-world acquisition gate.
+
+## Training-data readiness
+
+The manifest reports 415 records, 243 unique artifact hashes, 46 connected split groups, and 0.8 dataset version. It explicitly marks the corpus as not ML-split-ready and not fine-tuning-ready. The quality report states that all records remain unreviewed and that no adjudicated vulnerability-positive or verified-negative labels exist.
+
+The report records strong *limited structural checks* for some real-world batches: ten ELF, PE, Mach-O, WASM, APK/DEX and .NET artifacts each. Those are not equivalent to vulnerability ground truth or comprehensive semantic correctness. For example, the WASM batch has two unresolved Wasmtime validation disagreements; the .NET batch records a dnfile warning; APK DEX analysis has configured method/instruction budgets. These cases must remain visible as unresolved or bounded observations.
+
+The 46 split groups are a material improvement over the earlier four-group state, but group count alone is not a proof of split quality. The group graph must be rebuilt from source project, binary family, build lineage, exact hash, package/release lineage and derived-artifact relationships before any ML split is trusted.
+
+## Preliminary TRL judgement
+
+No formal TRL number is assigned by this report. In particular, passing a large unit/regression suite, parsing a selection of binaries, or possessing an inventory does not demonstrate integrated validation in a relevant environment or operational qualification.
+
+The evidence currently supports:
+- an established technical concept and broad capability taxonomy;
+- multiple experimental analyzers and integration components;
+- selected real-world artifact batches with limited independent structural checks;
+- incomplete coverage across the catalog;
+- incomplete system-level scenario validation;
+- no adjudicated security-label benchmark;
+- no demonstrated operational acceptance or sustained field operation.
+
+Therefore, Morrow must be treated as an early-stage integrated prototype until system-level evidence demonstrates otherwise. The TRL gate must be revisited only after the following are evidenced.
+
+## Gates to progress
+
+1. **Architecture gate:** documented component contracts, dependency graph, capability registry, dataflow, trust boundaries, resource budgets, failure semantics and reproducible build.
+2. **Coverage gate:** domain-specific real-world acquisition policy, provenance verification, independent hash inventory, analyzer execution and oracle coverage.
+3. **Quality gate:** malformed/boundary corpus, differential results, unresolved disagreements, accuracy and completeness measurements, regression protections.
+4. **Learning gate:** adequate independent source families, adjudicated labels where labels are claimed, leakage-resistant split audit, frozen evaluation set and non-fine-tuned baseline.
+5. **Execution gate:** repeatable throughput/latency/resource benchmarks, concurrency safety, crash isolation, bounded resource use and recovery.
+6. **Scenario gate:** end-to-end representative workflows with explicit acceptance criteria and independently reviewable evidence.
+7. **Operational gate:** deployment, monitoring, reproducibility, security controls, recovery, operator procedures and sustained validation in the intended environment.
+
+## Next actions
+
+- Replace aggregate `target_met` semantics with evidence-class-specific gates.
+- Reconcile the manifest against actual files under the cloud corpus using SHA-256 and source provenance.
+- Audit all 45 analyzer routes and shared engine contracts.
+- Run controlled benchmarks only after identifying the authoritative Morrow checkout and execution entrypoint.
+- Expand the real-world binary acquisition batches, prioritizing P0/P1 and the ten fixture-only binary domains.
+- Preserve fine-tuning as blocked until the dataset quality gate passes.
+
+## Limitations
+
+This report uses the repository files and their declared evidence. It has not yet independently rehashed all 1.7 GiB of cloud corpus files, rerun all analyzers, measured live performance, or inspected every engine implementation. Those are explicit next-stage tasks, not completed work.
+
+## Post-baseline correction — cross-source evidence drift
+
+The first-pass 45-domain table is a report of the legacy scope manifest, not a fully reconciled inventory. Comparing it with catalog narrative exposed contradictory claims for at least COFF and static archives (legacy manifest: generated fixtures; catalog prose: real artifacts parsed), plus other domains where generated/build provenance is not encoded consistently. Consequently, the binary-domain 10/7/10 split must not be interpreted as a definitive statement about every artifact available in the repository or external corpus.
+
+A typed v2 evidence ledger has now been added:
+- `training_data/schemas/scope-evidence-v2.schema.json`
+- `training_data/manifests/scope_evidence_v2.json`
+- `scripts/audit_scope_evidence.py`
+- `tests/test_audit_scope_evidence.py`
+- `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md`
+
+The ledger contains 45 domain policies and 102 typed evidence rows: 40 eligible upstream binaries across PE, ELF, Mach-O and .NET CLR; 10 WASM candidates blocked by mutable source refs; 10 APK/DEX candidates blocked by restricted/copyleft license status; 10 compiled XBE outputs blocked by unverified sample licenses and unpinned toolchains; 10 S-record candidates blocked by unknown/restricted licenses; 19 generated fixtures; and 3 environment samples with unknown provenance. The auditor requires distinct SHA-256 identities, immutable provenance, verified licensing, a completed analyzer run at the exact manifest-pinned analyzer revision, and independent oracle agreements. The 40 eligible artifacts already have ten oracle agreements each. PE, Mach-O and .NET CLR were re-downloaded, hash-verified and re-analyzed at the pinned `analysis_revision` (30/30 artifacts; 50 independent oracle agreements), so the current v2 readiness result is 3/45 qualified domains. ELF still needs current-revision reanalysis.
+

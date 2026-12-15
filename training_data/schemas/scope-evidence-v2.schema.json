@@ -1,0 +1,588 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://midnight-abyss.github.io/Morrow/training_data/schemas/scope-evidence-v2.schema.json",
+  "title": "Morrow typed scope evidence ledger",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title",
+    "created_at_utc",
+    "status",
+    "counting_rules",
+    "domains",
+    "analysis_revision"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0"
+    },
+    "title": {
+      "type": "string"
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "migration_pending",
+        "in_progress",
+        "audited"
+      ]
+    },
+    "counting_rules": {
+      "type": "object",
+      "required": [
+        "readiness_requires_distinct_hash_verified_provenance_complete_licensed_evidence_analyzed_by_current_revision",
+        "generated_fixtures_count_toward_real_world_floor",
+        "malformed_adversarial_count_toward_real_world_floor",
+        "oracle_validation_is_a_separate_quality_dimension",
+        "labels_do_not_imply_vulnerability_ground_truth"
+      ],
+      "properties": {
+        "readiness_requires_distinct_hash_verified_provenance_complete_licensed_evidence_analyzed_by_current_revision": {
+          "const": true
+        },
+        "generated_fixtures_count_toward_real_world_floor": {
+          "const": false
+        },
+        "malformed_adversarial_count_toward_real_world_floor": {
+          "const": false
+        },
+        "oracle_validation_is_a_separate_quality_dimension": {
+          "const": true
+        },
+        "labels_do_not_imply_vulnerability_ground_truth": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 45,
+      "maxItems": 45,
+      "items": {
+        "$ref": "#/$defs/domain"
+      }
+    },
+    "analysis_revision": {
+      "type": "string",
+      "minLength": 7
+    }
+  },
+  "$defs": {
+    "domain": {
+      "type": "object",
+      "required": [
+        "capability_id",
+        "domain_kind",
+        "evidence_policy",
+        "evidence"
+      ],
+      "properties": {
+        "capability_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domain_kind": {
+          "type": "string"
+        },
+        "evidence_policy": {
+          "type": "object",
+          "required": [
+            "required_classes",
+            "minimum_distinct_evidence",
+            "minimum_analyzed_evidence",
+            "minimum_oracle_checked",
+            "license_required",
+            "maximum_oracle_disagreements"
+          ],
+          "properties": {
+            "required_classes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "upstream_binary",
+                  "reproducible_build",
+                  "live_dataset",
+                  "formal_vector",
+                  "compiled_upstream_source"
+                ]
+              }
+            },
+            "minimum_distinct_evidence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minimum_analyzed_evidence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minimum_oracle_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "license_required": {
+              "type": "boolean"
+            },
+            "maximum_oracle_disagreements": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "evidence_class",
+        "sha256",
+        "source",
+        "license",
+        "collected_at",
+        "analysis_runs",
+        "oracle_checks"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_class": {
+          "enum": [
+            "upstream_binary",
+            "reproducible_build",
+            "generated_fixture",
+            "malformed_adversarial",
+            "live_dataset",
+            "formal_vector",
+            "environment_sample",
+            "compiled_upstream_source"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "uri",
+            "revision_or_release"
+          ],
+          "properties": {
+            "uri": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision_or_release": {
+              "type": "string",
+              "minLength": 1
+            },
+            "repository": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "build_recipe": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toolchain": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "license": {
+          "type": "object",
+          "required": [
+            "status",
+            "identifier_or_basis"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "verified",
+                "restricted",
+                "unknown",
+                "not_applicable"
+              ]
+            },
+            "identifier_or_basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "string",
+              "format": "date"
+            }
+          ]
+        },
+        "analysis_runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "morrow_commit",
+              "engine",
+              "engine_version",
+              "outcome",
+              "completed_at"
+            ],
+            "properties": {
+              "morrow_commit": {
+                "type": "string",
+                "minLength": 7
+              },
+              "engine": {
+                "type": "string",
+                "minLength": 1
+              },
+              "engine_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "config_sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "outcome": {
+                "enum": [
+                  "completed",
+                  "partial",
+                  "budget_exhausted",
+                  "failed"
+                ]
+              },
+              "completed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "oracle_checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "oracle",
+              "oracle_version",
+              "outcome",
+              "checked_at"
+            ],
+            "properties": {
+              "oracle": {
+                "type": "string",
+                "minLength": 1
+              },
+              "oracle_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "outcome": {
+                "enum": [
+                  "agree",
+                  "disagree",
+                  "inconclusive",
+                  "not_applicable"
+                ]
+              },
+              "checked_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "string",
+                    "format": "date"
+                  }
+                ]
+              },
+              "details": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "lineage": {
+          "type": "object",
+          "properties": {
+            "source_family_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "build_family_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package_release_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "parent_evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "artifact": {
+          "type": "object",
+          "required": [
+            "name",
+            "size_bytes",
+            "format",
+            "architecture"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "format": {
+              "type": "string",
+              "minLength": 1
+            },
+            "architecture": {
+              "type": "string",
+              "minLength": 1
+            },
+            "download_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_member": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "package_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "member_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "index_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_record_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_tar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_member": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_build_dir": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_index_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_class": {
+                "const": "reproducible_build"
+              }
+            },
+            "required": [
+              "evidence_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "required": [
+                  "uri",
+                  "revision_or_release",
+                  "repository",
+                  "build_recipe",
+                  "toolchain"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "build_recipe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "evidence_class": {
+                "const": "compiled_upstream_source"
+              }
+            },
+            "required": [
+              "evidence_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "required": [
+                  "uri",
+                  "revision_or_release",
+                  "repository",
+                  "build_recipe",
+                  "toolchain"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "build_recipe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

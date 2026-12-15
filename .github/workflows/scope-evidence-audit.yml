@@ -1,0 +1,55 @@
+name: Scope evidence integrity
+
+on:
+  pull_request:
+    paths:
+      - "training_data/**"
+      - "scripts/audit_scope_evidence.py"
+      - "tests/test_audit_scope_evidence.py"
+      - ".github/workflows/scope-evidence-audit.yml"
+  push:
+    branches:
+      - main
+      - research/trl-baseline-20261216
+    paths:
+      - "training_data/**"
+      - "scripts/audit_scope_evidence.py"
+      - "tests/test_audit_scope_evidence.py"
+      - ".github/workflows/scope-evidence-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema==4.23.0
+      - name: Validate v2 evidence ledger against JSON Schema
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+
+          schema = json.loads(Path("training_data/schemas/scope-evidence-v2.schema.json").read_text())
+          manifest = json.loads(Path("training_data/manifests/scope_evidence_v2.json").read_text())
+          Draft202012Validator.check_schema(schema)
+          errors = sorted(Draft202012Validator(schema).iter_errors(manifest),
+                          key=lambda e: list(map(str, e.absolute_path)))
+          if errors:
+              for error in errors:
+                  print(f"{list(error.absolute_path)}: {error.message}")
+              raise SystemExit(1)
+          print("Scope evidence v2 schema validation passed.")
+          PY
+      - name: Run evidence auditor unit tests
+        run: python -m unittest discover -s tests -p "test_audit_scope_evidence.py" -v
+      - name: Run evidence readiness auditor
+        run: python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json

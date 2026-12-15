@@ -1,0 +1,59 @@
+name: Morrow Real-World Corpus Reanalysis
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/reanalyze_seed_corpus.py"
+      - "tests/test_reanalyze_seed_corpus.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/schemas/scope-evidence-v2.schema.json"
+      - ".github/workflows/real-world-corpus-reanalysis.yml"
+  push:
+    branches:
+      - main
+      - research/trl-baseline-20261216
+    paths:
+      - "scripts/reanalyze_seed_corpus.py"
+      - "tests/test_reanalyze_seed_corpus.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/schemas/scope-evidence-v2.schema.json"
+      - ".github/workflows/real-world-corpus-reanalysis.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reanalyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install independent file oracle
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends file
+      - name: Install Morrow and pinned CLR oracle
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pefile==2024.8.26" "dnfile==0.18.0"
+      - name: Test bounded archive extraction
+        run: python -m unittest discover -s tests -p "test_reanalyze_seed_corpus.py" -v
+      - name: Re-download and re-analyze eligible PE, Mach-O and .NET artifacts
+        run: |
+          python scripts/reanalyze_seed_corpus.py \
+            --manifest training_data/manifests/scope_evidence_v2.json \
+            --domains pe,macho,dotnet \
+            --workers 4 \
+            --output "$RUNNER_TEMP/morrow-reanalysis"
+      - name: Upload per-artifact reanalysis evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: morrow-real-world-reanalysis-${{ github.sha }}
+          path: ${{ runner.temp }}/morrow-reanalysis/*.json
+          if-no-files-found: warn
+          retention-days: 14
