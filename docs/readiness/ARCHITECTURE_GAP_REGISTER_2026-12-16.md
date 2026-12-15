@@ -63,3 +63,32 @@ This is a target model to compare against the implementation, not a claim that a
 3. Identify duplicate parsers, cyclic dependencies, inconsistent result envelopes and bypassed resource limits.
 4. Benchmark orchestration before optimizing parser internals.
 5. Refactor only after a failing contract test or measured bottleneck establishes the need.
+
+
+## Codebase-documented technical debt confirmed by existing engineering documents
+
+The following are not guesses: the current `docs/FEATURE_GAP_MAP.md`, `docs/RUNTIME_RESOURCE_MODEL.md`, `docs/ROADMAP_NEXT_WAVE.md` and `docs/CAPABILITY_MATRIX.md` explicitly describe these remaining limitations. They should be incorporated into the architecture remediation queue.
+
+| ID | Severity | Documented limitation | Why it matters | Required next proof |
+|---|---|---|---|---|
+| ARC-017 | High | Range/stream migration remains partial; several specialist engines still consume whole images or buffers | Large inputs can multiply memory consumption and reduce throughput | Per-engine allocation and read-path map; migrate highest-cost consumers with equivalence tests |
+| ARC-018 | High | Immutable snapshot creation still copies the complete source to temporary storage | Initial I/O and disk pressure remain proportional to full target size | Benchmark snapshot cost; evaluate platform-qualified immutable snapshot primitives without weakening identity binding |
+| ARC-019 | High | Archive recursion is disabled; other parsers and native adapters still need dedicated budgets | Nested containers are not deeply analyzed, while unbounded recursive parsing would be unsafe | Explicit nested-container policy, depth/ratio/member budgets, adversarial corpus and termination tests |
+| ARC-020 | High | Built-in native FFI operations are isolated in disposable workers, but custom native adapters remain in-process unless registered for isolation | A custom adapter may block or crash the parent process | Inventory every native entrypoint; require isolation registration or prove safe bounded behavior |
+| ARC-021 | High | Worker process isolation is not a full hostile-code security sandbox | Process isolation and resource limits do not alone prevent all filesystem/network/privilege abuse | Threat-model-based sandbox qualification and least-privilege tests |
+| ARC-022 | Medium–High | Hard resource enforcement varies by host; RLIMIT_AS is virtual-address-space-only, Windows temp growth guard is best-effort, and some OS quota guarantees remain open | Memory and filesystem guarantees differ across deployments | Platform matrix with measured enforcement modes; fail closed where policy requires hard containment |
+| ARC-023 | Medium–High | Cancellation remains partial for final integrity verification and some native/in-process paths | Long-running operations may not stop promptly | Cancellation matrix across CLI/API/GUI/controller and all adapter types |
+| ARC-024 | Medium | Several specialist dossier, disassembly, bytecode/config/crypto/archive/memory/PCAP/firmware/correlation consumers remain range-migration work | Integration paths may re-materialize data and defeat large-target scalability | Instrumented end-to-end memory profiles for representative scenarios |
+| ARC-025 | High | Semantic and reverse-engineering gaps remain in loader state, interprocedural taint, indirect control flow, type recovery, decompilation and oracle-backed precision/recall | Structural parsing alone is not sufficient for dependable analyst conclusions | Ground-truth benchmarks and confidence-calibrated results for each semantic capability |
+
+### Existing strengths to preserve
+
+The same documents also record substantial foundations that should not be rewritten unnecessarily:
+- A central capability registry and unified analysis orchestrator already exist.
+- Built-in capabilities use spawned workers with parent-side result validation and bounded JSON IPC.
+- Linux cgroup v2 and Windows Job Object containment are used when the host supports the required delegation/controls; weaker fallback modes are explicitly distinguished.
+- Per-command budgets, cancellation checkpoints, verified snapshots, range-backed reads for selected parsers, and explicit partial/budget-exhausted states exist.
+- Durable command-intent journaling, hash-chained session events and guarded resume are documented.
+- The platform is static-only by default; ordinary host execution of analyzed targets is not the default workflow.
+
+The remediation strategy should therefore be targeted migration and qualification, not wholesale replacement of these foundations.
