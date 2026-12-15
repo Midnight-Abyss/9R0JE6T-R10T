@@ -46,7 +46,7 @@ for market in markets:
     if any(word in title.lower() for word in excluded):
         continue
     event=market.get("event_ticker") or market.get("ticker")
-    if event in seen_events:
+    if event in seen_events or title in seen_titles:
         continue
     def price(key, fallback=None):
         value=market.get(key)
@@ -91,6 +91,7 @@ for market in markets:
       "execution_status":"not_executed","orders_placed":False
     })
     seen_events.add(event)
+    seen_titles.add(title)
     if len(selected)>=10:
         break
 if len(selected)<10:
