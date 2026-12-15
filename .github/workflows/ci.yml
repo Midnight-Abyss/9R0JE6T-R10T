@@ -88,6 +88,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      - name: Validate live research acquisition script syntax
+        run: python -m py_compile scripts/acquire_live_kalshi_binary_markets.py
+
       - name: Upgrade pip and install build tools
         run: |
           set -euo pipefail
