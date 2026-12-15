@@ -5,28 +5,28 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current branch state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** pending
+- **Status:** completed at head fa6dacd0b9d09c827da710f44ec2f523642afea0
 - **Entry:** fresh session has read `CONTINUE_HERE.md`.
 - **Actions:** fetch PR #50, exact head SHA, review threads, reviews, checks, changed files; compare branch to `main`; inspect full diff.
 - **Acceptance:** exact base/head SHAs and PR status recorded in `STATE.json` and appended to `EXECUTION_LOG.md`.
 - **Do not:** merge PR or assume it is still draft/open without checking.
 
 ### NQ-002 — Run current typed evidence audit
-- **Status:** pending
+- **Status:** in progress — prior schema check failed; timestamp correction committed, rerun required
 - **Inputs:** current branch `training_data/manifests/scope_evidence_v2.json`, schema, `scripts/audit_scope_evidence.py`.
 - **Actions:** run JSON schema validation and auditor against the exact current manifest; capture stdout, exit code, revision and manifest SHA-256. Reconcile per-domain class counts and eligibility reasons.
 - **Acceptance:** fresh report generated from current head; no stale 162-row result presented as current; discrepancies corrected in manifest/report/tests.
 - **Do not:** count `generated_fixture` or `environment_sample` toward real-world qualification; do not count unknown-license candidates as training-eligible.
 
 ### NQ-003 — Inspect and execute live-domain refresh workflow
-- **Status:** pending
+- **Status:** in progress — previous workflow-level failure had no jobs exposed; runner.temp context corrected, rerun required
 - **Workflow:** `.github/workflows/live-domain-data-refresh.yml`.
 - **Actions:** inspect workflow run on current PR head; if no run exists, use workflow dispatch only if supported/authorized and only after reviewing expected network/runner costs. Inspect job logs and artifact contents. Verify source snapshot hashes, record counts, per-record hashes, source revisions, license basis and independent parser agreement.
 - **Acceptance:** downloadable workflow artifact and machine-verifiable summary; qualify only records meeting every gate. Add evidence rows only after verification.
 - **Do not:** assume workflow presence means run success; do not upgrade Gaia/ATNF/PubChem licensing without evidence.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
-- **Status:** pending
+- **Status:** in progress — initial 10/10 run succeeded but reported a stale manifest revision; code corrected to resolve actual checkout SHA, rerun required
 - **Workflow:** `.github/workflows/xex-corpus-reanalysis.yml`; script `scripts/reanalyze_xex_corpus.py`.
 - **Actions:** inspect test and workflow run. Review the XEX analyzer API and script output contract. Confirm no target execution/decryption/decompression. Verify all ten source hashes/sizes/checksums and capture per-sample output.
 - **Acceptance:** 10/10 downloaded and verified, or explicit per-sample failures; no false success; output artifact retained and source-license state unchanged.
