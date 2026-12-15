@@ -1,4 +1,5 @@
 name: Morrow Live Domain Data Refresh
+# Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
 
 on:
   workflow_dispatch:
