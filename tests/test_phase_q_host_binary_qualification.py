@@ -34,6 +34,12 @@ def _emit_host_evidence(executable: Path, data: bytes, engine: BinaryIntelEngine
     digest = hashlib.sha256(data).hexdigest()
     collected_at = datetime.now(timezone.utc).isoformat()
     commit = os.environ.get("GITHUB_SHA", "local-unpinned")
+    manifest_path = Path(__file__).resolve().parents[1] / "training_data" / "manifests" / "scope_evidence_v2.json"
+    if manifest_path.is_file():
+        try:
+            commit = json.loads(manifest_path.read_text(encoding="utf-8")).get("analysis_revision") or commit
+        except (OSError, json.JSONDecodeError):
+            pass
     metadata = engine.metadata
     capabilities = engine.detect_capabilities()
     strings = engine.extracted_strings
