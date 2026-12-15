@@ -21,12 +21,13 @@ Replace aggregate per-domain evidence totals with an auditable ledger that separ
 | Formal vector | Yes, for formal mathematics and encoding policies |
 | Generated fixture | No |
 | Malformed/adversarial fixture | No |
+| Environment-provided sample with unverified source/license | No; retain separately until provenance is verified |
 
 Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the manifest's explicit `analysis_revision` (or an optional `--morrow-commit` override). This pins the analyzer source revision independently of later metadata-only ledger commits; otherwise, recording evidence would itself change HEAD and invalidate the run. Oracle disagreement is a blocking condition by default (`maximum_oracle_disagreements: 0`), and agreement/disagreement counts are reported separately.
 
 ## Migration status
 
-Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger imports 19 distinct CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten), with build, source-family and oracle metadata. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
+Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger imports 19 distinct CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten), with build, source-family and oracle metadata. Phase Q now emits separate machine-readable environment-sample records for the host Python executable on each OS; those records remain `environment_sample` until the runtime's upstream identity and license are independently verified. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
 
 Example:
 
