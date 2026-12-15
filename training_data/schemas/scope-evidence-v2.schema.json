@@ -9,7 +9,8 @@
     "created_at_utc",
     "status",
     "counting_rules",
-    "domains"
+    "domains",
+    "analysis_revision"
   ],
   "properties": {
     "schema_version": {
@@ -64,6 +65,10 @@
       "items": {
         "$ref": "#/$defs/domain"
       }
+    },
+    "analysis_revision": {
+      "type": "string",
+      "minLength": 7
     }
   },
   "$defs": {
