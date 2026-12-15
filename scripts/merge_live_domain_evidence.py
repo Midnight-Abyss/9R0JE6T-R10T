@@ -75,6 +75,12 @@ def merge_live_evidence(
             raise ValueError(f"snapshot_integrity_mismatch:{name}:{actual}")
         verified_snapshots[name] = actual
 
+    if len(samples) != live_manifest.get("record_count"):
+        raise ValueError("live_manifest_sample_count_mismatch")
+    observed_domain_counts = Counter(sample["domain"] for sample in samples)
+    if dict(sorted(observed_domain_counts.items())) != dict(sorted(live_manifest.get("domain_counts", {}).items())):
+        raise ValueError("live_manifest_domain_counts_mismatch")
+
     sample_map = {}
     for sample in samples:
         key = (sample["domain"], sample["record_id"])
@@ -107,6 +113,8 @@ def merge_live_evidence(
 
     for evidence in records:
         domain_id = evidence_domain(evidence["evidence_id"])
+        if not evidence["evidence_id"].endswith("-" + evidence["sha256"][:16]):
+            raise ValueError(f"evidence_id_hash_prefix_mismatch:{evidence['evidence_id']}")
         if domain_id not in domains:
             raise ValueError(f"unknown_live_domain:{domain_id}")
         domain = domains[domain_id]
@@ -124,6 +132,8 @@ def merge_live_evidence(
         if snapshot_name not in verified_snapshots:
             raise ValueError(f"sample_snapshot_not_in_manifest:{snapshot_name}")
         snapshot_hash = verified_snapshots[snapshot_name]
+        if sample.get("training_eligible") is not False or sample.get("security_label_status") != "unreviewed":
+            raise ValueError(f"unexpected_training_label_state:{sample_key}")
         if sample["source_snapshot_sha256"] != snapshot_hash:
             raise ValueError(f"sample_snapshot_hash_mismatch:{sample_key}")
         if evidence["artifact"]["source_snapshot_sha256"] != snapshot_hash:
