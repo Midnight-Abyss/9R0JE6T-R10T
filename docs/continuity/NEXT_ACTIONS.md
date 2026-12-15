@@ -125,3 +125,11 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Change:** reject HTTP-200 error VOTables and empty VizieR tables; retry with bounded backoff and official CDS/NAO mirrors; write valid newline-terminated partial JSON.
 - **Evidence:** fetch-helper tests passed in live workflow run `49657601973`; that successful acquisition used the primary VizieR URL.
 - **Acceptance:** retain the error-body and empty-table fallback tests; do not count empty/metadata-only responses as acquired data.
+
+
+### NQ-022 — Make Gaia acquisition a testable, single-path operation
+- **Status:** implemented in PR #56; validation pending.
+- **Root cause:** the live script retained the original Gaia mirror-fetch block and appended a second loop over an undefined `gaia_sources` variable. VizieR tests passed, but acquisition failed with `NameError`.
+- **Change:** move fetch/parse/record-add logic into `collect_gaia_records()`; use the existing bounded mirror-aware fetch helper and preserve source snapshot URL/hash metadata.
+- **Tests:** ten-row success, provenance propagation and fewer-than-ten rejection are covered without network access.
+- **Acceptance:** focused tests and the full live refresh workflow pass; inspect the artifact and require 40 rows, source hashes, parser agreements, and the three-family preview gate.
