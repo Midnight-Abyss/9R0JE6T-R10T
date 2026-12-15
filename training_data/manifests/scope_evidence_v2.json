@@ -322,7 +322,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe"
+            "archive_member": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
+            "archive_sha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931"
           },
           "source": {
             "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
@@ -336,7 +337,15 @@
             "identifier_or_basis": "Unlicense"
           },
           "collected_at": "2026-12-15T10:55:07.004049+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:30.996724+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -365,6 +374,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:07.004049+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.996724+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.996724+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -385,7 +408,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-gnu.zip",
             "archive_name": "fd-v10.5.2-x86_64-pc-windows-gnu.zip",
-            "archive_member": "fd-v10.5.2-x86_64-pc-windows-gnu/fd.exe"
+            "archive_member": "fd-v10.5.2-x86_64-pc-windows-gnu/fd.exe",
+            "archive_sha256": "8ff1add2e89edc277293e0e57fe240690afa3aa29ece613d32beb8ccf34d0b64"
           },
           "source": {
             "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-gnu.zip",
@@ -399,7 +423,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T10:55:06.414622+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:30.909998+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -428,6 +460,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:06.414622+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.909998+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.909998+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -448,7 +494,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "bat-v0.27.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "bat-v0.27.0-x86_64-pc-windows-msvc/bat.exe"
+            "archive_member": "bat-v0.27.0-x86_64-pc-windows-msvc/bat.exe",
+            "archive_sha256": "3c0b0a9765bd4679de82a1f2772c522025eea5a1de5f7b97c6fa119c25721b1b"
           },
           "source": {
             "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
@@ -462,7 +509,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T10:55:11.866014+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:31.275078+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -491,6 +546,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:11.866014+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.275078+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.275078+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -511,7 +580,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "hexyl-v0.17.0-x86_64-pc-windows-msvc/hexyl.exe"
+            "archive_member": "hexyl-v0.17.0-x86_64-pc-windows-msvc/hexyl.exe",
+            "archive_sha256": "ab5c3442cff63f585553d4fce330eaa1ef1bd2584643f1a0e29ab7c13fc9566d"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
@@ -525,7 +595,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T10:55:05.746006+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:30.477623+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -554,6 +632,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:05.746006+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.477623+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:30.477623+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -574,7 +666,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "hyperfine-v2.0.0-x86_64-pc-windows-msvc/hyperfine.exe"
+            "archive_member": "hyperfine-v2.0.0-x86_64-pc-windows-msvc/hyperfine.exe",
+            "archive_sha256": "3dec51acee1060908e67948838d6bc0a7aacde0774acebfa4afb220dcf0bc078"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
@@ -588,7 +681,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T10:55:07.008445+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:31.395013+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -617,6 +718,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:07.008445+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.395013+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.395013+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -637,7 +752,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "zoxide.exe"
+            "archive_member": "zoxide.exe",
+            "archive_sha256": "cfc6e70f4daa794502023f90eb810756e678e90c7c98d8b95e55c26daa25c6e8"
           },
           "source": {
             "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
@@ -651,7 +767,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T10:55:07.713343+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:31.468346+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -680,6 +804,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:07.713343+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.468346+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:31.468346+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -700,7 +838,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
             "archive_name": "starship-x86_64-pc-windows-msvc.zip",
-            "archive_member": "starship.exe"
+            "archive_member": "starship.exe",
+            "archive_sha256": "072c2829e53d009b32bfa11a176900c2e7ee8348245bcc5b48e4f283519be227"
           },
           "source": {
             "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
@@ -714,7 +853,15 @@
             "identifier_or_basis": "ISC"
           },
           "collected_at": "2026-12-15T10:55:15.267747+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:32.302567+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -743,6 +890,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:15.267747+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:32.302567+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:32.302567+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -763,7 +924,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
             "archive_name": "fzf-0.76.0-windows_amd64.zip",
-            "archive_member": "fzf.exe"
+            "archive_member": "fzf.exe",
+            "archive_sha256": "5d6a8aa923a912ca29e06e954387f7fae12db33e65d8b3600e370c2657763c42"
           },
           "source": {
             "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
@@ -777,7 +939,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T10:55:11.391496+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:33.029368+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -806,6 +976,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:11.391496+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:33.029368+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:33.029368+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -826,7 +1010,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
             "archive_name": "just-1.59.0-x86_64-pc-windows-msvc.zip",
-            "archive_member": "just.exe"
+            "archive_member": "just.exe",
+            "archive_sha256": "9c5463e2d0974e31bee71346aa5cbf19167de1585a4abc1bae7b3b04604ea9c0"
           },
           "source": {
             "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
@@ -840,7 +1025,15 @@
             "identifier_or_basis": "CC0-1.0"
           },
           "collected_at": "2026-12-15T10:55:12.978450+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:32.794145+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -869,6 +1062,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:12.978450+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:32.794145+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:32.794145+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -889,7 +1096,8 @@
             "architecture": "x64 (64-bit AMD64)",
             "download_url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.zip",
             "archive_name": "gh_2.107.0_windows_amd64.zip",
-            "archive_member": "bin/gh.exe"
+            "archive_member": "bin/gh.exe",
+            "archive_sha256": "c3614688f33174151507c695fecdcf6cb66455106a6c6bcd765d6b1ef71c2135"
           },
           "source": {
             "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.zip",
@@ -903,7 +1111,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T10:55:18.309959+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "PEAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.071637+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "objdump -f",
@@ -932,6 +1148,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T10:55:18.309959+00:00",
               "details": "5/5 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.071637+00:00",
+              "details": "PE32+ x86-64 executable identified by file(1)"
+            },
+            {
+              "oracle": "pefile",
+              "oracle_version": "2024.8.26",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.071637+00:00",
+              "details": "Machine=0x8664 (AMD64); AddressOfEntryPoint independently parsed."
             }
           ],
           "lineage": {
@@ -2455,7 +2685,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "ripgrep-16.0.0-x86_64-apple-darwin/rg"
+            "archive_member": "ripgrep-16.0.0-x86_64-apple-darwin/rg",
+            "archive_sha256": "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"
           },
           "source": {
             "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
@@ -2469,7 +2700,15 @@
             "identifier_or_basis": "Unlicense"
           },
           "collected_at": "2026-12-15T11:00:32.343738+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:33.298812+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2484,6 +2723,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:32.343738+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:33.298812+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2504,7 +2750,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-apple-darwin.tar.gz",
             "archive_name": "fd-v10.5.2-x86_64-apple-darwin.tar.gz",
-            "archive_member": "fd-v10.5.2-x86_64-apple-darwin/fd"
+            "archive_member": "fd-v10.5.2-x86_64-apple-darwin/fd",
+            "archive_sha256": "0f02e6000a8c896cd254cf4dccc7da1e604e77a32c6783609eed5e4cb07785e3"
           },
           "source": {
             "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-apple-darwin.tar.gz",
@@ -2518,7 +2765,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:00:31.936131+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:33.471894+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2533,6 +2788,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:31.936131+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:33.471894+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2553,7 +2815,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "bat-v0.27.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "bat-v0.27.0-x86_64-apple-darwin/bat"
+            "archive_member": "bat-v0.27.0-x86_64-apple-darwin/bat",
+            "archive_sha256": "29029a4aaecef1ec873aa319047bf70803026bd3eaff664011fff650f73355f9"
           },
           "source": {
             "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz",
@@ -2567,7 +2830,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:00:33.225295+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.403872+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2582,6 +2853,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:33.225295+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.403872+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2602,7 +2880,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "hexyl-v0.17.0-x86_64-apple-darwin/hexyl"
+            "archive_member": "hexyl-v0.17.0-x86_64-apple-darwin/hexyl",
+            "archive_sha256": "55346f1dcee92bf93f32e104b0fb9d31fab8eec36532a9b6107b4e0e0aef5f46"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
@@ -2616,7 +2895,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:00:31.440197+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.141809+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2631,6 +2918,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:31.440197+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.141809+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2651,7 +2945,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "hyperfine-v2.0.0-x86_64-apple-darwin/hyperfine"
+            "archive_member": "hyperfine-v2.0.0-x86_64-apple-darwin/hyperfine",
+            "archive_sha256": "8afe204926afefa406ad320cef0672b739e5f676c623fbd6d43d779bacd684e3"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
@@ -2665,7 +2960,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:00:32.346493+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.174101+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2680,6 +2983,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:32.346493+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.174101+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2700,7 +3010,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "zoxide"
+            "archive_member": "zoxide",
+            "archive_sha256": "e14c3f17aa93ff5b4478c96ed46fe364b3723a342c8cb2d9255c94b02f75ed76"
           },
           "source": {
             "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
@@ -2714,7 +3025,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:00:32.375738+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.484852+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2729,6 +3048,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:32.375738+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.484852+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2749,7 +3075,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-apple-darwin.tar.gz",
             "archive_name": "starship-x86_64-apple-darwin.tar.gz",
-            "archive_member": "starship"
+            "archive_member": "starship",
+            "archive_sha256": "bd4eca9c15938f848002e8c87b33d5a6eb15d4126e20049482bbd1186623a55c"
           },
           "source": {
             "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-apple-darwin.tar.gz",
@@ -2763,7 +3090,15 @@
             "identifier_or_basis": "ISC"
           },
           "collected_at": "2026-12-15T11:00:35.237659+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:36.085223+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2778,6 +3113,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:35.237659+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.085223+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2798,7 +3140,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_amd64.tar.gz",
             "archive_name": "fzf-0.76.0-darwin_amd64.tar.gz",
-            "archive_member": "fzf"
+            "archive_member": "fzf",
+            "archive_sha256": "bd9bda839b8c317845f3e1175cf061ec5c2ddf20a29211b3785a866538814bba"
           },
           "source": {
             "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_amd64.tar.gz",
@@ -2812,7 +3155,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:00:34.253412+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:35.757132+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2827,6 +3178,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:34.253412+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:35.757132+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2847,7 +3205,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz",
             "archive_name": "just-1.59.0-x86_64-apple-darwin.tar.gz",
-            "archive_member": "just"
+            "archive_member": "just",
+            "archive_sha256": "036ead9df9bc31dbae9934ae3b4236ed124d0bafcffd33439460ae084d5c9cb7"
           },
           "source": {
             "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz",
@@ -2861,7 +3220,15 @@
             "identifier_or_basis": "CC0-1.0"
           },
           "collected_at": "2026-12-15T11:00:34.345462+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:36.770763+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2876,6 +3243,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:34.345462+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.770763+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -2896,7 +3270,8 @@
             "architecture": "x86_64",
             "download_url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_macOS_amd64.zip",
             "archive_name": "gh_2.107.0_macOS_amd64.zip",
-            "archive_member": "gh_2.107.0_macOS_amd64/bin/gh"
+            "archive_member": "gh_2.107.0_macOS_amd64/bin/gh",
+            "archive_sha256": "fdaeb8bc75e2af94ef5beb57723c9d7521e546070479dffa370f98de95f006be"
           },
           "source": {
             "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_macOS_amd64.zip",
@@ -2910,7 +3285,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:00:36.558652+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "MachOAnalyzer",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:39.200656+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "file -b",
@@ -2925,6 +3308,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:00:36.558652+00:00",
               "details": "3/3 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.200656+00:00",
+              "details": "Mach-O 64-bit x86_64 executable identified by file(1)"
             }
           ],
           "lineage": {
@@ -3557,7 +3947,8 @@
             "package_sha256": "f09081d457405baf35a973fa0c50d6bf272ed683f2568c5a620a49da952f6529",
             "package_id": "newtonsoft.json",
             "package_version": "13.0.4",
-            "member_path": "lib/netstandard2.0/Newtonsoft.Json.dll"
+            "member_path": "lib/netstandard2.0/Newtonsoft.Json.dll",
+            "archive_sha256": "f09081d457405baf35a973fa0c50d6bf272ed683f2568c5a620a49da952f6529"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/13.0.4/newtonsoft.json.13.0.4.nupkg",
@@ -3571,7 +3962,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:31:34.593939+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:36.578468+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3593,6 +3992,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:34.593939+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.578468+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.578468+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3615,7 +4028,8 @@
             "package_sha256": "3d1245e02b3e0708ee3431820135c55dc9c5bf90e4d9f061f04faad9e43fe25d",
             "package_id": "serilog",
             "package_version": "4.4.2",
-            "member_path": "lib/netstandard2.0/Serilog.dll"
+            "member_path": "lib/netstandard2.0/Serilog.dll",
+            "archive_sha256": "3d1245e02b3e0708ee3431820135c55dc9c5bf90e4d9f061f04faad9e43fe25d"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/serilog/4.4.2/serilog.4.4.2.nupkg",
@@ -3629,7 +4043,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:31:32.639675+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:36.954510+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3651,6 +4073,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:32.639675+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.954510+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:36.954510+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3673,7 +4109,8 @@
             "package_sha256": "3912dae8d5646ac922d1760fe0c83e06dc4eee4b8864d38e1851b5b891ebc30c",
             "package_id": "spectre.console",
             "package_version": "0.57.2",
-            "member_path": "lib/netstandard2.0/Spectre.Console.dll"
+            "member_path": "lib/netstandard2.0/Spectre.Console.dll",
+            "archive_sha256": "3912dae8d5646ac922d1760fe0c83e06dc4eee4b8864d38e1851b5b891ebc30c"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/spectre.console/0.57.2/spectre.console.0.57.2.nupkg",
@@ -3687,7 +4124,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:31:36.764271+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:38.839637+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3709,6 +4154,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:36.764271+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:38.839637+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:38.839637+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3731,7 +4190,8 @@
             "package_sha256": "d9458d2bc3926467399780685d0562fa14b84a591bb3a1949e01517944a3f25f",
             "package_id": "polly",
             "package_version": "8.9.1",
-            "member_path": "lib/netstandard2.0/Polly.dll"
+            "member_path": "lib/netstandard2.0/Polly.dll",
+            "archive_sha256": "d9458d2bc3926467399780685d0562fa14b84a591bb3a1949e01517944a3f25f"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/polly/8.9.1/polly.8.9.1.nupkg",
@@ -3745,7 +4205,15 @@
             "identifier_or_basis": "BSD-3-Clause"
           },
           "collected_at": "2026-12-15T11:31:33.253719+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:37.476804+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3767,6 +4235,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:33.253719+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:37.476804+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:37.476804+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3789,7 +4271,8 @@
             "package_sha256": "62232347d2e19a60162c7231ba2888cce594b8574b6cfb5121336e1a38f432d3",
             "package_id": "dapper",
             "package_version": "2.1.100",
-            "member_path": "lib/netstandard2.0/Dapper.dll"
+            "member_path": "lib/netstandard2.0/Dapper.dll",
+            "archive_sha256": "62232347d2e19a60162c7231ba2888cce594b8574b6cfb5121336e1a38f432d3"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.2.1.100.nupkg",
@@ -3803,7 +4286,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:31:37.129055+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:37.144943+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3825,6 +4316,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:37.129055+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:37.144943+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:37.144943+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3847,7 +4352,8 @@
             "package_sha256": "3ce258aa450162d55559f60335525238f03ae40b6775f605c285ba834fc28ec3",
             "package_id": "nunit",
             "package_version": "5.0.0",
-            "member_path": "lib/net8.0/nunit.framework.dll"
+            "member_path": "lib/net8.0/nunit.framework.dll",
+            "archive_sha256": "3ce258aa450162d55559f60335525238f03ae40b6775f605c285ba834fc28ec3"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/nunit/5.0.0/nunit.5.0.0.nupkg",
@@ -3861,7 +4367,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:31:39.580897+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:39.865525+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3883,6 +4397,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:39.580897+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.865525+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.865525+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3905,7 +4433,8 @@
             "package_sha256": "872b42a2181f565e2d1beadfdf20b6ccb06b5b473980ad1200f44e4dbeeec6a5",
             "package_id": "fluentvalidation",
             "package_version": "12.2.0",
-            "member_path": "lib/net8.0/FluentValidation.dll"
+            "member_path": "lib/net8.0/FluentValidation.dll",
+            "archive_sha256": "872b42a2181f565e2d1beadfdf20b6ccb06b5b473980ad1200f44e4dbeeec6a5"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg",
@@ -3919,7 +4448,15 @@
             "identifier_or_basis": "Apache-2.0"
           },
           "collected_at": "2026-12-15T11:31:37.487093+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:39.115656+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3941,6 +4478,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:37.487093+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.115656+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.115656+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -3963,7 +4514,8 @@
             "package_sha256": "3bf0cd979824002af03c9b81786cb67f1cb0d26360994e0db155910fd9438f62",
             "package_id": "system.commandline",
             "package_version": "3.0.1",
-            "member_path": "lib/netstandard2.0/System.CommandLine.dll"
+            "member_path": "lib/netstandard2.0/System.CommandLine.dll",
+            "archive_sha256": "3bf0cd979824002af03c9b81786cb67f1cb0d26360994e0db155910fd9438f62"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.1/system.commandline.3.0.1.nupkg",
@@ -3977,7 +4529,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:31:38.277034+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:39.907788+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -3999,6 +4559,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:38.277034+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.907788+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:39.907788+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -4021,7 +4595,8 @@
             "package_sha256": "c0fa111388834a1bdd5c1b38293e7ba18aee948648cae44eb7794a685c56aa56",
             "package_id": "microsoft.extensions.logging.abstractions",
             "package_version": "11.0.1",
-            "member_path": "lib/netstandard2.0/Microsoft.Extensions.Logging.Abstractions.dll"
+            "member_path": "lib/netstandard2.0/Microsoft.Extensions.Logging.Abstractions.dll",
+            "archive_sha256": "c0fa111388834a1bdd5c1b38293e7ba18aee948648cae44eb7794a685c56aa56"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/microsoft.extensions.logging.abstractions/11.0.1/microsoft.extensions.logging.abstractions.11.0.1.nupkg",
@@ -4035,7 +4610,15 @@
             "identifier_or_basis": "MIT"
           },
           "collected_at": "2026-12-15T11:31:38.722977+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:40.128671+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -4057,6 +4640,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:38.722977+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:40.128671+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:40.128671+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
@@ -4079,7 +4676,8 @@
             "package_sha256": "266d99204031191b849685facaa6bfaad28cb9a483f79e9b999f7a18855b9a6b",
             "package_id": "moq",
             "package_version": "4.21.0",
-            "member_path": "lib/netstandard2.0/Moq.dll"
+            "member_path": "lib/netstandard2.0/Moq.dll",
+            "archive_sha256": "266d99204031191b849685facaa6bfaad28cb9a483f79e9b999f7a18855b9a6b"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/moq/4.21.0/moq.4.21.0.nupkg",
@@ -4093,7 +4691,15 @@
             "identifier_or_basis": "BSD-3-Clause"
           },
           "collected_at": "2026-12-15T11:31:40.075914+00:00",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BytecodeManagedEngine",
+              "engine_version": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:52:40.345793+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "dnfile",
@@ -4115,6 +4721,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T11:31:40.075914+00:00",
               "details": "4/4 boolean comparison fields true"
+            },
+            {
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:40.345793+00:00",
+              "details": "Mono/.Net assembly identified by file(1)"
+            },
+            {
+              "oracle": "dnfile",
+              "oracle_version": "0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:52:40.345793+00:00",
+              "details": "CLR metadata present; one Assembly table row; no parser warnings."
             }
           ],
           "lineage": {
