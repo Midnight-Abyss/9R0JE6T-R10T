@@ -9,6 +9,8 @@ The analyzer currently:
 - reads string IDs, type IDs, method IDs, class definitions and class-data encoded fields/methods;
 - extracts code-item instruction arrays under explicit limits;
 - walks instruction widths and recovers conservative leaders and branch/fall-through edges for goto and conditional branches;
+- extracts bounded method-invocation references from invoke opcodes and maps them to DEX method IDs;
+- reports a bounded inventory of selected security-relevant API references (TLS, WebView, crypto, permissions, PendingIntent and process execution) without claiming reachability or exploitability;
 - emits method samples and structural counts as JSON.
 
 It deliberately reports metadata and CFG statistics, not recovered Java/Kotlin source. The former placeholder-source DEX path in the generic multi-runtime report is not used as evidence of decompilation.
@@ -36,4 +38,10 @@ All four DEX files passed the current parser and checksum checks with no parser 
 
 ## Validation
 
-Rust all-target tests after this increment: 76 library tests and 2 CLI tests (subject to final run below). The full Python suite is tracked in the final phase acceptance record. Release-binary runs were performed on the official F-Droid APK and the supplementary Facebook sample. Current official F-Droid totals: 129,161 defined methods, 124,044 code items, 1,895,598 decoded instructions, 409,322 conservative block leaders, 320,658 branch/fall-through edges, 3,566 switch targets and 92,929 conservative exceptional transfer edges.
+Rust all-target tests after this increment: 76 library tests and 2 CLI tests (subject to final run below). The full Python suite is tracked in the final phase acceptance record. Release-binary runs were performed on the official F-Droid APK and the supplementary Facebook sample. Current official F-Droid totals: 129,161 defined methods, 124,044 code items, 1,895,598 decoded instructions, 409,322 conservative block leaders, 320,658 branch/fall-through edges, 3,566 switch targets, 92,929 conservative exceptional transfer edges and 476,268 invoke references. The bounded security-API inventory returned 17 distinct method references across its three DEX files. The supplementary Facebook sample returned 85,558 invoke references and 11 distinct security-API references.
+
+## DEX invocation inventory phase
+
+The invoke-reference increment is complete against a five-checkpoint phase plan: supported invoke opcode recognition; method-ID resolution; bounded deduplicated method inventory; security-relevant API marker classification; and release-binary plus Python bridge validation. **5/5 checkpoints passed (100% for this increment).**
+
+Important interpretation: these are static method references found in instruction streams. They do not prove a method is reachable, called on a particular execution path, exploitable, or successfully used at runtime. The security marker list is a triage aid, not a vulnerability verdict. The unique general invoked-method sample is capped at 256 per DEX and security API references at 128 per DEX.

@@ -22,6 +22,9 @@ pub struct DexAnalysis {
     pub cfg_edges: usize,
     pub switch_targets: usize,
     pub exception_edges: usize,
+    pub invoke_references: usize,
+    pub invoked_methods: Vec<String>,
+    pub security_api_calls: Vec<String>,
     pub methods: Vec<String>,
     pub errors: Vec<String>,
 }
@@ -312,6 +315,63 @@ fn recover_cfg(units: &[u16]) -> (usize, usize, usize, usize) {
     (decoded, leaders.len(), edges.len(), switch_targets.len())
 }
 
+fn recover_invoke_references(
+    units: &[u16],
+    method_names: &[String],
+) -> (usize, Vec<String>, Vec<String>) {
+    const SECURITY_MARKERS: &[&str] = &[
+        "Ljavax/net/ssl/SSLContext;->init",
+        "Ljavax/net/ssl/TrustManager;",
+        "Ljavax/net/ssl/HostnameVerifier;",
+        "Ljava/net/HttpURLConnection;->setSSLSocketFactory",
+        "Ljava/net/HttpURLConnection;->setHostnameVerifier",
+        "Landroid/webkit/WebView;->addJavascriptInterface",
+        "Landroid/webkit/WebSettings;->setJavaScriptEnabled",
+        "Ljavax/crypto/Cipher;->getInstance",
+        "Ljava/security/MessageDigest;->getInstance",
+        "Landroid/content/Context;->checkSelfPermission",
+        "Landroid/content/Context;->requestPermissions",
+        "Landroid/app/PendingIntent;->get",
+        "Ljava/lang/Runtime;->exec",
+        "Ljava/lang/ProcessBuilder;->start",
+    ];
+    let mut count = 0usize;
+    let mut invoked = BTreeSet::new();
+    let mut security = BTreeSet::new();
+    let mut pc = 0usize;
+    while pc < units.len() {
+        let Some((width, is_payload)) = instruction_width_at(units, pc) else {
+            break;
+        };
+        let op = (units[pc] & 0xff) as u8;
+        if !is_payload
+            && ((0x6e..=0x72).contains(&op)
+                || (0x74..=0x78).contains(&op)
+                || matches!(op, 0xfa | 0xfb))
+        {
+            if let Some(method_idx) = units.get(pc + 1).copied() {
+                if let Some(name) = method_names.get(method_idx as usize) {
+                    count += 1;
+                    if invoked.len() < 256 {
+                        invoked.insert(name.clone());
+                    }
+                    if SECURITY_MARKERS.iter().any(|marker| name.contains(marker))
+                        && security.len() < 128
+                    {
+                        security.insert(name.clone());
+                    }
+                }
+            }
+        }
+        pc += width;
+    }
+    (
+        count,
+        invoked.into_iter().collect(),
+        security.into_iter().collect(),
+    )
+}
+
 fn sleb(d: &[u8], p: &mut usize) -> Result<i32, String> {
     let mut result = 0u32;
     let mut shift = 0;
@@ -558,6 +618,8 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
                 }
             }
         }
+        let mut invoked_method_names = BTreeSet::new();
+        let mut security_api_names = BTreeSet::new();
         for (method_idx, code_off) in method_to_code {
             let p = code_off as usize;
             if p % 4 != 0
@@ -583,6 +645,19 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
             let (insns, blocks, edges, switch_targets) = recover_cfg(&units);
             let exception_edges =
                 recover_exception_edges(d, p, insns_size, &units, data_section_end)?;
+            let (invoke_count, invoked, security_apis) =
+                recover_invoke_references(&units, &method_names);
+            out.invoke_references += invoke_count;
+            for name in invoked {
+                if invoked_method_names.len() < 256 {
+                    invoked_method_names.insert(name);
+                }
+            }
+            for name in security_apis {
+                if security_api_names.len() < 128 {
+                    security_api_names.insert(name);
+                }
+            }
             out.code_items += 1;
             out.decoded_instructions += insns;
             out.basic_blocks += blocks;
@@ -598,6 +673,8 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
                 );
             }
         }
+        out.invoked_methods = invoked_method_names.into_iter().collect();
+        out.security_api_calls = security_api_names.into_iter().collect();
         Ok(())
     })();
     match result {
@@ -667,6 +744,19 @@ mod tests {
         ];
         let (_, _, _, targets) = recover_cfg(&units);
         assert_eq!(targets, 1);
+    }
+    #[test]
+    fn invoke_references_resolve_security_sensitive_method_ids() {
+        let methods = vec![
+            "Ljavax/net/ssl/SSLContext;->init() [proto#0]".to_string(),
+            "Lexample/App;->ordinary() [proto#1]".to_string(),
+        ];
+        let units = [0x006e, 0x0000, 0x0000, 0x006e, 0x0001, 0x0000, 0x000e];
+        let (count, invoked, security) = recover_invoke_references(&units, &methods);
+        assert_eq!(count, 2);
+        assert_eq!(invoked.len(), 2);
+        assert_eq!(security.len(), 1);
+        assert!(security[0].contains("SSLContext;->init"));
     }
     #[test]
     fn exception_handler_edges_are_recovered_from_try_items() {

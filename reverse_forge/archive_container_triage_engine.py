@@ -686,6 +686,12 @@ class ArchiveContainerTriageEngine:
                 "dex_cfg_edges": sum(int(item.get("cfg_edges", 0) or 0) for item in valid_dex_analysis),
                 "dex_switch_targets": sum(int(item.get("switch_targets", 0) or 0) for item in valid_dex_analysis),
                 "dex_exception_edges": sum(int(item.get("exception_edges", 0) or 0) for item in valid_dex_analysis),
+                "dex_invoke_references": sum(int(item.get("invoke_references", 0) or 0) for item in valid_dex_analysis),
+                "dex_security_api_calls": sorted({
+                    name for item in valid_dex_analysis
+                    for name in item.get("security_api_calls", [])
+                    if isinstance(name, str)
+                })[:256],
                 "android_patching": {
                     "status": "analysis_only",
                     "patching_supported": False,

@@ -104,6 +104,8 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(rep.container_type, "ANDROID_APK")
         self.assertTrue(rep.is_container)
         self.assertEqual(rep.bundler_metadata["dex_files_count"], 1)
+        self.assertEqual(rep.bundler_metadata["dex_invoke_references"], 0)
+        self.assertEqual(rep.bundler_metadata["dex_security_api_calls"], [])
         patching = rep.bundler_metadata["android_patching"]
         self.assertEqual(patching["status"], "analysis_only")
         self.assertFalse(patching["patching_supported"])
