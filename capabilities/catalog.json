@@ -114,9 +114,10 @@
       "name": "XEX",
       "platform": "xbox360",
       "engine": "proprietary_format",
-      "status": "planned_research",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Xbox 360 containers and encryption/signing boundaries"
+      "scope": "Xbox 360 containers and encryption/signing boundaries",
+      "evidence": "Ten real XEX2 samples downloaded from the public ParseXboxMetadata example corpus; upstream SHA-1 values verified and all ten parsed through Morrow's XEX2 static pipeline. Header, optional-header bounds and security-info extents are parsed; decryption, decompression, signature verification and base-PE extraction remain out of scope."
     },
     {
       "id": "static_archive",
