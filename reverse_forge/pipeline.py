@@ -71,6 +71,13 @@ class StageRecord:
     error: Optional[str] = None
 
 
+def _stage8_summary(telemetry_loaded: bool, telemetry_match_count: int) -> str:
+    base = "Correlated static metadata and heuristic concolic hypotheses"
+    if not telemetry_loaded:
+        return base + "; no runtime telemetry trace was supplied."
+    return base + f"; runtime telemetry trace ingested with {telemetry_match_count} correlated event(s)."
+
+
 class AntiLoopGuard:
     """Detects cycles and repeated identical states to prevent infinite analysis loops."""
 
@@ -885,9 +892,13 @@ class PipelineStateMachine:
         # 3. Correlate with behavioral telemetry traces if available
         telemetry_file = os.path.join(os.path.dirname(self.provenance.working_copy_path), "telemetry_trace.json")
         b_engine = BehavioralTelemetryEngine()
+        telemetry_loaded = False
+        telemetry_match_count = 0
         if os.path.exists(telemetry_file):
             b_engine.ingest_json_trace(telemetry_file)
+            telemetry_loaded = True
             matches = b_engine.correlate_with_static_analysis(self.static_metadata)
+            telemetry_match_count = len(matches)
             for m in matches:
                 self.report_generator.add_finding(Finding(
                     finding_id=f"BEHAV-{m.hypothesis_id}",
@@ -906,7 +917,7 @@ class PipelineStateMachine:
                     remediation="Validate execution environment and apply least-privilege confinement."
                 ))
 
-        summary = "Correlated static headers, decompiled call-paths, heuristic concolic hypotheses, and runtime telemetry."
+        summary = _stage8_summary(telemetry_loaded, telemetry_match_count)
         self._mark_stage(8, StageStatus.COMPLETED, summary=summary)
         return True
 

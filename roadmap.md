@@ -1,0 +1,171 @@
+# Morrow — Engineering and Research Roadmap
+
+This roadmap turns requirements.md into measurable delivery gates. It is capability-driven and iterative: a format or architecture is not complete merely because an initial parser exists.
+
+## Operating principles
+1. Build evidence quality before model scale.
+2. Treat every analysis as a claim with provenance and a coverage boundary.
+3. Reuse existing Rust/Python engines; do not rewrite working subsystems without measured justification.
+4. Add formats through adapters and conformance suites, not scattered conditionals.
+5. Keep target execution, network access, and mutation opt-in and sandboxed.
+6. Models may propose; deterministic engines and independent validation verify.
+7. Publish per-format/per-architecture qualification. Never publish an unsupported global reverse-engineering percentage.
+
+## Baseline: implementation versus proof
+
+The repository documents and implements substantial static-analysis infrastructure: ELF/PE/Mach-O and archive triage; function and CFG recovery; supported x86/x64 register and memory data flow; bounded interprocedural summaries; taint and value-set candidates; local learning and resumable investigation; native Rust/C/Python paths; Android manifest/resource/DEX work.
+
+These are implementation claims, not blanket qualification. Current gaps:
+- Recent DEX register metrics are lexical, not SSA or CFG-aware reaching definitions.
+- DEX source-level decompilation, complete instruction semantics, and interprocedural API reachability are incomplete.
+- The default F-Droid Client 2.0.3 APK run inspected 128 of 973 declared archive entries and reported analysis_complete=false. A full 973-entry pass observed 31 case-insensitive path-collision groups; Android ZIP paths are case-sensitive, so these are not automatic malicious classifications.
+- The pipeline Stage 8 summary previously claimed decompiled call paths and runtime telemetry even when Ghidra produced zero decompilations and Stage 7 was skipped. The telemetry wording is now conditional; the decompilation wording has been removed.
+- Android patching is analysis-only, with 0/8 patching gates accepted. Patching is not a product priority.
+- README host support lists Linux x86-64, Windows x86-64, macOS x86-64/ARM64 and iOS native integration; deep target analysis is not uniform across formats, ISAs, ABIs, or hosts.
+- A single APK or a large test count does not establish broad binary coverage or zero-day detection efficacy.
+
+## Phase 0 — Reproducible baseline and capability ledger
+**Deliverables**
+- Machine-readable capability matrix: format × version × architecture × ABI × host × operation.
+- Map every README capability to source modules, tests, fixtures, and evidence reports.
+- Identify duplicate implementations, stale claims, TODOs, unsupported paths, and analysis caps.
+- Pin independent oracle versions and baseline corpus hashes.
+
+**Exit gate**
+- Every advertised capability has at least one test and one documented boundary.
+- Unsupported claims are removed or marked partial.
+- Clean full test suite and native build on supported host runners.
+
+## Phase 1 — Training-data foundation (current priority)
+**Deliverables**
+- Versioned JSONL evidence schema and dataset manifest.
+- Provenance and licensing registry; raw binaries stay out of Git by default.
+- Normalizer for Morrow reports, parser fixtures, fuzz outcomes, and differential-oracle observations.
+- Seed corpus with licensed/public or synthetic samples and exact artifact hashes.
+- Label taxonomy: ground-truth positive, verified negative within stated scope, ambiguous, unsupported, parser failure, and unreviewed candidate.
+- Family-aware train/validation/test splits and deduplication by hashes and similarity.
+- Dataset quality report: coverage, missing labels, class balance, leakage checks, provenance completeness.
+
+**Exit gate**
+- Every record has schema version, artifact identity, source/license status, tool version, scope, evidence, and label provenance.
+- No proprietary or third-party binary is redistributed without rights.
+- No unreviewed candidate is mislabeled as confirmed vulnerability.
+- A reproducible command regenerates the same normalized dataset.
+
+## Phase 2 — Parser and loader conformance
+**Deliverables**
+- Differential parser suite for ELF, PE/COFF, Mach-O/FAT, APK/ZIP, DEX, JVM, CLI/.NET, WASM, eBPF, and selected firmware/container formats.
+- Version/endianness/architecture coverage; malformed, truncated, overlapping, and adversarial fixtures.
+- Fuzzing and mutation harnesses with minimized regression cases.
+- Streaming/range-backed parsing and explicit completeness/resource budgets.
+
+**Exit gate**
+- Parser results agree with independent tools on declared fields.
+- No out-of-bounds access, unbounded allocation, or silent partial-success.
+- Unsupported constructs are surfaced in structured output.
+
+## Phase 3 — Unified IR and semantic decoder coverage
+**Deliverables**
+- Versioned IR with lossless byte/instruction provenance and architecture-specific semantic extensions.
+- Instruction semantics and register alias models for x86/x64, ARM/Thumb, AArch64, MIPS, RISC-V, and PowerPC.
+- Bytecode IRs for DEX/ART, JVM, .NET CIL, WASM, and eBPF.
+- Differential instruction tests and decoder uncertainty reporting.
+
+**Exit gate**
+- Per-ISA instruction-boundary and semantic conformance thresholds are published.
+- Unknown instructions never silently become no-ops.
+- IR round-trip/provenance tests pass.
+
+## Phase 4 — CFG, SSA, and whole-program data flow
+**Deliverables**
+- CFG-aware reaching definitions and SSA/phi construction for DEX and remaining supported native paths.
+- Correct partial/wide register semantics, exception edges, call/return summaries, and memory alias models.
+- Interprocedural call graph, dispatch resolution, callback/virtual/interface analysis.
+- Taint and value-set analyses over shared IR and evidence graph.
+
+**Exit gate**
+- Ground-truth precision/recall reported for each architecture/format.
+- Branch joins, loops, exception paths, indirect calls, and unresolved semantics have explicit tests.
+- Cross-method facts cite exact instruction and method provenance.
+
+## Phase 5 — Behaviour reconstruction and runtime differential
+**Deliverables**
+- Optional isolated execution adapters: emulators, debuggers, syscall/API tracers, Android instrumentation, and platform-native sandboxes.
+- Static-versus-dynamic differential evidence: observed branches, imports, syscalls, memory effects, protocol/state transitions.
+- Snapshotting, deterministic replay where possible, network-deny default, and strict execution policy.
+- Coverage-aware test generation; no uncontrolled fuzzing against external services.
+
+**Exit gate**
+- Dynamic runs are reproducible, bounded, and target-authorized.
+- Runtime evidence is separated from static inference.
+- Sandbox escape tests and cleanup validation pass.
+
+## Phase 6 — Security hypothesis engine
+**Deliverables**
+- Threat models for memory safety, parser differentials, authz/authn, crypto, serialization, concurrency, IPC, privilege boundaries, and supply-chain risks.
+- Source/sink and invariant catalogs with versioned semantics.
+- Candidate generation with counterexample search, path constraints, and evidence graphs.
+- Differential tests against mature tools and seeded vulnerability suites.
+
+**Exit gate**
+- Report recall, precision, false-positive rate, and time-to-evidence on held-out targets.
+- Findings require reproducible evidence; API presence alone is never a vulnerability.
+- Independent review confirms every confirmed label.
+
+## Phase 7 — Autonomous research controller
+**Deliverables**
+- Investigation graph, capability registry, cost/risk-aware planner, durable checkpoints, and safe resume.
+- Active learning: choose next analysis by expected information gain and unexplored attack surface.
+- Worker isolation, command allowlists, resource budgets, cancellation, and policy gates.
+- Automatic regression-case generation from confirmed parser/analysis defects.
+
+**Exit gate**
+- Autonomous runs stay within policy and budget.
+- Repeated runs are reproducible; failed or ambiguous tasks are reported honestly.
+- No unapproved target execution, network action, exploitation, or mutation.
+
+## Phase 8 — LLM-assisted analyst and fine-tuning
+**Deliverables**
+- Establish non-fine-tuned baselines first.
+- Task-specific datasets for tool planning, evidence extraction, IR explanation, hypothesis ranking, uncertainty calibration, and report synthesis.
+- Retrieval from versioned technical references and the project's own evidence graph.
+- Fine-tune only when evaluation demonstrates a measurable gap not solved by retrieval, prompting, or deterministic tooling.
+- Holdout tests by binary family, source project, compiler, and architecture.
+
+**Exit gate**
+- No training/test family leakage.
+- Citation and evidence fidelity measured; hallucinated offsets/findings are critical failures.
+- Model cannot override tool evidence, policy, or confirmation gates.
+
+## Phase 9 — Platform and ecosystem qualification
+**Deliverables**
+- Linux, Windows, and macOS host CI; ARM64 and x86-64 host coverage where practical.
+- Target tracks for Android/iOS, embedded firmware, kernel/drivers, bootloaders, hypervisors, GPU/accelerator binaries, and WebAssembly/eBPF.
+- Adapter SDK and external-tool compatibility matrix.
+- Signed releases, SBOM, reproducible builds, and security review.
+
+**Exit gate**
+- Each published capability tuple has a repeatable qualification report.
+- Platform-specific gaps are explicit; host compatibility is not confused with target support.
+
+## Phase 10 — Continuous discovery and validation
+**Deliverables**
+- Continuously curated public and synthetic benchmark corpus.
+- Regression on new compiler/runtime/format versions.
+- Red-team/blue-team review of Morrow's own parser, planner, sandbox, and evidence pipeline.
+- Responsible disclosure workflow and reproducible private case management.
+
+**Exit gate**
+- New discoveries enter the corpus only after independent review and rights checks.
+- Every release includes benchmark deltas, known blind spots, and regression status.
+
+## Immediate execution order
+1. Build training-data schema, provenance policy, report normalizer, and first reproducible seed set.
+2. Re-run current real APK analysis with complete archive coverage or explicit partial-coverage metadata; investigate the four path-collision observations.
+3. Inventory current tests and capability claims against actual code.
+4. Add DEX CFG-aware reaching definitions and SSA; do not promote lexical counters to data-flow claims.
+5. Add cross-format differential fixtures and per-capability scorecards.
+6. Only then decide which model and fine-tuning method is justified.
+
+## Progress reporting contract
+Report progress separately for implementation, tests, independent-oracle validation, real-artifact validation, platform qualification, dataset quality, and security confirmation. Do not average these into one misleading completion percentage. A feature is complete only when its defined exit gate passes.

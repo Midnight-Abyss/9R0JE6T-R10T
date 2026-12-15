@@ -1,0 +1,27 @@
+{
+  "dataset_name": "Morrow Binary Security Evidence Corpus",
+  "dataset_version": "0.2",
+  "schema": "training_data/schema.json",
+  "versions": [
+    {
+      "version": "0.1",
+      "records": "training_data/seed/v0.1.jsonl",
+      "record_count": 6,
+      "artifact_count": 2,
+      "purpose": "Default-budget partial APK analysis, full ZIP oracle comparison, synthetic ELF pipeline trace",
+      "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.2-full",
+      "records": "training_data/seed/v0.2-full/records.jsonl",
+      "manifest": "training_data/seed/v0.2-full/manifest.json",
+      "record_count": 4,
+      "artifact_count": 1,
+      "purpose": "Complete 973-entry APK archive inspection with explicit 1024-member budget",
+      "security_labels": "unreviewed only"
+    }
+  ],
+  "raw_binaries_in_repository": false,
+  "fine_tuning_ready": false,
+  "note": "Initial research seed only; not a representative or balanced vulnerability dataset."
+}

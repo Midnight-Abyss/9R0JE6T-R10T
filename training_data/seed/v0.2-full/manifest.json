@@ -1,0 +1,22 @@
+{
+  "artifact_count": 1,
+  "artifact_sha256": "dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959",
+  "artifact_size_bytes": 12774751,
+  "builder_revision": "eafe435cf105a0e216ed641bb6389744d160cbd8",
+  "coverage": {
+    "analysis_complete": true,
+    "archive_entries_declared": 973,
+    "archive_entries_inspected": 973,
+    "inspection_truncated": false
+  },
+  "dataset_version": "0.1",
+  "generated_at": "2026-12-15T08:17:09.259809+00:00",
+  "license_status": "F-Droid Client 2.0.3 official archive sample; exact artifact license not independently verified in this run; metadata-only; raw APK not redistributed",
+  "max_members": 1024,
+  "raw_artifact_committed": false,
+  "record_count": 4,
+  "records_file": "training_data/seed/v0.2-full/records.jsonl",
+  "schema": "training_data/schema.json",
+  "security_labels": "none; all records are unreviewed structural observations",
+  "source_id": "fdroid-client-2.0.3"
+}

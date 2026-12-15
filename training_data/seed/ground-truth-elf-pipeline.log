@@ -1,0 +1,15 @@
+[*] Starting 12-stage Morrow pipeline on /tmp/morrow-ground-truth.so (Autonomy Level: SUPERVISED)...
+  [+] Stage 0: Input & Scope Verification -> COMPLETED (Ingested into sandbox. SHA-256: 603ea319d08e584a... Read-only working copy active.)
+  [+] Stage 1: File & Format Reconnaissance -> COMPLETED (Detected binary format: ELF)
+  [+] Stage 2: Extraction & Wrapper Identification -> COMPLETED (Entropy: 2.12)
+  [+] Stage 3: Static Analysis & Surface Enumeration -> COMPLETED (Extracted header, sections, and symbols for ELF (Signature hits: 8, Prologue candidates: 23, Injections neutralized: 0))
+  [+] Stage 4: Structural & Architecture Reconstruction -> COMPLETED (Disassembly: Capstone (15 insns) / Radare2 (0 funcs). Native Decompiler recovered 6 CFG blocks.)
+  [+] Stage 5: Data-Flow & Input-Control Analysis -> COMPLETED (Ghidra status: skipped. Decompiled: 0. Taint paths: 0)
+  [+] Stage 6: Security Interface & Mitigations Analysis -> COMPLETED (Security mitigation audit completed for ELF. Crypto status: ACCEPTABLE (Secrets: 0, Weak Algos: 0))
+  [-] Stage 7: Sandboxed Dynamic Analysis (Optional/Gated) -> SKIPPED (Skipped: Action 'dynamic_sandbox' not authorized in ScopeLedger policy)
+  [+] Stage 8: Hypothesis Validation & Correlation -> COMPLETED (Correlated static headers, decompiled call-paths, heuristic concolic hypotheses, and runtime telemetry.)
+  [+] Stage 9: Finding Scoring & CVSS/CWE Triage -> COMPLETED (Scored 0 findings against CVSS 4.0 / CWE)
+  [+] Stage 10: Reproducibility & Report Generation -> COMPLETED (Dual Executive Summary & Technical Triage report formatted)
+  [+] Stage 11: Defensive Remediation Synthesis -> COMPLETED (Synthesized 0 defensive code patches (0 verified) and regression test harnesses.)
+[+] JSON report saved to training_data/seed/ground-truth-elf-report.json
+[+] Markdown report saved to /tmp/morrow-ground-truth-report.md

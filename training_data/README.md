@@ -1,0 +1,42 @@
+# Morrow Training Data
+
+This directory contains normalized, provenance-bearing analysis examples—not arbitrary executables.
+
+## Current status
+- Schema: schema.json
+- Initial seed: seed/v0.1.jsonl
+- Manifest: seed/manifest.json
+- Builder: scripts/build_training_corpus.py
+- The seed is derived from an official F-Droid Client 2.0.3 APK already present in the isolated cloud lab. The exact artifact license was not independently verified during collection, so only hashes and normalized metadata are committed; the APK itself is not.
+- Seed v0.1 records the default partial run: 128 of 973 archive entries inspected. The Morrow pass observed four case-insensitive collisions within its prioritized subset. A full Python zipfile inventory found 31 collision groups across all 973 entries. These are not inherently malicious; Android ZIP paths are case-sensitive.
+- Seed v0.2-full reruns the same artifact with a 1,024-member analysis budget: 973/973 entries inspected, analysis_complete=true, inspection_truncated=false, and 31 case-insensitive collision groups. This means archive inspection completed under the configured limits; it does not mean all APK semantics were exhaustively analyzed. The APK itself is not committed.
+- DEX counters include lexical register-flow metrics and must not be trained as SSA/reaching-definition ground truth.
+- No vulnerability-positive or verified-negative labels are asserted in either seed.
+- A synthetic ELF control fixture was also run through the pipeline. Its log exposed a report-consistency defect: Stage 7 was skipped, but Stage 8 claimed runtime telemetry correlation. This is recorded as a tooling/reporting issue, not a target vulnerability.
+
+## Dataset principles
+1. Preserve artifact SHA-256, size, format, source identity, source/license status, tool version, analysis scope, and provenance.
+2. Do not commit raw third-party binaries, extracted proprietary code, credentials, personal data, or unlicensed datasets.
+3. Store observations separately from hypotheses and adjudicated labels.
+4. A zero-finding report is not a verified-negative sample unless the tested property and coverage are explicitly adjudicated.
+5. Keep train/validation/test partitions grouped by source project and binary family to prevent leakage.
+6. Keep model-generated labels out of ground truth until independently reviewed.
+7. Retain unsupported, truncated, malformed, and ambiguous samples; they teach the system to recognize its own limits.
+8. Regenerate datasets from immutable inputs and pinned tool versions; record the builder revision.
+
+## Record types
+artifact_summary, format_summary, analysis_observation, candidate_finding, adjudicated_finding, negative_control, differential_case, execution_trace, and parser_case.
+
+## Fine-tuning is not the first step
+First build a reliable evaluation set and non-fine-tuned baseline. The future model should learn tool selection, evidence extraction, semantic explanation, hypothesis ranking, and report synthesis. It must not learn to invent vulnerabilities from suspicious strings or APIs.
+
+## Reproduction
+Run from the repository root in the project virtual environment:
+
+    python scripts/build_training_corpus.py --apk /path/to/authorized.apk --source-id sample-id --max-members 128 --out training_data/seed/custom/records.jsonl
+
+For a larger explicitly budgeted archive:
+
+    python scripts/build_training_corpus.py --apk /path/to/authorized.apk --source-id sample-id --max-members 1024 --out training_data/seed/custom-full/records.jsonl
+
+The member budget is bounded by the engine's maximum archive-entry limit. The tool writes normalized metadata and a manifest; it never copies the input binary into the dataset folder.

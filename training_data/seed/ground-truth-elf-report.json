@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "generation_utc": "2026-12-15T08:16:02.855095+00:00",
+  "target": {
+    "name": "morrow-ground-truth.so",
+    "sha256": "603ea319d08e584a94146150f3a97780d05cecbf51de7b36cdff11e00c18f919"
+  },
+  "executive_summary": {
+    "target_name": "morrow-ground-truth.so",
+    "sha256": "603ea319d08e584a94146150f3a97780d05cecbf51de7b36cdff11e00c18f919",
+    "total_findings": 0,
+    "critical_count": 0,
+    "high_count": 0,
+    "medium_count": 0,
+    "low_count": 0,
+    "overall_posture": "SATISFACTORY - Baseline Hardening Mitigations Active",
+    "key_recommendation": "Maintain continuous static analysis and runtime regression monitoring."
+  },
+  "findings": [],
+  "non_findings": [],
+  "blockers": [],
+  "metadata": {}
+}
