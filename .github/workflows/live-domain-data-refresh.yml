@@ -23,6 +23,10 @@ on:
   pull_request:
     paths:
       - "scripts/acquire_live_domain_data.py"
+      - "reverse_forge/live_source_fetch.py"
+      - "tests/test_live_source_fetch.py"
+      - "scripts/merge_live_domain_evidence.py"
+      - "tests/test_merge_live_domain_evidence.py"
       - "scripts/validate_live_domain_manifest.py"
       - "scripts/qualify_live_domain_records.py"
       - "tests/test_qualify_live_domain_records.py"
