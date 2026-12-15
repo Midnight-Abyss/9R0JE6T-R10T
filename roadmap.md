@@ -297,3 +297,48 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Focused catalog and corpus-integrity regression: 7 passed.
 - Full Python regression after taxonomy additions: 1,327 passed, 8 skipped, 129 subtests passed, one expected duplicate-ZIP warning, 191.22 seconds.
 - No production parser or analyzer implementation was added in this taxonomy-only checkpoint; planned entries remain explicitly planned.
+
+## Domain acquisition and implementation checkpoint — 2026-12-15
+
+### Acquired domain datasets
+- 80 normalized domain records were acquired into the EC2 research corpus: ten each for binary stars (Gaia DR3 non-single-star table), binary pulsars (ATNF PSRCAT), binary alloys (Zenodo dataset), binary compounds (PubChem), and first-party reference vectors for binary arithmetic, relations, trees, and binary-option payoff scenarios.
+- The four scientific/observational groups are source-derived records; the four formal/finance groups are explicitly synthetic reference vectors. The binary-option samples are not market quotes.
+- No security labels were assigned. These records are not vulnerability training examples.
+- Raw source material remains in the external EC2 research area. Gaia, ATNF, Zenodo, and PubChem licensing/provenance must be reviewed per source before redistribution or model training. PubChem explicitly notes that contributor-specific terms may apply.
+
+### New artifact corpus generated and exercised
+- Ten eBPF ELF objects were generated, statically decoded by Morrow, and independently identified as Linux BPF ELF by readelf.
+- Ten Intel HEX, ten Motorola S-record, ten UF2, and ten DTB fixtures were generated. All 40 were routed through Morrow's static firmware parsers. GNU objcopy independently round-tripped the 20 Intel HEX/S-record fixtures; dtc independently parsed/decompiled all ten DTB fixtures. UF2 currently has parser/regression validation but no second independent oracle in this batch.
+- Ten JVM classfiles and ten JARs were generated with JDK 21. Morrow parsed all ten classfiles and all ten JARs; JAR inspection is bounded, validates CRCs, and does not extract or execute members.
+- Ten ELF shared libraries were generated and analyzed by Morrow; readelf independently confirmed the ELF ET_DYN type.
+- Ten COFF objects and ten static archives were generated. Dedicated parsers and regression tests are present; actual-corpus differential qualification remains pending.
+- Ten universal Mach-O object containers were generated with x86_64 and arm64 slices; file(1) confirms two-architecture universal containers. Morrow's per-slice differential validation remains pending.
+- Ten DOS COM-style raw images and ten PIC code fragments were generated. COM remains an extension-hinted, low-confidence candidate because the format has no identifying magic; raw PIC fragments still require an explicit architecture/mode and a dedicated analyzer.
+- Third-party binaries and generated artifacts remain outside Git. Repository changes contain analyzers, tests, and capability evidence rather than bulk executable files.
+
+### Implemented code paths
+- Added domain_data_engine.py for BCD 8421, Aiken 2421, weighted 5421, Excess-3, Gray code, ASCII/EBCDIC/UTF-16, parity, Hamming(7,4), Intel HEX, S-record, UF2, DTB/FDT, relation properties, binary-tree analysis, two-element formulas, orbital constraints, and cash-or-nothing payoff calculations.
+- Added coff_archive_engine.py for bounds-checked COFF objects and System V/GNU ar archives. Thin archives are explicitly not expanded.
+- Added ebpf_engine.py for static eBPF instruction decoding, branch-bound checks, register checks, and helper-call inventory. It never loads a program into the kernel.
+- Added jar_engine.py for bounded ZIP/JAR/APK container inspection, CRC checks, member limits, and path-anomaly reporting without extraction.
+- Added jvm_class_engine.py for JVM constant-pool, hierarchy, field, method, Code-attribute, and source-file parsing.
+- Wired the new analyzers into CorrelationEngine; firmware, eBPF, object, archive, JVM, and ZIP container paths use format-specific static analysis and skip native executable tooling where no native image mapping is supplied.
+- Added a low-confidence COM candidate path based only on an explicit .com filename hint. It is not a definitive file-type detector.
+
+### Regression evidence
+- Focused test set before the latest COM-hint addition: **289 passed**, with one expected duplicate-ZIP fixture warning.
+- New COM candidate tests have been added after that run and still require a rerun.
+- The previous taxonomy checkpoint's full suite baseline was 1,327 passed, 8 skipped, and 129 subtests. A full post-implementation suite result is not yet recorded.
+- Ten-sample batches are smoke-test evidence, not format qualification. No universal reverse-engineering or zero-day-detection claim is implied.
+
+### Next execution order
+1. Rerun the full Python suite after the COM hint and catalog updates; verify clean working tree and remote synchronization.
+2. Validate the ten real COFF objects and ten ar archives against Morrow and an independent object/archive reader; add real-object fixtures to the differential report.
+3. Validate all ten universal Mach-O samples through Morrow's slice parser and compare per-slice CPU types, offsets, sizes, and alignment with file(1) or another independent parser.
+4. Add JVM classfile validation against javap across multiple classfile versions and extend JAR analysis to bounded per-class parsing and signature metadata.
+5. Add real-world, redistributable legacy samples for a.out, NE, LE/LX, XBE and XEX. Do not synthesize proprietary console headers and treat them as real samples.
+6. Add architecture-explicit raw PIC analysis and investigate core-dump and kernel-module fixtures without loading or executing them.
+7. Complete license review and record source-specific attribution/redistribution terms. Keep all third-party samples out of Git until rights are established.
+8. Build the per-capability scorecard and independent ground-truth sets. Keep fine-tuning disabled until source-family split and label-quality gates pass.
+
+**Decision:** implementation has expanded materially, but coverage remains partial. The next acceptance bottleneck is independent validation of real artifacts and semantic security ground truth, not merely increasing the number of generated files.
