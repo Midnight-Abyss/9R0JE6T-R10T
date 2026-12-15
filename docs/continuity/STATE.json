@@ -2,7 +2,7 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/live-refresh-continuity-2-20261216",
+  "active_branch": "research/alloy-source-validation-20261216",
   "pull_request": {
     "number": 50,
     "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
@@ -12,11 +12,11 @@
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "head": "research/live-refresh-continuity-2-20261216",
-    "ahead_by": 0,
+    "head": "research/alloy-source-validation-20261216",
+    "ahead_by": 4,
     "behind_by": 0,
-    "changed_files": 0,
-    "last_observed_base_sha": "2af822590376ff118b517ab1d641ed356e2f3f6e",
+    "changed_files": 3,
+    "last_observed_head_sha": "9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5",
     "refresh_before_use": true
   },
   "manifest": {
@@ -108,7 +108,13 @@
         "verified_cc_by_4_0": 10,
         "unknown": 30
       },
-      "status": "successful preview acquisition and independent verification; no checked-in import"
+      "status": "current verified preview remains 40 records/40 agreements; 60-row three-family acquisition pending",
+      "follow_up": {
+        "pr": 61,
+        "run_id": 49665349336,
+        "status": "queued",
+        "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
+      }
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -183,7 +189,12 @@
         "linux_elf": "success",
         "macos_macho": "success"
       },
-      "status": "Windows PE corpus job rerun required"
+      "status": "Windows PE corpus job rerun required",
+      "follow_up": {
+        "pr": 61,
+        "run_id": 49665349220,
+        "status": "queued"
+      }
     }
   },
   "cloud": {
@@ -210,7 +221,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot updated after PR #56 merged at ba626d78c5276038023fe6157387d115dd453931. Main at branch creation was 2af822590376ff118b517ab1d641ed356e2f3f6e. Refresh current main and branch/PR state before acting.",
+  "source_of_truth_note": "PR #61 is the active draft. Snapshot records head 9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5 before continuity updates; refresh PR head and Actions before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -223,7 +234,16 @@
     ],
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
   },
-  "follow_up_pull_request": null,
+  "follow_up_pull_request": {
+    "number": 61,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/61",
+    "state": "open",
+    "draft": true,
+    "base": "main",
+    "head_branch": "research/alloy-source-validation-20261216",
+    "head_sha": "9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5",
+    "checks": "live refresh and ground-truth runs queued"
+  },
   "merged_pull_requests": [
     {
       "number": 50,
@@ -259,28 +279,35 @@
       "number": 56,
       "merge_commit_sha": "ba626d78c5276038023fe6157387d115dd453931",
       "topic": "Gaia acquisition helper and pandas oracle normalization"
+    },
+    {
+      "number": 60,
+      "merge_commit_sha": "8c7718c286ece03588bd68783df6b415130a685f",
+      "topic": "JARVIS and OQMD binary-alloy acquisition implementation"
     }
   ],
   "candidate_sources": {
     "binary_alloys": [
       {
-        "source": "JARVIS-DFT 3D",
-        "doi": "10.6084/m9.figshare.6815699.v10",
-        "license": "CC BY 4.0",
-        "status": "candidate; acquisition not run"
+        "source": "Zenodo record 7540840",
+        "family": "zenodo:7540840:v1",
+        "status": "10 prior records verified"
       },
       {
-        "source": "OQMD",
-        "url": "https://oqmd.org",
+        "source": "JARVIS-DFT 3D",
+        "doi": "10.6084/m9.figshare.6815699.v10",
+        "family": "jarvis_dft_3d:figshare:6815699:v10",
         "license": "CC BY 4.0",
-        "status": "candidate; API query not run"
+        "status": "implemented; live acquisition pending"
+      },
+      {
+        "source": "OQMD REST API",
+        "url": "https://oqmd.org/oqmdapi/formationenergy",
+        "family": "oqmd:rest-api:2026",
+        "license": "CC BY 4.0",
+        "status": "implemented; live acquisition pending"
       }
     ],
-    "assemblage_elf": {
-      "source": "Hugging Face changliu8541/assemblage-rust",
-      "revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
-      "index_sha256": "d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6",
-      "status": "file exists on Hub page but unauthenticated download returned 404; HF_TOKEN secret absent"
-    }
+    "acquisition_policy": "Select ten stable metallic binary records per source; exclude previously selected element pairs; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   }
 }
