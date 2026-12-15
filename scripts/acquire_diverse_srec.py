@@ -17,6 +17,7 @@ SAMPLES=[
  ("turbo9team/turbo9","158cd1b68e43cdecac037939c7f50c7b77ebbdbc","asm/turbo_boot.s19","NOASSERTION"),
  ("turbo9team/turbo9","158cd1b68e43cdecac037939c7f50c7b77ebbdbc","asm/byte_sieve_6809.s19","NOASSERTION"),
  ("74hc595/Ultim809","9c81cb300499b9c02ee9fd717130826c3c4ab7ad","code/rom/rom.s19","unknown"),
+ ("douggilliland/Retro-Computers","39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf","6809/examples/ex1.s19","unknown"),
  ("douggilliland/Retro-Computers","39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf","6809/examples/ex2.s19","unknown"),
  ("douggilliland/Retro-Computers","39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf","6809/examples/ex8.s19","unknown"),
 ]
@@ -24,16 +25,14 @@ records=[]
 for repo,commit,rel,license_id in SAMPLES:
  url=f"https://raw.githubusercontent.com/{repo}/{commit}/{rel}"
  req=urllib.request.Request(url,headers={"User-Agent":"Morrow-Research-Corpus/1.0"})
- with urllib.request.urlopen(req,timeout=120) as response:
-  body=response.read()
+ with urllib.request.urlopen(req,timeout=120) as response: body=response.read()
  name=repo.replace("/","__")+"__"+pathlib.PurePosixPath(rel).name
  dest=ROOT/name
  ROOT.mkdir(parents=True,exist_ok=True)
  dest.write_bytes(body)
  records.append({"file":name,"domain":"srec","source_repo":repo,"source_commit":commit,
   "source_path":rel,"source_url":url,"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest(),
-  "repository_license":license_id,
-  "redistribution_status":"not established; local research copy only",
+  "repository_license":license_id,"redistribution_status":"not established; local research copy only",
   "execution_status":"not_executed"})
 manifest={"schema_version":"1.0","collected_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
  "collection_method":"HTTPS fetch from pinned Git commits",
