@@ -55,6 +55,26 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         self.assertEqual(result["ready_domains"], 0)
         self.assertEqual(result["pending_domains"], 45)
 
+    def test_compiled_source_requires_pinned_toolchain(self):
+        domain = self.doc["domains"][0]
+        domain["evidence_policy"]["required_classes"] = ["compiled_upstream_source"]
+        item = sample("compiled_upstream_source")
+        item["source"].update({
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "example/project",
+            "build_recipe": "make release",
+            "toolchain": "clang 18.1.8; lld 18.1.8"
+        })
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 1)
+
+        item["source"]["toolchain"] = "clang/LLD; exact version not yet pinned"
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 0)
+        self.assertIn("compiled_source_toolchain_not_pinned:sample-1",
+                      result["domains"][0]["evidence_warnings"])
+
     def test_mutable_branch_reference_does_not_count_as_real_world(self):
         item = sample()
         item["source"]["revision_or_release"] = "main"
