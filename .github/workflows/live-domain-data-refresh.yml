@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - research/live-corpus-20261216
     paths:
       - "scripts/acquire_live_domain_data.py"
