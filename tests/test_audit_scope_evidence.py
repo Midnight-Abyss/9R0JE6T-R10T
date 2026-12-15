@@ -1,0 +1,85 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "audit_scope_evidence.py"
+SPEC = importlib.util.spec_from_file_location("audit_scope_evidence", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+def sample(evidence_class="upstream_binary", evidence_id="sample-1", digest="a" * 64):
+    return {
+        "evidence_id": evidence_id,
+        "evidence_class": evidence_class,
+        "sha256": digest,
+        "source": {"uri": "https://example.invalid/release/file", "revision_or_release": "v1.0"},
+        "license": {"status": "verified", "identifier_or_basis": "MIT"},
+        "collected_at": "2026-12-16T00:00:00Z",
+        "analysis_runs": [{
+            "morrow_commit": "1234567890abcdef", "engine": "PEAnalyzer",
+            "engine_version": "1.2.3", "outcome": "completed",
+            "completed_at": "2026-12-16T00:01:00Z"
+        }],
+        "oracle_checks": [{
+            "oracle": "independent-parser", "oracle_version": "1.0",
+            "outcome": "agree", "checked_at": "2026-12-16T00:02:00Z"
+        }]
+    }
+
+class ScopeEvidenceAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = {
+            "schema_version": "2.0", "title": "test", "created_at_utc": "2026-12-16",
+            "status": "in_progress", "counting_rules": {},
+            "domains": [{
+                "capability_id": f"domain-{i}", "domain_kind": "executable",
+                "evidence_policy": {"required_classes": ["upstream_binary"],
+                    "minimum_distinct_evidence": 1, "minimum_analyzed_evidence": 1,
+                    "minimum_oracle_checked": 1, "license_required": True},
+                "evidence": []
+            } for i in range(45)]
+        }
+
+    def audit_doc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text(json.dumps(self.doc), encoding="utf-8")
+            return MODULE.audit(path)
+
+    def test_empty_ledger_is_valid_but_not_ready(self):
+        result = self.audit_doc()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["domain_count"], 45)
+        self.assertEqual(result["ready_domains"], 0)
+        self.assertEqual(result["pending_domains"], 45)
+
+    def test_generated_fixture_never_satisfies_real_world_gate(self):
+        self.doc["domains"][0]["evidence"] = [sample("generated_fixture")]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 0)
+        self.assertFalse(result["domains"][0]["ready"])
+
+    def test_real_evidence_requires_analysis_and_oracle(self):
+        self.doc["domains"][0]["evidence"] = [sample()]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 1)
+        self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 1)
+
+    def test_duplicate_hash_does_not_inflate_distinct_count(self):
+        self.doc["domains"][0]["evidence"] = [
+            sample(evidence_id="sample-1"), sample(evidence_id="sample-2")
+        ]
+        result = self.audit_doc()
+        self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 1)
+
+    def test_unverified_license_blocks_readiness(self):
+        item = sample()
+        item["license"]["status"] = "unknown"
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 0)
+
+if __name__ == "__main__":
+    unittest.main()
