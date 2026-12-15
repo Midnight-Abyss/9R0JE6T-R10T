@@ -272,9 +272,10 @@
       "name": "Kernel modules .ko/.kext",
       "platform": "linux_apple",
       "engine": "native_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Relocations, symbols, signing, imports and kernel ABI"
+      "scope": "Relocations, symbols, signing, imports and kernel ABI",
+      "evidence": "Added KernelModuleAnalyzer for bounded ELF ET_REL module metadata: .modinfo key/value fields, module-structure section, relocation inventory, symbol table, BTF and __versions presence, signature-marker detection without verification. Seven synthetic module-shaped fixtures parse across six architectures. Three upstream .ko candidates are inventoried but not yet validated by this engine; fixtures are not claimed loadable."
     },
     {
       "id": "core_dump",

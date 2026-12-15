@@ -415,3 +415,12 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Evidence totals for a.out, NE and LE/LX now reach ten when combined with upstream samples. Upstream breadth remains 3/2/5 and must not be described as ten real upstream binaries.
 - Added reproducible fixture generator and hash/parser manifest. These fixtures are parser regression evidence, not vulnerability labels or independent ground truth.
 - Remaining below ten: kernel modules (3) and core dumps (7).
+
+
+### Kernel-module analysis checkpoint (2026-12-15)
+
+- Implemented KernelModuleAnalyzer for bounded static ELF ET_REL module metadata and section inventory.
+- Added four parser tests; all pass.
+- Generated seven synthetic module-shaped ELF fixtures across six architecture IDs; all parse and have unique SHA-256 hashes. They are not claimed loadable.
+- Three upstream .ko candidates remain to be independently checked with this engine. No module was loaded or executed.
+- The only remaining below-ten capability is core dumps (7/10).

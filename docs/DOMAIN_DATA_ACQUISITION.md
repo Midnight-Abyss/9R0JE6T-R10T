@@ -151,3 +151,8 @@ Reproduction script: scripts/build_nxdk_xbe_samples.sh. Manifest: training_data/
 ## Legacy executable fixture batch
 
 Generated 20 distinct binary fixtures with scripts/generate_legacy_fixture_corpus.py: seven PDP-11 a.out, eight NE and five LE/LX. All passed the corresponding Morrow parser and have unique SHA-256 hashes. These are synthetic parser fixtures, not upstream samples or vulnerability labels. The manifest records exact hashes, byte sizes, formats and parser outcomes. The combined evidence totals for a.out, NE and LE/LX now reach ten, while upstream binary counts remain 3, 2 and 5 respectively.
+
+
+## Kernel-module analysis
+
+KernelModuleAnalyzer now performs bounded static metadata inspection over ELF ET_REL candidates: .modinfo parsing, module-structure detection, relocation and executable-section inventory, symbol-table/BTF/__versions presence and signature-marker detection. It does not load modules, apply relocations or verify signatures. Seven synthetic module-shaped fixtures across six architectures pass the parser. They are not claimed loadable; three previously inventoried upstream .ko samples still require validation against this engine.
