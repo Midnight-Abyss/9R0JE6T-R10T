@@ -47,7 +47,7 @@ Example:
 python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json
 ```
 
-When the analyzer implementation changes, update `analysis_revision` to the exact commit used for the new analysis batch and rerun the corpus qualification.
+When an analyzer implementation changes, update the affected domain's `analysis_revision` override (or the root default when shared analyzers change), then rerun only the affected corpus. Metadata-only ledger commits must not invalidate unrelated analysis batches.
 
 The schema is provided as a separate contract. The auditor uses Python's standard library and performs the critical readiness checks directly; CI should additionally validate the manifest against the JSON Schema using a pinned JSON Schema 2020-12 validator.
 
