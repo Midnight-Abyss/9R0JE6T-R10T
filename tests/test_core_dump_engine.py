@@ -13,7 +13,7 @@ def note(owner, kind, desc):
 def build_core(machine=62, malformed=False):
     notes=note("CORE",1,b"registers")+note("CORE",3,b"process-info")+note("GNU",3,b"build-id")
     if malformed:
-        notes=struct.pack("<III",5,0x1000,1)+b"CORE\x00"
+        notes=struct.pack("<III",5,0x1000,1)+b"CORE\x00\x00\x00\x00"
     note_offset=64+56*2
     load_offset=note_offset+len(notes)
     load_data=b"MEMORY-CONTENT!!"
