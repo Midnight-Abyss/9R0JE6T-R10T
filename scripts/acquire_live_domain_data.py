@@ -69,7 +69,7 @@ def fetch(
         "training_eligible": False,
     }
     (ROOT / "partial_acquisition_state.json").write_text(
-        json.dumps(partial, indent=2, sort_keys=True) + "\\n",
+        json.dumps(partial, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     return body
