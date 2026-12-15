@@ -31,6 +31,10 @@ class UF2Image:
     blocks: int
     data: Dict[int, int]
 
+    @property
+    def byte_count(self) -> int:
+        return len(self.data)
+
 
 @dataclass(frozen=True)
 class DTBHeader:
