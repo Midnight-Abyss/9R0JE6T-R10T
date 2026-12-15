@@ -74,6 +74,14 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         result = self.audit_doc()
         self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 1)
 
+    def test_analysis_from_different_revision_does_not_count(self):
+        item = sample()
+        item["analysis_runs"][0]["morrow_commit"] = "ffffffffffffffff"
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 0)
+        self.assertEqual(result["domains"][0]["analyzed_by_expected_commit"], 0)
+
     def test_unverified_license_blocks_readiness(self):
         item = sample()
         item["license"]["status"] = "unknown"
