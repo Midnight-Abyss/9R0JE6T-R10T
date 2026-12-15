@@ -2,7 +2,7 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/live-tsv-test-fix-20261216",
+  "active_branch": "research/gaia-acquisition-fix-20261216",
   "pull_request": {
     "number": 50,
     "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
@@ -12,11 +12,11 @@
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "head": "research/live-tsv-test-fix-20261216",
-    "ahead_by": 1,
+    "head": "research/gaia-acquisition-fix-20261216",
+    "ahead_by": 5,
     "behind_by": 0,
-    "changed_files": 1,
-    "last_observed_head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210",
+    "changed_files": 3,
+    "last_observed_head_sha": "0e751ab50552eb8bf89a69d47434651ecd272071",
     "refresh_before_use": true
   },
   "manifest": {
@@ -83,18 +83,23 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49660573780,
+        "run_id": 49660751807,
         "result": "failure",
-        "failed_step": "Test live-record hashing and independent parser oracle",
-        "reason": "VizieR test fixture used double-escaped tab/newline sequences; parser itself corrected"
+        "failed_step": "Acquire fresh observational and materials records",
+        "reason": "NameError: gaia_sources is not defined; VizieR parser tests passed before acquisition"
+      },
+      "artifact": {
+        "id": 16935947501,
+        "sha256": "4530f0de4332944d942c4f2188462876201128319bf34da0959cf4f425e7f472",
+        "contains_partial_checkpoint": true
       },
       "follow_up": {
-        "pr": 55,
-        "run_id": 49660751807,
-        "status": "in_progress",
-        "head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210"
+        "pr": 56,
+        "head_sha": "0e751ab50552eb8bf89a69d47434651ecd272071",
+        "status": "open_draft",
+        "changes": "testable Gaia acquisition helper; duplicate loop removed; source snapshot provenance retained"
       },
-      "status": "rerun in progress; no fresh dataset acquisition result yet"
+      "status": "awaiting PR #56 validation; no new records accepted"
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -154,25 +159,24 @@
     "full_ci": {
       "path": ".github/workflows/ci.yml",
       "last_run": {
-        "run_id": 49660573749,
-        "status": "in_progress",
-        "python_security_regression_jobs": "in_progress",
-        "native_build_jobs": "in_progress",
-        "completed_jobs": "mixed success"
-      },
-      "follow_up_pr_run": {
         "run_id": 49660751816,
-        "status": "queued"
+        "status": "cancelled",
+        "reason": "PR #55 merged while matrix was running"
+      },
+      "follow_up": {
+        "pr": 56,
+        "status": "pending"
       }
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49660573916,
-        "status": "queued"
-      },
-      "follow_up_pr_run": {
         "run_id": 49660751841,
-        "status": "queued"
+        "status": "cancelled",
+        "reason": "PR #55 merged before job completion"
+      },
+      "follow_up": {
+        "pr": 56,
+        "status": "pending"
       }
     }
   },
@@ -200,7 +204,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot records PR #55 head b97068d3f2daaad20c2fcdbbbabc8193be835210 before continuity updates. Refresh main, PR #55 head, workflow runs and audit output before relying on mutable values.",
+  "source_of_truth_note": "Snapshot records PR #56 head 0e751ab50552eb8bf89a69d47434651ecd272071 before continuity updates. Refresh main, PR #56 head and Actions before relying on mutable values.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -214,14 +218,14 @@
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
   },
   "follow_up_pull_request": {
-    "number": 55,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/55",
+    "number": 56,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/56",
     "state": "open",
     "draft": true,
     "base": "main",
-    "head_branch": "research/live-tsv-test-fix-20261216",
-    "head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210",
-    "checks": "live refresh in progress; CI and ground-truth runs queued"
+    "head_branch": "research/gaia-acquisition-fix-20261216",
+    "head_sha": "0e751ab50552eb8bf89a69d47434651ecd272071",
+    "checks": "workflow runs not yet visible at checkpoint"
   },
   "merged_pull_requests": [
     {
@@ -243,6 +247,11 @@
       "number": 54,
       "merge_commit_sha": "077993eaa57522cdf81532c263cfde940f2e45b6",
       "topic": "repair analyzer workflows and preserve per-domain audit pins"
+    },
+    {
+      "number": 55,
+      "merge_commit_sha": "c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a",
+      "topic": "VizieR regression test fixture correction"
     }
   ]
 }
