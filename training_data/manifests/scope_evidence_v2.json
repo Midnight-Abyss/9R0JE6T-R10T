@@ -47,8 +47,8 @@
           "evidence_class": "generated_fixture",
           "sha256": "20c286181ac14d456754992f05ab5eeff6a4be2f297f1be86fe54a2779bde65a",
           "source": {
-            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
-            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
             "repository": "Midnight-Abyss/Morrow",
             "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O0 -g -fno-inline -fvisibility=hidden",
             "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
@@ -72,6 +72,20 @@
               "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
               "outcome": "completed",
               "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
             }
           ],
           "oracle_checks": [
@@ -88,6 +102,20 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T20:31:02Z",
               "details": "Debug-only call-edge and function-start precision/recall were 1.0."
+            },
+            {
+              "oracle": "GNU nm",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:12Z",
+              "details": "Phase S export comparison matched all five expected symbols; precision and recall 1.0."
+            },
+            {
+              "oracle": "ELF debug call-edge and function-boundary oracle",
+              "oracle_version": "Morrow phase R schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:12Z",
+              "details": "Debug fixture call-edge and function-start precision/recall 1.0."
             }
           ],
           "lineage": {
@@ -102,8 +130,8 @@
           "evidence_class": "generated_fixture",
           "sha256": "47e69c27ef226fc8f1080529671258f02ce695fb4e3763de2db9fd0f4db94b85",
           "source": {
-            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
-            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
             "repository": "Midnight-Abyss/Morrow",
             "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O2 -g0 -fno-inline -fvisibility=hidden",
             "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
@@ -127,6 +155,20 @@
               "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
               "outcome": "completed",
               "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
             }
           ],
           "oracle_checks": [
@@ -136,6 +178,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T20:31:02Z",
               "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            },
+            {
+              "oracle": "GNU nm",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:12Z",
+              "details": "Phase S export comparison matched all five expected symbols; precision and recall 1.0."
             }
           ],
           "lineage": {
@@ -150,8 +199,8 @@
           "evidence_class": "generated_fixture",
           "sha256": "ec1368d25fe8cbb208a899fbbb0e44fc7659b14da72b22f535b540472b048d76",
           "source": {
-            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
-            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
             "repository": "Midnight-Abyss/Morrow",
             "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O0 -g -fno-inline -fvisibility=hidden; strip --strip-unneeded",
             "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
@@ -175,6 +224,20 @@
               "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
               "outcome": "completed",
               "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:12Z"
             }
           ],
           "oracle_checks": [
@@ -184,6 +247,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T20:31:02Z",
               "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            },
+            {
+              "oracle": "GNU nm",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:12Z",
+              "details": "Phase S export comparison matched all five expected symbols; precision and recall 1.0."
             }
           ],
           "lineage": {
