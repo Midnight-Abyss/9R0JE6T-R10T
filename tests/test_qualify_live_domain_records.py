@@ -40,7 +40,7 @@ class LiveDomainEvidenceTests(unittest.TestCase):
     def test_pandas_oracle_normalizes_blank_first_header(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "alloys.csv"
-            path.write_text(",A,B,C\\nCo17Ce2-1090,1,steel,Fe\\n", encoding="utf-8")
+            path.write_text(",A,B,C\nCo17Ce2-1090,1,steel,Fe\n", encoding="utf-8")
             record = {
                 "domain": "binary_alloys",
                 "record_id": "zenodo-7540840-row-0001",
