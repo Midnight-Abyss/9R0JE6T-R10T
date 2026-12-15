@@ -87,7 +87,7 @@ def independent_psrcat_payload(snapshot_path: Path, target_name: str) -> dict | 
                     return result
                 current = {}
                 continue
-            match = re.match(r"^\\s*([A-Z][A-Z0-9_]*)\\s+(\\S+)", line)
+            match = re.match(r"^\s*([A-Z][A-Z0-9_]*)\s+(\S+)", line)
             if match and match.group(1) in wanted:
                 current.setdefault(match.group(1), match.group(2))
     return finish()
