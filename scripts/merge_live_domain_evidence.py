@@ -102,6 +102,8 @@ def merge_live_evidence(
     records = evidence_document.get("evidence", [])
     if len(records) != evidence_document.get("record_count"):
         raise ValueError("live_evidence_record_count_mismatch")
+    if len(samples) != len(records):
+        raise ValueError("live_sample_count_mismatch")
 
     for evidence in records:
         domain_id = evidence_domain(evidence["evidence_id"])
