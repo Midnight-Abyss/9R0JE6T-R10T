@@ -18,7 +18,7 @@ import urllib.request
 
 REPO_ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(REPO_ROOT))
-from reverse_forge.domain_data_engine import DomainDataEngine
+from reverse_forge.domain_data_engine import BinaryDomainEngine
 
 ROOT=pathlib.Path("/home/reforge/morrow-external/domain-data/binary-options-live")
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -84,7 +84,7 @@ for side,key in (("CALL","calls"),("PUT","puts")):
         strike=float(item["strike"])
         scenarios=[]
         for terminal in (strike*0.99,strike*1.01):
-            payoff=DomainDataEngine.binary_option_payoff(
+            payoff=BinaryDomainEngine.binary_option_payoff(
                 spot=terminal,strike=strike,direction=side,payout=1.0,premium=0.0
             )
             scenarios.append({"terminal_price":terminal,"payout_unit":1.0,
