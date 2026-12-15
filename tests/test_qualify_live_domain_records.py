@@ -3,12 +3,51 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reverse_forge.live_domain_data import parse_vizier_tsv
+from reverse_forge.live_domain_data import collect_gaia_records, parse_vizier_tsv
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "qualify_live_domain_records.py"
 SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
+class GaiaAcquisitionHelperTests(unittest.TestCase):
+    def test_collects_ten_records_with_snapshot_provenance(self):
+        rows = ["Source\tNSSmodel"] + [f"{1000000000000000000 + index}\tSB1" for index in range(10)]
+        payload = ("\n".join(rows) + "\n").encode()
+        snapshots = {}
+        added = []
+
+        def fake_fetch(url, filename, **kwargs):
+            self.assertEqual(filename, "gaia_dr3_sb1.tsv")
+            self.assertEqual(kwargs["alternate_urls"], ("https://mirror.example/gaia",))
+            snapshots[filename] = {"url": url, "sha256": "a" * 64}
+            return payload
+
+        summary = collect_gaia_records(
+            fake_fetch,
+            lambda *args: added.append(args),
+            snapshots,
+            "https://vizier.example/gaia",
+            ("https://mirror.example/gaia",),
+        )
+        self.assertEqual(summary["records_added"], 10)
+        self.assertEqual(summary["snapshot_name"], "gaia_dr3_sb1.tsv")
+        self.assertEqual(len(added), 10)
+        self.assertEqual(added[0][0], "binary_stars")
+        self.assertEqual(added[0][3], "https://vizier.example/gaia")
+
+    def test_rejects_fewer_than_ten_rows(self):
+        payload = b"Source\tNSSmodel\n1234567890123456789\tSB1\n"
+        snapshots = {"gaia_dr3_sb1.tsv": {"url": "https://vizier.example/gaia"}}
+        with self.assertRaisesRegex(ValueError, "gaia_source_insufficient_rows:1"):
+            collect_gaia_records(
+                lambda *args, **kwargs: payload,
+                lambda *args: None,
+                snapshots,
+                "https://vizier.example/gaia",
+                (),
+            )
+
 
 class VizieRParsingTests(unittest.TestCase):
     def test_parses_header_data_and_skips_units_and_separator_rows(self):
