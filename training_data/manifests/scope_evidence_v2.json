@@ -4425,7 +4425,418 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "xex-upstream-4d73ef86894c01e8",
+          "evidence_class": "upstream_binary",
+          "sha256": "4d73ef86894c01e805cdee97efc1ff5f5a0a5741f65d613ca4048a000085ba05",
+          "artifact": {
+            "name": "BackCompat_01-2007.xex",
+            "size_bytes": 10997760,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_01-2007/default.xex",
+            "source_path": "examples/xex/BackCompat_01-2007/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 e34bcb3f814c5a140dfd30e1b57b7851e4579b29 matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-4b7918ac536d28d9",
+          "evidence_class": "upstream_binary",
+          "sha256": "4b7918ac536d28d95be4c2dcfbc95ca5493a7c0f255c7622679cef0a5480cb7d",
+          "artifact": {
+            "name": "BackCompat_04-2007.xex",
+            "size_bytes": 12435456,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_04-2007/default.xex",
+            "source_path": "examples/xex/BackCompat_04-2007/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 61d3e0d19a434de23e4a6dd953fe2cee5052978a matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-de617ef6976eb183",
+          "evidence_class": "upstream_binary",
+          "sha256": "de617ef6976eb183de82c33736a9fa466965d53abeb512d545ebb8f1bd3f4c10",
+          "artifact": {
+            "name": "BackCompat_06-2006.xex",
+            "size_bytes": 6066176,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_06-2006/default.xex",
+            "source_path": "examples/xex/BackCompat_06-2006/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 614b5272373826f32cd51e2b08ff2da0c77f50fb matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-ae6eaaf5caa3fbcf",
+          "evidence_class": "upstream_binary",
+          "sha256": "ae6eaaf5caa3fbcff4f34799acea5cc5fc5e96e958d9341c5ab66eb68c1828cd",
+          "artifact": {
+            "name": "BackCompat_07-2007.xex",
+            "size_bytes": 13258752,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_07-2007/default.xex",
+            "source_path": "examples/xex/BackCompat_07-2007/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 5e0ed7fc64bbdf6090b08d174ac53c0125c45ffa matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-eecf5adc79b85fe2",
+          "evidence_class": "upstream_binary",
+          "sha256": "eecf5adc79b85fe2e989cd757d18b3eec0c0854acd077f215f78bca21437b0d3",
+          "artifact": {
+            "name": "BackCompat_08-2006.xex",
+            "size_bytes": 6070272,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_08-2006/default.xex",
+            "source_path": "examples/xex/BackCompat_08-2006/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 420a671e95a5016da5b68a2b0f0d847c583362eb matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-4280c673a223bc91",
+          "evidence_class": "upstream_binary",
+          "sha256": "4280c673a223bc91a100ee24234404b6354e01a4708b4f041fa1258fa63199b7",
+          "artifact": {
+            "name": "BackCompat_11-2005.xex",
+            "size_bytes": 2473984,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_11-2005/default.xex",
+            "source_path": "examples/xex/BackCompat_11-2005/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 f84a9a7927f4fce51cc56f62cbc8c6d64fc58f4f matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-165bbff467db2daa",
+          "evidence_class": "upstream_binary",
+          "sha256": "165bbff467db2daaef26767d0cc5a109dd4944053d3d6253c5ddca3b1ba1f1ce",
+          "artifact": {
+            "name": "BackCompat_11-2007.xex",
+            "size_bytes": 13271040,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_11-2007/default.xex",
+            "source_path": "examples/xex/BackCompat_11-2007/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 e65a8cc0341430829964d71711eee0236df0d856 matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-c58fee0c5126bec0",
+          "evidence_class": "upstream_binary",
+          "sha256": "c58fee0c5126bec0f170609ce384ce66f771b06908d3464a88d8f7eba56e714f",
+          "artifact": {
+            "name": "BackCompat_12-2005.xex",
+            "size_bytes": 3866624,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_12-2005/default.xex",
+            "source_path": "examples/xex/BackCompat_12-2005/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 678dba4daf724b7e864030086e62ebfcb2fcccf2 matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-61e3975059af8820",
+          "evidence_class": "upstream_binary",
+          "sha256": "61e3975059af8820fa2c23d2dbd60f4aaa517be8510bc0144840c9fb692dbc09",
+          "artifact": {
+            "name": "BackCompat_12-2006.xex",
+            "size_bytes": 10993664,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/BackCompat_12-2006/default.xex",
+            "source_path": "examples/xex/BackCompat_12-2006/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 684ed71363d3a305dc8280aa697b3dce3a700fcc matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xex-upstream-57d993af06607685",
+          "evidence_class": "upstream_binary",
+          "sha256": "57d993af066076850702cbb7b740783ad1f132c8c21677333408dfaf5095c038",
+          "artifact": {
+            "name": "HD_DVD_10-2006.xex",
+            "size_bytes": 7049216,
+            "format": "Xbox 360 XEX2",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/Deterous/ParseXboxMetadata/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/xex/HD_DVD_10-2006/default.xex",
+            "source_path": "examples/xex/HD_DVD_10-2006/default.xex"
+          },
+          "source": {
+            "uri": "https://github.com/Deterous/ParseXboxMetadata/blob/ac0476dff778304e143ab706b1d5d0b30d2cdf58/examples/README.md",
+            "revision_or_release": "ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "repository": "https://github.com/Deterous/ParseXboxMetadata",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "upstream_readme_sha1",
+              "oracle_version": "README at pinned Git commit",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T00:00:00Z",
+              "details": "SHA-1 aafcdf9b8b063bee017f1fd73196f92190ef5fac matches the pinned upstream examples README."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/Deterous/ParseXboxMetadata@ac0476dff778304e143ab706b1d5d0b30d2cdf58",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "static_archive",
