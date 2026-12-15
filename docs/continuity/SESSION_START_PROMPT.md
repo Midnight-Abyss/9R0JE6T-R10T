@@ -29,15 +29,15 @@ Your first task is repository reconnaissance, not implementation:
 
 - Main after PR #50 merge: merge commit `b191497b6732b98d03cb5212b889c424f4cbaddb`.
 - PR #50 merged at 2026-12-15T21:32:28Z; merged head was `c8b00e1366ffc979ed95dd4536eef52025a1803d`.
-- Typed ledger: 202 rows across 45 domains; classes 140 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample.
+- Checked-in typed ledger: 202 rows across 45 domains; classes 140 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. Root analyzer pin is `85e9a48e83dedf60c448eb2cf2f036573060813e`; four live domains override to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`.
 - Pinned analyzer revision: `85e9a48e83dedf60c448eb2cf2f036573060813e`.
 - Scope audit run `49652594204`: schema and qualification passed; 3/45 qualified (PE, Mach-O, .NET CLR).
 - PE/Mach-O/.NET: 30/30 reanalyzed, 50 independent oracle agreements.
 - XEX2: 10/10 static parses, SHA-1 checks agree, execution false; licensing unknown, so not eligible.
-- Live refresh run `49652593768`: 40 records acquired (10 each Gaia DR3, ATNF PSRCAT, Zenodo alloy, PubChem); 20 oracle agreements, 10 Zenodo disagreements caused by pandas' `Unnamed: 0` header normalization, and 10 ATNF records without an independent parser oracle. Only Zenodo alloy rows have a recorded CC-BY-4.0 basis; the other 30 are license-unknown. Do not import/qualify live rows until the parser fix passes a fresh Actions run.
+- Live refresh run `49657601973`, artifact `16933709590`: 40 records acquired (10 each Gaia DR3, ATNF PSRCAT, Zenodo alloy, PubChem), 40 independent oracle agreements, all snapshot and per-record hashes verified. The preview manifest has 242 rows and audits to 4/45 qualified (binary_alloys newly qualified). Ten alloy rows have CC-BY-4.0 basis; 30 other records remain license-unknown. Ten alloy rows are from one source family. The preview is not imported into the checked-in manifest.
 - A follow-up branch adds blank-header normalization, a regression test and the live workflow branch trigger. Its first test run failed because the test fixture encoded literal backslash-n characters; that fixture was corrected. The corrected run still needs verification.
 - Assemblage ELF reanalysis still fails with HTTP 404 for the pinned Hugging Face index even after changing to revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`. The expected index SHA-256 in the script is `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. The last workflow log showed no usable index; `HF_TOKEN` was blank. Treat this as blocked until access is verified; never fabricate success.
-- Full CI run `49652593821`: native builds, host-binary qualification, Windows worker containment and clean wheel checks passed; full pytest matrix failed collection because `zstandard` was missing. A follow-up commit adds `zstandard>=0.23.0` to CI test dependencies; rerun pending.
+- Full CI run `49657601888` was cancelled while branch updates were in progress. `zstandard>=0.23.0` is now in CI dependencies; rerun the full Python 3.10/3.11/3.12 matrix after the final code commit.
 - Historical AWS instance `i-022093c0306a1e251` last observed `stopping`; stopped state was not confirmed. Do not restart without cost review.
 
 ## Required continuation behavior
@@ -48,6 +48,6 @@ Your first task is repository reconnaissance, not implementation:
 - After every meaningful checkpoint, update `docs/continuity/STATE.json`, `NEXT_ACTIONS.md`, and append to `EXECUTION_LOG.md`.
 - Report exact run IDs, commit SHAs, artifact IDs/digests, sample counts, oracle outcomes, license states and blockers.
 - Keep the user informed of durable findings; do not narrate empty progress.
-- Start with the highest-priority pending task, which is validating the corrected live-data CSV oracle and rerunning the full CI matrix.
+- Start with the highest-priority pending task: rerun the final live refresh after the preview acceptance-gate change, then rerun the full CI matrix. Keep the preview uncommitted until license/source-diversity review is complete.
 
 Do not assume any statement in this prompt is still current. Refresh GitHub and artifact state first.
