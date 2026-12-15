@@ -1,0 +1,18 @@
+{
+  "artifact_count": 4,
+  "collected_at": "2026-12-15T10:10:14+00:00",
+  "dataset_version": "0.8-architecture-matrix",
+  "oracles": [
+    "GNU readelf -h",
+    "file(1)",
+    "Morrow BytecodeManagedEngine"
+  ],
+  "outcomes": {
+    "all_checks_match": 4
+  },
+  "raw_artifacts_copied": false,
+  "record_count": 4,
+  "records_file": "training_data/seed/v0.8-architecture-matrix/records.jsonl",
+  "security_labels": "none; all unreviewed",
+  "source_revision": "9534d9fcd18212d4b68905115705a266815a3c1b"
+}

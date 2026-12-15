@@ -81,7 +81,7 @@ def main() -> int:
             if family_stem.endswith(variant):
                 family_stem = family_stem[: -len(variant)]
                 break
-        family_key = ("arch-matrix/" + family_stem) if "arch_matrix" in path.parts else str(path.parent.relative_to(ROOT) / family_stem)
+        family_key = "arch-matrix:" + family_stem if "arch_matrix" in path.parts else ("first-party-cross-format-fixtures" if path.name in {"pe_minimal_x64.exe", "macho_x86_64_fixture.o"} else str(path.parent.relative_to(ROOT) / family_stem))
         common = {
             "schema_version": "1.0",
             "artifact": {
@@ -102,7 +102,7 @@ def main() -> int:
                 "builder_revision": revision,
                 "collected_at": collected_at,
             },
-            "split_group": "fixture-family:" + hashlib.sha256(family_key.encode()).hexdigest()[:16],
+            "split_group": family_key if family_key.startswith(("arch-matrix:", "first-party-cross-format")) else "fixture-family:" + hashlib.sha256(family_key.encode()).hexdigest()[:16],
         }
         observations = [
             ("artifact_summary", "summary", {"format": file_format, "architecture": architecture, "path": relative}),

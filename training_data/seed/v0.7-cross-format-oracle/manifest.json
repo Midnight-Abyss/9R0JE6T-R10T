@@ -1,6 +1,6 @@
 {
   "artifact_count": 2,
-  "collected_at": "2026-12-15T09:09:01+00:00",
+  "collected_at": "2026-12-15T09:19:40+00:00",
   "dataset_version": "0.7-cross-format-oracle",
   "oracles": [
     "pefile",
@@ -13,5 +13,5 @@
   "record_count": 2,
   "records_file": "training_data/seed/v0.7-cross-format-oracle/records.jsonl",
   "security_labels": "none; all unreviewed",
-  "source_revision": "1a6386e5bf3e6eabb69768ab6829c5160940c330"
+  "source_revision": "e4300731e102f90439749dec562a5e449b5e3808"
 }

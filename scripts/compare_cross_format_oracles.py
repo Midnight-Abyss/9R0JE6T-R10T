@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare first-party PE and Mach-O fixtures with independent format tools."""
 from __future__ import annotations
-import hashlib, json, re, subprocess
+import argparse, hashlib, json, re, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 import pefile
@@ -9,11 +9,15 @@ from reverse_forge.pe_analyzer import PEAnalyzer
 from reverse_forge.macho_analyzer import MachOAnalyzer
 
 ROOT=Path(__file__).resolve().parents[1]
+def fixture_split_group(path: Path) -> str:
+    family_key=str(path.parent.relative_to(ROOT)/path.stem)
+    return "first-party-cross-format-fixtures"
 def run_file(path: Path) -> str:
     proc=subprocess.run(["file","-b",str(path)],capture_output=True,text=True,timeout=5,check=False)
     if proc.returncode: raise RuntimeError(f"file_oracle_failed:{path.name}:{proc.stderr[:200]}")
     return proc.stdout.strip()
 def main():
+    ap=argparse.ArgumentParser(); ap.add_argument("--out",type=Path,default=Path("training_data/seed/v0.7-cross-format-oracle/records.jsonl")); args=ap.parse_args()
     fixtures=[
         (ROOT/"tests/fixtures/pe_minimal_x64.exe","PE"),
         (ROOT/"tests/fixtures/macho_x86_64_fixture.o","Mach-O"),
@@ -56,11 +60,11 @@ def main():
           "evidence":[{"type":"independent_cross_format_oracle","observation":outcome,"matched_fields":sorted(k for k,v in checks.items() if v),"mismatched_fields":sorted(k for k,v in checks.items() if not v)}],
           "label":{"status":"unreviewed","value":None,"basis":"Format/header oracle agreement only; no security verdict.","reviewer_or_oracle":oracle,"confidence":None,"scope":"PE/Mach-O format identification and selected header metadata only."},
           "limitations":["Independent parser/tool agreement is limited to listed fields.","No binary execution was performed.","No vulnerability-positive or verified-negative label is asserted."],
-          "split_group":"first-party-cross-format-fixtures"})
-    out=ROOT/"training_data/seed/v0.7-cross-format-oracle/records.jsonl"
+          "split_group":fixture_split_group(path)})
+    out=args.out if args.out.is_absolute() else ROOT/args.out
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("".join(json.dumps(x,sort_keys=True,separators=(",",":"))+chr(10) for x in rows),encoding="utf-8")
-    manifest={"dataset_version":"0.7-cross-format-oracle","records_file":out.relative_to(ROOT).as_posix(),"record_count":len(rows),"artifact_count":len(rows),"source_revision":rev,"collected_at":stamp,"oracles":["pefile","file(1)"],"outcomes":outcomes,"security_labels":"none; all unreviewed","raw_artifacts_copied":False}
+    manifest={"dataset_version":"0.7-cross-format-oracle","records_file":out.relative_to(ROOT).as_posix() if out.is_relative_to(ROOT) else str(out),"record_count":len(rows),"artifact_count":len(rows),"source_revision":rev,"collected_at":stamp,"oracles":["pefile","file(1)"],"outcomes":outcomes,"security_labels":"none; all unreviewed","raw_artifacts_copied":False}
     (out.parent/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+chr(10),encoding="utf-8")
     print(json.dumps(manifest,indent=2,sort_keys=True))
 if __name__=="__main__": main()

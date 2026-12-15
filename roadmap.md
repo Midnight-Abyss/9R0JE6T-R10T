@@ -214,3 +214,11 @@ Report progress separately for implementation, tests, independent-oracle validat
 - All four controlled format/architecture checks pass. All artifacts share one split group to prevent cross-target source leakage between train/validation/test partitions.
 - Dataset generation provenance now tracks the latest source-corpus commit rather than HEAD, avoiding unrelated commits changing generated evidence.
 - Remaining: independent WASM validator, big-endian ELF, additional ABI variants, PE32/ARM64 and Mach-O arm64/fat validation, and deeper section/relocation/symbol differential comparisons.
+
+
+## Execution checkpoint — cross-version split integrity
+
+- Added a SHA-256 keyed union-find normalizer across all dataset versions. Identical artifact bytes now resolve to one canonical split group even when separate builders originally assigned different group IDs.
+- The audit found nine artifact hashes with cross-version group conflicts; normalization updated 297 records and eliminated all conflicts.
+- Idempotence verified: a second --check run made zero changes. Current corpus: 325 records, 184 unique artifacts, 4 connected split groups.
+- Four split groups are insufficient for meaningful held-out ML evaluation. Fine-tuning remains blocked pending substantially more independent artifact/source families and adjudicated labels.

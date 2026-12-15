@@ -1,6 +1,6 @@
 {
   "artifact_count": 106,
-  "collected_at": "2026-12-15T09:00:55+00:00",
+  "collected_at": "2026-12-12T03:55:58+00:00",
   "dataset_version": "0.5-elf-oracle",
   "oracle": "GNU readelf -h",
   "outcomes": {
@@ -12,5 +12,5 @@
   "record_count": 106,
   "records_file": "training_data/seed/v0.5-elf-oracle/records.jsonl",
   "security_labels": "none; all unreviewed",
-  "source_revision": "818a222649f907330d1a11f53cde7b74f76c72d3"
+  "source_revision": "00549622cf4e990e9e0a71f6bb4954211ee1332a"
 }

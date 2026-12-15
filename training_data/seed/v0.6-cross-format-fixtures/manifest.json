@@ -1,23 +1,28 @@
 {
-  "artifact_count": 5,
+  "artifact_count": 9,
   "artifact_sha256": [
+    "0547f054b4b0cbf404d9ae4d52af083e0ffa0a466bb99fa5aaa0fc0649749d4e",
     "24b53def544c00cb57534f32b596e2460aa90e9f2a9c32ffc086646cbe7fcff6",
     "331730615ed2468e245ae2840d8da2f0a360a798728c87604765154e86a2d4d0",
+    "4241a6870042b9517df3ce678cff988e2f1acb9083a8e6de07b38a3b511d97b0",
     "4ec00f755903b22cb04b17f92ac84d89cbed2722c30cc78982ba4531d1a5512d",
     "51ce4c450aa868dee8f152b9f21feda60a2241072c5a5fe70a2474a83026ff57",
+    "80ec0611f9d31992b88bc781301157f18177cd0572d0307f9db64472940bf99a",
+    "95f62af74238ed031cabb12df9e86d146f72d71c4153e282b42720630f234ecf",
     "99a7d2930111a750b4a314d1f2ca3f182654897a2b808c17020535552cf3b9e4"
   ],
-  "collected_at": "2026-12-15T09:09:01+00:00",
+  "collected_at": "2026-12-15T10:10:14+00:00",
   "dataset_version": "0.6-cross-format-fixtures",
   "formats": {
-    "ELF": 3,
+    "ELF": 6,
     "Mach-O": 1,
-    "PE": 1
+    "PE": 1,
+    "WASM": 1
   },
   "raw_artifacts_copied": false,
-  "record_count": 10,
+  "record_count": 18,
   "records_file": "training_data/seed/v0.6-cross-format-fixtures/records.jsonl",
   "schema": "training_data/schema.json",
   "security_labels": "none; all records are unreviewed fixture identity observations",
-  "source_revision": "1a6386e5bf3e6eabb69768ab6829c5160940c330"
+  "source_revision": "9534d9fcd18212d4b68905115705a266815a3c1b"
 }

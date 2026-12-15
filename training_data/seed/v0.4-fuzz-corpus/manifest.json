@@ -4,7 +4,7 @@
     "completed_without_uncaught_exception": 161,
     "no_supported_parser_dispatch": 18
   },
-  "collected_at": "2026-12-15T09:09:01+00:00",
+  "collected_at": "2026-12-15T10:10:14+00:00",
   "dataset_version": "0.4-fuzz-corpus",
   "formats": {
     "ELF": 106,
@@ -22,6 +22,6 @@
   "schema": "training_data/schema.json",
   "security_labels": "none; all records unreviewed",
   "source": "Git-tracked tests/fuzz_corpus only",
-  "source_revision": "1a6386e5bf3e6eabb69768ab6829c5160940c330",
+  "source_revision": "00549622cf4e990e9e0a71f6bb4954211ee1332a",
   "unique_artifact_count": 176
 }

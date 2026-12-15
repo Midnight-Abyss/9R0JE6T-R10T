@@ -73,3 +73,8 @@ Two first-party controlled fixtures were added in v0.6: a deterministic 1 KiB PE
 ## Cross-architecture controls
 
 A first-party C function was compiled to AArch64, ARMv7, RISC-V64, and wasm32 outputs. GNU readelf independently confirmed ELF class, machine, and relocatable object type for the three native object files; Morrow's ELF analyzer agreed. file(1) confirmed the WASM module container, and Morrow's bytecode engine recognized WASM v1, its Code section, and decoded instructions. The WASM check is deliberately weaker than a standards-compliant validator because no independent wasm validation engine is installed. All labels remain unreviewed.
+
+
+## Cross-version split-leakage audit
+
+A global SHA-256 audit found nine artifacts represented under inconsistent split-group identifiers across corpus versions. The split normalizer merged connected groups transitively so duplicate artifact bytes cannot be assigned to different data partitions. It rewrote 297 records; a second check-only pass reported zero changes and zero remaining artifact-hash/group conflicts. The current corpus has 184 unique artifacts but only four connected split groups. That is too few independent groups for a defensible train/validation/test evaluation, so the dataset is not ML-split-ready and must not be fine-tuned on yet.

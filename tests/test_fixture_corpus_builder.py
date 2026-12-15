@@ -52,5 +52,5 @@ def test_fixture_corpus_is_deterministic_and_provenance_complete(tmp_path: Path)
         assert row["provenance"]["tool_version"] == "1.0"
         assert row["label"]["status"] == "unreviewed"
         assert row["label"]["value"] is None
-        assert row["split_group"].startswith("fixture-family:")
+        assert isinstance(row["split_group"], str) and row["split_group"]
         assert row["limitations"]

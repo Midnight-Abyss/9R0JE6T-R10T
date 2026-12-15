@@ -4,7 +4,7 @@ This directory contains normalized, provenance-bearing analysis examples—not a
 
 ## Current status
 - Quality checkpoint: [quality_report.md](quality_report.md)
-- Versioned dataset manifest: manifest.json (313 records, 180 unique artifacts across the versioned evidence corpus)
+- Versioned dataset manifest: manifest.json (325 records, 184 unique artifacts across the versioned evidence corpus)
 - Schema: schema.json
 - Initial seed: seed/v0.1.jsonl
 - Manifest: seed/manifest.json
@@ -96,3 +96,8 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 - Rebuild with scripts/build_architecture_fixtures.sh. This requires Clang target support for aarch64-linux-gnu, armv7-linux-gnueabihf, riscv64-linux-gnu, and wasm32-unknown-unknown.
 - scripts/compare_architecture_fixtures.py compares the ELF class, machine, and ET_REL type with GNU readelf; WASM is checked with file(1) and Morrow's BytecodeManagedEngine. These are format/parser controls, not security labels. The WASM check is not a full WebAssembly specification validator.
 - Provenance revisions for generated datasets are now tied to the latest commit affecting their source corpus paths, rather than the moving repository HEAD. This prevents unrelated documentation or dataset commits from rewriting unchanged evidence records.
+
+
+## Dataset split integrity
+
+Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versions. It unions split groups whenever the same SHA-256 artifact appears in multiple versions, then rewrites all records to one canonical group. Run with --check in CI to fail if normalization would change records. Current snapshot: 184 unique artifacts, 4 connected split groups, zero artifact-hash/group conflicts. Four groups are not enough for a meaningful generalization split; the dataset is explicitly not ML-split-ready and remains not fine-tuning-ready.

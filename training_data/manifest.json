@@ -1,6 +1,6 @@
 {
   "dataset_name": "Morrow Binary Security Evidence Corpus",
-  "dataset_version": "0.7",
+  "dataset_version": "0.8",
   "schema": "training_data/schema.json",
   "versions": [
     {
@@ -51,9 +51,9 @@
       "version": "0.6-cross-format-fixtures",
       "records": "training_data/seed/v0.6-cross-format-fixtures/records.jsonl",
       "manifest": "training_data/seed/v0.6-cross-format-fixtures/manifest.json",
-      "record_count": 10,
-      "artifact_count": 5,
-      "purpose": "First-party ELF, PE32+ x86-64, and Mach-O x86-64 object fixtures",
+      "record_count": 18,
+      "artifact_count": 9,
+      "purpose": "First-party ELF, PE32+ x86-64, Mach-O x86-64, AArch64, ARMv7, RISC-V64, and WASM32 fixtures",
       "security_labels": "unreviewed only"
     },
     {
@@ -64,15 +64,27 @@
       "artifact_count": 2,
       "purpose": "Independent pefile/file(1) differential checks for controlled PE and Mach-O fixtures",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.8-architecture-matrix",
+      "records": "training_data/seed/v0.8-architecture-matrix/records.jsonl",
+      "manifest": "training_data/seed/v0.8-architecture-matrix/manifest.json",
+      "record_count": 4,
+      "artifact_count": 4,
+      "purpose": "Independent GNU readelf and Morrow bytecode checks across AArch64, ARMv7, RISC-V64, and WASM32",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 313,
-  "total_artifacts": 180,
+  "total_records": 325,
+  "total_artifacts": 184,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded regression and independent format-oracle evidence. All records remain unreviewed; not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 313,
-  "unique_artifacts": 180,
-  "quality_report": "training_data/quality_report.md"
+  "note": "Expanded cross-format and architecture-controlled parser evidence. All labels remain unreviewed; corpus is not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 325,
+  "unique_artifacts": 184,
+  "quality_report": "training_data/quality_report.md",
+  "split_group_count": 4,
+  "split_integrity_verified": true,
+  "split_ready_for_ml": false
 }
