@@ -104,6 +104,14 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(rep.container_type, "ANDROID_APK")
         self.assertTrue(rep.is_container)
         self.assertEqual(rep.bundler_metadata["dex_files_count"], 1)
+        patching = rep.bundler_metadata["android_patching"]
+        self.assertEqual(patching["status"], "analysis_only")
+        self.assertFalse(patching["patching_supported"])
+        self.assertFalse(patching["patch_applied"])
+        self.assertFalse(patching["input_mutated"])
+        self.assertEqual(patching["accepted_gates"], 0)
+        self.assertEqual(patching["required_gates"], 8)
+        self.assertEqual(len(patching["blockers"]), 8)
         self.assertIn("lib/arm64-v8a/libcrypto_jni.so", rep.bundler_metadata["native_jni_libraries"])
         self.assertGreaterEqual(rep.executable_payloads_count, 2)
 

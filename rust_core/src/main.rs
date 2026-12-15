@@ -187,6 +187,8 @@ fn main() {
                     "decoded_instructions": dex.decoded_instructions,
                     "basic_blocks": dex.basic_blocks,
                     "cfg_edges": dex.cfg_edges,
+                    "switch_targets": dex.switch_targets,
+                    "exception_edges": dex.exception_edges,
                     "method_samples": dex.methods,
                     "errors": dex.errors
                 })
@@ -488,6 +490,7 @@ fn main() {
                     "class_count":dex.class_count,"defined_methods":dex.defined_methods,
                     "code_items":dex.code_items,"decoded_instructions":dex.decoded_instructions,
                     "basic_blocks":dex.basic_blocks,"cfg_edges":dex.cfg_edges,
+                    "switch_targets":dex.switch_targets,"exception_edges":dex.exception_edges,
                     "method_samples":dex.methods,"errors":dex.errors
                 }));
             }

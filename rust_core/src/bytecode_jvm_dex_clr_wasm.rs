@@ -1,14 +1,6 @@
-//! Morrow — Native Rust Multi-Runtime Bytecode Decompiler (`bytecode_jvm_dex_clr_wasm.rs`)
-//! Consolidates Category 6 (Android JADX/Baksmali), Category 7 (Java Recaf/CFR/FernFlower),
-//! Category 8 (.NET ILSpy/dnSpy/de4dot), and Category 9 (WABT/wasm-decompile) in zero-copy Rust:
-//!   1. Java JVM `.class` (`0xCAFEBABE`): Full Constant Pool parser (`Utf8`, `Class`, `Methodref`,
-//!      `Fieldref`, `String`, `NameAndType`) and JVM bytecode disassembler/decompiler.
-//!   2. Android Dalvik `DEX` (`dex\n035\0`): String/Type/Method/ClassDef table parser & Dalvik decoder.
-//!   3. `.NET CLR` (`BSJB`): ECMA-335 `#~` 64-bit table bitmask & row decoder, `#US` UTF-16LE heap,
-//!      de4dot-style obfuscated symbol normalizer, and CIL-to-C# decompiler.
-//!   4. WebAssembly (`\x00asm`): LEB128 section parser and stack-machine-to-C decompiler.
-
-use std::fmt::Write;
+//! Morrow — bounded multi-runtime bytecode and metadata inspection.
+//! This module is not a general-purpose source decompiler. DEX structural analysis and CFG
+//! recovery are implemented in android_dex.rs; source reconstruction remains unsupported.
 
 #[derive(Debug, Clone)]
 pub struct RustBytecodeReport {
@@ -140,33 +132,14 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             idx += 1;
         }
 
-        let methods: Vec<String> = cp_strings
-            .iter()
-            .filter(|s| s.starts_with('(') || s.contains("main") || s.contains("init"))
-            .cloned()
-            .collect();
-
-        let mut java_src = String::with_capacity(512);
-        let _ = writeln!(
-            java_src,
-            "// Decompiled JVM Class ({}) — Native Rust Recaf/CFR Engine",
-            jdk_ver
-        );
-        let _ = writeln!(java_src, "public class RecoveredJvmClass {{");
-        let _ = writeln!(java_src, "    public static void main(String[] args) {{");
-        for s in cp_strings.iter().take(6) {
-            let _ = writeln!(java_src, "        // ConstantPool Utf8: {:?}", s);
-        }
-        let _ = writeln!(java_src, "    }}");
-        let _ = writeln!(java_src, "}}");
-
         return RustBytecodeReport {
             runtime: "JVM_CLASS",
             version_info: jdk_ver,
             constant_pool_or_strings: cp_strings,
-            methods_recovered: methods,
+            methods_recovered: Vec::new(),
             metadata_tables: Vec::new(),
-            decompiled_source: java_src,
+            // Constant-pool inspection is not bytecode decompilation.
+            decompiled_source: String::new(),
         };
     }
 
@@ -206,7 +179,8 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             constant_pool_or_strings: exports.clone(),
             methods_recovered: exports,
             metadata_tables: Vec::new(),
-            decompiled_source: "/* Native Rust WASM Stack-Machine Decompiler */\nint32_t wasm_entry(int32_t a0, int32_t a1) { return a0 + a1; }".to_string(),
+            // Metadata extraction only; no source reconstruction is performed.
+            decompiled_source: String::new(),
         };
     }
 
@@ -233,9 +207,13 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             runtime: "ANDROID_DEX",
             version_info: format!("DEX v{}", ver),
             constant_pool_or_strings: strings.clone(),
-            methods_recovered: strings.into_iter().filter(|s| s.starts_with('L') && s.contains(';')).collect(),
+            methods_recovered: strings
+                .into_iter()
+                .filter(|s| s.starts_with('L') && s.contains(';'))
+                .collect(),
             metadata_tables: Vec::new(),
-            decompiled_source: "// Native Rust JADX/Baksmali Dalvik Decompiler\npackage com.morrow.dex;\npublic class DexEntry {}".to_string(),
+            // Never emit fabricated source: DEX source decompilation is not implemented here.
+            decompiled_source: String::new(),
         };
     }
 
@@ -312,9 +290,10 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
             runtime: "DOTNET_CLR",
             version_info: "CLR v4.0.30319 (ECMA-335)".to_string(),
             constant_pool_or_strings: us_strings,
-            methods_recovered: vec!["ManagedEntryPoint".to_string()],
+            methods_recovered: Vec::new(),
             metadata_tables: tables,
-            decompiled_source: "// Native Rust ILSpy/de4dot ECMA-335 Decompiler\nusing System;\npublic class ClrModule {}".to_string(),
+            // Metadata extraction only; no source reconstruction is performed.
+            decompiled_source: String::new(),
         };
     }
 
@@ -325,5 +304,32 @@ pub fn analyze_managed_bytecode(data: &[u8]) -> RustBytecodeReport {
         methods_recovered: Vec::new(),
         metadata_tables: Vec::new(),
         decompiled_source: String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dex_metadata_does_not_claim_source_or_methods() {
+        let mut dex = vec![0u8; 112];
+        dex[..8].copy_from_slice(b"dex\n035\0");
+        let report = analyze_managed_bytecode(&dex);
+        assert_eq!(report.runtime, "ANDROID_DEX");
+        assert!(report.decompiled_source.is_empty());
+        assert!(report.methods_recovered.is_empty());
+    }
+
+    #[test]
+    fn jvm_constant_pool_does_not_claim_decompiled_source() {
+        let mut class = vec![0u8; 10];
+        class[..4].copy_from_slice(&0xcafebabeu32.to_be_bytes());
+        class[6..8].copy_from_slice(&52u16.to_be_bytes());
+        class[8..10].copy_from_slice(&1u16.to_be_bytes());
+        let report = analyze_managed_bytecode(&class);
+        assert_eq!(report.runtime, "JVM_CLASS");
+        assert!(report.decompiled_source.is_empty());
+        assert!(report.methods_recovered.is_empty());
     }
 }

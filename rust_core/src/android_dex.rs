@@ -20,6 +20,8 @@ pub struct DexAnalysis {
     pub decoded_instructions: usize,
     pub basic_blocks: usize,
     pub cfg_edges: usize,
+    pub switch_targets: usize,
+    pub exception_edges: usize,
     pub methods: Vec<String>,
     pub errors: Vec<String>,
 }
@@ -87,18 +89,45 @@ fn uleb(d: &[u8], p: &mut usize) -> Result<u32, String> {
 }
 fn read_string(d: &[u8], off: u32) -> Result<String, String> {
     let mut p = off as usize;
-    let _utf16_len = uleb(d, &mut p)?;
-    let end = d
-        .get(p..)
-        .ok_or("dex_string_offset_invalid")?
-        .iter()
-        .position(|b| *b == 0)
-        .map(|n| p + n)
-        .ok_or("dex_string_unterminated")?;
-    // MUTF-8 ASCII and valid UTF-8 are preserved. Non-standard MUTF-8 sequences are replaced,
-    // never interpreted as executable content.
-    Ok(String::from_utf8_lossy(&d[p..end]).into_owned())
+    let expected_utf16 = uleb(d, &mut p)? as usize;
+    let mut units = Vec::<u16>::with_capacity(expected_utf16.min(1_000_000));
+    loop {
+        let b = *d.get(p).ok_or("dex_string_unterminated")?;
+        p += 1;
+        if b == 0 {
+            break;
+        }
+        let unit = if b & 0x80 == 0 {
+            b as u16
+        } else if b & 0xe0 == 0xc0 {
+            let b2 = *d.get(p).ok_or("dex_mutf8_truncated")?;
+            p += 1;
+            if b2 & 0xc0 != 0x80 || (b == 0xc0 && b2 != 0x80) || b == 0xc1 {
+                return Err("dex_mutf8_invalid_continuation".into());
+            }
+            (((b & 0x1f) as u16) << 6) | (b2 & 0x3f) as u16
+        } else if b & 0xf0 == 0xe0 {
+            let b2 = *d.get(p).ok_or("dex_mutf8_truncated")?;
+            let b3 = *d.get(p + 1).ok_or("dex_mutf8_truncated")?;
+            p += 2;
+            if b2 & 0xc0 != 0x80 || b3 & 0xc0 != 0x80 || (b == 0xe0 && b2 < 0xa0) {
+                return Err("dex_mutf8_invalid_continuation".into());
+            }
+            (((b & 0x0f) as u16) << 12) | (((b2 & 0x3f) as u16) << 6) | (b3 & 0x3f) as u16
+        } else {
+            return Err("dex_mutf8_invalid_lead".into());
+        };
+        units.push(unit);
+        if units.len() > expected_utf16.saturating_add(2) {
+            return Err("dex_mutf8_length_exceeded".into());
+        }
+    }
+    if units.len() != expected_utf16 {
+        return Err("dex_mutf8_utf16_length_mismatch".into());
+    }
+    Ok(String::from_utf16_lossy(&units))
 }
+
 fn insn_width(op: u8) -> usize {
     match op {
         0x00..=0x09 => [1, 1, 2, 3, 1, 2, 3, 1, 2, 3][op as usize],
@@ -144,85 +173,255 @@ fn signed32(lo: u16, hi: u16) -> i32 {
     ((hi as u32) << 16 | lo as u32) as i32
 }
 
-fn recover_cfg(units: &[u16]) -> (usize, usize, usize) {
+fn instruction_width_at(units: &[u16], pc: usize) -> Option<(usize, bool)> {
+    let first = *units.get(pc)?;
+    let op = (first & 0xff) as u8;
+    let payload_kind = (first >> 8) as u8;
+    let width = if op == 0 && payload_kind == 1 {
+        4usize.checked_add((units.get(pc + 1).copied()? as usize).checked_mul(2)?)?
+    } else if op == 0 && payload_kind == 2 {
+        2usize.checked_add((units.get(pc + 1).copied()? as usize).checked_mul(4)?)?
+    } else if op == 0 && payload_kind == 3 {
+        let elem_width = units.get(pc + 1).copied()? as usize;
+        let n =
+            units.get(pc + 2).copied()? as usize | ((units.get(pc + 3).copied()? as usize) << 16);
+        let bytes = elem_width.checked_mul(n)?;
+        4usize.checked_add(bytes.checked_add(1)? / 2)?
+    } else {
+        insn_width(op)
+    };
+    if width == 0 || pc.checked_add(width)? > units.len() {
+        return None;
+    }
+    Some((width, op == 0 && (1..=3).contains(&payload_kind)))
+}
+
+fn instruction_starts(units: &[u16]) -> BTreeSet<usize> {
+    let mut starts = BTreeSet::new();
+    let mut pc = 0usize;
+    while pc < units.len() {
+        let Some((width, is_payload)) = instruction_width_at(units, pc) else {
+            break;
+        };
+        if !is_payload {
+            starts.insert(pc);
+        }
+        pc += width;
+    }
+    starts
+}
+
+fn recover_cfg(units: &[u16]) -> (usize, usize, usize, usize) {
     if units.is_empty() {
-        return (0, 0, 0);
+        return (0, 0, 0, 0);
     }
     let mut leaders = BTreeSet::new();
     leaders.insert(0usize);
     let mut edges = BTreeSet::new();
+    let mut switch_targets = BTreeSet::new();
+    let mut instruction_starts = BTreeSet::new();
     let mut decoded = 0usize;
     let mut pc = 0usize;
     while pc < units.len() && decoded < MAX_CODE_UNITS {
         let first = units[pc];
         let op = (first & 0xff) as u8;
-        let width = if op == 0 && first >> 8 == 1 {
-            if pc + 4 <= units.len() {
-                4 + units[pc + 1] as usize * 2
-            } else {
-                break;
-            }
-        } else if op == 0 && first >> 8 == 2 {
-            if pc + 2 <= units.len() {
-                2 + units[pc + 1] as usize * 4
-            } else {
-                break;
-            }
-        } else if op == 0 && first >> 8 == 3 {
-            if pc + 4 <= units.len() {
-                let elem_width = units[pc + 1] as usize;
-                let n = units[pc + 2] as usize | ((units[pc + 3] as usize) << 16);
-                let bytes = elem_width.saturating_mul(n);
-                4 + bytes.saturating_add(1) / 2
-            } else {
-                break;
-            }
-        } else {
-            insn_width(op)
-        };
-        if width == 0
-            || pc
-                .checked_add(width)
-                .filter(|e| *e <= units.len())
-                .is_none()
-        {
+        let Some((width, is_payload)) = instruction_width_at(units, pc) else {
             break;
+        };
+        if !is_payload {
+            decoded += 1;
+            instruction_starts.insert(pc);
         }
-        decoded += 1;
         let next = pc + width;
-        let mut branch: Option<usize> = None;
         let conditional = (0x32..=0x3d).contains(&op);
         let is_goto = (0x28..=0x2a).contains(&op);
         let is_switch = matches!(op, 0x2b | 0x2c);
         let is_terminator = matches!(op, 0x0e..=0x11 | 0x27);
+        let mut branch: Option<i64> = None;
         match op {
-            0x28 => branch = Some((pc as i64 + ((first >> 8) as i8 as i64)) as usize),
-            0x29 => branch = Some((pc as i64 + signed16(units[pc + 1]) as i64) as usize),
-            0x2a => {
-                branch = Some((pc as i64 + signed32(units[pc + 1], units[pc + 2]) as i64) as usize)
-            }
-            0x32..=0x3d => branch = Some((pc as i64 + signed16(units[pc + 1]) as i64) as usize),
+            0x28 => branch = Some((first >> 8) as i8 as i64),
+            0x29 => branch = Some(signed16(units[pc + 1]) as i64),
+            0x2a => branch = Some(signed32(units[pc + 1], units[pc + 2]) as i64),
+            0x32..=0x3d => branch = Some(signed16(units[pc + 1]) as i64),
             _ => {}
         }
-        if let Some(target) = branch {
-            if target < units.len() {
+        if let Some(offset) = branch {
+            let target = pc as i64 + offset;
+            if target >= 0 && (target as usize) < units.len() {
+                let target = target as usize;
                 leaders.insert(target);
                 edges.insert((pc, target));
             }
         }
-        if conditional || is_goto || is_switch || is_terminator {
+        if is_switch {
+            let payload_signed = pc as i64 + signed32(units[pc + 1], units[pc + 2]) as i64;
+            if payload_signed >= 0 {
+                let payload = payload_signed as usize;
+                if payload < units.len() {
+                    let ident = units[payload];
+                    let count = units.get(payload + 1).copied().unwrap_or(0) as usize;
+                    let target_base = match (op, ident) {
+                        (0x2b, 0x0100)
+                            if payload
+                                .checked_add(4 + count.saturating_mul(2))
+                                .is_some_and(|e| e <= units.len()) =>
+                        {
+                            Some(payload + 4)
+                        }
+                        (0x2c, 0x0200)
+                            if payload
+                                .checked_add(2 + count.saturating_mul(4))
+                                .is_some_and(|e| e <= units.len()) =>
+                        {
+                            Some(payload + 2 + count * 2)
+                        }
+                        _ => None,
+                    };
+                    if let Some(base) = target_base {
+                        for n in 0..count {
+                            let lo = units[base + n * 2];
+                            let hi = units[base + n * 2 + 1];
+                            let target = pc as i64 + signed32(lo, hi) as i64;
+                            if target >= 0 && (target as usize) < units.len() {
+                                let target = target as usize;
+                                leaders.insert(target);
+                                edges.insert((pc, target));
+                                switch_targets.insert(target);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if conditional || is_switch || is_terminator {
             if next < units.len() {
                 leaders.insert(next);
                 if conditional || is_switch {
                     edges.insert((pc, next));
                 }
             }
+        } else if is_goto {
+            // Unconditional branches do not fall through.
         }
         pc = next;
     }
-    // Convert instruction-level branch/fallthrough endpoints into a conservative block graph.
-    let blocks = leaders.len();
-    (decoded, blocks, edges.len())
+    // Branches into payload data or the middle of an instruction are discarded.
+    leaders.retain(|pc| instruction_starts.contains(pc));
+    edges.retain(|(_, target)| instruction_starts.contains(target));
+    switch_targets.retain(|pc| instruction_starts.contains(pc));
+    (decoded, leaders.len(), edges.len(), switch_targets.len())
+}
+
+fn sleb(d: &[u8], p: &mut usize) -> Result<i32, String> {
+    let mut result = 0u32;
+    let mut shift = 0;
+    let mut byte;
+    loop {
+        byte = *d.get(*p).ok_or("dex_sleb_truncated")?;
+        *p += 1;
+        result |= ((byte & 0x7f) as u32)
+            .checked_shl(shift)
+            .ok_or("dex_sleb_overflow")?;
+        shift += 7;
+        if byte & 0x80 == 0 {
+            break;
+        }
+        if shift >= 35 {
+            return Err("dex_sleb_overflow".into());
+        }
+    }
+    if shift < 32 && byte & 0x40 != 0 {
+        result |= (!0u32) << shift;
+    }
+    Ok(result as i32)
+}
+
+fn recover_exception_edges(
+    d: &[u8],
+    code_item: usize,
+    insns_size: usize,
+    units: &[u16],
+    data_end: usize,
+) -> Result<usize, String> {
+    let tries_size = u16le(d, code_item + 6).ok_or("dex_code_item_tries_truncated")? as usize;
+    if tries_size == 0 {
+        return Ok(0);
+    }
+    let insns_end = code_item
+        .checked_add(16 + insns_size.checked_mul(2).ok_or("dex_code_size_overflow")?)
+        .ok_or("dex_code_size_overflow")?;
+    let tries_off = insns_end
+        .checked_add(if insns_size % 2 == 1 { 2 } else { 0 })
+        .ok_or("dex_try_offset_overflow")?;
+    let tries_bytes = tries_size.checked_mul(8).ok_or("dex_try_size_overflow")?;
+    let handlers_off = tries_off
+        .checked_add(tries_bytes)
+        .ok_or("dex_try_offset_overflow")?;
+    if handlers_off > data_end || handlers_off > d.len() {
+        return Err("dex_try_items_out_of_bounds".into());
+    }
+    let mut p = handlers_off;
+    let handler_count = uleb(d, &mut p)? as usize;
+    if handler_count > MAX_METHODS {
+        return Err("dex_handler_count_limit".into());
+    }
+    let mut handlers = BTreeMap::<usize, Vec<usize>>::new();
+    for _ in 0..handler_count {
+        let relative = p - handlers_off;
+        let signed_size = sleb(d, &mut p)?;
+        let typed_count = signed_size.unsigned_abs() as usize;
+        if typed_count > MAX_ITEMS {
+            return Err("dex_handler_type_count_limit".into());
+        }
+        let mut targets = Vec::with_capacity(typed_count + 1);
+        for _ in 0..typed_count {
+            let _type_idx = uleb(d, &mut p)?;
+            let address = uleb(d, &mut p)? as usize;
+            if address >= insns_size {
+                return Err("dex_handler_address_invalid".into());
+            }
+            targets.push(address);
+        }
+        if signed_size <= 0 {
+            let address = uleb(d, &mut p)? as usize;
+            if address >= insns_size {
+                return Err("dex_catch_all_address_invalid".into());
+            }
+            targets.push(address);
+        }
+        handlers.insert(relative, targets);
+        if p > data_end {
+            return Err("dex_handler_list_out_of_bounds".into());
+        }
+    }
+    let mut edges = BTreeSet::new();
+    let starts = instruction_starts(units);
+    for i in 0..tries_size {
+        let t = tries_off + i * 8;
+        let start = u32le(d, t).ok_or("dex_try_item_truncated")? as usize;
+        let count = u16le(d, t + 4).ok_or("dex_try_item_truncated")? as usize;
+        let handler_off = u16le(d, t + 6).ok_or("dex_try_item_truncated")? as usize;
+        let end = start.checked_add(count).ok_or("dex_try_range_overflow")?;
+        if count == 0
+            || end > insns_size
+            || !starts.contains(&start)
+            || (end < insns_size && !starts.contains(&end))
+        {
+            return Err("dex_try_range_invalid".into());
+        }
+        let targets = handlers
+            .get(&handler_off)
+            .ok_or("dex_try_handler_offset_invalid")?;
+        for target in targets {
+            if !starts.contains(target) {
+                return Err("dex_handler_target_not_instruction_boundary".into());
+            }
+            for source in starts.range(start..end) {
+                edges.insert((*source, *target));
+            }
+        }
+    }
+    Ok(edges.len())
 }
 
 pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
@@ -381,11 +580,15 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
             for n in 0..insns_size {
                 units.push(u16le(d, p + 16 + n * 2).ok_or("dex_instruction_truncated")?);
             }
-            let (insns, blocks, edges) = recover_cfg(&units);
+            let (insns, blocks, edges, switch_targets) = recover_cfg(&units);
+            let exception_edges =
+                recover_exception_edges(d, p, insns_size, &units, data_section_end)?;
             out.code_items += 1;
             out.decoded_instructions += insns;
             out.basic_blocks += blocks;
             out.cfg_edges += edges;
+            out.switch_targets += switch_targets;
+            out.exception_edges += exception_edges;
             if out.methods.len() < 100 {
                 out.methods.push(
                     method_names
@@ -436,15 +639,72 @@ mod tests {
     fn cfg_recovers_conditional_branch_and_return() {
         // if-eqz v0, +2 ; return-void ; return-void
         let units = [0x0038u16, 0x0003, 0x000e, 0x000e];
-        let (insns, blocks, edges) = recover_cfg(&units);
+        let (insns, blocks, edges, _) = recover_cfg(&units);
         assert_eq!(insns, 3);
         assert!(blocks >= 3);
         assert!(edges >= 2);
     }
     #[test]
+    fn cfg_discards_branch_target_inside_payload_data() {
+        let units = [0x0428u16, 0x0100, 0x0001, 0x0000, 0x000e, 0x000e];
+        let (_, _, edges, _) = recover_cfg(&units);
+        assert_eq!(edges, 0);
+    }
+    #[test]
+    fn cfg_resolves_packed_switch_payload_targets() {
+        // packed-switch v0, payload at pc 4; two case offsets target return instructions.
+        let units = [
+            0x002b, 0x0004, 0x0000, 0x000e, 0x0100, 0x0002, 0x0000, 0x0000, 0x000c, 0x0000, 0x000d,
+            0x0000, 0x000e, 0x000e,
+        ];
+        let (_, _, _, targets) = recover_cfg(&units);
+        assert_eq!(targets, 2);
+    }
+    #[test]
+    fn cfg_resolves_sparse_switch_payload_targets() {
+        let units = [
+            0x002c, 0x0004, 0x0000, 0x000e, 0x0200, 0x0001, 0x0005, 0x0000, 0x000a, 0x0000, 0x000e,
+        ];
+        let (_, _, _, targets) = recover_cfg(&units);
+        assert_eq!(targets, 1);
+    }
+    #[test]
+    fn exception_handler_edges_are_recovered_from_try_items() {
+        let mut d = vec![0u8; 31];
+        d[6..8].copy_from_slice(&1u16.to_le_bytes()); // tries_size
+        d[12..16].copy_from_slice(&2u32.to_le_bytes()); // two code units
+        d[20..24].copy_from_slice(&0u32.to_le_bytes()); // try start
+        d[24..26].copy_from_slice(&2u16.to_le_bytes()); // try length
+        d[26..28].copy_from_slice(&1u16.to_le_bytes()); // handler offset
+        d[28] = 1; // handler list size
+        d[29] = 0; // catch-all only (zero typed handlers)
+        d[30] = 1; // handler address
+        let units = [0x0000, 0x000e];
+        assert_eq!(
+            recover_exception_edges(&d, 0, 2, &units, d.len()).unwrap(),
+            2
+        );
+    }
+    #[test]
+    fn mutf8_rejects_overlong_non_null_sequence() {
+        assert!(read_string(&[1, 0xc0, 0x81, 0], 0).is_err());
+    }
+    #[test]
+    fn mutf8_decodes_nul_and_surrogate_pair() {
+        let mut d = vec![0x03, 0xc0, 0x80, 0xed, 0xa0, 0xbd, 0xed, 0xba, 0x80, 0x00];
+        assert_eq!(read_string(&d, 0).unwrap(), "\0🚀");
+        d[0] = 0x02;
+        assert!(read_string(&d, 0).is_err());
+    }
+    #[test]
+    fn sleb_decodes_negative_handler_size() {
+        let mut p = 0;
+        assert_eq!(sleb(&[0x7f], &mut p).unwrap(), -1);
+    }
+    #[test]
     fn cfg_stops_on_truncated_instruction() {
         let units = [0x0014u16];
-        let (insns, _, _) = recover_cfg(&units);
+        let (insns, _, _, _) = recover_cfg(&units);
         assert_eq!(insns, 0);
     }
 }

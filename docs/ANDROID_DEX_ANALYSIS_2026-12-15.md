@@ -27,13 +27,13 @@ All four DEX files passed the current parser and checksum checks with no parser 
 ## Limitations / not yet implemented
 
 - No Java/Kotlin source decompilation or SSA/data-flow analysis.
-- Switch payload target edges are not yet expanded; current switch handling only preserves the fall-through boundary.
-- Exception-handler CFG edges, try/catch handler parsing, debug-info streams, annotations and full prototype signatures are not yet surfaced.
-- MUTF-8 decoding is currently lossy for non-standard sequences; full modified UTF-8 / surrogate handling remains open.
+- Packed-switch and sparse-switch payload targets are expanded with bounds checks. Branches landing inside payload data or the middle of an instruction are discarded.
+- Try-item and encoded catch-handler lists are parsed; conservative exceptional transfer edges are counted. This is not yet a verifier-grade CFG and does not model exact exception throwability or every runtime edge.
+- DEX modified UTF-8 is decoded to UTF-16 code units, including encoded NUL and surrogate pairs; malformed and overlong encodings are rejected.
 - The SHA-1 DEX signature and map-list consistency are not yet validated.
 - The instruction decoder is a structural width walker, not a complete semantic disassembler; unsupported/reserved opcodes need stricter version-aware handling.
 - This is static analysis only; no Android runtime, ART execution, emulator or device validation was performed.
 
 ## Validation
 
-Rust all-target tests: 66 library tests and 2 CLI tests passed after the final parser changes. The full Python suite passed with 1,311 tests, 8 skips and 129 subtests. A Python ArchiveContainerTriageEngine end-to-end run on the official F-Droid APK surfaced all three DEX reports and aggregated 129,161 defined methods, 124,044 code items, 1,896,871 decoded instructions, 411,818 conservative block leaders and 317,116 branch/fall-through edges. Real release-binary runs were performed on the official F-Droid APK and the supplementary Facebook sample.
+Rust all-target tests after this increment: 76 library tests and 2 CLI tests (subject to final run below). The full Python suite is tracked in the final phase acceptance record. Release-binary runs were performed on the official F-Droid APK and the supplementary Facebook sample. Current official F-Droid totals: 129,161 defined methods, 124,044 code items, 1,895,598 decoded instructions, 409,322 conservative block leaders, 320,658 branch/fall-through edges, 3,566 switch targets and 92,929 conservative exceptional transfer edges.
