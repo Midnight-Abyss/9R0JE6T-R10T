@@ -9249,6 +9249,279 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "fixture-kmod-ac1a2e610ab1de16",
+          "evidence_class": "generated_fixture",
+          "sha256": "ac1a2e610ab1de16b8af6823cafcb94b1bf8419e91258a6b26da31bbe00e8e41",
+          "artifact": {
+            "name": "morrow_mod_fixture_01.ko.fixture",
+            "size_bytes": 1168,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "x86-64 (AMD64)",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_01.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-f203ce333fd076f4",
+          "evidence_class": "generated_fixture",
+          "sha256": "f203ce333fd076f43657533e813886524384e618f8cf699e5ec8f7241d86c099",
+          "artifact": {
+            "name": "morrow_mod_fixture_02.ko.fixture",
+            "size_bytes": 1344,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "AArch64 (ARM 64-bit)",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_02.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-bb8e04cecbc4d054",
+          "evidence_class": "generated_fixture",
+          "sha256": "bb8e04cecbc4d0548a96ade931dea58e775402f64c3d64745b9e43cd8f9342a3",
+          "artifact": {
+            "name": "morrow_mod_fixture_03.ko.fixture",
+            "size_bytes": 1168,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "ARM (32-bit)",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_03.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-88068e92fbb09032",
+          "evidence_class": "generated_fixture",
+          "sha256": "88068e92fbb0903260cc7f8d167c7c1c1254de42bda43d499c61d50faee096c1",
+          "artifact": {
+            "name": "morrow_mod_fixture_04.ko.fixture",
+            "size_bytes": 1176,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "MIPS",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_04.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-85f9f343c4caa00f",
+          "evidence_class": "generated_fixture",
+          "sha256": "85f9f343c4caa00f1a578b3d1c3d499cec9bdf00eb56cacc2b6a2bf0284f7c31",
+          "artifact": {
+            "name": "morrow_mod_fixture_05.ko.fixture",
+            "size_bytes": 1336,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "PowerPC64",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_05.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-b339f44e008a888b",
+          "evidence_class": "generated_fixture",
+          "sha256": "b339f44e008a888b8d7f9080444ec581f1287f4c83fc06877742acebb9ef995d",
+          "artifact": {
+            "name": "morrow_mod_fixture_06.ko.fixture",
+            "size_bytes": 1344,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "RISC-V",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_06.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-kmod-aee9697ecf988153",
+          "evidence_class": "generated_fixture",
+          "sha256": "aee9697ecf9881530e40ecbffb4e829d8122d73e2fefe78bc7e97366e9e9ed8d",
+          "artifact": {
+            "name": "morrow_mod_fixture_07.ko.fixture",
+            "size_bytes": 1168,
+            "format": "ELF ET_REL synthetic kernel-module fixture",
+            "architecture": "x86-64 (AMD64)",
+            "download_url": null,
+            "source_path": "module-fixtures/morrow_mod_fixture_07.ko.fixture"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/31a334332f57de8c96f75650ff925b6f6ea63fb5/scripts/generate_kernel_module_fixtures.py",
+            "revision_or_release": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_kernel_module_fixtures.py; deterministic ELF ET_REL fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Synthetic module-shaped ELF fixture; GPL modinfo string is test metadata, not upstream module code."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "engine": "KernelModuleAnalyzer",
+              "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_kernel_module_fixtures.py@31a334332f57de8c96f75650ff925b6f6ea63fb5",
+            "build_family_id": "kernel-module-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -9560,6 +9833,123 @@
           "lineage": {
             "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
             "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-core-320688f8c9eb2253",
+          "evidence_class": "generated_fixture",
+          "sha256": "320688f8c9eb2253ece73c7aaa96b8cbe4e11212bda8ecc5195cf5063c707ff2",
+          "artifact": {
+            "name": "core_x86_64.core",
+            "size_bytes": 344,
+            "format": "ELF ET_CORE synthetic core-dump fixture",
+            "architecture": "x86-64 (AMD64)",
+            "download_url": null,
+            "source_path": "core-generated/core_x86_64.core"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/58f0375f1ad12a8c45f6c96cce5d6717093b1332/scripts/generate_core_dump_fixtures.py",
+            "revision_or_release": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_core_dump_fixtures.py; deterministic synthetic ELF ET_CORE generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic core-dump parser fixture; no process memory or third-party dump content."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "engine": "CoreDumpAnalyzer",
+              "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_core_dump_fixtures.py@58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "build_family_id": "core-dump-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-core-f5322238217ec45d",
+          "evidence_class": "generated_fixture",
+          "sha256": "f5322238217ec45d4dc3aa1d3c5434a34a3477a17c162addc3a1741bfa125471",
+          "artifact": {
+            "name": "core_aarch64.core",
+            "size_bytes": 384,
+            "format": "ELF ET_CORE synthetic core-dump fixture",
+            "architecture": "AArch64 (ARM 64-bit)",
+            "download_url": null,
+            "source_path": "core-generated/core_aarch64.core"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/58f0375f1ad12a8c45f6c96cce5d6717093b1332/scripts/generate_core_dump_fixtures.py",
+            "revision_or_release": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_core_dump_fixtures.py; deterministic synthetic ELF ET_CORE generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic core-dump parser fixture; no process memory or third-party dump content."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "engine": "CoreDumpAnalyzer",
+              "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_core_dump_fixtures.py@58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "build_family_id": "core-dump-fixture-set",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-core-81f141067bacd13f",
+          "evidence_class": "generated_fixture",
+          "sha256": "81f141067bacd13f1c1f45bf54ffc0dfa8dbcfcfdaa553603dffee64e54e9ccc",
+          "artifact": {
+            "name": "core_riscv.core",
+            "size_bytes": 376,
+            "format": "ELF ET_CORE synthetic core-dump fixture",
+            "architecture": "RISC-V",
+            "download_url": null,
+            "source_path": "core-generated/core_riscv.core"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/58f0375f1ad12a8c45f6c96cce5d6717093b1332/scripts/generate_core_dump_fixtures.py",
+            "revision_or_release": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_core_dump_fixtures.py; deterministic synthetic ELF ET_CORE generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic core-dump parser fixture; no process memory or third-party dump content."
+          },
+          "analysis_runs": [
+            {
+              "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "engine": "CoreDumpAnalyzer",
+              "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+              "outcome": "completed"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_core_dump_fixtures.py@58f0375f1ad12a8c45f6c96cce5d6717093b1332",
+            "build_family_id": "core-dump-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
