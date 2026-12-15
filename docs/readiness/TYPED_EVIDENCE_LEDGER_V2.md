@@ -39,7 +39,7 @@ The v2 ledger now contains 202 distinct evidence rows:
 - 19 CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten). These remain `generated_fixture` and never count toward real-world floors.
 - 3 Phase Q environment samples (Windows PE, Linux ELF and universal macOS Mach-O host Python executables). Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness.
 
-The last successful auditor run, at the 162-row checkpoint, reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The current 202-row ledger requires a fresh audit. The 70 added upstream candidates remain license-unknown and the 30 added generated fixtures are non-real-world evidence, so neither group increases the eligible floor. This is evidence-domain qualification, not an overall TRL score.
+The latest auditor run (`49652594204`) passed against the 202-row ledger and reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The manifest pins analyzer revision `85e9a48e83dedf60c448eb2cf2f036573060813e`. Thirty PE/Mach-O/.NET artifacts have current analysis at that revision with 50 independent oracle agreements; ten XEX2 artifacts have static analysis and upstream SHA-1 agreement but remain license-unknown and excluded. A separate live refresh acquired 40 records but returned 10 Zenodo parser disagreements caused by a blank-header normalization defect; the fix and regression test are in the follow-up branch and require a passing refresh before import. Ten alloy records have a recorded CC-BY-4.0 basis; Gaia, ATNF and PubChem remain license-unknown. This is evidence-domain qualification, not an overall TRL score.
 
 Example:
 
