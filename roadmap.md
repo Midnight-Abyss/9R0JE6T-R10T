@@ -313,6 +313,7 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Ten ELF shared libraries were generated and analyzed by Morrow; readelf independently confirmed the ELF ET_DYN type.
 - Ten COFF objects and ten static archives were generated and parsed by Morrow. Each COFF fixture parsed as x86_64 with six sections and sixteen symbols; each archive parsed with one COFF member. Independent deep differential qualification remains pending.
 - Ten universal Mach-O object containers were generated with x86_64 and arm64 slices; Morrow identifies two slices (ARM64 and x86_64) in all ten, and file(1) independently confirms universal containers. Per-slice offset/size differential review remains pending.
+- Ten real Xbox 360 XEX2 samples were downloaded from the ParseXboxMetadata example corpus. Their SHA-1 hashes match the upstream README; Morrow parsed all ten fixed headers, optional-header tables, and security-info extents. Decryption, decompression, signature verification, and wrapped-PE extraction are not implemented.
 - Ten DOS COM-style raw images and ten PIC code fragments were generated. COM remains an extension-hinted, low-confidence candidate because the format has no identifying magic; raw PIC fragments still require an explicit architecture/mode and a dedicated analyzer.
 - Third-party binaries and generated artifacts remain outside Git. Repository changes contain analyzers, tests, and capability evidence rather than bulk executable files.
 
@@ -326,7 +327,8 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added a low-confidence COM candidate path based only on an explicit .com filename hint. It is not a definitive file-type detector.
 
 ### Regression evidence
-- Full post-implementation suite: **1,618 passed, 8 skipped, 2 expected duplicate-ZIP warnings, and 129 subtests passed** in 192.06 seconds.
+- Full suite before the XEX2 addition: **1,618 passed, 8 skipped, 2 expected duplicate-ZIP warnings, and 129 subtests passed** in 192.06 seconds.
+- XEX2-specific regression suite after that run: **19 passed**. A full suite rerun including XEX2 is still required.
 - COM candidate tests were included in the full passing suite; the real ten-file COM corpus remains extension-hint-only and is not treated as definitively identified.
 - Previous taxonomy checkpoint baseline: 1,327 passed, 8 skipped, and 129 subtests. The current full-suite result supersedes that baseline.
 - Ten-sample batches are smoke-test evidence, not format qualification. No universal reverse-engineering or zero-day-detection claim is implied.
