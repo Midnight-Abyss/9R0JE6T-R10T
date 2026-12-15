@@ -25,7 +25,13 @@ def sample(evidence_class="upstream_binary", evidence_id="sample-1", digest="a" 
         "oracle_checks": [{
             "oracle": "independent-parser", "oracle_version": "1.0",
             "outcome": "agree", "checked_at": "2026-12-16T00:02:00Z"
-        }]
+        }],
+        "lineage": {
+            "source_family_id": "family-1",
+            "build_family_id": None,
+            "package_release_id": None,
+            "parent_evidence_ids": []
+        }
     }
 
 class ScopeEvidenceAuditTests(unittest.TestCase):
@@ -37,7 +43,8 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
                 "capability_id": f"domain-{i}", "domain_kind": "executable",
                 "evidence_policy": {"required_classes": ["upstream_binary"],
                     "minimum_distinct_evidence": 1, "minimum_analyzed_evidence": 1,
-                    "minimum_oracle_checked": 1, "license_required": True},
+                    "minimum_oracle_checked": 1, "minimum_distinct_source_families": 1,
+                    "license_required": True},
                 "evidence": []
             } for i in range(45)]
         }
@@ -122,6 +129,36 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         ]
         result = self.audit_doc()
         self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 1)
+
+    def test_three_independent_source_families_are_required_when_policy_says_three(self):
+        policy = self.doc["domains"][0]["evidence_policy"]
+        policy["minimum_distinct_source_families"] = 3
+        items = [
+            sample(evidence_id=f"sample-{index}", digest=f"{index:064x}")
+            for index in range(1, 4)
+        ]
+        self.doc["domains"][0]["evidence"] = items
+        result = self.audit_doc()
+        domain = result["domains"][0]
+        self.assertEqual(domain["distinct_eligible_real_world"], 3)
+        self.assertEqual(domain["distinct_eligible_source_families"], 1)
+        self.assertFalse(domain["ready"])
+        self.assertIn("source_family_diversity_below_minimum:domain-0:1<3", result["warnings"])
+
+        items[1]["lineage"]["source_family_id"] = "family-2"
+        items[2]["lineage"]["source_family_id"] = "family-3"
+        result = self.audit_doc()
+        self.assertEqual(result["domains"][0]["distinct_eligible_source_families"], 3)
+        self.assertTrue(result["domains"][0]["ready"])
+
+    def test_real_evidence_without_source_family_is_not_eligible(self):
+        item = sample()
+        item.pop("lineage")
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        domain = result["domains"][0]
+        self.assertEqual(domain["distinct_eligible_real_world"], 0)
+        self.assertIn("missing_source_family_id:sample-1", domain["evidence_warnings"])
 
     def test_oracle_disagreement_blocks_real_world_readiness(self):
         item = sample()

@@ -37,7 +37,8 @@
         "generated_fixtures_count_toward_real_world_floor",
         "malformed_adversarial_count_toward_real_world_floor",
         "oracle_validation_is_a_separate_quality_dimension",
-        "labels_do_not_imply_vulnerability_ground_truth"
+        "labels_do_not_imply_vulnerability_ground_truth",
+        "real_world_floor_requires_independent_source_family_diversity"
       ],
       "properties": {
         "readiness_requires_distinct_hash_verified_provenance_complete_licensed_evidence_analyzed_by_current_revision": {
@@ -53,6 +54,9 @@
           "const": true
         },
         "labels_do_not_imply_vulnerability_ground_truth": {
+          "const": true
+        },
+        "real_world_floor_requires_independent_source_family_diversity": {
           "const": true
         }
       },
@@ -96,7 +100,8 @@
             "minimum_analyzed_evidence",
             "minimum_oracle_checked",
             "license_required",
-            "maximum_oracle_disagreements"
+            "maximum_oracle_disagreements",
+            "minimum_distinct_source_families"
           ],
           "properties": {
             "required_classes": {
@@ -131,6 +136,10 @@
             "maximum_oracle_disagreements": {
               "type": "integer",
               "minimum": 0
+            },
+            "minimum_distinct_source_families": {
+              "type": "integer",
+              "minimum": 1
             }
           },
           "additionalProperties": false
@@ -586,6 +595,43 @@
                     "minLength": 1
                   },
                   "toolchain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "evidence_class": {
+                "enum": [
+                  "upstream_binary",
+                  "compiled_upstream_source",
+                  "reproducible_build",
+                  "live_dataset",
+                  "formal_vector"
+                ]
+              }
+            },
+            "required": [
+              "evidence_class"
+            ]
+          },
+          "then": {
+            "required": [
+              "lineage"
+            ],
+            "properties": {
+              "lineage": {
+                "type": "object",
+                "required": [
+                  "source_family_id"
+                ],
+                "properties": {
+                  "source_family_id": {
                     "type": "string",
                     "minLength": 1
                   }
