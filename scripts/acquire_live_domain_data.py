@@ -21,6 +21,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from reverse_forge.live_domain_data import parse_vizier_tsv
+
 DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
 ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -39,6 +41,8 @@ def fetch(url: str, filename: str) -> bytes:
                     raise RuntimeError(f"HTTP {response.status}: {url}")
                 body = response.read()
                 content_type = response.headers.get("Content-Type", "")
+                if not body:
+                    raise RuntimeError(f"empty_response:{url}")
             path = ROOT / filename
             path.write_bytes(body)
             snapshots[filename] = {
@@ -74,19 +78,31 @@ def add(domain: str, record_id: str, data_class: str, source: str,
         "training_eligible": False, "payload": payload,
     })
 
-# Gaia DR3 non-single-star SB1 rows: the live query is bounded and read-only.
-gaia_url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
-gaia = fetch(gaia_url, "gaia_dr3_sb1.tsv").decode("utf-8", "replace")
-gaia_lines = [line for line in gaia.splitlines() if line and not line.startswith("#")]
-gaia_rows = list(csv.reader(gaia_lines, delimiter="\t"))
-gaia_header = gaia_rows[0]
+# Gaia DR3 non-single-star SB1 rows. Try the primary and an official mirror;
+# require a real TSV header and data rows instead of indexing an empty response.
+gaia_sources = [
+    ("https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out=Source%2CNSSmodel%2CConfPersp&-out.max=100",
+     "gaia_dr3_sb1_cfa.tsv"),
+    ("https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out=Source%2CNSSmodel%2CConfPersp&-out.max=100",
+     "gaia_dr3_sb1_idia.tsv"),
+]
+gaia_url = ""
+gaia_snapshot_name = ""
 gaia_data = []
-for row in gaia_rows[1:]:
-    if row and row[0].strip().isdigit() and len(row) == len(gaia_header):
-        gaia_data.append(dict(zip(gaia_header, [x.strip() for x in row])))
+gaia_errors = []
+for candidate_url, snapshot_name in gaia_sources:
+    try:
+        candidate_text = fetch(candidate_url, snapshot_name).decode("utf-8", "replace")
+        _, candidate_rows = parse_vizier_tsv(candidate_text)
+        gaia_url, gaia_snapshot_name, gaia_data = candidate_url, snapshot_name, candidate_rows
+        break
+    except Exception as exc:
+        gaia_errors.append(f"{candidate_url}:{type(exc).__name__}:{exc}")
+if not gaia_data:
+    raise RuntimeError("gaia_dr3_sb1_acquisition_failed:" + " || ".join(gaia_errors))
 for row in gaia_data[:10]:
     add("binary_stars", row["Source"], "observational_catalogue_record",
-        gaia_url, "gaia_dr3_sb1.tsv",
+        gaia_url, gaia_snapshot_name,
         "Gaia/ESA data terms require source-specific review before redistribution or training",
         row)
 
