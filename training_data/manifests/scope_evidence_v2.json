@@ -2137,6 +2137,72 @@
             "package_release_id": "451991cc0a3a",
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "radare2-elf-5826030f2bd2b427",
+          "evidence_class": "upstream_binary",
+          "sha256": "5826030f2bd2b42728b05d74f3424fed3543182c66d887d0001bf211dcdad169",
+          "artifact": {
+            "name": "vax/a.out",
+            "size_bytes": 848,
+            "format": "ELF legacy",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/a.out",
+            "source_path": "vax/a.out"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/a.out",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-elf-7205988462a83173",
+          "evidence_class": "upstream_binary",
+          "sha256": "7205988462a831739bf4c77cdf97cd2f51c789a163861389d50ff877804a4f17",
+          "artifact": {
+            "name": "vax/b.out",
+            "size_bytes": 2144,
+            "format": "ELF legacy",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/b.out",
+            "source_path": "vax/b.out"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/b.out",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -3372,7 +3438,107 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-aout-01a5e04e62805ea7",
+          "evidence_class": "upstream_binary",
+          "sha256": "01a5e04e62805ea772cdc39df39c44bccc2c4f109ad0925118edd742d506086e",
+          "artifact": {
+            "name": "pdp11/hello",
+            "size_bytes": 92160,
+            "format": "a.out",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello",
+            "source_path": "pdp11/hello"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-aout-92bcade4dedd026e",
+          "evidence_class": "upstream_binary",
+          "sha256": "92bcade4dedd026e4337871165fb0fe208555bcd655568c311d890d4b11b0c37",
+          "artifact": {
+            "name": "pdp11/hello2",
+            "size_bytes": 2658,
+            "format": "a.out",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello2",
+            "source_path": "pdp11/hello2"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello2",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-aout-8f698ff731cd95c3",
+          "evidence_class": "upstream_binary",
+          "sha256": "8f698ff731cd95c30055a1c829db7a789c8283804d9d0b9010926399add34333",
+          "artifact": {
+            "name": "pdp11/tiny",
+            "size_bytes": 688,
+            "format": "a.out",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/tiny",
+            "source_path": "pdp11/tiny"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/tiny",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "com",
@@ -3404,7 +3570,107 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-ne-a36350c3b146f151",
+          "evidence_class": "upstream_binary",
+          "sha256": "a36350c3b146f15182bc49c796e6f3256d1b1e512fe618d3c5cb98bc685ec6a9",
+          "artifact": {
+            "name": "ne/anim8.exe",
+            "size_bytes": 313872,
+            "format": "NE executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/anim8.exe",
+            "source_path": "ne/anim8.exe"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/anim8.exe",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ne-994441d9ea3ed049",
+          "evidence_class": "upstream_binary",
+          "sha256": "994441d9ea3ed049c042b90eb48e25f6a75937310de114d574960e4fa7828c10",
+          "artifact": {
+            "name": "ne/necrash",
+            "size_bytes": 81,
+            "format": "NE executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/necrash",
+            "source_path": "ne/necrash"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/necrash",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ne-e5971e3d69db6792",
+          "evidence_class": "upstream_binary",
+          "sha256": "e5971e3d69db679218f89ebe451f5e76ef28fcc34bd070a88fb86cf3db9ffb81",
+          "artifact": {
+            "name": "ne/ordinal-traversal.exe",
+            "size_bytes": 174,
+            "format": "NE executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/ordinal-traversal.exe",
+            "source_path": "ne/ordinal-traversal.exe"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/ordinal-traversal.exe",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "le_lx",
@@ -3420,7 +3686,206 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-le_lx-f655c53bd4002ab0",
+          "evidence_class": "upstream_binary",
+          "sha256": "f655c53bd4002ab07bcd77d8dbe6b236932ce5e4b2a1c1e19c37d25418221ce5",
+          "artifact": {
+            "name": "le/DOOM.LE",
+            "size_bytes": 415819,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/DOOM.LE",
+            "source_path": "le/DOOM.LE"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/DOOM.LE",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-le_lx-52532d26e8631d83",
+          "evidence_class": "upstream_binary",
+          "sha256": "52532d26e8631d833ba3256b36acb22907cca8136526806134cae93d76022bb0",
+          "artifact": {
+            "name": "le/GCC.EXE",
+            "size_bytes": 69636,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GCC.EXE",
+            "source_path": "le/GCC.EXE"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GCC.EXE",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-le_lx-1bb64245e91f0db8",
+          "evidence_class": "upstream_binary",
+          "sha256": "1bb64245e91f0db8be49ba4130cb1d75b5cee6270b16d411d773f92d191b3e91",
+          "artifact": {
+            "name": "le/GNUGREP.DLL",
+            "size_bytes": 38950,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GNUGREP.DLL",
+            "source_path": "le/GNUGREP.DLL"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GNUGREP.DLL",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-le_lx-bba2fff212ba3c9f",
+          "evidence_class": "upstream_binary",
+          "sha256": "bba2fff212ba3c9f8c2bb1a5a9abe030a3f1a4b30eb5d4c42bf6b096e3308c7f",
+          "artifact": {
+            "name": "le/WSSFILL.EXE",
+            "size_bytes": 203264,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/WSSFILL.EXE",
+            "source_path": "le/WSSFILL.EXE"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/WSSFILL.EXE",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-le_lx-1a9420f29c7bd9c9",
+          "evidence_class": "upstream_binary",
+          "sha256": "1a9420f29c7bd9c99b8c5083f583636c7b236c3f52e5ee1fba968a8d30647f1e",
+          "artifact": {
+            "name": "le/cdogs.exe",
+            "size_bytes": 302988,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/cdogs.exe",
+            "source_path": "le/cdogs.exe"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/cdogs.exe",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-le_lx-d2f416cefdc73a30",
+          "evidence_class": "upstream_binary",
+          "sha256": "d2f416cefdc73a30f6e6f34ae038b1747194c941a3d59daeeda036536d27e02f",
+          "artifact": {
+            "name": "le/lx-iterated-page-bomb",
+            "size_bytes": 218,
+            "format": "LE/LX executable",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/lx-iterated-page-bomb",
+            "source_path": "le/lx-iterated-page-bomb"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/lx-iterated-page-bomb",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "xbe",
@@ -3833,6 +4298,113 @@
           "lineage": {
             "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
             "build_family_id": "nxdk:samples/winapi_drivelist/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-xbe-f53145e07a378c9f",
+          "evidence_class": "upstream_binary",
+          "sha256": "f53145e07a378c9faa2556e9650c094951042adf62123a5782551e76c8a9a807",
+          "artifact": {
+            "name": "xbe/crash.xbe",
+            "size_bytes": 45859,
+            "format": "Xbox XBE",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/xbe/crash.xbe",
+            "source_path": "xbe/crash.xbe"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/xbe/crash.xbe",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-xbe-07289d2aa163c828",
+          "evidence_class": "upstream_binary",
+          "sha256": "07289d2aa163c828d306f8a72f472245c2eb7b654daf8f0765a9b1c4bc16b0f0",
+          "artifact": {
+            "name": "test.xbe",
+            "size_bytes": 4176,
+            "format": "Xbox XBE",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/sp00nznet/xboxrecomp/e71693bb389e604cefd2f39dc35cc18b1a8ff5c2/tools/conformance/test.xbe",
+            "source_path": "tools/conformance/test.xbe"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/sp00nznet/xboxrecomp/e71693bb389e604cefd2f39dc35cc18b1a8ff5c2/tools/conformance/test.xbe",
+            "revision_or_release": "e71693bb389e604cefd2f39dc35cc18b1a8ff5c2",
+            "repository": "https://github.com/sp00nznet/xboxrecomp",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/sp00nznet/xboxrecomp@e71693bb389e604cefd2f39dc35cc18b1a8ff5c2",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "xbe-upstream-xbe-420d47ee31063ba6",
+          "evidence_class": "upstream_binary",
+          "sha256": "420d47ee31063ba6bcc2f6836c87467b46f5ad074b380ef115e0e16042d81eeb",
+          "artifact": {
+            "name": "triangle.xbe",
+            "size_bytes": 163840,
+            "format": "Xbox XBE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": null
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/f998bdca9e7a7d2360ab3d464c91ff45745b111a/",
+            "revision_or_release": "f998bdca9e7a7d2360ab3d464c91ff45745b111a",
+            "repository": "https://github.com/XboxDev/nxdk",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Both binaries are local research copies only; redistribution rights are not independently established."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "legacy version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "file(1): Microsoft Xbox executable"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "https://github.com/XboxDev/nxdk@f998bdca9e7a7d2360ab3d464c91ff45745b111a",
+            "build_family_id": null,
             "package_release_id": null,
             "parent_evidence_ids": []
           }
@@ -5904,7 +6476,371 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-raw_firmware-83890810c8dbdd29",
+          "evidence_class": "upstream_binary",
+          "sha256": "83890810c8dbdd293b80e90aab9e1a9bf1923db4d57f07dc83e2f98a0c0b6a17",
+          "artifact": {
+            "name": "firmware/arduino_avr.bin",
+            "size_bytes": 14114,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/arduino_avr.bin",
+            "source_path": "firmware/arduino_avr.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/arduino_avr.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-2e7daf935d7b765f",
+          "evidence_class": "upstream_binary",
+          "sha256": "2e7daf935d7b765fb37bba22d2bfac54c8731ec944287f5531fdc3ba1f0f425d",
+          "artifact": {
+            "name": "firmware/bios_128k.bin",
+            "size_bytes": 131071,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_128k.bin",
+            "source_path": "firmware/bios_128k.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_128k.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-403d2949b9aa0a16",
+          "evidence_class": "upstream_binary",
+          "sha256": "403d2949b9aa0a16844c5d7be4a4929ef4e652afafd9e6299e0b5d2459d2128d",
+          "artifact": {
+            "name": "firmware/bios_16M.bin",
+            "size_bytes": 16777215,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_16M.bin",
+            "source_path": "firmware/bios_16M.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_16M.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-774aa7283e9f3811",
+          "evidence_class": "upstream_binary",
+          "sha256": "774aa7283e9f3811beaae71ab0f5dba501c8118c58a475dfb5c94258149ae36f",
+          "artifact": {
+            "name": "firmware/bios_1M.bin",
+            "size_bytes": 1048575,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_1M.bin",
+            "source_path": "firmware/bios_1M.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_1M.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-4537ab63bb80f49c",
+          "evidence_class": "upstream_binary",
+          "sha256": "4537ab63bb80f49caee1ed1883212415704e4903f38119d8a3415eb51cfba02d",
+          "artifact": {
+            "name": "firmware/bios_256k.bin",
+            "size_bytes": 262143,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_256k.bin",
+            "source_path": "firmware/bios_256k.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_256k.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-ee0b7a5ec02687f7",
+          "evidence_class": "upstream_binary",
+          "sha256": "ee0b7a5ec02687f7f0046348164764558207aed0b44997d49991d0d4c7fe9402",
+          "artifact": {
+            "name": "firmware/bios_2M.bin",
+            "size_bytes": 2097151,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_2M.bin",
+            "source_path": "firmware/bios_2M.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_2M.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-a348624c782529c5",
+          "evidence_class": "upstream_binary",
+          "sha256": "a348624c782529c5b2a777a43d6f7b407666c2b49de863b93fad73af715b4a02",
+          "artifact": {
+            "name": "firmware/bios_4M.bin",
+            "size_bytes": 4194303,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_4M.bin",
+            "source_path": "firmware/bios_4M.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_4M.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-0aaef1f1b33558f9",
+          "evidence_class": "upstream_binary",
+          "sha256": "0aaef1f1b33558f9a2163622676e9c7098b5ea296160231344e2332ac54cad18",
+          "artifact": {
+            "name": "firmware/bios_512k.bin",
+            "size_bytes": 524287,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_512k.bin",
+            "source_path": "firmware/bios_512k.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_512k.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-5bfd68e99497b31b",
+          "evidence_class": "upstream_binary",
+          "sha256": "5bfd68e99497b31b5ef4d1a5fda4aee70609d4c04999e7c53c62d249fe0dfe7e",
+          "artifact": {
+            "name": "firmware/bios_64k.bin",
+            "size_bytes": 65536,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_64k.bin",
+            "source_path": "firmware/bios_64k.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_64k.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-4fe9f7cbd000e8fa",
+          "evidence_class": "upstream_binary",
+          "sha256": "4fe9f7cbd000e8faa3c40a0ede57bd22fbfbe9c830a7f759647804e5d830fead",
+          "artifact": {
+            "name": "firmware/bios_8M.bin",
+            "size_bytes": 8388607,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_8M.bin",
+            "source_path": "firmware/bios_8M.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_8M.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-raw_firmware-c6e5beeeb2a716ce",
+          "evidence_class": "upstream_binary",
+          "sha256": "c6e5beeeb2a716ce417a9ede5974d0876b18ebf0368c195da8a181f6ba6d9b4b",
+          "artifact": {
+            "name": "8051/MP_8192E_FW_NIC.bin",
+            "size_bytes": 31818,
+            "format": "firmware image",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/8051/MP_8192E_FW_NIC.bin",
+            "source_path": "8051/MP_8192E_FW_NIC.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/8051/MP_8192E_FW_NIC.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "uf2",
@@ -5936,7 +6872,272 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-intel_hex-5403e3e05ee6634a",
+          "evidence_class": "upstream_binary",
+          "sha256": "5403e3e05ee6634a0e85633640c438b08b1881b43329b7171ce54499e38b2d54",
+          "artifact": {
+            "name": "ihex/bad-checksum-last-record.hex",
+            "size_bytes": 28,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/bad-checksum-last-record.hex",
+            "source_path": "ihex/bad-checksum-last-record.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/bad-checksum-last-record.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-41520765a6865b1e",
+          "evidence_class": "upstream_binary",
+          "sha256": "41520765a6865b1e0c229d8d8c926b42eafdd1668ad72eee82609c839dcaed00",
+          "artifact": {
+            "name": "ihex/many-records.hex",
+            "size_bytes": 458780,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/many-records.hex",
+            "source_path": "ihex/many-records.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/many-records.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-61612f69b845a39c",
+          "evidence_class": "upstream_binary",
+          "sha256": "61612f69b845a39c3ec46e07d8b1926f68c58274c61472d894b58e1e0442c51d",
+          "artifact": {
+            "name": "ihex/overlapping-records.hex",
+            "size_bytes": 72,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/overlapping-records.hex",
+            "source_path": "ihex/overlapping-records.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/overlapping-records.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-6654e2062ce90e49",
+          "evidence_class": "upstream_binary",
+          "sha256": "6654e2062ce90e490879a8f23d8bde29541d9e7d1b2095fcec07d093c8148ee0",
+          "artifact": {
+            "name": "ihex/shuffled-records.hex",
+            "size_bytes": 458828,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/shuffled-records.hex",
+            "source_path": "ihex/shuffled-records.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/shuffled-records.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-ee43478c9b39c914",
+          "evidence_class": "upstream_binary",
+          "sha256": "ee43478c9b39c914349b3a87cce3bbc2ee6b2b655e10fbfa006509af819e0d55",
+          "artifact": {
+            "name": "ihex/unknown-record-type.hex",
+            "size_bytes": 52,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/unknown-record-type.hex",
+            "source_path": "ihex/unknown-record-type.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/unknown-record-type.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-b9fd7ff7b1cf81cf",
+          "evidence_class": "upstream_binary",
+          "sha256": "b9fd7ff7b1cf81cfa5c2179891b591b65bce5cbdfb5a717854a2eed18f543e7f",
+          "artifact": {
+            "name": "other/example.hex",
+            "size_bytes": 38,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/example.hex",
+            "source_path": "other/example.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/example.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-19fc082fdb80c018",
+          "evidence_class": "upstream_binary",
+          "sha256": "19fc082fdb80c01833fd1a44835d4cf3688b06d04971f124be3c4b3e13d05cfe",
+          "artifact": {
+            "name": "other/td.hex",
+            "size_bytes": 265,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/td.hex",
+            "source_path": "other/td.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/td.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-intel_hex-ad7ce933ea7e0115",
+          "evidence_class": "upstream_binary",
+          "sha256": "ad7ce933ea7e0115f27f1330b23538967d0d5b6adcf8703b072638b0c021b1f6",
+          "artifact": {
+            "name": "pic18c/FreeRTOS-pic18c.hex",
+            "size_bytes": 26749,
+            "format": "Intel HEX",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pic18c/FreeRTOS-pic18c.hex",
+            "source_path": "pic18c/FreeRTOS-pic18c.hex"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pic18c/FreeRTOS-pic18c.hex",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "srec",
@@ -6272,6 +7473,204 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "radare2-srec-e97578a5bc093985",
+          "evidence_class": "upstream_binary",
+          "sha256": "e97578a5bc093985e3db7a5a31c5da494b50698a6031d3a349ad123aa87753dd",
+          "artifact": {
+            "name": "srec/seq.srec",
+            "size_bytes": 9684,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/srec/seq.srec",
+            "source_path": "srec/seq.srec"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/srec/seq.srec",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-srec-9ef4d0a72dfd8cc8",
+          "evidence_class": "upstream_binary",
+          "sha256": "9ef4d0a72dfd8cc80edbf80a6bffc46180c690e892c6c146aa403f40bd375b62",
+          "artifact": {
+            "name": "hello.s19",
+            "size_bytes": 40,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/hello.s19",
+            "source_path": "hello.s19"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/hello.s19",
+            "revision_or_release": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "repository": "https://github.com/jack-mil/srec",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/jack-mil/srec@ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-srec-2382608471ee1602",
+          "evidence_class": "upstream_binary",
+          "sha256": "2382608471ee1602c1242ade5d1937e4fd0f34aaa008849d42fbb424a1cba634",
+          "artifact": {
+            "name": "lab9.s19",
+            "size_bytes": 152,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab9.s19",
+            "source_path": "lab9.s19"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab9.s19",
+            "revision_or_release": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "repository": "https://github.com/jack-mil/srec",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/jack-mil/srec@ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-srec-35ffa67068e08ce0",
+          "evidence_class": "upstream_binary",
+          "sha256": "35ffa67068e08ce06b48d3a819da3f5899549c440cd5a7b55a739570f9b6ec10",
+          "artifact": {
+            "name": "lab10.s19",
+            "size_bytes": 140,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab10.s19",
+            "source_path": "lab10.s19"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab10.s19",
+            "revision_or_release": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "repository": "https://github.com/jack-mil/srec",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/jack-mil/srec@ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-srec-7bf64bde0c954ca0",
+          "evidence_class": "upstream_binary",
+          "sha256": "7bf64bde0c954ca0577350cab9ba35b1378ad1a8df1d83fcf6d20ae4ff0b5938",
+          "artifact": {
+            "name": "lab11.s19",
+            "size_bytes": 214,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab11.s19",
+            "source_path": "lab11.s19"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab11.s19",
+            "revision_or_release": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "repository": "https://github.com/jack-mil/srec",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/jack-mil/srec@ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "secondary-srec-bbdaccb1067639f4",
+          "evidence_class": "upstream_binary",
+          "sha256": "bbdaccb1067639f44c8cd93014275a44feb1496bfc77f8d280f0fdcaea4a1ed2",
+          "artifact": {
+            "name": "lab12.s19",
+            "size_bytes": 246,
+            "format": "Motorola S-record",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab12.s19",
+            "source_path": "lab12.s19"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab12.s19",
+            "revision_or_release": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "repository": "https://github.com/jack-mil/srec",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/jack-mil/srec@ea2c397d488c25c284667b3943bbaa7fd38e239f",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -6305,7 +7704,206 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-ebpf-3eaaa297a9ca29dd",
+          "evidence_class": "upstream_binary",
+          "sha256": "3eaaa297a9ca29dd365ffd9fe10a5d94758c252ea484368c46d8eb3aa4cd69ca",
+          "artifact": {
+            "name": "bpf/IEEE802_11_tcp_LE.bin",
+            "size_bytes": 312,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/IEEE802_11_tcp_LE.bin",
+            "source_path": "bpf/IEEE802_11_tcp_LE.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/IEEE802_11_tcp_LE.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ebpf-a95a5b888d17cbb2",
+          "evidence_class": "upstream_binary",
+          "sha256": "a95a5b888d17cbb2b79a44f228c2c59ac65ea8535b4ff33806aba934a32381e5",
+          "artifact": {
+            "name": "bpf/bpf.bin",
+            "size_bytes": 384,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/bpf.bin",
+            "source_path": "bpf/bpf.bin"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/bpf.bin",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ebpf-6d4877ddd2edd2b0",
+          "evidence_class": "upstream_binary",
+          "sha256": "6d4877ddd2edd2b09b0b5833fe934dab9ebe0baa967ef1c19253e7c5db8d064c",
+          "artifact": {
+            "name": "bpf/hello_sbpf.so",
+            "size_bytes": 209648,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/hello_sbpf.so",
+            "source_path": "bpf/hello_sbpf.so"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/hello_sbpf.so",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ebpf-f520eaf096361abb",
+          "evidence_class": "upstream_binary",
+          "sha256": "f520eaf096361abbb9639ea4dc3e5388a87b9330e121f476607b87c46ef67954",
+          "artifact": {
+            "name": "bpf/memo_v2.solana.so",
+            "size_bytes": 74800,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/memo_v2.solana.so",
+            "source_path": "bpf/memo_v2.solana.so"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/memo_v2.solana.so",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ebpf-4f33b916ed203aa9",
+          "evidence_class": "upstream_binary",
+          "sha256": "4f33b916ed203aa93175d3a3ea86c523aaae8a8ef297b2e02e636459c922d555",
+          "artifact": {
+            "name": "bpf/solana-accounts.o",
+            "size_bytes": 1216,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-accounts.o",
+            "source_path": "bpf/solana-accounts.o"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-accounts.o",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-ebpf-2aded7a73cec2b62",
+          "evidence_class": "upstream_binary",
+          "sha256": "2aded7a73cec2b620082f051b609549af8ff24fa215141ca183df4ad217afcdd",
+          "artifact": {
+            "name": "bpf/solana-hello.o",
+            "size_bytes": 832,
+            "format": "eBPF bytecode",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-hello.o",
+            "source_path": "bpf/solana-hello.o"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-hello.o",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "kernel_modules",
@@ -6321,7 +7919,107 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-kernel_modules-7a40c491032a4bfa",
+          "evidence_class": "upstream_binary",
+          "sha256": "7a40c491032a4bfa9dff420b43d54cc9225330ffacba32e72e09fb7d566c63fe",
+          "artifact": {
+            "name": "elf/linux-example-x86-32.ko",
+            "size_bytes": 183968,
+            "format": "Linux kernel module",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/linux-example-x86-32.ko",
+            "source_path": "elf/linux-example-x86-32.ko"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/linux-example-x86-32.ko",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-kernel_modules-4e264b34fc014243",
+          "evidence_class": "upstream_binary",
+          "sha256": "4e264b34fc0142431b8f096824d4fe97b418edfa45050cbcbc3316b37fe6c27a",
+          "artifact": {
+            "name": "elf/ppc64v1-crc32_generic.ko",
+            "size_bytes": 9520,
+            "format": "Linux kernel module",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/ppc64v1-crc32_generic.ko",
+            "source_path": "elf/ppc64v1-crc32_generic.ko"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/ppc64v1-crc32_generic.ko",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-kernel_modules-22a7b42692d8f75a",
+          "evidence_class": "upstream_binary",
+          "sha256": "22a7b42692d8f75a6acc55d04320890fde7ceefd1c2d0f15be249ef1f937c1ec",
+          "artifact": {
+            "name": "elf/test.ko",
+            "size_bytes": 4176,
+            "format": "Linux kernel module",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/test.ko",
+            "source_path": "elf/test.ko"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/test.ko",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "core_dump",
@@ -6337,7 +8035,305 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "radare2-core_dump-ecb30b848018d35e",
+          "evidence_class": "upstream_binary",
+          "sha256": "ecb30b848018d35eba171649a679fd6f56e55bf40b18a1cf1ad9d01c62075f74",
+          "artifact": {
+            "name": "elf/analysis/core.1159",
+            "size_bytes": 245760,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/analysis/core.1159",
+            "source_path": "elf/analysis/core.1159"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/analysis/core.1159",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-7cd6403418369574",
+          "evidence_class": "upstream_binary",
+          "sha256": "7cd640341836957440b986de5fa190140d407d3a3de1b042fac4f915be184a8d",
+          "artifact": {
+            "name": "elf/core65k.gz",
+            "size_bytes": 621526,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/core65k.gz",
+            "source_path": "elf/core65k.gz"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/core65k.gz",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-3ee3c55d7352bac9",
+          "evidence_class": "upstream_binary",
+          "sha256": "3ee3c55d7352bac972083d4bf4c41a1dd85e8738d306d6bb6e7a1919e3685f12",
+          "artifact": {
+            "name": "mach0/core.dwarf",
+            "size_bytes": 475191,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mach0/core.dwarf",
+            "source_path": "mach0/core.dwarf"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mach0/core.dwarf",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-a8efc968340ae205",
+          "evidence_class": "upstream_binary",
+          "sha256": "a8efc968340ae2055b9aecca2fd624b3065e95b8545b0d5098999aba85f4904a",
+          "artifact": {
+            "name": "mdmp/calc.dmp",
+            "size_bytes": 36724,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/calc.dmp",
+            "source_path": "mdmp/calc.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/calc.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-11c8184dbf97db06",
+          "evidence_class": "upstream_binary",
+          "sha256": "11c8184dbf97db061ba0e0ec8013e2fa20430ade8b6466d217ce51d7bd7a1248",
+          "artifact": {
+            "name": "mdmp/hello.dmp",
+            "size_bytes": 6646738,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello.dmp",
+            "source_path": "mdmp/hello.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-99f17f55783f17b1",
+          "evidence_class": "upstream_binary",
+          "sha256": "99f17f55783f17b1835381ef8c021d0c8a91af9223f4a1078a4a174706861524",
+          "artifact": {
+            "name": "mdmp/hello64.dmp",
+            "size_bytes": 4992143,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello64.dmp",
+            "source_path": "mdmp/hello64.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello64.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-b2fc4ec7d7115381",
+          "evidence_class": "upstream_binary",
+          "sha256": "b2fc4ec7d71153813c0ba873016633fb2dac879fa357195657731db22ed0a561",
+          "artifact": {
+            "name": "mdmp/radare2.exe.12964.dmp",
+            "size_bytes": 6074624,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/radare2.exe.12964.dmp",
+            "source_path": "mdmp/radare2.exe.12964.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/radare2.exe.12964.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-8d18611bb828061b",
+          "evidence_class": "upstream_binary",
+          "sha256": "8d18611bb828061bec12b9162cd3a44df4e9fadaaab2e3627d521c985cbbbccf",
+          "artifact": {
+            "name": "mdmp/trunc_memory64.dmp",
+            "size_bytes": 76,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/trunc_memory64.dmp",
+            "source_path": "mdmp/trunc_memory64.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/trunc_memory64.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "radare2-core_dump-3053110b8853d7fe",
+          "evidence_class": "upstream_binary",
+          "sha256": "3053110b8853d7fe36a9d1220672add6a2fd7cd1b91b0ac67f64bad743f8a6aa",
+          "artifact": {
+            "name": "dmp/bmp.dmp",
+            "size_bytes": 88428600,
+            "format": "ELF core dump",
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/dmp/bmp.dmp",
+            "source_path": "dmp/bmp.dmp"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/dmp/bmp.dmp",
+            "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "repository": "https://github.com/radareorg/radare2-testbins",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15T18:15:59.863875+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "pic_shellcode",
