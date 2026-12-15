@@ -253,7 +253,8 @@ class BinaryDomainEngine:
         blocks, expected, family = {}, None, None
         for off in range(0,len(data),512):
             b=data[off:off+512]
-            m0,m1,flags,addr,n,no,total,mend=struct.unpack_from("<8I",b,0)
+            m0,m1,flags,addr,n,no,total=struct.unpack_from("<7I",b,0)
+            mend=struct.unpack_from("<I",b,508)[0]
             if (m0,m1,mend)!=(0x0A324655,0x9E5D5157,0x0AB16F30):
                 raise DomainFormatError(f"UF2 magic mismatch in block {off//512}")
             if n>476 or total==0 or no>=total:
