@@ -97,3 +97,17 @@ Therefore, Morrow must be treated as an early-stage integrated prototype until s
 ## Limitations
 
 This report uses the repository files and their declared evidence. It has not yet independently rehashed all 1.7 GiB of cloud corpus files, rerun all analyzers, measured live performance, or inspected every engine implementation. Those are explicit next-stage tasks, not completed work.
+
+## Post-baseline correction — cross-source evidence drift
+
+The first-pass 45-domain table is a report of the legacy scope manifest, not a fully reconciled inventory. Comparing it with catalog narrative exposed contradictory claims for at least COFF and static archives (legacy manifest: generated fixtures; catalog prose: real artifacts parsed), plus other domains where generated/build provenance is not encoded consistently. Consequently, the binary-domain 10/7/10 split must not be interpreted as a definitive statement about every artifact available in the repository or external corpus.
+
+A typed v2 evidence ledger has now been added:
+- `training_data/schemas/scope-evidence-v2.schema.json`
+- `training_data/manifests/scope_evidence_v2.json`
+- `scripts/audit_scope_evidence.py`
+- `tests/test_audit_scope_evidence.py`
+- `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md`
+
+The ledger starts with 45 domains and zero imported evidence rows. This is intentional: legacy aggregate counters and catalog prose are not promoted to verified artifact-level evidence. The auditor requires distinct SHA-256 identities, provenance, verified license status, a completed analyzer run at the exact supplied Morrow commit, and separate oracle observations. Therefore its initial readiness result is expected to be 0/45 until artifact-level migration is performed.
+
