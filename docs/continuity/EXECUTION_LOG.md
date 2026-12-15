@@ -1,19 +1,25 @@
-## 2026-12-16 — Source-family policy and analysis workflow recovery
+## 2026-12-16 — Gaia oracle disagreement isolated and corrected
 
-- **Current branch/PR:** `research/live-tsv-test-fix-20261216`, draft PR #55, head at creation `b97068d3f2daaad20c2fcdbbbabc8193be835210`, base `main`. Refresh the PR head and checks before relying on this checkpoint.
-- **Merged PRs:** PR #53 merged at `c850da79059ef63aad63ddd7c9aa078a7bce1ee4` (three-source-family gate); PR #54 merged at `077993eaa57522cdf81532c263cfde940f2e45b6` (per-domain audit pin preservation and analysis workflow shell continuations).
-- **Source-family policy:** every domain now requires at least three distinct eligible source families. Real-world evidence requires `lineage.source_family_id`. The auditor and JSON Schema enforce the rule; focused tests passed in scope-audit run `49659781061`. The checked-in-manifest audit run `49660573784` now reports **3/45 qualified**, 42 pending, with PE, Mach-O and .NET CLR ready. It honors each domain's analyzer revision pin.
-- **Live preview qualification correction:** the previous 242-row preview result of 4/45 is superseded. Its ten CC-BY-4.0 alloy rows all share one Zenodo source family, below the new minimum of three. No live rows have been imported into the checked-in manifest.
-- **Analyzer workflow shell fix:** PR #54 removed a doubled trailing backslash from the `--analysis-commit` arguments in the PE/Mach-O/.NET, XEX2 and Assemblage ELF workflows. This previously made argparse report that required `--output` was missing.
-- **PE/Mach-O/.NET:** run `49660573790` succeeded, 30 requested / 30 completed / 0 failed, 50 independent oracle agreements, analysis revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16936992550`, SHA-256 `3595288f2be9873303999ce5bb9743e54315a3b94347e211fed9724c8f94f14e`.
-- **XEX2:** run `49660573886` succeeded, 10/10 static parses, all `execution_performed=false`, upstream SHA-1 checks all agree, analysis revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`, SHA-256 `8a57e8b25edf6626f44b3e3a8deab2e7dd12a68197ebcabfb8137d4a4de57295`. Licensing remains unknown; these samples do not qualify the real-world floor.
-- **Assemblage ELF:** run `49660573995` reached the download stage but Hugging Face returned HTTP 404 for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. No ELF sample was analyzed. Artifact `16937530592`, SHA-256 `b96753fe40295f10a7f119edb8a3c6ff3a63d6c85d74ed69dd0513e83e3e4cc7`.
-- **Live refresh:** main run `49660573780` failed in the focused parser tests before acquisition. The source parser delimiter is correct; the remaining no-data test fixture encoded literal backslash-t/backslash-n sequences. PR #55 changes those fixtures to actual tab/newline escapes. Its live workflow run `49660751807` is in progress; do not claim a new acquisition until the run completes and the artifact is inspected.
-- **Full CI:** main run `49660573749` had package, Rust/C, Linux and Windows jobs successful, with macOS and Python 3.10/3.11/3.12 security-regression jobs still running at last observation. PR #55 CI run `49660751816` is queued.
-- **Ground truth:** main run `49660573916` and PR #55 run `49660751841` were queued at last observation.
-- **Continuity:** PR #55 updates `STATE.json`, `NEXT_ACTIONS.md`, this log, `CONTINUE_HERE.md` and the decision register to preserve the current handoff.
-- **Still not done:** no live rows imported; no license upgrades for Gaia/ATNF/PubChem; no additional alloy source families; no Assemblage ELF analysis; no vulnerability label adjudication; no benchmark or cloud corpus rehash; no cloud restart.
-- **Next:** finish PR #55 live parser workflow and full CI; inspect new artifacts; then resolve the Hugging Face index source blocker and diversify the alloy dataset with independent source families.
+- **PR #56 live workflow run:** `49661800712` acquired all 40 observational/materials records and created artifact `16936529130` (SHA-256 `e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd`). It failed the final oracle gate: 30 agree, 10 disagree.
+- **Disagreement scope:** all ten disagreements were Gaia DR3 SB1 records. The stdlib acquisition parser strips whitespace from the `Source` field; pandas retained leading spaces in the fixed-width VizieR TSV values. The oracle compared unnormalized pandas strings to normalized IDs and reported false disagreements. The other 30 ATNF/Zenodo/PubChem records agreed.
+- **Correction:** `scripts/qualify_live_domain_records.py` now compares `frame["Source"].astype(str).str.strip()` to the normalized source ID. Added a regression test using a VizieR TSV row with leading whitespace.
+- **Acquisition orchestration:** `collect_gaia_records()` in `reverse_forge/live_domain_data.py` now owns mirror-aware fetch, strict TSV parsing, ten-row minimum and snapshot provenance. `scripts/acquire_live_domain_data.py` calls the helper once; the undefined duplicate `gaia_sources` loop is removed.
+- **PR #56 current head before this log update:** `a9e2833afb302573088734b7c66d56044455ad21`; branch `research/gaia-acquisition-fix-20261216`; draft PR #56 open.
+- **Fresh validation:** live run `49662433564` in progress at last check; CI run `49662433548` pending; ground-truth run `49662433300` in progress. Refresh all before claiming completion.
+- **Important:** the 40-row batch in artifact `16936529130` is not accepted because its oracle gate failed. Do not merge it into the checked-in evidence ledger.
+- **No target execution, no vulnerability labels, no license upgrades, no checked-in manifest import.**
+
+## 2026-12-16 — Gaia acquisition orchestration defect isolated
+
+- **PR #55:** merged at `c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a`. Its VizieR parser regression tests passed in live run `49660751807`.
+- **Live run failure:** after tests passed, `scripts/acquire_live_domain_data.py` failed at line 114 with `NameError: gaia_sources is not defined`. The acquisition script contained the original Gaia mirror-fetch block followed by a duplicate appended loop that referenced an undefined variable. The workflow did not acquire a new batch.
+- **Partial artifact:** run `49660751807` uploaded artifact `16935947501`, SHA-256 `4530f0de4332944d942c4f2188462876201128319bf34da0959cf4f425e7f472`; it contains only partial checkpoint output and is not a valid dataset batch.
+- **PR #56:** draft PR `https://github.com/Midnight-Abyss/Morrow/pull/56`, branch `research/gaia-acquisition-fix-20261216`, initial head `0e751ab50552eb8bf89a69d47434651ecd272071`.
+- **Code correction:** added `collect_gaia_records()` in `reverse_forge/live_domain_data.py`. It uses the existing mirror-aware bounded fetch helper, strict VizieR TSV parser, requires at least ten rows, and propagates the snapshot URL into each evidence record. Replaced the duplicated top-level Gaia logic with one helper invocation.
+- **Regression tests:** added offline tests for ten-row acquisition, source snapshot provenance, and insufficient-row rejection. Corrected CR stripping in the TSV parser.
+- **Validation state:** PR #56 workflow runs were not yet visible at initial checkpoint. Do not claim live acquisition success until the full workflow returns 40 rows and artifacts verify.
+- **No data mutation:** no live rows imported; no license states changed; no vulnerability labels added; no target binaries executed.
+- **Next:** inspect PR #56 Actions, fix any test failures, verify Gaia/ATNF/Zenodo/PubChem acquisition and oracle outputs, then inspect the preview under the three-source-family policy.
 
 ## 2026-12-16 — Live-domain preview qualified; 4/45
 

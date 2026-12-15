@@ -65,7 +65,7 @@ def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Pa
 
 def parse_vizier_tsv(text: str, required_columns: tuple[str, ...] = ("Source", "NSSmodel")) -> tuple[list[str], list[dict[str, str]]]:
     """Parse VizieR ASU TSV while ignoring comments, units and separator rows."""
-    lines = [line.rstrip("\\r") for line in text.splitlines() if line.strip()]
+    lines = [line.rstrip("\r") for line in text.splitlines() if line.strip()]
     header_index = None
     header: list[str] = []
     for index, line in enumerate(lines):
@@ -94,3 +94,36 @@ def parse_vizier_tsv(text: str, required_columns: tuple[str, ...] = ("Source", "
         preview = " | ".join(lines[header_index:header_index + 5])[:600]
         raise ValueError(f"vizier_header_found_but_no_data_rows:{preview}")
     return header, rows
+
+
+def collect_gaia_records(fetch, add, snapshots: dict, requested_url: str, alternate_urls: tuple[str, ...]) -> dict:
+    """Fetch and qualify ten Gaia DR3 SB1 observational rows using the strict TSV parser."""
+    snapshot_name = "gaia_dr3_sb1.tsv"
+    text = fetch(
+        requested_url,
+        snapshot_name,
+        alternate_urls=alternate_urls,
+        reject_markers=(
+            "QUERY_STATUS=ERROR",
+            "database is not currently reachable",
+            "no connection",
+        ),
+        reject_content_types=("application/x-votable+xml",),
+    ).decode("utf-8", "replace")
+    source = snapshots.get(snapshot_name)
+    if not isinstance(source, dict) or not source.get("url"):
+        raise ValueError("gaia_source_snapshot_metadata_missing")
+    _, rows = parse_vizier_tsv(text)
+    if len(rows) < 10:
+        raise ValueError(f"gaia_source_insufficient_rows:{len(rows)}")
+    for row in rows[:10]:
+        add(
+            "binary_stars",
+            row["Source"],
+            "observational_catalogue_record",
+            source["url"],
+            snapshot_name,
+            "Gaia/ESA data terms require source-specific review before redistribution or training",
+            row,
+        )
+    return {"snapshot_name": snapshot_name, "source_url": source["url"], "records_added": 10}
