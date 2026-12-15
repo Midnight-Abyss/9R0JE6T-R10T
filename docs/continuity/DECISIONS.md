@@ -106,3 +106,10 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** normalize VizieR Gaia Source values with whitespace stripping in the pandas oracle before comparing against canonical record IDs.
 - **Rationale:** the VizieR TSV pads numeric identifiers; the independent stdlib parser stripped them while pandas retained leading spaces, producing ten false disagreements in a 40-record live batch.
 - **Consequence:** regression test added; live run 49662433564 returned 40/40 independent oracle agreements. The earlier 30/40 batch remains rejected.
+
+## D-019 — Require source-family and chemistry-pair diversity for binary-alloy qualification
+- **Date:** 2026-12-16
+- **Status:** proposed in PR #61; acquisition validation pending
+- **Decision:** diversify the binary_alloys evidence floor across Zenodo experimental data, JARVIS-DFT 3D and OQMD; select ten stable metallic binary records from each source and exclude element pairs already selected from another source.
+- **Rationale:** ten rows from a single source family do not establish generalizable domain coverage. Pair-disjoint selection reduces obvious chemistry-system overlap while preserving provenance.
+- **Consequence:** qualify only after immutable/hash-pinned source snapshots, license attribution, independent parser oracles, three distinct source_family_id values and the 4/45 preview audit pass. Pair diversity is not a substitute for future structure-level duplicate detection.
