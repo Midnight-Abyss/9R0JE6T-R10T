@@ -1,0 +1,228 @@
+{
+  "schema_version": "1.0",
+  "collected_on_utc": "2026-12-15",
+  "collection_method": "HTTPS fetch from pinned Git commits",
+  "policy": "Static parsing only; no execution. Repository license metadata is not a substitute for binary provenance or redistribution review.",
+  "record_count": 11,
+  "accepted_count": 10,
+  "unique_sha256_count": 11,
+  "records": [
+    {
+      "file": "markqvist__MicroModem__Modem.s19",
+      "domain": "srec",
+      "bytes": 64604,
+      "sha256": "a5f043077b97b1bab6d38ee748b61084a37d872edb0c71a5e462b1433b5e8f0d",
+      "source_repo": "markqvist/MicroModem",
+      "source_commit": "8d66322629f8957fd90d7aeeb16fc065f71c8304",
+      "source_path": "images/Modem.s19",
+      "source_url": "https://raw.githubusercontent.com/markqvist/MicroModem/8d66322629f8957fd90d7aeeb16fc065f71c8304/images/Modem.s19",
+      "repository_license": "NOASSERTION",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 1469,
+        "data_bytes": 23472,
+        "segment_count": 1,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "ukign__UDSDemo__Project.abs.s19",
+      "domain": "srec",
+      "bytes": 34995,
+      "sha256": "eaae7744a052aa69694563415b5c888967d0dbfb240fd121f1e0241408e4043f",
+      "source_repo": "ukign/UDSDemo",
+      "source_commit": "a6c9713873e49af6dd21765209f2cd0de124066c",
+      "source_path": "bin/Project.abs.s19",
+      "source_url": "https://raw.githubusercontent.com/ukign/UDSDemo/a6c9713873e49af6dd21765209f2cd0de124066c/bin/Project.abs.s19",
+      "repository_license": "Apache-2.0",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": false,
+        "error": "mixed_srec_data_record_types:29"
+      }
+    },
+    {
+      "file": "semerad__gt3b__gt3b-0.6.1.s19",
+      "domain": "srec",
+      "bytes": 63540,
+      "sha256": "bfaa390f08d38d2066ac4849d177020d423c4336a23041690019cf2bbc5fc56c",
+      "source_repo": "semerad/gt3b",
+      "source_commit": "6977fb77031392c8e370d090e2630a632c9a2409",
+      "source_path": "Releases/gt3b-0.6.1.s19",
+      "source_url": "https://raw.githubusercontent.com/semerad/gt3b/6977fb77031392c8e370d090e2630a632c9a2409/Releases/gt3b-0.6.1.s19",
+      "repository_license": "GPL-3.0",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 840,
+        "data_bytes": 26722,
+        "segment_count": 1,
+        "start_address": 65535
+      }
+    },
+    {
+      "file": "ZiB__STM8S-USB__target.s19",
+      "domain": "srec",
+      "bytes": 5522,
+      "sha256": "935c65d5ce843a0a16e5a8004146632a74049715f0f31b704f03efdcc89faac6",
+      "source_repo": "ZiB/STM8S-USB",
+      "source_commit": "1844b1bc4d40433e264c68cd51c8f76a3d349eb6",
+      "source_path": "target/target.s19",
+      "source_url": "https://raw.githubusercontent.com/ZiB/STM8S-USB/1844b1bc4d40433e264c68cd51c8f76a3d349eb6/target/target.s19",
+      "repository_license": "GPL-2.0",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 77,
+        "data_bytes": 2282,
+        "segment_count": 3,
+        "start_address": 65535
+      }
+    },
+    {
+      "file": "turbo9team__turbo9__sim_boot.s19",
+      "domain": "srec",
+      "bytes": 1496,
+      "sha256": "72314fc97806674e51f254e4792cf7dfced2bcf2dc428dab76eb56aa4bddf8a0",
+      "source_repo": "turbo9team/turbo9",
+      "source_commit": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+      "source_path": "asm/sim_boot.s19",
+      "source_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/sim_boot.s19",
+      "repository_license": "NOASSERTION",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 36,
+        "data_bytes": 505,
+        "segment_count": 2,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "turbo9team__turbo9__turbo_boot.s19",
+      "domain": "srec",
+      "bytes": 1502,
+      "sha256": "b3f77f5cc7bfb03ed741bae7d5eb1957f2ef58b95120e0309dd8742de55a75b0",
+      "source_repo": "turbo9team/turbo9",
+      "source_commit": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+      "source_path": "asm/turbo_boot.s19",
+      "source_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/turbo_boot.s19",
+      "repository_license": "NOASSERTION",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 36,
+        "data_bytes": 506,
+        "segment_count": 2,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "turbo9team__turbo9__byte_sieve_6809.s19",
+      "domain": "srec",
+      "bytes": 1504,
+      "sha256": "cdd5ca41110fe93632952d83afb318a59736367d47f46afe3d18e455cfcf3cf3",
+      "source_repo": "turbo9team/turbo9",
+      "source_commit": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+      "source_path": "asm/byte_sieve_6809.s19",
+      "source_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/byte_sieve_6809.s19",
+      "repository_license": "NOASSERTION",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 36,
+        "data_bytes": 502,
+        "segment_count": 2,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "74hc595__Ultim809__rom.s19",
+      "domain": "srec",
+      "bytes": 7454,
+      "sha256": "d4a40774cdd2073bdef264ecf092635eeec0369caadaf6ca521cdcf3e78f8116",
+      "source_repo": "74hc595/Ultim809",
+      "source_commit": "9c81cb300499b9c02ee9fd717130826c3c4ab7ad",
+      "source_path": "code/rom/rom.s19",
+      "source_url": "https://raw.githubusercontent.com/74hc595/Ultim809/9c81cb300499b9c02ee9fd717130826c3c4ab7ad/code/rom/rom.s19",
+      "repository_license": "unknown",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 102,
+        "data_bytes": 3166,
+        "segment_count": 3,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "douggilliland__Retro-Computers__ex1.s19",
+      "domain": "srec",
+      "bytes": 68,
+      "sha256": "f0df5cd1c0a52faaa471b31ecc6a1f6d88db328477b82f925a5e1a3267fba736",
+      "source_repo": "douggilliland/Retro-Computers",
+      "source_commit": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+      "source_path": "6809/examples/ex1.s19",
+      "source_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex1.s19",
+      "repository_license": "unknown",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 2,
+        "data_bytes": 23,
+        "segment_count": 1,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "douggilliland__Retro-Computers__ex2.s19",
+      "domain": "srec",
+      "bytes": 186,
+      "sha256": "00e0a9cfbd3fdf628030cdf856f5429f6f7c4422f8da1df4193b6caa2e0d38a4",
+      "source_repo": "douggilliland/Retro-Computers",
+      "source_commit": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+      "source_path": "6809/examples/ex2.s19",
+      "source_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex2.s19",
+      "repository_license": "unknown",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 4,
+        "data_bytes": 71,
+        "segment_count": 1,
+        "start_address": 0
+      }
+    },
+    {
+      "file": "douggilliland__Retro-Computers__ex8.s19",
+      "domain": "srec",
+      "bytes": 143,
+      "sha256": "3a2f1af355ef1417f595cd198983bfa02e3a1515003ab26f58f74dffe71613ac",
+      "source_repo": "douggilliland/Retro-Computers",
+      "source_commit": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+      "source_path": "6809/examples/ex8.s19",
+      "source_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex8.s19",
+      "repository_license": "unknown",
+      "redistribution_status": "not established; local research copy only",
+      "execution_status": "not_executed",
+      "morrow_result": {
+        "accepted": true,
+        "record_count": 3,
+        "data_bytes": 55,
+        "segment_count": 1,
+        "start_address": 0
+      }
+    }
+  ]
+}

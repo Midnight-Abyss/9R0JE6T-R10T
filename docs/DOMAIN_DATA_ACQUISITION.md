@@ -132,3 +132,10 @@ The pinned radare2-testbins corpus contains 53 artifacts and remains local-only 
 Five additional S-records were acquired from jack-mil/srec at commit ea2c397d488c25c284667b3943bbaa7fd38e239f. Two pass Morrow's S-record parser (lab11: 65 bytes; lab12: 75 bytes); three are retained as checksum-negative cases. Together with the earlier seq.srec incomplete sample, six upstream S-record candidates are indexed. A second upstream source sample, test.xbe, was acquired from sp00nznet/xboxrecomp at commit e71693bb389e604cefd2f39dc35cc18b1a8ff5c2; Morrow parsed one section without warnings. The XBE sample is not signed according to file(1); no signature verification or execution was performed.
 
 The manifest is training_data/manifests/secondary_samples.json. The S-record source repository has no LICENSE file surfaced in its tree; keep the binaries local-only pending rights review. The XBE source repository declares MIT, but binary-level provenance still requires review.
+
+
+## Expanded S-record upstream corpus
+
+The new commit-pinned batch contains 11 unique upstream S-record files across seven repositories. Ten pass Morrow's parser, with record counts from 2 to 1,469, data payloads from 23 to 26,722 bytes, and one to three reconstructed address segments. One UDSDemo image is retained as a negative case because it mixes S1 and S2 data record types, which the current parser rejects conservatively. All 11 hashes match the manifest; no file was executed. Combined with the six earlier candidates, the S-record inventory is 17 upstream files, 12 accepted and five negative cases. Repository license metadata is recorded but does not establish binary redistribution rights; retain local research copies pending review.
+
+The parser's S5/S6 count-record handling was also corrected: count-record width is independent of the data-record address width. Regression tests now cover S5 with S2 data and S6 with S1 data.

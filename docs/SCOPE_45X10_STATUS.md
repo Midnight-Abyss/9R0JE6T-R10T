@@ -1,6 +1,6 @@
 # Morrow 45-capability / 10-evidence-unit coverage
 
-Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 456 evidence units; five capabilities remain below ten.
+Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 473 evidence units; five capabilities remain below ten.
 
 Evidence units are intentionally separated: upstream binaries, generated binary fixtures, live observational/materials records, and synthetic formal vectors. A generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
@@ -15,7 +15,7 @@ Evidence units are intentionally separated: upstream binaries, generated binary 
 | com | 0 | 10 | 0 | 0 | 10/10 | target_met |
 | ne | 2 | 0 | 0 | 0 | 2/10 | shortfall |
 | le_lx | 5 | 0 | 0 | 0 | 5/10 | shortfall |
-| xbe | 2 | 10 | 0 | 0 | 12/10 | target_met |
+| xbe | 3 | 10 | 0 | 0 | 13/10 | target_met |
 | xex | 10 | 0 | 0 | 0 | 10/10 | target_met |
 | static_archive | 0 | 10 | 0 | 0 | 10/10 | target_met |
 | shared_library | 0 | 10 | 0 | 0 | 10/10 | target_met |
@@ -27,7 +27,7 @@ Evidence units are intentionally separated: upstream binaries, generated binary 
 | raw_firmware | 11 | 10 | 0 | 0 | 21/10 | target_met |
 | uf2 | 0 | 10 | 0 | 0 | 10/10 | target_met |
 | intel_hex | 7 | 10 | 0 | 0 | 17/10 | target_met |
-| srec | 1 | 10 | 0 | 0 | 11/10 | target_met |
+| srec | 17 | 10 | 0 | 0 | 27/10 | target_met |
 | dtb | 0 | 10 | 0 | 0 | 10/10 | target_met |
 | ebpf | 3 | 10 | 0 | 0 | 13/10 | target_met |
 | kernel_modules | 3 | 0 | 0 | 0 | 3/10 | shortfall |
@@ -64,11 +64,11 @@ Evidence units are intentionally separated: upstream binaries, generated binary 
 
 ## Quality gaps despite reaching ten
 
-- XBE has two real upstream samples (one structurally parsed; one malformed/negative); ten generated fixtures do not satisfy the ten-real-sample target.
-- Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, firmware, UF2, Intel HEX, S-record, DTB, eBPF and PIC entries currently rely on generated fixtures rather than ten independent upstream samples.
+- XBE has three real upstream samples (two structurally parsed; one malformed/negative); ten generated fixtures remain separate. S-record has 17 pinned upstream candidates across nine repositories; 12 parse successfully and five are retained as negative cases.
+- Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
 - Live stars, pulsars, alloys and compounds are ten-record source refreshes; earlier snapshots are not added to the count until record-level deduplication is performed.
 - Binary options, binary arithmetic, relations and trees are synthetic vectors, not live market or observational feeds.
-- Kernel modules and core dumps have no verified samples. a.out, NE and LE/LX have no verified samples.
+- Kernel modules (3) and core dumps (7) remain below ten. a.out (3), NE (2) and LE/LX (5) have verified upstream candidates but remain below ten.
 
 ## Training gate
 
@@ -89,3 +89,8 @@ Machine-readable source: training_data/manifests/scope_45x10.json.
 - Firmware: eleven raw firmware candidates; family/load-address identification is not yet qualified.
 - Intel HEX: seven candidates, two successfully parsed real images (32,768 bytes each); malformed samples retained as negatives.
 - S-record: one incomplete candidate rejected for missing termination.
+
+
+## S-record expanded upstream corpus (2026-12-15)
+
+A diverse batch of 11 unique S-record files was acquired from seven repositories at pinned commits. Morrow accepts 10 and rejects one mixed-address-width stream under the current conservative policy. Combined with the six previously indexed S-record candidates, the ledger now records 17 upstream files: 12 accepted and five negative cases. The accepted set includes 16-, 24- and 32-bit record layouts, sparse segments and varying data sizes. All files were hash-verified against their acquisition manifest and were not executed. See training_data/manifests/srec_diverse_samples.json.

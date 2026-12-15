@@ -242,7 +242,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Record families, addresses, checksums and termination",
-      "evidence": "Six pinned upstream S-record candidates: lab11/lab12 parse (65/75 data bytes); four malformed/incomplete candidates are retained as negative parser evidence. Ten generated fixtures remain separate."
+      "evidence": "17 pinned upstream S-record candidates across nine repositories: 12 parse successfully; five malformed or strict-policy negatives retained. Ten generated fixtures are separate; mixed address-width records remain conservatively rejected pending block semantics and differential tests."
     },
     {
       "id": "dtb",

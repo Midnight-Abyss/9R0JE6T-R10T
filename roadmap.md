@@ -390,3 +390,12 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added a third unique XBE sample from xboxrecomp; Morrow parses one section without warnings. Two XBE samples now parse; one remains malformed.
 - Updated the 45×10 evidence ledger to 462 units. S-record upstream corpus is 6/10; XBE upstream corpus is 3/10. Generated fixtures remain a separate evidence class.
 - S-record source licensing remains unknown; XBE repository is MIT but binary-level reuse still needs review.
+
+
+### S-record corpus and parser checkpoint (2026-12-15)
+
+- Acquired 11 unique upstream S-record files from seven repositories at pinned commits; all hashes verified.
+- Morrow accepts 10/11; one mixed S1/S2 stream is retained as a strict-parser negative case. Combined inventory: 17 upstream candidates, 12 accepted and five negative cases.
+- Corrected S5/S6 count-record handling so the count-record address width is not coupled to S1/S2/S3 data-record width; added regression tests.
+- Updated the 45×10 ledger to 473 evidence units. This is a heterogeneous evidence count, not a count of 473 valid executable binaries or vulnerability labels.
+- Next: XBE remains below ten real upstream binaries; prioritize acquiring and validating genuine Xbox XBE artifacts, then close a.out/NE/LE-LX and kernel-module/core-dump shortfalls.
