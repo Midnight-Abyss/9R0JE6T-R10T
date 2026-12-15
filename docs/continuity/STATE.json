@@ -13,10 +13,10 @@
   "comparison_at_snapshot": {
     "base": "main",
     "head": "research/alloy-source-validation-20261216",
-    "ahead_by": 4,
-    "behind_by": 0,
-    "changed_files": 3,
-    "last_observed_head_sha": "9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5",
+    "ahead_by": 15,
+    "behind_by": 1,
+    "changed_files": 10,
+    "last_observed_head_sha": "af4f2f0be5d080fca36a923b010581051be061dd",
     "refresh_before_use": true
   },
   "manifest": {
@@ -108,11 +108,18 @@
         "verified_cc_by_4_0": 10,
         "unknown": 30
       },
-      "status": "current verified preview remains 40 records/40 agreements; 60-row three-family acquisition pending",
+      "status": "previous 40-record preview remains valid; three-family 60-row run in progress",
       "follow_up": {
         "pr": 61,
-        "run_id": 49665349336,
-        "status": "queued",
+        "run_id": 49667389515,
+        "status": "in_progress",
+        "tests": {
+          "qualifier_oracles": "success",
+          "alloy_source_selection": "success",
+          "fetch_validation": "success",
+          "merge_guards": "success"
+        },
+        "acquisition": "in_progress",
         "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
       }
     },
@@ -195,6 +202,32 @@
         "run_id": 49665349220,
         "status": "queued"
       }
+    },
+    "windows_worker_broken_pipe": {
+      "pr": 62,
+      "branch": "fix/windows-worker-broken-pipe-20261216",
+      "status": "ci_and_ground_truth_success_ios_pending",
+      "ci_run": {
+        "run_id": 49666452577,
+        "result": "success",
+        "windows_worker_containment": "success",
+        "python_security_regression": "success",
+        "native_builds": "success",
+        "rust_c_verification": "success"
+      },
+      "ground_truth_run": {
+        "run_id": 49666452591,
+        "result": "success",
+        "platforms": [
+          "windows-pe",
+          "linux-elf",
+          "macos-macho"
+        ]
+      },
+      "ios_run": {
+        "run_id": 49666452604,
+        "status": "in_progress"
+      }
     }
   },
   "cloud": {
@@ -221,7 +254,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "PR #61 is the active draft. Snapshot records head 9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5 before continuity updates; refresh PR head and Actions before acting.",
+  "source_of_truth_note": "PR #61 head af4f2f0be5d080fca36a923b010581051be061dd at last observation; branch is one commit behind main. Refresh head, compare and Actions before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -241,8 +274,8 @@
     "draft": true,
     "base": "main",
     "head_branch": "research/alloy-source-validation-20261216",
-    "head_sha": "9241c6bc3cc2b5c24b5ec58e9a9e63b9279031b5",
-    "checks": "live refresh and ground-truth runs queued"
+    "head_sha": "af4f2f0be5d080fca36a923b010581051be061dd",
+    "checks": "offline tests passed; 60-row live acquisition in progress; ground-truth jobs in progress"
   },
   "merged_pull_requests": [
     {
@@ -308,6 +341,6 @@
         "status": "implemented; live acquisition pending"
       }
     ],
-    "acquisition_policy": "Select ten stable metallic binary records per source; exclude previously selected element pairs; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
+    "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   }
 }
