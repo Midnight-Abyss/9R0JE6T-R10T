@@ -5,42 +5,42 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current branch state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** completed at head fa6dacd0b9d09c827da710f44ec2f523642afea0
+- **Status:** completed — PR #50 merged at b191497b6732b98d03cb5212b889c424f4cbaddb; follow-up branch research/continuity-20261216 created from main; follow-up PR not yet opened
 - **Entry:** fresh session has read `CONTINUE_HERE.md`.
 - **Actions:** fetch PR #50, exact head SHA, review threads, reviews, checks, changed files; compare branch to `main`; inspect full diff.
 - **Acceptance:** exact base/head SHAs and PR status recorded in `STATE.json` and appended to `EXECUTION_LOG.md`.
 - **Do not:** merge PR or assume it is still draft/open without checking.
 
 ### NQ-002 — Run current typed evidence audit
-- **Status:** in progress — prior schema check failed; timestamp correction committed, rerun required
+- **Status:** completed — run 49652594204 passed schema and audit at 202 rows; 3/45 qualified, 42 pending
 - **Inputs:** current branch `training_data/manifests/scope_evidence_v2.json`, schema, `scripts/audit_scope_evidence.py`.
 - **Actions:** run JSON schema validation and auditor against the exact current manifest; capture stdout, exit code, revision and manifest SHA-256. Reconcile per-domain class counts and eligibility reasons.
 - **Acceptance:** fresh report generated from current head; no stale 162-row result presented as current; discrepancies corrected in manifest/report/tests.
 - **Do not:** count `generated_fixture` or `environment_sample` toward real-world qualification; do not count unknown-license candidates as training-eligible.
 
 ### NQ-003 — Inspect and execute live-domain refresh workflow
-- **Status:** in progress — previous workflow-level failure had no jobs exposed; runner.temp context corrected, rerun required
+- **Status:** in progress — run 49652593768 acquired and validated 40 source records, but 10 Zenodo parser comparisons disagreed due blank-header normalization and 10 ATNF records lack an independent parser oracle. Header normalization and regression test are in the follow-up branch; fresh workflow run pending.
 - **Workflow:** `.github/workflows/live-domain-data-refresh.yml`.
 - **Actions:** inspect workflow run on current PR head; if no run exists, use workflow dispatch only if supported/authorized and only after reviewing expected network/runner costs. Inspect job logs and artifact contents. Verify source snapshot hashes, record counts, per-record hashes, source revisions, license basis and independent parser agreement.
 - **Acceptance:** downloadable workflow artifact and machine-verifiable summary; qualify only records meeting every gate. Add evidence rows only after verification.
 - **Do not:** assume workflow presence means run success; do not upgrade Gaia/ATNF/PubChem licensing without evidence.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
-- **Status:** in progress — initial 10/10 run succeeded but reported a stale manifest revision; code corrected to resolve actual checkout SHA, rerun required
+- **Status:** completed — run 49652593746: 10/10 static parses, 0 failures, all execution_performed=false, upstream SHA-1 checks agree, pinned analysis revision 85e9a48e83dedf60c448eb2cf2f036573060813e. All ten remain license-unknown.
 - **Workflow:** `.github/workflows/xex-corpus-reanalysis.yml`; script `scripts/reanalyze_xex_corpus.py`.
 - **Actions:** inspect test and workflow run. Review the XEX analyzer API and script output contract. Confirm no target execution/decryption/decompression. Verify all ten source hashes/sizes/checksums and capture per-sample output.
 - **Acceptance:** 10/10 downloaded and verified, or explicit per-sample failures; no false success; output artifact retained and source-license state unchanged.
 - **Do not:** infer ten successful parses from ten manifest rows.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** pending
+- **Status:** in progress — run 49652593821 passed native, package, host-binary and Windows containment jobs, but Python 3.10/3.11/3.12 full regression failed collection because zstandard was missing. Follow-up branch adds zstandard>=0.23.0; full rerun pending.
 - **Actions:** run full CI on exact PR head; inspect all failed/cancelled jobs; review workflow permissions, dependency pins, tests and data-handling. Run focused tests locally or in CI as appropriate. Do not cancel the matrix while branch commits are still being added.
 - **Acceptance:** all required checks have final conclusions; unresolved failures are documented and fixed or explicitly blocked.
 
 ## P1 — Repair blocked evidence acquisition
 
 ### NQ-006 — Recover Assemblage ELF dataset snapshot
-- **Status:** blocked
+- **Status:** blocked — run 49652593730 returned HTTP 404 for index.jsonl at pinned revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; HF_TOKEN was blank. Verify authentication or find an immutable alternative.
 - **Known issue:** pinned 2026 index URL returned HTTP 404.
 - **Actions:** inspect the exact dataset card/revision, available file tree and history; identify immutable snapshot or official API. If authentication is required, use the repository secret `HF_TOKEN` without exposing it. Record original failure and any replacement source.
 - **Acceptance:** exact upstream revision, downloaded byte hash, artifact count, Morrow analysis commit and parser/oracle outputs.
@@ -88,3 +88,22 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - [ ] Queue statuses updated.
 - [ ] Execution log appended.
 - [ ] Fresh-session handoff remains accurate.
+
+## Additional follow-up tasks
+
+### NQ-012 — Add independent ATNF PSRCAT parser oracle
+- **Status:** pending
+- **Actions:** inspect the ATNF PSRCAT text/database format and the existing acquisition parser. Implement a genuinely independent parser path (not a wrapper around the same parser) and compare normalized record IDs/selected fields for the ten acquired records. Keep source-license status unknown until terms are reviewed.
+- **Acceptance:** ten deterministic record comparisons with explicit agree/disagree/inconclusive states and regression fixtures.
+
+### NQ-013 — Verify live Zenodo CSV parser correction
+- **Status:** in progress
+- **Branch:** `research/continuity-20261216`
+- **Changes:** normalize pandas `Unnamed: N` labels to empty header names before comparing with stdlib `csv.DictReader`; add a regression test for a blank first header; correct the test fixture to contain actual newline-delimited rows.
+- **Acceptance:** focused unit test and live refresh workflow pass; all ten Zenodo row comparisons agree against the same pinned source snapshot; artifact confirms snapshot hash unchanged.
+- **Do not:** import the previous ten disagreeing rows as qualified evidence.
+
+### NQ-014 — Re-run full CI with zstandard
+- **Status:** pending
+- **Change:** `.github/workflows/ci.yml` installs `zstandard>=0.23.0` for the Python regression matrix.
+- **Acceptance:** all Python 3.10/3.11/3.12 full regression jobs pass collection and execution; investigate any new failures.
