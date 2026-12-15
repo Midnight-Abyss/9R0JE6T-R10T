@@ -22,7 +22,7 @@ Replace aggregate per-domain evidence totals with an auditable ledger that separ
 | Generated fixture | No |
 | Malformed/adversarial fixture | No |
 
-Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the exact commit passed through `--morrow-commit`; a result from another revision cannot satisfy the current-revision analysis gate. Oracle disagreement is a blocking condition by default (`maximum_oracle_disagreements: 0`), and agreement/disagreement counts are reported separately.
+Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the manifest's explicit `analysis_revision` (or an optional `--morrow-commit` override). This pins the analyzer source revision independently of later metadata-only ledger commits; otherwise, recording evidence would itself change HEAD and invalidate the run. Oracle disagreement is a blocking condition by default (`maximum_oracle_disagreements: 0`), and agreement/disagreement counts are reported separately.
 
 ## Migration status
 
@@ -31,8 +31,10 @@ Each domain currently requires ten distinct eligible records, ten completed anal
 Example:
 
 ```bash
-python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json --morrow-commit "$(git rev-parse HEAD)"
+python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json
 ```
+
+When the analyzer implementation changes, update `analysis_revision` to the exact commit used for the new analysis batch and rerun the corpus qualification.
 
 The schema is provided as a separate contract. The auditor uses Python's standard library and performs the critical readiness checks directly; CI should additionally validate the manifest against the JSON Schema using a pinned JSON Schema 2020-12 validator.
 
