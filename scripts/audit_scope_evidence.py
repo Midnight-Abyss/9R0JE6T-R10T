@@ -103,6 +103,10 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
                 if not source.get("repository") or not source.get("build_recipe") or not source.get("toolchain"):
                     reasons.append(f"compiled_source_build_provenance_incomplete:{eid}")
                     continue
+                toolchain = str(source.get("toolchain", "")).lower()
+                if any(term in toolchain for term in ("not pinned", "not yet pinned", "not recorded", "not captured", "unknown")):
+                    reasons.append(f"compiled_source_toolchain_not_pinned:{eid}")
+                    continue
             if not isinstance(license_info, dict):
                 reasons.append(f"license_record_missing:{eid}")
                 continue
