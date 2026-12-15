@@ -57,3 +57,10 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** every substantial session updates this continuity directory in the same branch/PR as the work.
 - **Rationale:** fresh sessions must resume without reconstructing context from long chat history.
 - **Consequence:** root `CONTINUE_HERE.md` is the entry point; state snapshot, task queue, decision register and append-only execution log are maintained as project artifacts.
+
+## D-009 — Analysis provenance must use the checked-out commit
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** every analysis run must record the exact Morrow source revision actually checked out and executed by the workflow, not a historical `analysis_revision` value copied from the corpus manifest.
+- **Rationale:** an XEX2 workflow passed 10/10 samples while reporting the old manifest revision even though GitHub Actions checked out a PR merge commit. That artifact is not valid evidence of current-revision analysis.
+- **Consequence:** reanalysis and live-data qualification scripts resolve the commit from explicit CLI input, `GITHUB_SHA`, or `git rev-parse HEAD`; rerun the affected pipelines and reject stale attribution.
