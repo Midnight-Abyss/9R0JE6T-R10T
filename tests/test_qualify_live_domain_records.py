@@ -99,6 +99,24 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             self.assertEqual(MODULE.independent_psrcat_payload(path, "J1234+5678"), expected)
             self.assertIsNone(MODULE.independent_psrcat_payload(path, "J0000+0000"))
 
+    def test_pandas_oracle_normalizes_padded_gaia_source_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "gaia.tsv"
+            path.write_text(
+                "# VizieR catalogue\n"
+                "Source\tNSSmodel\tPer\n"
+                " 1234567890123456789\tSB1\t1.25\n",
+                encoding="utf-8",
+            )
+            manifest = {"snapshots": {"gaia.tsv": {"path": str(path)}}}
+            record = {
+                "domain": "binary_stars",
+                "source_snapshot": "gaia.tsv",
+                "record_id": "1234567890123456789",
+            }
+            checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
+            self.assertEqual(checks[0]["outcome"], "agree")
+
     def test_pandas_oracle_matches_zenodo_csv_record(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "alloys.csv"
