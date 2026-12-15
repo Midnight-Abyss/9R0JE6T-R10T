@@ -2,7 +2,7 @@
   "schema_version": "2.0",
   "title": "Morrow typed 45-domain evidence ledger",
   "created_at_utc": "2026-12-16",
-  "status": "migration_pending",
+  "status": "in_progress",
   "counting_rules": {
     "readiness_requires_distinct_hash_verified_provenance_complete_licensed_evidence_analyzed_by_current_revision": true,
     "generated_fixtures_count_toward_real_world_floor": false,
@@ -39,7 +39,159 @@
         "minimum_oracle_checked": 10,
         "license_required": true
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "ci-elf-debug-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "20c286181ac14d456754992f05ab5eeff6a4be2f297f1be86fe54a2779bde65a",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O0 -g -fno-inline -fvisibility=hidden",
+            "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:02Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "GNU nm / ELF symbol oracle",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:02Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            },
+            {
+              "oracle": "ELF call-edge and function-boundary ground truth",
+              "oracle_version": "Morrow phase R schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:02Z",
+              "details": "Debug-only call-edge and function-start precision/recall were 1.0."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "elf-debug-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-elf-optimized-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "47e69c27ef226fc8f1080529671258f02ce695fb4e3763de2db9fd0f4db94b85",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O2 -g0 -fno-inline -fvisibility=hidden",
+            "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:02Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "GNU nm / ELF symbol oracle",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:02Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "elf-optimized-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-elf-stripped-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "ec1368d25fe8cbb208a899fbbb0e44fc7659b14da72b22f535b540472b048d76",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -shared -fPIC -O0 -g -fno-inline -fvisibility=hidden; strip --strip-unneeded",
+            "toolchain": "Ubuntu clang version 21.1.8 (6ubuntu1)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:02Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:02Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "GNU nm / ELF symbol oracle",
+              "oracle_version": "GNU Binutils 2.46",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:02Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "elf-stripped-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "macho",
@@ -54,7 +206,296 @@
         "minimum_oracle_checked": 10,
         "license_required": true
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "ci-mach-o-debug-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "0828f2428fff5e07090f25e04ac0e28b128734b11298516f286123f6dbd2d4b9",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-debug-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-optimized-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "081a4e7ae7f28d1c6437b4d466b9bd6613e2894d8587b6da54ca8589eed9677b",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O2 -g0 -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-optimized-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-stripped-phase-r-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "f2c0a24ab0295c5a934110a6e0ca71b18e4452a79fa3208202adb614fa8f3335",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden; strip -S -x",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-stripped-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-debug-phase-s-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "73f3888362ff59973c51563cc5aea0113ad9e95243120c44bf3ec3134c11ea4c",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-debug-phase-s",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-optimized-phase-s-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "3f74a76a7760f0dae84c7f43c784009873b5f9cd90e01a6296c0f23f8195ea59",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O2 -g0 -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-optimized-phase-s",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-stripped-phase-s-c8bf019b",
+          "evidence_class": "generated_fixture",
+          "sha256": "06eed7988f81069cfa45e68288cac9a297a57b91d69a81ae7507fcd377869fa8",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden; strip -S -x",
+            "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow test fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:31:21Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:31:21Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "nm / Mach-O export oracle",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:31:21Z",
+              "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-stripped-phase-s",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "macho_fat",
