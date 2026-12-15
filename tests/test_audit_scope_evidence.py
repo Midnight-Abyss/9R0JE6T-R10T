@@ -31,7 +31,7 @@ def sample(evidence_class="upstream_binary", evidence_id="sample-1", digest="a" 
 class ScopeEvidenceAuditTests(unittest.TestCase):
     def setUp(self):
         self.doc = {
-            "schema_version": "2.0", "title": "test", "created_at_utc": "2026-12-16",
+            "schema_version": "2.0", "analysis_revision": "1234567890abcdef", "title": "test", "created_at_utc": "2026-12-16",
             "status": "in_progress", "counting_rules": {},
             "domains": [{
                 "capability_id": f"domain-{i}", "domain_kind": "executable",
