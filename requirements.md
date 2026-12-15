@@ -117,7 +117,7 @@ No format may be called fully supported merely because its magic bytes are recog
 ### FR-12 — Specialized static and non-executable domain engines
 - Route COFF objects, ar archives, JVM classfiles/JAR containers, eBPF ELF objects, firmware records/images, and structured data to format-specific parsers rather than treating every input as a native executable.
 - Enforce input, member, section, instruction, recursion, and decompression budgets. Reject malformed offsets, integer overflows, invalid checksums, inconsistent block maps, and unsupported archive modes explicitly.
-- Support bounded static parsing of Intel HEX, Motorola S-record, UF2, DTB/FDT, COFF, System V/GNU ar, JVM constant pools/Code attributes, and eBPF instruction streams.
+- Support bounded static parsing of Intel HEX, Motorola S-record, UF2, DTB/FDT, COFF, System V/GNU ar, JVM constant pools/Code attributes, eBPF instruction streams, and Xbox 360 XEX2 headers/optional headers/security-info extents.
 - Keep headerless formats such as DOS COM as low-confidence candidates unless a trusted source or explicit format hint is available; never claim magic-based certainty where none exists.
 - Provide separate typed APIs for binary encodings, formal relations/trees, astronomy, materials, and financial payoff models. These engines must not route non-executable data through native disassemblers.
 - State whether results are format recognition, structural parsing, decoding, semantic analysis, or security qualification. These are distinct maturity stages.
