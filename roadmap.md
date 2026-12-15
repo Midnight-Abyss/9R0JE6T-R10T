@@ -407,3 +407,11 @@ The catalog validator and regression tests pass; each capability has an explicit
 - These are locally compiled binaries from upstream sample source, not ten downloaded retail/game executables. No binary was executed.
 - Added a pinned rebuild script and SHA-256/parser manifest. License and redistribution review remains open.
 - Updated evidence ledger to 483 units; the XBE domain now has three downloaded upstream candidates, ten compiled-source binaries and ten generated fixtures, all evidence classes kept separate.
+
+
+### Legacy executable fixture checkpoint (2026-12-15)
+
+- Generated seven PDP-11 a.out, eight NE and five LE/LX binary fixtures; all 20 passed Morrow's corresponding parsers and have unique hashes.
+- Evidence totals for a.out, NE and LE/LX now reach ten when combined with upstream samples. Upstream breadth remains 3/2/5 and must not be described as ten real upstream binaries.
+- Added reproducible fixture generator and hash/parser manifest. These fixtures are parser regression evidence, not vulnerability labels or independent ground truth.
+- Remaining below ten: kernel modules (3) and core dumps (7).

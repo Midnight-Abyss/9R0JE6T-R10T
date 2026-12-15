@@ -1,0 +1,289 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "synthetic_generated_binary_fixture",
+  "generator": "scripts/generate_legacy_fixture_corpus.py",
+  "created_on_utc": "2026-12-15",
+  "policy": "Twenty valid, deterministic binary fixtures were generated and parsed by Morrow. These are parser fixtures, not upstream binaries, independent implementations, or vulnerability labels. None was executed.",
+  "counts": {
+    "aout": 7,
+    "ne": 8,
+    "le_lx": 5
+  },
+  "record_count": 20,
+  "unique_sha256_count": 20,
+  "records": [
+    {
+      "domain": "aout",
+      "file": "pdp11_01.aout",
+      "bytes": 22,
+      "sha256": "543c86b2ebd82941dcd9d79fe42a713449d2c190ac1d6070664ef622d0c79adf",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 261
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_02.aout",
+      "bytes": 26,
+      "sha256": "054b9702a7a375b3bb6634a68c80b87e36448adf15a634409e025722121c5e4f",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 263
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_03.aout",
+      "bytes": 30,
+      "sha256": "cd5e96866fcd02e33e58c72a013c66820dbff21daa60c2df6129a779dc2ef4d6",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 264
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_04.aout",
+      "bytes": 34,
+      "sha256": "1446958438b19c25e45a56bbac09986d997b2f8815ab2ecdf41768bca7ac6524",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 265
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_05.aout",
+      "bytes": 38,
+      "sha256": "fff21dd84f0b7f380f0fb2de423e8a175d97ea6466959e2e135ae7ca7b22de8f",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 280
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_06.aout",
+      "bytes": 42,
+      "sha256": "4b81ae8a0a3e121e78a94134751726d10f93bbabe158bb87f2bf622faac39974",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 281
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "file": "pdp11_07.aout",
+      "bytes": 46,
+      "sha256": "0e04a18391effe8cd88fa5a6a9c867140ba95599bf112de63c523fc4cba8185a",
+      "morrow_result": {
+        "accepted": true,
+        "format": "PDP-11 a.out",
+        "magic": 263
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_01.exe",
+      "bytes": 1056,
+      "sha256": "e6df9a959eaed09ac2e78e85472bb293ceea9e2a5e2594a53e561c86f5351317",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 1,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_02.exe",
+      "bytes": 1056,
+      "sha256": "a2f9c901bf4d59f7f09e9f7f78c4c2559f805770dab0d37a5fd70c18f57c33b1",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 2,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_03.exe",
+      "bytes": 1056,
+      "sha256": "705edd82928a15d2b2c9c94064e6756bdba8a624609803c3867816a2aa20458a",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 1,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_04.exe",
+      "bytes": 1056,
+      "sha256": "c0223d5a7caf873ee58adace3b94761a439d082764d22100253812067d578bb7",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 2,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_05.exe",
+      "bytes": 1056,
+      "sha256": "27d0c9f386ef679cce9b404fbf1cab50d0b84a36fa6419e1b83d02966866234a",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 1,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_06.exe",
+      "bytes": 1056,
+      "sha256": "dac65af7fba7a7b6f3b1c453c0a13ca4973f45eef3852557061f893086676122",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 2,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_07.exe",
+      "bytes": 1056,
+      "sha256": "de6bef352c77ade6692677463a28fefd6a7501e5d682da5d50749b0be0f04987",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 1,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "file": "ne_08.exe",
+      "bytes": 1056,
+      "sha256": "3267620bcdebf060442fb331b640cf2e51cc181525df8dc238f6436c85069974",
+      "morrow_result": {
+        "accepted": true,
+        "format": "NE",
+        "segment_count": 2,
+        "alignment_shift": 9
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "file": "le_01.bin",
+      "bytes": 4608,
+      "sha256": "3192be699e656692f8de5bcf7b013208a23700eee57bac1662509cc48e751fb6",
+      "morrow_result": {
+        "accepted": true,
+        "format": "LE",
+        "object_count": 1,
+        "page_count": 1
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "file": "le_02.bin",
+      "bytes": 8704,
+      "sha256": "b657637dc84c272680f5fb672943a371bc356ae2731629cea48ec1bb3eedb188",
+      "morrow_result": {
+        "accepted": true,
+        "format": "LE",
+        "object_count": 1,
+        "page_count": 2
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "file": "lx_03.bin",
+      "bytes": 4608,
+      "sha256": "c0eb73192c9101a560b0e9ede6ce19076dd2335085aa81aabefa18dd299caaf7",
+      "morrow_result": {
+        "accepted": true,
+        "format": "LX",
+        "object_count": 1,
+        "page_count": 1
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "file": "lx_04.bin",
+      "bytes": 8704,
+      "sha256": "4dcd3e1d2e76160819509b0e358129292ddb667a28d255a166db531e20954402",
+      "morrow_result": {
+        "accepted": true,
+        "format": "LX",
+        "object_count": 1,
+        "page_count": 2
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "file": "lx_05.bin",
+      "bytes": 12800,
+      "sha256": "5f0f78ef686e7aebba127fe19760a18899831625cad2c2bda9b89ef12f914a4b",
+      "morrow_result": {
+        "accepted": true,
+        "format": "LX",
+        "object_count": 1,
+        "page_count": 3
+      },
+      "evidence_class": "synthetic_generated_binary_fixture",
+      "execution_status": "not_executed"
+    }
+  ]
+}

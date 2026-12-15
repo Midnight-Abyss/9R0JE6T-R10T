@@ -146,3 +146,8 @@ The parser's S5/S6 count-record handling was also corrected: count-record width 
 Ten distinct XBE samples were built from XboxDev/nxdk at commit 848bc0e9b4cfbc07905b95acd63d7a08f82f89dc: hello, hello++, triangle, led, gamma, gamma-fade, usb, httpd, httpd_bsd and winapi_drivelist. All ten outputs have unique SHA-256 values, are identified by file(1) as unsigned Microsoft Xbox executables, and parse through Morrow with four sections and no warnings. They were not executed. This is compiled-source coverage, not ten downloaded retail binaries. The NXDK repository contains multiple third-party components and licenses; individual sample licensing and binary redistribution rights are not assumed. Keep outputs local-only pending review.
 
 Reproduction script: scripts/build_nxdk_xbe_samples.sh. Manifest: training_data/manifests/xbe_build_samples.json.
+
+
+## Legacy executable fixture batch
+
+Generated 20 distinct binary fixtures with scripts/generate_legacy_fixture_corpus.py: seven PDP-11 a.out, eight NE and five LE/LX. All passed the corresponding Morrow parser and have unique SHA-256 hashes. These are synthetic parser fixtures, not upstream samples or vulnerability labels. The manifest records exact hashes, byte sizes, formats and parser outcomes. The combined evidence totals for a.out, NE and LE/LX now reach ten, while upstream binary counts remain 3, 2 and 5 respectively.

@@ -1,6 +1,6 @@
 # Morrow 45-capability / 10-evidence-unit coverage
 
-Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; five capabilities remain below ten.
+Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; two capabilities remain below ten.
 
 Evidence units are intentionally separated: downloaded upstream binaries, locally compiled binaries from pinned upstream source, generated binary fixtures, live observational/materials records, and synthetic formal vectors. Compiled-source outputs are not mislabeled as downloaded upstream binaries; a generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
@@ -55,10 +55,7 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 
 | Capability | Verified upstream units | Next action |
 |---|---:|---|
-| aout | 3 | Acquire seven more; extend beyond the PDP-11 16-bit variant. |
-| ne | 2 | Acquire eight more; extend entry bundles, resources and relocation parsing. |
-| le_lx | 5 | Acquire five more; extend page payloads, imports and fixups. |
-| kernel_modules | 3 | Acquire seven more across kernel versions and architectures. |
+| kernel_modules | 3 | Acquire or compile seven more distinct module binaries; add module-specific metadata parsing and independent verification. |
 | core_dump | 7 | Acquire or build three more controlled dumps with debug metadata and privacy-safe payloads. |
 
 ## Quality gaps despite reaching ten
@@ -67,7 +64,7 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 - Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
 - Live stars, pulsars, alloys and compounds are ten-record source refreshes; earlier snapshots are not added to the count until record-level deduplication is performed.
 - Binary options, binary arithmetic, relations and trees are synthetic vectors, not live market or observational feeds.
-- Kernel modules (3) and core dumps (7) remain below ten. a.out (3), NE (2) and LE/LX (5) have verified upstream candidates but remain below ten.
+- Kernel modules (3) and core dumps (7) remain below ten. a.out (3), NE (2) and LE/LX (5) now reach ten evidence units using generated fixtures; their upstream sample counts remain below ten and independent qualification is still required.
 
 ## Training gate
 
@@ -98,3 +95,8 @@ A diverse batch of 11 unique S-record files was acquired from seven repositories
 ## XBE compiled-source corpus (2026-12-15)
 
 Built ten distinct Xbox XBE samples from XboxDev/nxdk commit 848bc0e9b4cfbc07905b95acd63d7a08f82f89dc: hello, hello++, triangle, led, gamma, gamma-fade, usb, httpd, httpd_bsd and winapi_drivelist. Each output is a unique SHA-256, identified by file(1) as an unsigned Microsoft Xbox executable, and parsed by Morrow as a four-section XBE with no warnings. No binary was executed. These are locally compiled outputs from upstream source, not ten downloaded retail/game binaries. Individual source-file licensing and binary redistribution rights remain under review; binaries are retained in the local research corpus. Rebuild instructions are in scripts/build_nxdk_xbe_samples.sh; hashes and parser results are in training_data/manifests/xbe_build_samples.json.
+
+
+## Legacy fixture batch (2026-12-15)
+
+Generated and parsed 20 unique binary fixtures: seven PDP-11 a.out, eight NE, and five LE/LX. All twenty are accepted by the corresponding Morrow readers and have distinct SHA-256 hashes. These fixtures bring each of the three capability evidence totals to ten when combined with existing upstream candidates. They are not counted as upstream binaries or vulnerability labels. Generator: scripts/generate_legacy_fixture_corpus.py; manifest: training_data/manifests/legacy_fixture_samples.json.

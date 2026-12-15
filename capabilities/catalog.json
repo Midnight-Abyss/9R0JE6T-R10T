@@ -66,7 +66,7 @@
       "status": "existing_partial",
       "priority": "P2",
       "scope": "Header variants, relocation, symbols and endianness",
-      "evidence": "Three PDP-11 a.out candidates. PDP11AOutAnalyzer parses hello2 as OMAGIC (text 2,320 bytes; data 322 bytes); hello and tiny are rejected as malformed/truncated. Two VAX artifacts are ELF relocatable objects and counted under ELF."
+      "evidence": "Three upstream PDP-11 candidates plus seven generated valid PDP-11 a.out fixtures; all seven fixtures parse. Only the PDP-11 16-bit family is implemented; relocation and symbol decoding remain incomplete."
     },
     {
       "id": "com",
@@ -88,7 +88,7 @@
       "status": "existing_partial",
       "priority": "P2",
       "scope": "New Executable segments, resources and entry metadata",
-      "evidence": "Two confirmed NE-signature candidates: anim8.exe parses the segment table; necrash is rejected for invalid alignment metadata. Third candidate is a Windows icon library and excluded."
+      "evidence": "Two upstream NE candidates plus eight generated valid NE fixtures; all eight fixtures parse. Entry bundles, resources and relocation records remain unparsed."
     },
     {
       "id": "le_lx",
@@ -99,7 +99,7 @@
       "status": "existing_partial",
       "priority": "P2",
       "scope": "Linear Executable objects, pages and fixups",
-      "evidence": "Five real LE/LX samples parse structural headers and object/page-map table extents. Page payloads, imports, resources and fixups remain unparsed."
+      "evidence": "Five upstream LE/LX candidates plus five generated valid LE/LX fixtures; all five fixtures parse. Page payloads, imports, resources and fixups remain unparsed."
     },
     {
       "id": "xbe",
