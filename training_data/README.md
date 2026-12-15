@@ -133,3 +133,22 @@ Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versio
 - Morrow BytecodeManagedEngine identified all ten as WEBASSEMBLY/WASM v1 and decoded instruction records. file(1) independently identified all ten as WebAssembly modules. Wasmtime 51.0.0 compiled/validated eight of ten modules without instantiating or executing them.
 - Two modules were not accepted by the Wasmtime validation step. This is recorded as an independent-oracle disagreement requiring follow-up; it is not automatically a Morrow defect or a vulnerability. The exact validator error and proposal support must be reviewed before classifying these cases.
 - All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.
+
+## v0.13 real-world Android APK/DEX corpus
+
+- seed/v0.13-real-apk-dex-corpus/records.jsonl contains 40 records for ten APK artifacts from the official F-Droid repository: NewPipe, F-Droid, Termux, Firefox F-Droid, KDE Connect, VLC, AnkiDroid, Tasks.org, OpenKeychain, and openHAB.
+- License identifiers, source repositories, version names/codes, native ABI declarations, APK filenames, and F-Droid index SHA-256 values are recorded per artifact. Licenses include GPL-3.0 variants, MPL-2.0, AGPL-3.0, and EPL-2.0.
+- All ten downloaded APK hashes matched the F-Droid index metadata. Python ZIP CRC integrity checks passed for all ten APKs.
+- Morrow ArchiveContainerTriageEngine produced four structural/analysis records per APK. BytecodeManagedEngine inspected 27 DEX members across the ten APKs; instruction and method budgets are recorded and may truncate analysis on large DEX files.
+- Raw APKs and the 75 MiB F-Droid index remain outside Git at /home/reforge/morrow-external/android. No APK was installed or executed.
+- All records remain unreviewed. APK archive integrity and DEX parsing do not establish app safety or absence of vulnerabilities.
+
+## v0.14 real-world .NET CLR assembly corpus
+
+- seed/v0.14-real-dotnet-corpus/records.jsonl indexes ten managed .NET assemblies extracted from official NuGet packages: Newtonsoft.Json, Serilog, Spectre.Console, Polly, Dapper, NUnit, FluentValidation, System.CommandLine, Microsoft.Extensions.Logging.Abstractions, and Moq.
+- Package versions, NuGet package URLs and hashes, DLL member paths, and MIT/Apache-2.0/BSD-3-Clause license expressions from nuspec metadata are recorded per artifact.
+- Morrow BytecodeManagedEngine identified all ten as DOTNET_CLR. Independent dnfile inspection found CLR metadata and one Assembly metadata table in all ten; file(1) identified the underlying PE format in all ten. dnfile emitted one compressed-integer warning during the batch; it is retained as an unresolved parser discrepancy and must not be silently treated as a Morrow vulnerability.
+- Raw NuGet packages and extracted assemblies remain outside Git at /home/reforge/morrow-external/dotnet. No assembly was loaded or executed.
+- All records remain unreviewed; metadata parsing is not a security verdict.
+
+Corpus deduplication note: the F-Droid package APK for org.fdroid.fdroid is byte-identical to an earlier seed artifact. The v0.13 records are retained as additional analysis observations, but the global split normalizer merged the artifact's connected split group. The global unique-artifact count therefore increases by nine, not ten, for the APK batch.

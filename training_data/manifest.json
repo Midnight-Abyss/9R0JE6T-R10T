@@ -109,18 +109,36 @@
       "artifact_count": 10,
       "purpose": "Ten WebAssembly v1 modules from official Binaryen, WABT, and wasm-bindgen repositories; Morrow BytecodeManagedEngine compared with file(1) and Wasmtime validation",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.13-real-apk-dex-corpus",
+      "records": "training_data/seed/v0.13-real-apk-dex-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.13-real-apk-dex-corpus/manifest.json",
+      "record_count": 40,
+      "artifact_count": 10,
+      "purpose": "Ten F-Droid APKs across ten apps, each with four structural/analysis records; F-Droid index SHA-256 verification, ZIP CRC checks, and DEX analysis",
+      "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.14-real-dotnet-corpus",
+      "records": "training_data/seed/v0.14-real-dotnet-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.14-real-dotnet-corpus/manifest.json",
+      "record_count": 10,
+      "artifact_count": 10,
+      "purpose": "Ten managed .NET assemblies from official NuGet packages with MIT, Apache-2.0, or BSD-3-Clause licenses; Morrow BytecodeManagedEngine compared with dnfile metadata parsing",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 365,
-  "total_artifacts": 224,
+  "total_records": 415,
+  "total_artifacts": 243,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded real-world corpus includes ten each of ELF, PE, Mach-O, and WASM samples. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 365,
-  "unique_artifacts": 224,
+  "note": "Expanded real-world corpus includes ten each of ELF, PE, Mach-O, WASM, APK/DEX, and .NET CLR assemblies. One APK duplicates an earlier seed artifact. All labels remain unreviewed.",
+  "artifact_references_across_versions": 415,
+  "unique_artifacts": 243,
   "quality_report": "training_data/quality_report.md",
-  "split_group_count": 27,
+  "split_group_count": 46,
   "split_integrity_verified": true,
   "split_ready_for_ml": false
 }

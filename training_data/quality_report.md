@@ -106,3 +106,19 @@ The Mach-O artifacts share source-project split groups with their corresponding 
 Ten WASM v1 modules were downloaded from official Binaryen, WABT, and wasm-bindgen repositories, all recorded as Apache-2.0. Morrow BytecodeManagedEngine recognized all ten as WEBASSEMBLY/WASM v1 and decoded instruction records; file(1) identified all ten as WebAssembly. Wasmtime 51.0.0 accepted eight of ten modules during module compilation/validation without instantiation or execution. Two modules were rejected by Wasmtime; those cases remain unresolved differential-validation cases pending review of exact validator errors and feature/proposal support. They are not automatically parser bugs or security findings.
 
 The combined corpus now contains 365 records, 224 unique artifact hashes, and 27 connected split groups. It includes ten newly acquired artifacts each for ELF, PE, Mach-O, and WASM. The corpus is still small and not representative across all architectures, ABIs, compiler families, runtime versions, or binary subformats. All labels remain unreviewed, and fine-tuning remains blocked.
+
+## v0.13 real-world Android APK/DEX corpus expansion
+
+Ten APKs were acquired from the official F-Droid repository for NewPipe, F-Droid, Termux, Firefox F-Droid, KDE Connect, VLC, AnkiDroid, Tasks.org, OpenKeychain, and openHAB. The F-Droid index supplied the app license, source repository, version, package filename, signer metadata, and expected SHA-256. All ten downloaded APK hashes matched their index values. Python zipfile CRC validation passed for all ten archives.
+
+Morrow ArchiveContainerTriageEngine generated four structural/analysis records per APK. BytecodeManagedEngine analyzed 27 DEX members across the ten APKs. Large DEX files can hit configured method/instruction budgets; these are bounded observations, not exhaustive method coverage. No APK was installed or executed. All APK records remain unreviewed; a valid ZIP container or successful DEX parse is not a security verdict.
+
+The corpus now contains 405 records, 234 unique artifact hashes, and 37 connected split groups. It includes ten new APK artifacts from ten app source families, in addition to ten each of ELF, PE, Mach-O, and WASM. Fine-tuning remains blocked: 37 split groups are still too few for credible cross-project generalization claims, and no adjudicated vulnerability-positive or verified-negative labels exist.
+
+## v0.14 real-world .NET CLR corpus expansion
+
+Ten managed assemblies were downloaded from official NuGet packages: Newtonsoft.Json, Serilog, Spectre.Console, Polly, Dapper, NUnit, FluentValidation, System.CommandLine, Microsoft.Extensions.Logging.Abstractions, and Moq. Their nuspec license expressions are MIT, Apache-2.0, or BSD-3-Clause. Package versions, package hashes, assembly member paths, and source URLs are recorded. Raw package archives and extracted assemblies remain outside Git.
+
+Morrow BytecodeManagedEngine identified all ten as DOTNET_CLR. Independent dnfile inspection found CLR metadata and one Assembly table in all ten; file(1) identified the underlying PE format in all ten. dnfile emitted one compressed-integer warning during the batch even though metadata summaries were returned. This remains an unresolved oracle warning requiring per-artifact triage; it is not automatically a Morrow parser defect or a vulnerability finding. No assembly was loaded or executed.
+
+The corpus now contains 415 records, 243 unique artifact hashes, and 46 connected split groups. It contains ten acquired artifacts each for ELF, PE, Mach-O, WASM, Android APK/DEX, and .NET CLR. The APK batch includes one exact duplicate of an earlier seed artifact, already merged into the same split group. All labels remain unreviewed, and fine-tuning remains blocked.
