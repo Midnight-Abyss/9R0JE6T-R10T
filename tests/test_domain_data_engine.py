@@ -251,3 +251,27 @@ def test_uf2_aggregate_payload_limit_is_enforced():
     block_b = _uf2(1, 2, 0x08001000, b"B" * 300)
     with pytest.raises(DomainFormatError):
         E.parse_uf2(block_a + block_b, max_image_bytes=500)
+
+
+@pytest.mark.parametrize("fmt", ["intel_hex", "srec", "uf2", "dtb"])
+def test_correlation_engine_firmware_dispatch(tmp_path, fmt):
+    from reverse_forge.correlation_engine import CorrelationEngine
+    engine = CorrelationEngine.__new__(CorrelationEngine)
+    if fmt == "intel_hex":
+        raw = (_ihex(0, 0, b"AB") + "\n" + _ihex(0, 1)).encode("ascii")
+        expected = "Intel HEX Firmware"
+    elif fmt == "srec":
+        raw = _srec(b"\x00\x00", b"AB").encode("ascii")
+        expected = "Motorola S-Record Firmware"
+    elif fmt == "uf2":
+        raw = _uf2(0, 1, 0x08000000, b"AB")
+        expected = "UF2 Firmware"
+    else:
+        raw = _empty_dtb()
+        expected = "Flattened Device Tree (DTB/FIT)"
+    target = tmp_path / (fmt + ".bin")
+    target.write_bytes(raw)
+    result = engine.analyze_artifact(str(target), run_ghidra=False)
+    assert result["detected_format"] == expected
+    assert result["tool_radare2"]["status"] == "skipped"
+    assert result["tool_ghidra"]["status"] == "skipped"
