@@ -52,6 +52,20 @@ These are implementation claims, not blanket qualification. Current gaps:
 - No unreviewed candidate is mislabeled as confirmed vulnerability.
 - A reproducible command regenerates the same normalized dataset.
 
+## Execution checkpoint — 2026-12-15
+
+**Phase 1 progress: foundation implemented; quality exit gate not yet met.**
+
+- Added a deterministic builder for Git-tracked first-party binary fixtures and a regression for provenance, reproducibility, and family-aware split grouping.
+- Added three x86_64 ELF variants (no-frame-pointer, stripped, unstripped) to corpus v0.3 as six identity/observation records.
+- Current corpus inventory: 16 records, 5 unique artifact hashes, 3 source/binary families, and 2 represented format families (APK/ZIP and ELF).
+- All labels remain unreviewed. There are zero adjudicated vulnerability positives and zero verified-negative controls.
+- The three related ELF variants share one split group; the two APK versions are recognized as the same underlying artifact family.
+- Full Python regression: 1,315 passed, 8 skipped, 129 subtests passed. The working tree was clean after validation.
+- Dataset quality report: `training_data/quality_report.md`.
+
+**Remaining Phase 1 blockers:** broaden formats, architectures, and independent source projects; add oracle-backed parser outcomes and adjudicated positive/bounded-negative controls; complete provenance and license review; produce meaningful family-aware holdouts and leakage checks. The current seed is not fine-tuning ready.
+
 ## Phase 2 — Parser and loader conformance
 **Deliverables**
 - Differential parser suite for ELF, PE/COFF, Mach-O/FAT, APK/ZIP, DEX, JVM, CLI/.NET, WASM, eBPF, and selected firmware/container formats.
