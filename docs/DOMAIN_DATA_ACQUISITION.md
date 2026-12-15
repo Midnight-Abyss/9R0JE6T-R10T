@@ -58,7 +58,7 @@ Generated samples are useful parser fixtures but do not replace representative t
 - Each downloaded file's SHA-1 matched the upstream example README's published checksum.
 - All ten samples were parsed through Morrow's XEX2 analysis pipeline. Observed optional-header counts were 13 or 14; image-size and payload-offset metadata were extracted.
 - Morrow validates the fixed header, optional-header table, variable/fixed optional-data bounds, and security-info extent. It does not decrypt, decompress, verify the console signature, extract the wrapped PE, or execute the sample.
-- The XEX files remain on the EC2 research volume and are not committed to Git. The upstream README points to Microsoft-hosted examples, but this acquisition does not establish redistribution rights; keep the samples local pending a rights review.
+- The XEX files remain on the EC2 research volume and are not committed to Git. The upstream README points to Microsoft-hosted examples, but this acquisition does not establish redistribution rights; keep the samples local pending a rights review. SHA-1 and SHA-256 provenance is tracked in training_data/manifests/xex2_samples.json.
 
 Source repository and sample index: https://github.com/Deterous/ParseXboxMetadata/tree/main/examples/xex/
 
