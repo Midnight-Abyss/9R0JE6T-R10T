@@ -52,8 +52,12 @@ def main() -> int:
         key=lambda path: path.as_posix(),
     )
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
-    collected_at = datetime.fromtimestamp(epoch, timezone.utc).isoformat()
+    epoch_value = os.environ.get("SOURCE_DATE_EPOCH")
+    if epoch_value is None:
+        epoch_value = subprocess.check_output(
+            ["git", "show", "-s", "--format=%ct", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+    collected_at = datetime.fromtimestamp(int(epoch_value), timezone.utc).isoformat()
     records = []
     format_counts: dict[str, int] = {}
     for path in files:
@@ -62,6 +66,12 @@ def main() -> int:
         file_format, architecture = identify(raw, path.suffix.lower())
         format_counts[file_format] = format_counts.get(file_format, 0) + 1
         relative = path.relative_to(ROOT).as_posix()
+        family_stem = path.stem
+        for variant in ("_nofp", "_stripped", "_unstripped"):
+            if family_stem.endswith(variant):
+                family_stem = family_stem[: -len(variant)]
+                break
+        family_key = str(path.parent.relative_to(ROOT) / family_stem)
         common = {
             "schema_version": "1.0",
             "artifact": {
@@ -82,7 +92,7 @@ def main() -> int:
                 "builder_revision": revision,
                 "collected_at": collected_at,
             },
-            "split_group": "fixture-family:" + hashlib.sha256(relative.encode()).hexdigest()[:16],
+            "split_group": "fixture-family:" + hashlib.sha256(family_key.encode()).hexdigest()[:16],
         }
         observations = [
             ("artifact_summary", "summary", {"format": file_format, "architecture": architecture, "path": relative}),
