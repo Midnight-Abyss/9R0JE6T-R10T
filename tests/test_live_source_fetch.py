@@ -36,13 +36,33 @@ class LiveSourceFetchTests(unittest.TestCase):
                 ["https://primary.example.test/data", "https://mirror.example.test/data"],
                 "Morrow-test",
                 retries_per_url=1,
-                reject_markers=("QUERY_STATUS=ERROR", "database is not currently reachable"),
+                reject_markers=("QUERY_STATUS=ERROR", "database is not currently reachable", "#RESOURCE=\\n#Name:\\n#Title:"),
                 reject_content_types=("application/x-votable+xml",),
                 opener=opener,
                 sleeper=lambda _: None,
             )
         self.assertIn(b"Source", body)
         self.assertIn("tab-separated", content_type)
+        self.assertEqual(final_url, "https://mirror.example.test/data")
+        self.assertEqual(opener.call_count, 2)
+
+    def test_empty_vizier_table_falls_back_to_next_mirror(self):
+        empty = b"#RESOURCE=\\n#Name:\\n#Title:\\n"
+        valid = b"Source\\tPeriod\\n123\\t2.5\\n"
+        responses = [
+            FakeResponse(empty, "text/tab-separated-values"),
+            FakeResponse(valid, "text/tab-separated-values", final_url="https://mirror.example.test/data"),
+        ]
+        with patch("reverse_forge.live_source_fetch.urllib.request.urlopen", side_effect=responses) as opener:
+            body, _, final_url = fetch_with_fallback(
+                ["https://primary.example.test/data", "https://mirror.example.test/data"],
+                "Morrow-test",
+                retries_per_url=1,
+                reject_markers=("#RESOURCE=\\n#Name:\\n#Title:",),
+                opener=opener,
+                sleeper=lambda _: None,
+            )
+        self.assertIn(b"Source", body)
         self.assertEqual(final_url, "https://mirror.example.test/data")
         self.assertEqual(opener.call_count, 2)
 
