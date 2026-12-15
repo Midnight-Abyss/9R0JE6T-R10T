@@ -1,3 +1,20 @@
+## 2026-12-16 — PR #50 merged; follow-up branch and continuity refresh
+
+- **Repository:** `Midnight-Abyss/Morrow`.
+- **PR #50:** merged at `b191497b6732b98d03cb5212b889c424f4cbaddb` on 2026-12-15T21:32:28Z. The former `research/live-corpus-20261216` branch is no longer the active continuation point.
+- **Follow-up branch:** `research/continuity-20261216`, created from merged `main`. It currently contains live CSV parser correction, regression test, workflow branch trigger, zstandard CI dependency, and updated readiness/continuity records. Follow-up PR not yet opened.
+- **Main typed ledger:** 202 rows / 45 domains; evidence classes 140 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample; manifest analyzer revision `85e9a48e83dedf60c448eb2cf2f036573060813e`.
+- **Scope audit:** run `49652594204` passed schema and qualification; 3/45 domains qualified (PE, Mach-O, .NET CLR), 42 pending.
+- **PE/Mach-O/.NET:** run `49652593742`, artifact `16933990293`, 30/30 analyzed, 50 independent oracle agreements, analyzer revision `85e9a48e83dedf60c448eb2cf2f036573060813e`.
+- **XEX2:** run `49652593746`, artifact `16932711573`, 10/10 static parses, zero failures, execution false, upstream SHA-1 checks all agree. Ten samples remain license-unknown and excluded.
+- **Live datasets:** run `49652593768`, artifact `16931114838`, acquired 40 records across Gaia DR3, ATNF PSRCAT, Zenodo alloy and PubChem; all source snapshot hashes/record counts validated. Qualification output: 20 oracle agreements, 10 Zenodo CSV disagreements, 10 ATNF records with no independent parser oracle. The Zenodo disagreements were caused by a parser-label mismatch: stdlib CSV retained an empty first header, pandas renamed it `Unnamed: 0`. Local comparison of all ten Zenodo rows after header normalization returned 10/10 matches.
+- **Follow-up live parser fix:** branch commits `2bd9782a91f75df2f611a5f374e71ade35b3251c` (header normalization), `110dc4ee340b92946815a170a74a7adc1c56baf6` (regression test), `80bac4ab1757d0b23a9122f4d4569fca5460c7b6` (workflow branch trigger), `923c40e03e52423523e643897d77d0b17e460ea7` (fix test fixture newlines). First focused workflow run `49653230831` failed because the fixture encoded literal backslash-n characters, not because the parser fix failed. Corrected fixture commit is present; fresh run still pending. Do not import old disagreement output.
+- **Assemblage ELF:** run `49652593730` failed with HTTP 404 retrieving `index.jsonl` at pinned revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; expected index SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. `HF_TOKEN` was blank. No ELF reanalysis is counted.
+- **Full CI:** run `49652593821` passed native Rust/C, package, host-binary and Windows containment jobs; Python 3.10/3.11/3.12 full regression failed test collection because `zstandard` was missing. Commit `baefa785628fcb0b4a7b7f3ce7d5923b17d8f5f1` adds `zstandard>=0.23.0` to CI test dependencies. Rerun pending.
+- **Continuity:** refreshed `CONTINUE_HERE.md`, `STATE.json`, `NEXT_ACTIONS.md`, `DECISIONS.md`, readiness reports and added `SESSION_START_PROMPT.md`. PR #50 received a post-merge comment with the corrected evidence checkpoint.
+- **Cloud:** no cloud action. Historical EC2 state remains last observed `stopping`, not confirmed stopped; no corpus rehash or benchmark.
+- **Next:** verify the corrected live-data test/workflow; open a follow-up PR after reviewing the branch diff; rerun full CI; resolve the Assemblage HF access blocker; implement an independent ATNF parser oracle. Keep fine-tuning blocked.
+
 ## 2026-12-16 — CI defect and provenance correction
 
 - **PR head before this log update:** `fa6dacd0b9d09c827da710f44ec2f523642afea0`; PR #50 remains open/draft; 43 commits ahead, 0 behind `main`; 22 changed files.
