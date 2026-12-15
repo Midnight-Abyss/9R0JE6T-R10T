@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; five capabilities remain below ten.
 
-Evidence units are intentionally separated: upstream binaries, generated binary fixtures, live observational/materials records, and synthetic formal vectors. A generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
+Evidence units are intentionally separated: downloaded upstream binaries, locally compiled binaries from pinned upstream source, generated binary fixtures, live observational/materials records, and synthetic formal vectors. Compiled-source outputs are not mislabeled as downloaded upstream binaries; a generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
 | Capability | Upstream binaries | Compiled binaries | Generated fixtures | Live records | Synthetic records | Current / target | Status |
 |---|---:|---:|---:|---:|---:|---:|---|
