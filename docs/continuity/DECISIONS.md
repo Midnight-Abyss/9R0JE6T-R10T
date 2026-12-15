@@ -99,3 +99,10 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** Gaia fetch/parse/record logic must be encapsulated in a helper that receives the bounded mirror-aware fetch function, provenance snapshot map and record-adder callback.
 - **Rationale:** a duplicated top-level acquisition block referenced an undefined `gaia_sources` variable. Parser unit tests passed but the full live acquisition failed before collecting records.
 - **Consequence:** `collect_gaia_records()` now validates the TSV, enforces a ten-row minimum, preserves source snapshot provenance and is tested offline. Do not mark the live pipeline complete until its end-to-end workflow passes.
+
+## D-018 — Normalize padded Gaia identifiers in independent oracle
+- **Date:** 2026-12-16
+- **Status:** active; implemented in PR #56, end-to-end rerun pending
+- **Decision:** normalize VizieR Gaia Source values with whitespace stripping in the pandas oracle before comparing against canonical record IDs.
+- **Rationale:** the VizieR TSV pads numeric identifiers; the independent stdlib parser stripped them while pandas retained leading spaces, producing ten false disagreements in a 40-record live batch.
+- **Consequence:** add a regression test for a padded Source field and accept only a rerun with 40/40 oracle agreements. Do not count the prior 30/40 batch.
