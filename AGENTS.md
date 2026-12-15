@@ -29,3 +29,11 @@
 - Keep Morrow-specific rules above generic skill instructions.
 - Continue reversible implementation and verification work end-to-end. Stop only at genuine owner gates, unsafe/destructive operations, or missing external authority.
 - Never force-push, delete user data, deploy, or merge without explicit authorization.
+
+
+## Cross-session continuity (mandatory)
+- Before any work in a new session, read root `CONTINUE_HERE.md` and all files in `docs/continuity/` (especially `STATE.json`, `NEXT_ACTIONS.md`, `DECISIONS.md`, and the latest `EXECUTION_LOG.md` entry).
+- Refresh GitHub branch, PR, review, workflow and artifact state; continuity files are dated snapshots, not live status.
+- Continue the highest-priority unblocked queue item. Do not repeat completed tasks or claim workflow success from workflow-file presence.
+- At every substantial checkpoint, update the state snapshot and queue, then append exact changes, commit SHA, validation output and blockers to the execution log.
+- Preserve the Morrow/Reverse Forge boundary and all project exclusions recorded in `CONTINUE_HERE.md`.
