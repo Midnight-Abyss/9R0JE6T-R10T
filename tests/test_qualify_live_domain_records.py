@@ -10,6 +10,12 @@ SPEC.loader.exec_module(MODULE)
 
 @unittest.skipUnless(importlib.util.find_spec('pandas'), 'pandas optional dependency is not installed')
 class LiveDomainEvidenceTests(unittest.TestCase):
+    def test_analysis_revision_uses_actual_checkout_not_historical_constant(self):
+        from unittest.mock import patch
+        with patch.dict(MODULE.os.environ, {"GITHUB_SHA": "c" * 40}):
+            self.assertEqual(MODULE.resolve_analysis_revision(), "c" * 40)
+        self.assertEqual(MODULE.resolve_analysis_revision("d" * 40), "d" * 40)
+
     def test_canonical_payload_hash_is_order_independent(self):
         left = {"A": "1", "B": "2"}
         right = {"B": "2", "A": "1"}
