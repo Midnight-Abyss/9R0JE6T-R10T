@@ -107,3 +107,11 @@ Do not resolve these conflicts by choosing the larger count or by treating prose
 
 See `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md` for the implementation contract and migration procedure.
 
+## CI fixture evidence imported after the first pass
+
+The v2 ledger now contains nine distinct CI-generated fixture hashes across ELF (three variants) and Mach-O (six outputs across Phase R and Phase S). These are first-party builds from `tests/fixtures/ground_truth/ground_truth_fixture.c`, compiled with recorded Clang toolchains and accompanied by oracle metadata. They are tracked as `generated_fixture`, not upstream or real-world artifacts, and therefore contribute **zero** toward the ten-real-artifact domain floors.
+
+The Linux ELF and macOS ARM64 workflow artifacts reported export precision/recall of 1.0 for the five expected exported symbols. The ELF debug fixture additionally reported call-edge and function-start precision/recall of 1.0. Phase S Mach-O call-graph and function-boundary metrics were explicitly `not_measured`; export concordance must not be presented as semantic or call-graph validation. The CI artifacts were captured from commit `c8bf019bf519ce4e7708cc47c8537a4edf99492d`; this is the analysis revision recorded in the imported evidence, not a claim that those runs were performed on later commits.
+
+The v2 auditor reports fixture counts, fixture analysis and fixture oracle coverage separately from eligible real-world evidence. Oracle disagreements now block readiness by default.
+
