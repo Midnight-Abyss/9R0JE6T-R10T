@@ -8,6 +8,7 @@ SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCR
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+@unittest.skipUnless(importlib.util.find_spec('pandas'), 'pandas optional dependency is not installed')
 class LiveDomainEvidenceTests(unittest.TestCase):
     def test_canonical_payload_hash_is_order_independent(self):
         left = {"A": "1", "B": "2"}
