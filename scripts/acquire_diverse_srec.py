@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Acquire a diverse, commit-pinned S-record corpus. Static analysis only."""
+"""Acquire and statically parse a diverse, commit-pinned S-record corpus."""
 from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
 import pathlib
+import sys
 import urllib.request
+
+REPO_ROOT=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(REPO_ROOT))
+from reverse_forge.firmware_record_engine import parse_motorola_srec, FirmwareRecordError
 
 ROOT=pathlib.Path("/home/reforge/morrow-external/srec-diverse")
 SAMPLES=[
@@ -27,17 +32,25 @@ for repo,commit,rel,license_id in SAMPLES:
  req=urllib.request.Request(url,headers={"User-Agent":"Morrow-Research-Corpus/1.0"})
  with urllib.request.urlopen(req,timeout=120) as response: body=response.read()
  name=repo.replace("/","__")+"__"+pathlib.PurePosixPath(rel).name
- dest=ROOT/name
  ROOT.mkdir(parents=True,exist_ok=True)
- dest.write_bytes(body)
- records.append({"file":name,"domain":"srec","source_repo":repo,"source_commit":commit,
+ (ROOT/name).write_bytes(body)
+ item={"file":name,"domain":"srec","source_repo":repo,"source_commit":commit,
   "source_path":rel,"source_url":url,"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest(),
   "repository_license":license_id,"redistribution_status":"not established; local research copy only",
-  "execution_status":"not_executed"})
+  "execution_status":"not_executed"}
+ try:
+  report=parse_motorola_srec(body.decode("ascii"))
+  item["morrow_result"]={"accepted":True,"record_count":report.record_count,
+   "data_record_count":report.data_record_count,"data_bytes":report.data_bytes,
+   "segment_count":len(report.segments),"start_address":report.start_address}
+ except (UnicodeDecodeError,FirmwareRecordError) as exc:
+  item["morrow_result"]={"accepted":False,"error":str(exc)}
+ records.append(item)
 manifest={"schema_version":"1.0","collected_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
  "collection_method":"HTTPS fetch from pinned Git commits",
  "policy":"Static parsing only. Repository license metadata is not a substitute for binary provenance or redistribution review.",
- "record_count":len(records),"records":records}
+ "record_count":len(records),"accepted_count":sum(r["morrow_result"]["accepted"] for r in records),
+ "records":records}
 (ROOT/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
-print(json.dumps({"root":str(ROOT),"record_count":len(records),"bytes":sum(x["bytes"] for x in records),
- "unique_sha256":len({x["sha256"] for x in records})},indent=2))
+print(json.dumps({"root":str(ROOT),"record_count":len(records),"accepted_count":manifest["accepted_count"],
+ "bytes":sum(x["bytes"] for x in records),"unique_sha256":len({x["sha256"] for x in records})},indent=2))
