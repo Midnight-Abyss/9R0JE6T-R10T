@@ -92,3 +92,10 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** support optional `domains[].analysis_revision` overrides in the typed evidence schema. The auditor resolves each domain's expected revision as: explicit CLI override, then domain override, then root manifest revision.
 - **Rationale:** the live scientific-data parser/oracle pipeline evolves independently from PE/Mach-O/.NET/XEX binary analyzers. A single global revision would either misattribute live-data analyses or force unnecessary reanalysis of unaffected binary domains.
 - **Consequence:** four live domains (`binary_stars`, `binary_pulsars`, `binary_alloys`, `binary_compounds`) are pinned to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`; the root revision remains `85e9a48e83dedf60c448eb2cf2f036573060813e` for existing binary-analysis batches. The live evidence merger validates the per-domain pin and the scope auditor reports it per domain.
+
+## D-017 — Isolate live Gaia acquisition behind a testable helper
+- **Date:** 2026-12-16
+- **Status:** active; proposed in PR #56
+- **Decision:** Gaia fetch/parse/record logic must be encapsulated in a helper that receives the bounded mirror-aware fetch function, provenance snapshot map and record-adder callback.
+- **Rationale:** a duplicated top-level acquisition block referenced an undefined `gaia_sources` variable. Parser unit tests passed but the full live acquisition failed before collecting records.
+- **Consequence:** `collect_gaia_records()` now validates the TSV, enforces a ten-row minimum, preserves source snapshot provenance and is tested offline. Do not mark the live pipeline complete until its end-to-end workflow passes.
