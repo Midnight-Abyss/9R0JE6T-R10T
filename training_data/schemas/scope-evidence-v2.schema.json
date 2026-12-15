@@ -90,7 +90,8 @@
             "minimum_distinct_evidence",
             "minimum_analyzed_evidence",
             "minimum_oracle_checked",
-            "license_required"
+            "license_required",
+            "maximum_oracle_disagreements"
           ],
           "properties": {
             "required_classes": {
@@ -120,6 +121,10 @@
             },
             "license_required": {
               "type": "boolean"
+            },
+            "maximum_oracle_disagreements": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "additionalProperties": false
