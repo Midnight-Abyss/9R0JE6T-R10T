@@ -26,7 +26,7 @@ Oracle checks are an independent quality dimension; they do not create additiona
 
 ## Migration status
 
-The v2 ledger intentionally contains 45 empty evidence arrays. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending. This is a truthful migration state, not a regression in analyzer capability.
+Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger intentionally contains 45 empty evidence arrays. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending. This is a truthful migration state, not a regression in analyzer capability.
 
 Example:
 
