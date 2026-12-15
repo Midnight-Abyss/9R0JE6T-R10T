@@ -20,7 +20,8 @@ def make_ebpf_elf():
                                 0, 0, 8, 8)
     strings_section = struct.pack("<IIQQQQIIQQ", 7, 3, 0, 0, 80, len(shstr),
                                   0, 0, 1, 0)
-    return header + program + shstr + null_section + text_section + strings_section
+    padding = bytes(104 - (64 + len(program) + len(shstr)))
+    return header + program + shstr + padding + null_section + text_section + strings_section
 
 
 @pytest.mark.parametrize("value", range(10))
