@@ -82,6 +82,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             seen_ids.add(eid)
             cls = item.get("evidence_class")
             class_counts[cls] += 1
+            is_real_candidate = cls in REAL_CLASSES and cls in required
 
             digest = item.get("sha256")
             source = item.get("source", {})
@@ -109,7 +110,6 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
                 reasons.append(f"invalid_collected_at:{eid}")
                 continue
 
-            is_real_candidate = cls in REAL_CLASSES and cls in required
             if is_real_candidate and policy.get("license_required", True) and license_info.get("status") != "verified":
                 reasons.append(f"license_not_verified:{eid}")
                 continue
