@@ -687,6 +687,10 @@ class ArchiveContainerTriageEngine:
                 "dex_switch_targets": sum(int(item.get("switch_targets", 0) or 0) for item in valid_dex_analysis),
                 "dex_exception_edges": sum(int(item.get("exception_edges", 0) or 0) for item in valid_dex_analysis),
                 "dex_invoke_references": sum(int(item.get("invoke_references", 0) or 0) for item in valid_dex_analysis),
+                "dex_register_definitions": sum(int(item.get("register_definitions", 0) or 0) for item in valid_dex_analysis),
+                "dex_register_uses": sum(int(item.get("register_uses", 0) or 0) for item in valid_dex_analysis),
+                "dex_resolved_register_uses": sum(int(item.get("resolved_register_uses", 0) or 0) for item in valid_dex_analysis),
+                "dex_register_flow_mode": "lexical_linear_not_ssa",
                 "dex_security_api_calls": sorted({
                     name for item in valid_dex_analysis
                     for name in item.get("security_api_calls", [])

@@ -106,6 +106,10 @@ class TestPhase76ArchiveContainerTriageEngine(unittest.TestCase):
         self.assertEqual(rep.bundler_metadata["dex_files_count"], 1)
         self.assertEqual(rep.bundler_metadata["dex_invoke_references"], 0)
         self.assertEqual(rep.bundler_metadata["dex_security_api_calls"], [])
+        self.assertEqual(rep.bundler_metadata["dex_register_definitions"], 0)
+        self.assertEqual(rep.bundler_metadata["dex_register_uses"], 0)
+        self.assertEqual(rep.bundler_metadata["dex_resolved_register_uses"], 0)
+        self.assertEqual(rep.bundler_metadata["dex_register_flow_mode"], "lexical_linear_not_ssa")
         patching = rep.bundler_metadata["android_patching"]
         self.assertEqual(patching["status"], "analysis_only")
         self.assertFalse(patching["patching_supported"])

@@ -190,6 +190,10 @@ fn main() {
                     "switch_targets": dex.switch_targets,
                     "exception_edges": dex.exception_edges,
                     "invoke_references": dex.invoke_references,
+                    "register_definitions": dex.register_definitions,
+                    "register_uses": dex.register_uses,
+                    "resolved_register_uses": dex.resolved_register_uses,
+                    "register_flow_mode": "lexical_linear_not_ssa",
                     "invoked_methods": dex.invoked_methods,
                     "security_api_calls": dex.security_api_calls,
                     "method_samples": dex.methods,
@@ -494,7 +498,9 @@ fn main() {
                     "code_items":dex.code_items,"decoded_instructions":dex.decoded_instructions,
                     "basic_blocks":dex.basic_blocks,"cfg_edges":dex.cfg_edges,
                     "switch_targets":dex.switch_targets,"exception_edges":dex.exception_edges,
-                    "invoke_references":dex.invoke_references,"invoked_methods":dex.invoked_methods,
+                    "invoke_references":dex.invoke_references,"register_definitions":dex.register_definitions,
+                    "register_uses":dex.register_uses,"resolved_register_uses":dex.resolved_register_uses,"register_flow_mode":"lexical_linear_not_ssa",
+                    "invoked_methods":dex.invoked_methods,
                     "security_api_calls":dex.security_api_calls,"method_samples":dex.methods,"errors":dex.errors
                 }));
             }

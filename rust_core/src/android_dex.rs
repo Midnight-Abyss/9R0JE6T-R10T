@@ -23,6 +23,9 @@ pub struct DexAnalysis {
     pub switch_targets: usize,
     pub exception_edges: usize,
     pub invoke_references: usize,
+    pub register_definitions: usize,
+    pub register_uses: usize,
+    pub resolved_register_uses: usize,
     pub invoked_methods: Vec<String>,
     pub security_api_calls: Vec<String>,
     pub methods: Vec<String>,
@@ -313,6 +316,156 @@ fn recover_cfg(units: &[u16]) -> (usize, usize, usize, usize) {
     edges.retain(|(_, target)| instruction_starts.contains(target));
     switch_targets.retain(|pc| instruction_starts.contains(pc));
     (decoded, leaders.len(), edges.len(), switch_targets.len())
+}
+
+/// Conservative lexical register def-use inventory. This is deliberately not
+/// SSA: it does not merge reaching definitions across CFG predecessors.
+fn recover_register_flow(
+    units: &[u16],
+    registers_size: usize,
+    ins_size: usize,
+) -> (usize, usize, usize) {
+    let mut last_def = vec![None::<usize>; registers_size];
+    let parameter_start = registers_size.saturating_sub(ins_size);
+    for slot in last_def.iter_mut().skip(parameter_start) {
+        *slot = Some(usize::MAX);
+    }
+    let mut defs = 0usize;
+    let mut uses = 0usize;
+    let mut resolved = 0usize;
+    let mut pc = 0usize;
+    while pc < units.len() {
+        let Some((width, payload)) = instruction_width_at(units, pc) else {
+            break;
+        };
+        if payload {
+            pc += width;
+            continue;
+        }
+        let first = units[pc];
+        let op = (first & 0xff) as u8;
+        let a8 = ((first >> 8) & 0xff) as usize;
+        let a4 = ((first >> 8) & 0x0f) as usize;
+        let b4 = ((first >> 12) & 0x0f) as usize;
+        let mut reads = Vec::<usize>::new();
+        let mut writes = Vec::<usize>::new();
+        match op {
+            // move, move-wide, move-object (12x/22x/32x)
+            0x01 | 0x04 | 0x07 => {
+                writes.push(a4);
+                reads.push(b4);
+            }
+            0x02 | 0x05 | 0x08 => {
+                writes.push(a8);
+                reads.push(units[pc + 1] as usize);
+            }
+            0x03 | 0x06 | 0x09 => {
+                writes.push(units[pc + 1] as usize);
+                reads.push(units[pc + 2] as usize);
+            }
+            // move-result*, move-exception
+            0x0a..=0x0d => writes.push(a8),
+            // const, const-wide, const-string/class/method-handle/type
+            0x12..=0x1c | 0x1f | 0x22 => writes.push(if op == 0x12 { a4 } else { a8 }),
+            0x21 => {
+                writes.push(a4);
+                reads.push(b4);
+            }
+            0x1d | 0x1e | 0x27 => reads.push(a8),
+            // array/instance/static gets and puts
+            0x44..=0x4a => {
+                writes.push(a8);
+                reads.push((units[pc + 1] & 0xff) as usize);
+                reads.push((units[pc + 1] >> 8) as usize);
+            }
+            0x4b..=0x51 => {
+                reads.push(a8);
+                reads.push((units[pc + 1] & 0xff) as usize);
+                reads.push((units[pc + 1] >> 8) as usize);
+            }
+            0x52..=0x58 => {
+                writes.push(a4);
+                reads.push(b4);
+            }
+            0x59..=0x5f => {
+                reads.push(a4);
+                reads.push(b4);
+            }
+            0x60..=0x66 => writes.push(a8),
+            0x67..=0x6d => reads.push(a8),
+            // unary conversions (12x)
+            0x7b..=0x8f => {
+                writes.push(a4);
+                reads.push(b4);
+            }
+            // binary operations (23x)
+            0x90..=0xaf => {
+                writes.push(a8);
+                reads.push((units[pc + 1] & 0xff) as usize);
+                reads.push((units[pc + 1] >> 8) as usize);
+            }
+            // binary /2addr (12x)
+            0xb0..=0xcf => {
+                writes.push(a4);
+                reads.push(a4);
+                reads.push(b4);
+            }
+            // literal arithmetic
+            0xd0..=0xe2 => {
+                writes.push(a8);
+                reads.push((units[pc + 1] & 0xff) as usize);
+            }
+            // conditional branches
+            0x32..=0x37 => {
+                reads.push(a4);
+                reads.push(b4);
+            }
+            0x38..=0x3d => reads.push(a8),
+            // returns, monitor, throw, switch/fill-array
+            0x0f..=0x11 | 0x2b..=0x2c | 0x26 => reads.push(a8),
+            // invoke 35c: C,D,E,F,G packed in third code unit
+            0x6e..=0x72 | 0xfa => {
+                let count = ((first >> 12) & 0x0f) as usize;
+                let regs = units[pc + 2];
+                let args = [
+                    regs & 0x0f,
+                    (regs >> 4) & 0x0f,
+                    (regs >> 8) & 0x0f,
+                    (regs >> 12) & 0x0f,
+                    (first >> 8) & 0x0f,
+                ];
+                for r in args.into_iter().take(count.min(5)) {
+                    reads.push(r as usize);
+                }
+            }
+            // invoke/range 3rc
+            0x74..=0x78 | 0xfb => {
+                let count = ((first >> 8) & 0xff) as usize;
+                let start = units[pc + 2] as usize;
+                for r in 0..count.min(registers_size.saturating_sub(start)) {
+                    reads.push(start + r);
+                }
+            }
+            _ => {}
+        }
+        for r in reads {
+            if r < registers_size {
+                uses += 1;
+                if last_def[r].is_some() {
+                    resolved += 1;
+                }
+            }
+        }
+        for r in writes {
+            if r < registers_size {
+                defs += 1;
+                last_def[r] = Some(pc);
+            }
+        }
+        pc += width;
+    }
+    // The incoming parameter window is tracked as implicit entry definitions.
+    (defs, uses, resolved)
 }
 
 fn recover_invoke_references(
@@ -630,6 +783,11 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
             {
                 return Err("dex_code_item_header_invalid".into());
             }
+            let registers_size = u16le(d, p).ok_or("dex_code_item_truncated")? as usize;
+            let ins_size = u16le(d, p + 2).ok_or("dex_code_item_truncated")? as usize;
+            if ins_size > registers_size {
+                return Err("dex_code_item_register_window_invalid".into());
+            }
             let insns_size = u32le(d, p + 12).ok_or("dex_code_item_truncated")? as usize;
             if insns_size > MAX_CODE_UNITS
                 || p.checked_add(16 + insns_size * 2)
@@ -647,6 +805,11 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
                 recover_exception_edges(d, p, insns_size, &units, data_section_end)?;
             let (invoke_count, invoked, security_apis) =
                 recover_invoke_references(&units, &method_names);
+            let (reg_defs, reg_uses, reg_resolved) =
+                recover_register_flow(&units, registers_size, ins_size);
+            out.register_definitions += reg_defs;
+            out.register_uses += reg_uses;
+            out.resolved_register_uses += reg_resolved;
             out.invoke_references += invoke_count;
             for name in invoked {
                 if invoked_method_names.len() < 256 {
@@ -796,5 +959,20 @@ mod tests {
         let units = [0x0014u16];
         let (insns, _, _, _) = recover_cfg(&units);
         assert_eq!(insns, 0);
+    }
+    #[test]
+    fn register_flow_tracks_move_definition_and_use() {
+        // const/4 v0, #1 ; move v1, v0 ; return v1
+        let units = [0x0012u16, 0x0101, 0x010f];
+        let (defs, uses, resolved) = recover_register_flow(&units, 2, 0);
+        assert_eq!(defs, 2);
+        assert_eq!(uses, 2);
+        assert_eq!(resolved, 2);
+    }
+    #[test]
+    fn register_flow_ignores_payload_data() {
+        let units = [0x0000u16, 0x000e];
+        let (defs, uses, resolved) = recover_register_flow(&units, 1, 0);
+        assert_eq!((defs, uses, resolved), (0, 0, 0));
     }
 }
