@@ -2,10 +2,10 @@
 
 **Snapshot date:** 2026-12-16  
 **Repository:** `https://github.com/Midnight-Abyss/Morrow`  
-**Active follow-up branch:** `research/live-tsv-test-fix-20261216`  
-**Latest merged research PR:** [#54 — Research/next batch 20261216b](https://github.com/Midnight-Abyss/Morrow/pull/54)  
-**PR #54 merge commit:** `077993eaa57522cdf81532c263cfde940f2e45b6`  
-**Current follow-up PR:** [#55 — Fix VizieR TSV regression test fixtures](https://github.com/Midnight-Abyss/Morrow/pull/55), open draft  
+**Active follow-up branch:** `research/live-refresh-continuity-2-20261216`  
+**Latest merged research PR:** [#56 — Fix Gaia live-data acquisition orchestration](https://github.com/Midnight-Abyss/Morrow/pull/56)  
+**PR #56 merge commit:** `ba626d78c5276038023fe6157387d115dd453931`  
+**Current follow-up PR:** none at this snapshot; continuity/report updates are on `research/live-refresh-continuity-2-20261216`.  
 **Base branch:** `main`  
 **Status:** ongoing research / implementation; not release-ready; no formal TRL assigned.
 
@@ -42,7 +42,7 @@ The last directly fetched checked-in v2 manifest contained 45 domain records and
 
 These are ledger rows, not all qualified, rehashed, license-cleared or analyzed at the same revision. The 70 added upstream candidates remain license-unknown and excluded from eligible real-world counts. Generated fixtures support parser regression only and cannot satisfy real-world acquisition gates.
 
-The latest verified scope audit was GitHub Actions run `49660573784`: schema validation passed and the 202-row ledger reported **3/45 qualified domains** (PE, Mach-O and .NET CLR), 42 pending. PR #53 added a minimum of three independent source families to all 45 policies and requires `lineage.source_family_id` for real-world evidence. PR #54 removed a global workflow SHA override so the auditor correctly honors per-domain analyzer pins. Refresh the audit before claiming it is current.
+The latest verified checked-in-manifest audit was run `49660573784`: schema validation passed and the 202-row ledger reported **3/45 qualified domains** (PE, Mach-O and .NET CLR), 42 pending. PR #53 added a minimum of three independent source families to all 45 policies and requires `lineage.source_family_id` for real-world evidence. PR #54 removed a global workflow SHA override so the auditor correctly honors per-domain analyzer pins.
 
 At that pinned revision:
 - 30 PE/Mach-O/.NET artifacts were re-downloaded, hash/size verified and re-analyzed; 50 independent oracle agreements.
@@ -146,7 +146,7 @@ Never use vague progress percentages without a measurable denominator and accept
 
 ## 9. Where to resume
 
-Follow `NEXT_ACTIONS.md` in priority order. First rerun the final live workflow with its explicit 40-row/4-of-45 acceptance gate; then rerun full CI after the zstandard correction. Keep the 40 live rows in preview-only status until source-family policy and license review are complete. Continue the Assemblage ELF access investigation; do not count the failed retrieval as analysis.
+Follow `NEXT_ACTIONS.md` in priority order. The latest live refresh succeeded with 40 records and 40/40 parser agreements; its 242-row preview qualifies 3/45 under the three-source-family gate. Keep all live rows preview-only. Rerun full CI and Windows PE ground-truth; acquire two more independent alloy source families; continue the Assemblage ELF access investigation. Do not count failed retrievals as analysis.
 
 ## 11. Latest Gaia oracle checkpoint — 2026-12-16
 
