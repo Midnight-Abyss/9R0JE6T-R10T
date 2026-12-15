@@ -286,7 +286,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Threads, registers, mappings, notes, minidumps and memory regions",
-      "evidence": "Seven confirmed dump candidates: five MDMP, one ELF ET_CORE and one Windows crash dump. dSYM excluded; compressed-core candidate not counted."
+      "evidence": "Added CoreDumpAnalyzer for bounded ELF ET_CORE program-header, PT_NOTE and PT_LOAD inspection. Three synthetic core fixtures parse across x86-64, AArch64 and RISC-V; seven upstream dump candidates remain separately inventoried. Note payloads are hashed/inventoried but register state and NT_FILE contents are not decoded; Windows minidump semantics remain incomplete."
     },
     {
       "id": "pic_shellcode",

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "evidence_class": "synthetic_elf_core_fixture",
+  "policy": "Synthetic ELF ET_CORE fixtures for static parser regression; not upstream dumps, not vulnerability labels, and no process or dump was executed.",
+  "record_count": 3,
+  "unique_sha256_count": 3,
+  "records": [
+    {
+      "file": "core_x86_64.core",
+      "sha256": "320688f8c9eb2253ece73c7aaa96b8cbe4e11212bda8ecc5195cf5063c707ff2",
+      "architecture": "x86-64 (AMD64)",
+      "note_count": 4,
+      "note_summary": [
+        "CORE:NT_PRSTATUS",
+        "CORE:NT_PRPSINFO",
+        "CORE:NT_AUXV",
+        "GNU:NT_GNU_BUILD_ID"
+      ],
+      "memory_segment_count": 1,
+      "file_backed_memory_bytes": 32,
+      "parser_accepted": true,
+      "execution_status": "not_executed"
+    },
+    {
+      "file": "core_aarch64.core",
+      "sha256": "f5322238217ec45d4dc3aa1d3c5434a34a3477a17c162addc3a1741bfa125471",
+      "architecture": "AArch64 (ARM 64-bit)",
+      "note_count": 5,
+      "note_summary": [
+        "CORE:NT_PRSTATUS",
+        "CORE:NT_PRPSINFO",
+        "CORE:NT_AUXV",
+        "GNU:NT_GNU_BUILD_ID",
+        "CORE:NT_FILE"
+      ],
+      "memory_segment_count": 1,
+      "file_backed_memory_bytes": 32,
+      "parser_accepted": true,
+      "execution_status": "not_executed"
+    },
+    {
+      "file": "core_riscv.core",
+      "sha256": "81f141067bacd13f1c1f45bf54ffc0dfa8dbcfcfdaa553603dffee64e54e9ccc",
+      "architecture": "RISC-V",
+      "note_count": 5,
+      "note_summary": [
+        "CORE:NT_PRSTATUS",
+        "CORE:NT_PRPSINFO",
+        "CORE:NT_AUXV",
+        "GNU:NT_GNU_BUILD_ID",
+        "CORE:NT_SIGINFO"
+      ],
+      "memory_segment_count": 1,
+      "file_backed_memory_bytes": 32,
+      "parser_accepted": true,
+      "execution_status": "not_executed"
+    }
+  ]
+}

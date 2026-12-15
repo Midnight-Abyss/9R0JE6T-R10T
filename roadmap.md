@@ -424,3 +424,12 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Generated seven synthetic module-shaped ELF fixtures across six architecture IDs; all parse and have unique SHA-256 hashes. They are not claimed loadable.
 - Three upstream .ko candidates remain to be independently checked with this engine. No module was loaded or executed.
 - The only remaining below-ten capability is core dumps (7/10).
+
+
+### Core-dump parser checkpoint (2026-12-15)
+
+- Implemented CoreDumpAnalyzer for bounded ELF ET_CORE PT_NOTE/PT_LOAD parsing and note inventory.
+- Added four regression tests; all pass.
+- Generated three synthetic ELF core fixtures across x86-64, AArch64 and RISC-V; all parse with unique hashes. Seven upstream dump candidates remain separately counted.
+- All 45 capability entries now meet ten domain-appropriate evidence units (513 total). This does not imply ten upstream binaries per format, production qualification or vulnerability labels.
+- Remaining major qualification work: upstream kernel-module validation, Windows minidump semantics, register-state decoding, parser differential testing and independent vulnerability adjudication.

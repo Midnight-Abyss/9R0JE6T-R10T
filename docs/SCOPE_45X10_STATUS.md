@@ -1,6 +1,6 @@
 # Morrow 45-capability / 10-evidence-unit coverage
 
-Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; one capability remains below ten.
+Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; all 45 capabilities now meet the ten-evidence-unit target.
 
 Evidence units are intentionally separated: downloaded upstream binaries, locally compiled binaries from pinned upstream source, generated binary fixtures, live observational/materials records, and synthetic formal vectors. Compiled-source outputs are not mislabeled as downloaded upstream binaries; a generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
@@ -53,9 +53,7 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 | binary_options | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
 ## Remaining below-target capabilities
 
-| Capability | Verified upstream units | Next action |
-|---|---:|---|
-| core_dump | 7 | Acquire or build three more controlled dumps with debug metadata and privacy-safe payloads. |
+None. All 45 capability entries have at least ten domain-appropriate evidence units. This is an evidence-count gate only; it does not establish production qualification, ten independent upstream binaries per format, or vulnerability-label quality.
 
 ## Quality gaps despite reaching ten
 
@@ -63,7 +61,7 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 - Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
 - Live stars, pulsars, alloys and compounds are ten-record source refreshes; earlier snapshots are not added to the count until record-level deduplication is performed.
 - Binary options, binary arithmetic, relations and trees are synthetic vectors, not live market or observational feeds.
-- Kernel modules now have ten evidence units (3 upstream candidates plus 7 synthetic module-shaped fixtures); the fixtures are not claimed loadable. Core dumps remain at seven. a.out (3), NE (2) and LE/LX (5) now reach ten evidence units using generated fixtures; their upstream sample counts remain below ten and independent qualification is still required.
+- Kernel modules now have ten evidence units (3 upstream candidates plus 7 synthetic module-shaped fixtures); the fixtures are not claimed loadable. Core dumps now have ten evidence units: seven upstream dump candidates plus three synthetic ELF ET_CORE fixtures. Windows minidump semantics and register-payload decoding remain incomplete. a.out (3), NE (2) and LE/LX (5) now reach ten evidence units using generated fixtures; their upstream sample counts remain below ten and independent qualification is still required.
 
 ## Training gate
 
@@ -104,3 +102,8 @@ Generated and parsed 20 unique binary fixtures: seven PDP-11 a.out, eight NE, an
 ## Kernel-module parser and fixture checkpoint (2026-12-15)
 
 Added KernelModuleAnalyzer to inspect ELF ET_REL kernel-module candidates without loading them. It extracts bounded .modinfo key/value metadata, inventories relocation and executable sections, detects module-structure, BTF and __versions sections, and reports a signature marker without claiming cryptographic verification. Seven synthetic module-shaped ELF fixtures across x86-64, AArch64, ARM, MIPS, PowerPC64 and RISC-V parse successfully. Three upstream module candidates remain unvalidated by this new engine. No module was loaded or executed. Generator and manifest: scripts/generate_kernel_module_fixtures.py and training_data/manifests/kernel_module_fixture_samples.json.
+
+
+## Core-dump parser and fixture checkpoint (2026-12-15)
+
+Added CoreDumpAnalyzer for bounded ELF ET_CORE analysis: validates PT_NOTE and PT_LOAD extents, parses aligned ELF note records, inventories CORE/GNU note types and hashes descriptor payloads without decoding process register state. Three synthetic fixtures across x86-64, AArch64 and RISC-V parse successfully. Seven upstream dump candidates remain separately classified. No process was executed to create these fixtures; no dump was loaded. Windows minidump semantics remain incomplete. Generator and manifest: scripts/generate_core_dump_fixtures.py and training_data/manifests/core_dump_fixture_samples.json.

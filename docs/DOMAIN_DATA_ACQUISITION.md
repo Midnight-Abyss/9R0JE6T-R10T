@@ -156,3 +156,8 @@ Generated 20 distinct binary fixtures with scripts/generate_legacy_fixture_corpu
 ## Kernel-module analysis
 
 KernelModuleAnalyzer now performs bounded static metadata inspection over ELF ET_REL candidates: .modinfo parsing, module-structure detection, relocation and executable-section inventory, symbol-table/BTF/__versions presence and signature-marker detection. It does not load modules, apply relocations or verify signatures. Seven synthetic module-shaped fixtures across six architectures pass the parser. They are not claimed loadable; three previously inventoried upstream .ko samples still require validation against this engine.
+
+
+## ELF core-dump analysis
+
+CoreDumpAnalyzer validates ELF ET_CORE containers, bounded PT_NOTE/PT_LOAD extents and aligned note records. It inventories CORE/GNU note types and records descriptor hashes, but does not decode register-state or NT_FILE payloads, map memory, or execute a dump. Three synthetic fixtures across x86-64, AArch64 and RISC-V pass the parser; seven upstream dump candidates remain a separate evidence class. Windows minidump support remains incomplete.
