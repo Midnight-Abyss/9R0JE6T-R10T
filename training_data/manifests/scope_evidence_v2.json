@@ -5176,7 +5176,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "sp00nznet/xboxrecomp has a MIT repository LICENSE at the pinned source commit; binary-level provenance/reuse review remains required, so this artifact stays license-unknown."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
@@ -8759,7 +8759,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "No LICENSE, LICENSE.md or COPYING file found at the pinned jack-mil/srec source commit; redistribution rights unknown; local research only."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
@@ -8792,7 +8792,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "No LICENSE, LICENSE.md or COPYING file found at the pinned jack-mil/srec source commit; redistribution rights unknown; local research only."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
@@ -8825,7 +8825,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "No LICENSE, LICENSE.md or COPYING file found at the pinned jack-mil/srec source commit; redistribution rights unknown; local research only."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
@@ -8858,7 +8858,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "No LICENSE, LICENSE.md or COPYING file found at the pinned jack-mil/srec source commit; redistribution rights unknown; local research only."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
@@ -8891,7 +8891,7 @@
           },
           "license": {
             "status": "unknown",
-            "identifier_or_basis": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution."
+            "identifier_or_basis": "No LICENSE, LICENSE.md or COPYING file found at the pinned jack-mil/srec source commit; redistribution rights unknown; local research only."
           },
           "collected_at": "2026-12-15",
           "analysis_runs": [],
