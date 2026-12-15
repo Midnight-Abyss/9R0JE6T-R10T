@@ -1,6 +1,6 @@
 {
   "dataset_name": "Morrow Binary Security Evidence Corpus",
-  "dataset_version": "0.2",
+  "dataset_version": "0.3",
   "schema": "training_data/schema.json",
   "versions": [
     {
@@ -19,9 +19,21 @@
       "artifact_count": 1,
       "purpose": "Complete 973-entry APK archive inspection with explicit 1024-member budget",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.3-fixtures",
+      "records": "training_data/seed/v0.3-fixtures/records.jsonl",
+      "manifest": "training_data/seed/v0.3-fixtures/manifest.json",
+      "record_count": 6,
+      "artifact_count": 3,
+      "purpose": "First-party x86_64 ELF fixture identity observations for no-frame-pointer, stripped, and unstripped samples",
+      "security_labels": "unreviewed only"
     }
   ],
-  "raw_binaries_in_repository": false,
+  "total_records": 16,
+  "total_artifacts": 6,
+  "first_party_fixture_binaries_in_repository": true,
+  "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Initial research seed only; not a representative or balanced vulnerability dataset."
+  "note": "Small research seed only; not representative or balanced. No vulnerability-positive or verified-negative labels are asserted."
 }
