@@ -26,11 +26,11 @@ Source\tNSSmodel\tConfPersp
 
     def test_empty_or_error_response_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "vizier_expected_header_not_found"):
-            parse_vizier_tsv("# no table selected\\nERROR: unknown table\\n")
+            parse_vizier_tsv("# no table selected\nERROR: unknown table\n")
 
     def test_header_without_data_rows_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "vizier_header_found_but_no_data_rows"):
-            parse_vizier_tsv("Source\\tNSSmodel\\n-----\\t--------\\n")
+            parse_vizier_tsv("Source\tNSSmodel\n-----\t--------\n")
 
 
 @unittest.skipUnless(importlib.util.find_spec('pandas'), 'pandas optional dependency is not installed')
