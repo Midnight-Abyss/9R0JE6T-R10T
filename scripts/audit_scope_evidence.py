@@ -10,10 +10,24 @@ from datetime import datetime
 from pathlib import Path
 
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
+IMMUTABLE_COMMIT = re.compile(r"^[a-f0-9]{7,40}$")
+VERSION_TAG = re.compile(r"^v?\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$")
+SNAPSHOT_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})?)?$")
 REAL_CLASSES = {"upstream_binary", "reproducible_build", "live_dataset", "formal_vector"}
 FIXTURE_CLASSES = {"generated_fixture", "malformed_adversarial"}
 ENVIRONMENT_CLASSES = {"environment_sample"}
 NON_READINESS_CLASSES = FIXTURE_CLASSES | ENVIRONMENT_CLASSES
+
+
+def immutable_revision(value: object) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    normalized = value.strip().lower()
+    if normalized in {"main", "master", "latest", "head", "trunk", "develop"}:
+        return False
+    return bool(IMMUTABLE_COMMIT.fullmatch(normalized)
+                or VERSION_TAG.fullmatch(value.strip())
+                or SNAPSHOT_DATE.fullmatch(value.strip()))
 
 
 def parse_time(value: object) -> bool:
@@ -77,6 +91,9 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
                 continue
             if not isinstance(source, dict) or not source.get("uri") or not source.get("revision_or_release"):
                 reasons.append(f"incomplete_source_provenance:{eid}")
+                continue
+            if is_real_candidate and not immutable_revision(source.get("revision_or_release")):
+                reasons.append(f"mutable_or_unpinned_source_revision:{eid}")
                 continue
             if not isinstance(license_info, dict):
                 reasons.append(f"license_record_missing:{eid}")
