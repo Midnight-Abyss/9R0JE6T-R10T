@@ -1,0 +1,101 @@
+{
+  "snapshot_date": "2026-12-16",
+  "repository": "Midnight-Abyss/Morrow",
+  "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
+  "active_branch": "research/live-corpus-20261216",
+  "pull_request": {
+    "number": 50,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
+    "state": "open",
+    "draft": true,
+    "base": "main",
+    "head_sha": "refresh_from_github_before_use"
+  },
+  "comparison_at_snapshot": {
+    "base": "main",
+    "head": "research/live-corpus-20261216",
+    "ahead_by": 29,
+    "behind_by": 0,
+    "refresh_before_use": true
+  },
+  "manifest": {
+    "path": "training_data/manifests/scope_evidence_v2.json",
+    "domains": 45,
+    "evidence_rows": 202,
+    "evidence_classes": {
+      "upstream_binary": 140,
+      "compiled_upstream_source": 10,
+      "generated_fixture": 49,
+      "environment_sample": 3
+    },
+    "analysis_revision": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+    "counts_are_ledger_rows_not_qualification": true
+  },
+  "qualification": {
+    "last_successful_audit_rows": 162,
+    "last_successful_qualified_domains": 3,
+    "total_domains": 45,
+    "last_result_domains": [
+      "pe",
+      "mach_o",
+      "dotnet_clr"
+    ],
+    "current_202_row_audit": "pending"
+  },
+  "fine_tuning": {
+    "ready": false,
+    "reason": [
+      "labels not adjudicated",
+      "no vulnerability-positive or verified-negative ground truth",
+      "split lineage/leakage controls need further validation"
+    ]
+  },
+  "workflows": {
+    "live_domain_data_refresh": {
+      "path": ".github/workflows/live-domain-data-refresh.yml",
+      "status": "implemented_not_verified_by_successful_run_in_this_handoff",
+      "sources": [
+        "Gaia DR3 SB1",
+        "ATNF PSRCAT",
+        "Zenodo alloy",
+        "PubChem"
+      ],
+      "license_note": "Zenodo alloy records have recorded CC-BY-4.0 basis; other source terms need review"
+    },
+    "xex_corpus_reanalysis": {
+      "path": ".github/workflows/xex-corpus-reanalysis.yml",
+      "status": "implemented_not_verified_by_successful_run_in_this_handoff",
+      "scope": "10 pinned XEX2 samples; HTTPS/size/SHA-256/upstream SHA-1 checks; static parser only"
+    },
+    "assemblage_elf_reanalysis": {
+      "path": ".github/workflows/assemblage-elf-reanalysis.yml",
+      "status": "blocked_last_observation",
+      "blocker": "pinned 2026 dataset index HTTP 404; optional HF_TOKEN path"
+    }
+  },
+  "cloud": {
+    "instance_id": "i-022093c0306a1e251",
+    "region": "ap-south-1",
+    "last_observed_state": "stopping",
+    "stopped_confirmed": false,
+    "corpus_rehash": "not_performed",
+    "benchmarks": "not_performed",
+    "restart_authorized": "do not restart without explicit need and cost review"
+  },
+  "readiness": {
+    "formal_trl": null,
+    "interpretation": "early integrated-development stage; no formal TRL assigned"
+  },
+  "hard_constraints": [
+    "Do not confuse Morrow with Reverse Forge",
+    "Do not execute target binaries",
+    "Do not count fixtures as real-world samples",
+    "Unknown-license samples excluded from eligible corpus and training",
+    "Do not merge/deploy/force-push/delete/start billable cloud infrastructure without explicit authorization",
+    "Refresh mutable GitHub state before acting"
+  ],
+  "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
+  "decision_file": "docs/continuity/DECISIONS.md",
+  "execution_log": "docs/continuity/EXECUTION_LOG.md",
+  "source_of_truth_note": "This is a dated snapshot, not a live status API. Refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
+}
