@@ -44,6 +44,25 @@ class IntelHexTests(unittest.TestCase):
         self.assertEqual(report.segments[0].address, 0x10010)
         self.assertEqual(report.start_address, 0x10010)
 
+    def test_s5_and_s6_count_records_are_independent_of_data_address_width(self):
+        s2_source = "\n".join([
+            srec("2", 0x100000, 3, b"AB"),
+            srec("5", 1, 2),
+            srec("8", 0x100000, 3),
+        ])
+        s2_report = parse_motorola_srec(s2_source)
+        self.assertEqual(s2_report.data_bytes, 2)
+        self.assertEqual(s2_report.start_address, 0x100000)
+
+        s1_source = "\n".join([
+            srec("1", 0x1000, 2, b"CD"),
+            srec("6", 1, 3),
+            srec("9", 0x1000, 2),
+        ])
+        s1_report = parse_motorola_srec(s1_source)
+        self.assertEqual(s1_report.data_bytes, 2)
+        self.assertEqual(s1_report.start_address, 0x1000)
+
     def test_rejects_bad_checksum(self):
         line = ihex(0, 0, b"A")[:-2] + "00"
         with self.assertRaisesRegex(FirmwareRecordError, "checksum_mismatch"):

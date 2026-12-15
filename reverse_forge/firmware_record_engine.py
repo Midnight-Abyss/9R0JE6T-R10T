@@ -179,8 +179,6 @@ def parse_motorola_srec(text: str, *, max_records: int = 1_000_000,
         elif kind in {"5", "6"}:
             if payload or declared_count is not None or data_record_kind is None:
                 raise FirmwareRecordError(f"invalid_srec_count_record:{line_number}")
-            if (kind == "5" and data_record_kind != "1") or (kind == "6" and data_record_kind not in {"2", "3"}):
-                raise FirmwareRecordError(f"srec_count_type_mismatch:{line_number}")
             declared_count = address
         elif kind in {"7", "8", "9"}:
             if payload or start_address is not None:
