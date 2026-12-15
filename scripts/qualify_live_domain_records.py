@@ -259,6 +259,7 @@ def main() -> None:
 
     for record in records:
         domain = record["domain"]
+        snapshot_name = record["source_snapshot"]
         snapshot_sha = record["source_snapshot_sha256"]
         payload_bytes = canonical_payload(record["payload"])
         record_sha = sha256(payload_bytes)
