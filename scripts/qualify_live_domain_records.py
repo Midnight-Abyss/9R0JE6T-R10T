@@ -13,18 +13,23 @@ import json
 import os
 import re
 import subprocess
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from reverse_forge.live_domain_data import validate_live_domain_dataset
+from reverse_forge.live_domain_data import (
+    jarvis_binary_payload,
+    oqmd_binary_payload,
+    validate_live_domain_dataset,
+)
 
 DOI = "10.5281/zenodo.7540840"
 
 SOURCE_NAMES = {
     "binary_stars": "Gaia DR3 SB1 / VizieR I/357/tbosb1",
     "binary_pulsars": "ATNF PSRCAT",
-    "binary_alloys": "Zenodo record 7540840",
+    "binary_alloys": "Materials/alloy data sources",
     "binary_compounds": "NIH PubChem PUG REST",
 }
 
@@ -102,17 +107,74 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
     checks = []
 
     if domain == "binary_alloys":
-        row_index = int(record["record_id"].rsplit("-", 1)[1]) - 1
-        csv_payload = parse_csv_payload(snapshot_path, row_index)
-        pandas_payload = pandas_csv_payload(snapshot_path, row_index)
-        agrees = csv_payload == record["payload"] == pandas_payload
-        checks.append({
-            "oracle": "pandas.read_csv",
-            "oracle_version": pd.__version__,
-            "outcome": "agree" if agrees else "disagree",
-            "checked_at": checked_at,
-            "details": f"Zenodo CSV row {row_index + 1}; pandas and stdlib csv payloads match={agrees}",
-        })
+        if snapshot_name == "zenodo_7540840_binary_alloy.csv":
+            row_index = int(record["record_id"].rsplit("-", 1)[1]) - 1
+            csv_payload = parse_csv_payload(snapshot_path, row_index)
+            pandas_payload = pandas_csv_payload(snapshot_path, row_index)
+            agrees = csv_payload == record["payload"] == pandas_payload
+            checks.append({
+                "oracle": "pandas.read_csv",
+                "oracle_version": pd.__version__,
+                "outcome": "agree" if agrees else "disagree",
+                "checked_at": checked_at,
+                "details": f"Zenodo CSV row {row_index + 1}; pandas and stdlib csv payloads match={agrees}",
+            })
+        elif snapshot_name == "jarvis_dft_3d_v10.zip":
+            with zipfile.ZipFile(snapshot_path) as archive:
+                member = next((name for name in archive.namelist() if name.endswith(".json")), None)
+                if member is None:
+                    raise ValueError("jarvis_json_member_missing_in_oracle")
+                source_rows = json.loads(archive.read(member).decode("utf-8"))
+            frame = pd.json_normalize(source_rows)
+            source_id = str(record["payload"]["source_record_id"])
+            match = frame[frame["jid"].astype(str) == source_id]
+            if match.empty:
+                agrees = False
+            else:
+                row = match.iloc[0].to_dict()
+                normalized = jarvis_binary_payload({
+                    "jid": row.get("jid"),
+                    "formula": row.get("formula"),
+                    "atoms": {"elements": row.get("atoms.elements", [])},
+                    "ehull": row.get("ehull"),
+                    "formation_energy_peratom": row.get("formation_energy_peratom"),
+                    "optb88vdw_bandgap": row.get("optb88vdw_bandgap"),
+                    "spg": row.get("spg"),
+                })
+                agrees = normalized == record["payload"]
+            checks.append({
+                "oracle": "pandas.json_normalize",
+                "oracle_version": pd.__version__,
+                "outcome": "agree" if agrees else "disagree",
+                "checked_at": checked_at,
+                "details": f"JARVIS JID {source_id} independently selected and normalized={agrees}",
+            })
+        elif snapshot_name == "oqmd_binary_metallic.json":
+            raw = json.loads(snapshot_path.read_text(encoding="utf-8"))
+            source_rows = raw.get("data", [])
+            frame = pd.json_normalize(source_rows)
+            source_id = str(record["payload"]["source_record_id"])
+            match = frame[frame["entry_id"].astype(str) == source_id]
+            if match.empty:
+                agrees = False
+            else:
+                normalized = oqmd_binary_payload(match.iloc[0].to_dict())
+                agrees = normalized == record["payload"]
+            checks.append({
+                "oracle": "pandas.json_normalize",
+                "oracle_version": pd.__version__,
+                "outcome": "agree" if agrees else "disagree",
+                "checked_at": checked_at,
+                "details": f"OQMD entry {source_id} independently selected and normalized={agrees}",
+            })
+        else:
+            checks.append({
+                "oracle": "binary_alloy_source_dispatch",
+                "oracle_version": "1.0",
+                "outcome": "inconclusive",
+                "checked_at": checked_at,
+                "details": f"unsupported binary-alloy source snapshot: {snapshot_name}",
+            })
 
     elif domain == "binary_pulsars":
         independent = independent_psrcat_payload(snapshot_path, str(record["record_id"]))
@@ -202,9 +264,12 @@ def main() -> None:
         record_sha = sha256(payload_bytes)
         license_text = str(record.get("license_status", "unknown"))
         license_verified = domain == "binary_alloys" and "cc-by-4.0" in license_text.lower()
-        revision = DOI if domain == "binary_alloys" else f"sha256:{snapshot_sha}"
+        revision = record.get("source_revision_or_release") or (
+            DOI if snapshot_name == "zenodo_7540840_binary_alloy.csv" else f"sha256:{snapshot_sha}"
+        )
         source_uri = record["source_url"]
-        source_repo = SOURCE_NAMES[domain]
+        source_repo = record.get("source_name") or SOURCE_NAMES[domain]
+        source_family_id = record.get("source_family_id") or f"{domain}:{snapshot_sha}"
         license_identifier = "CC-BY-4.0" if license_verified else license_text
 
         checks = oracle_checks_for(record, manifest, checked_at)
@@ -241,7 +306,7 @@ def main() -> None:
             }],
             "oracle_checks": checks,
             "lineage": {
-                "source_family_id": f"{domain}:{snapshot_sha}",
+                "source_family_id": source_family_id,
                 "build_family_id": None,
                 "package_release_id": revision,
                 "parent_evidence_ids": [],
