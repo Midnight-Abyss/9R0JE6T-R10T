@@ -46,7 +46,7 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
             path.write_text(json.dumps(self.doc), encoding="utf-8")
-            return MODULE.audit(path, '1234567890abcdef')
+            return MODULE.audit(path)
 
     def test_empty_ledger_is_valid_but_not_ready(self):
         result = self.audit_doc()
@@ -130,6 +130,17 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         result = self.audit_doc()
         self.assertEqual(result["ready_domains"], 0)
         self.assertEqual(result["domains"][0]["oracle_disagreed_real_world"], 1)
+
+    def test_domain_specific_analysis_revision_overrides_manifest_default(self):
+        domain = self.doc["domains"][0]
+        domain_revision = "fedcba9876543210"
+        domain["analysis_revision"] = domain_revision
+        item = sample()
+        item["analysis_runs"][0]["morrow_commit"] = domain_revision
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 1)
+        self.assertEqual(result["domains"][0]["expected_morrow_commit"], domain_revision)
 
     def test_analysis_from_different_revision_does_not_count(self):
         item = sample()
