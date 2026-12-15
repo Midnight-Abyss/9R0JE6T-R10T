@@ -22,11 +22,11 @@ Replace aggregate per-domain evidence totals with an auditable ledger that separ
 | Generated fixture | No |
 | Malformed/adversarial fixture | No |
 
-Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the exact commit passed through `--morrow-commit`; a result from another revision cannot satisfy the current-revision analysis gate.
+Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the exact commit passed through `--morrow-commit`; a result from another revision cannot satisfy the current-revision analysis gate. Oracle disagreement is a blocking condition by default (`maximum_oracle_disagreements: 0`), and agreement/disagreement counts are reported separately.
 
 ## Migration status
 
-Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger intentionally contains 45 empty evidence arrays. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending. This is a truthful migration state, not a regression in analyzer capability.
+Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger intentionally imports only nine verified CI-generated fixture hashes across ELF and Mach-O, with their build and oracle metadata. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
 
 Example:
 
