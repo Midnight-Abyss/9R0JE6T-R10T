@@ -27,7 +27,7 @@ def fixture():
         "source_snapshot_sha256": snapshot_hash,
         "collected_at_utc": "2026-12-16T00:00:00+00:00",
         "source_url": "https://zenodo.org/records/7540840",
-        "license_status": "CC-BY-4.0",
+        "license_status": "cc-by-4.0",
         "training_eligible": False,
         "security_label_status": "unreviewed",
     }
