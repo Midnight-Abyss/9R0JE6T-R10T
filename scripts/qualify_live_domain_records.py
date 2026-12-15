@@ -134,7 +134,10 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
                            "outcome": "inconclusive", "checked_at": checked_at,
                            "details": "Gaia table did not expose expected Source column"})
         else:
-            match = frame[frame["Source"] == source_id]
+            # VizieR's fixed-width TSV pads identifiers with leading spaces.
+            # Normalize values consistently with the independent stdlib parser.
+            source_values = frame["Source"].astype(str).str.strip()
+            match = frame[source_values == source_id]
             agrees = not match.empty
             checks.append({"oracle": "pandas.read_csv", "oracle_version": pd.__version__,
                            "outcome": "agree" if agrees else "disagree", "checked_at": checked_at,

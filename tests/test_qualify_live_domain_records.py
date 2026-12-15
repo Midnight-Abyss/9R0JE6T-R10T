@@ -3,12 +3,51 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reverse_forge.live_domain_data import parse_vizier_tsv
+from reverse_forge.live_domain_data import collect_gaia_records, parse_vizier_tsv
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "qualify_live_domain_records.py"
 SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
+class GaiaAcquisitionHelperTests(unittest.TestCase):
+    def test_collects_ten_records_with_snapshot_provenance(self):
+        rows = ["Source\tNSSmodel"] + [f"{1000000000000000000 + index}\tSB1" for index in range(10)]
+        payload = ("\n".join(rows) + "\n").encode()
+        snapshots = {}
+        added = []
+
+        def fake_fetch(url, filename, **kwargs):
+            self.assertEqual(filename, "gaia_dr3_sb1.tsv")
+            self.assertEqual(kwargs["alternate_urls"], ("https://mirror.example/gaia",))
+            snapshots[filename] = {"url": url, "sha256": "a" * 64}
+            return payload
+
+        summary = collect_gaia_records(
+            fake_fetch,
+            lambda *args: added.append(args),
+            snapshots,
+            "https://vizier.example/gaia",
+            ("https://mirror.example/gaia",),
+        )
+        self.assertEqual(summary["records_added"], 10)
+        self.assertEqual(summary["snapshot_name"], "gaia_dr3_sb1.tsv")
+        self.assertEqual(len(added), 10)
+        self.assertEqual(added[0][0], "binary_stars")
+        self.assertEqual(added[0][3], "https://vizier.example/gaia")
+
+    def test_rejects_fewer_than_ten_rows(self):
+        payload = b"Source\tNSSmodel\n1234567890123456789\tSB1\n"
+        snapshots = {"gaia_dr3_sb1.tsv": {"url": "https://vizier.example/gaia"}}
+        with self.assertRaisesRegex(ValueError, "gaia_source_insufficient_rows:1"):
+            collect_gaia_records(
+                lambda *args, **kwargs: payload,
+                lambda *args: None,
+                snapshots,
+                "https://vizier.example/gaia",
+                (),
+            )
+
 
 class VizieRParsingTests(unittest.TestCase):
     def test_parses_header_data_and_skips_units_and_separator_rows(self):
@@ -59,6 +98,24 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             expected = {"PSRJ": "J1234+5678", "BINARY": "DD", "A1": "1.234", "PB": "0.123", "ECC": "0.01"}
             self.assertEqual(MODULE.independent_psrcat_payload(path, "J1234+5678"), expected)
             self.assertIsNone(MODULE.independent_psrcat_payload(path, "J0000+0000"))
+
+    def test_pandas_oracle_normalizes_padded_gaia_source_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "gaia.tsv"
+            path.write_text(
+                "# VizieR catalogue\n"
+                "Source\tNSSmodel\tPer\n"
+                " 1234567890123456789\tSB1\t1.25\n",
+                encoding="utf-8",
+            )
+            manifest = {"snapshots": {"gaia.tsv": {"path": str(path)}}}
+            record = {
+                "domain": "binary_stars",
+                "source_snapshot": "gaia.tsv",
+                "record_id": "1234567890123456789",
+            }
+            checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
+            self.assertEqual(checks[0]["outcome"], "agree")
 
     def test_pandas_oracle_matches_zenodo_csv_record(self):
         with tempfile.TemporaryDirectory() as directory:

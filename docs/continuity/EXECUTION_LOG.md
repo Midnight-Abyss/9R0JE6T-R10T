@@ -1,3 +1,26 @@
+## 2026-12-16 — Gaia oracle disagreement isolated and corrected
+
+- **PR #56 live workflow run:** `49661800712` acquired all 40 observational/materials records and created artifact `16936529130` (SHA-256 `e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd`). It failed the final oracle gate: 30 agree, 10 disagree.
+- **Disagreement scope:** all ten disagreements were Gaia DR3 SB1 records. The stdlib acquisition parser strips whitespace from the `Source` field; pandas retained leading spaces in the fixed-width VizieR TSV values. The oracle compared unnormalized pandas strings to normalized IDs and reported false disagreements. The other 30 ATNF/Zenodo/PubChem records agreed.
+- **Correction:** `scripts/qualify_live_domain_records.py` now compares `frame["Source"].astype(str).str.strip()` to the normalized source ID. Added a regression test using a VizieR TSV row with leading whitespace.
+- **Acquisition orchestration:** `collect_gaia_records()` in `reverse_forge/live_domain_data.py` now owns mirror-aware fetch, strict TSV parsing, ten-row minimum and snapshot provenance. `scripts/acquire_live_domain_data.py` calls the helper once; the undefined duplicate `gaia_sources` loop is removed.
+- **PR #56 current head before this log update:** `a9e2833afb302573088734b7c66d56044455ad21`; branch `research/gaia-acquisition-fix-20261216`; draft PR #56 open.
+- **Fresh validation:** live run `49662433564` in progress at last check; CI run `49662433548` pending; ground-truth run `49662433300` in progress. Refresh all before claiming completion.
+- **Important:** the 40-row batch in artifact `16936529130` is not accepted because its oracle gate failed. Do not merge it into the checked-in evidence ledger.
+- **No target execution, no vulnerability labels, no license upgrades, no checked-in manifest import.**
+
+## 2026-12-16 — Gaia acquisition orchestration defect isolated
+
+- **PR #55:** merged at `c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a`. Its VizieR parser regression tests passed in live run `49660751807`.
+- **Live run failure:** after tests passed, `scripts/acquire_live_domain_data.py` failed at line 114 with `NameError: gaia_sources is not defined`. The acquisition script contained the original Gaia mirror-fetch block followed by a duplicate appended loop that referenced an undefined variable. The workflow did not acquire a new batch.
+- **Partial artifact:** run `49660751807` uploaded artifact `16935947501`, SHA-256 `4530f0de4332944d942c4f2188462876201128319bf34da0959cf4f425e7f472`; it contains only partial checkpoint output and is not a valid dataset batch.
+- **PR #56:** draft PR `https://github.com/Midnight-Abyss/Morrow/pull/56`, branch `research/gaia-acquisition-fix-20261216`, initial head `0e751ab50552eb8bf89a69d47434651ecd272071`.
+- **Code correction:** added `collect_gaia_records()` in `reverse_forge/live_domain_data.py`. It uses the existing mirror-aware bounded fetch helper, strict VizieR TSV parser, requires at least ten rows, and propagates the snapshot URL into each evidence record. Replaced the duplicated top-level Gaia logic with one helper invocation.
+- **Regression tests:** added offline tests for ten-row acquisition, source snapshot provenance, and insufficient-row rejection. Corrected CR stripping in the TSV parser.
+- **Validation state:** PR #56 workflow runs were not yet visible at initial checkpoint. Do not claim live acquisition success until the full workflow returns 40 rows and artifacts verify.
+- **No data mutation:** no live rows imported; no license states changed; no vulnerability labels added; no target binaries executed.
+- **Next:** inspect PR #56 Actions, fix any test failures, verify Gaia/ATNF/Zenodo/PubChem acquisition and oracle outputs, then inspect the preview under the three-source-family policy.
+
 ## 2026-12-16 — Live-domain preview qualified; 4/45
 
 - **Active PR:** #51, draft, branch `research/continuity-20261216`. Refresh exact head and checks before relying on this snapshot.

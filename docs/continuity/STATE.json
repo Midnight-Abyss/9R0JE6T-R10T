@@ -2,7 +2,7 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/live-tsv-test-fix-20261216",
+  "active_branch": "research/gaia-acquisition-fix-20261216",
   "pull_request": {
     "number": 50,
     "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
@@ -12,11 +12,11 @@
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "head": "research/live-tsv-test-fix-20261216",
-    "ahead_by": 1,
+    "head": "research/gaia-acquisition-fix-20261216",
+    "ahead_by": 12,
     "behind_by": 0,
-    "changed_files": 1,
-    "last_observed_head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210",
+    "changed_files": 8,
+    "last_observed_head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
     "refresh_before_use": true
   },
   "manifest": {
@@ -83,18 +83,23 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49660573780,
+        "run_id": 49661800712,
         "result": "failure",
-        "failed_step": "Test live-record hashing and independent parser oracle",
-        "reason": "VizieR test fixture used double-escaped tab/newline sequences; parser itself corrected"
+        "records_acquired": 40,
+        "oracle_agreements": 30,
+        "oracle_disagreements": 10,
+        "reason": "Gaia pandas oracle retained leading whitespace in Source values while the acquisition parser normalized them",
+        "artifact_id": 16936529130,
+        "artifact_sha256": "e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd"
       },
       "follow_up": {
-        "pr": 55,
-        "run_id": 49660751807,
+        "pr": 56,
+        "run_id": 49662433564,
         "status": "in_progress",
-        "head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210"
+        "head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
+        "fix": "normalize Gaia Source values with pandas Series.str.strip and add regression test"
       },
-      "status": "rerun in progress; no fresh dataset acquisition result yet"
+      "status": "live acquisition completed in prior run but acceptance failed on 10 Gaia oracle disagreements; corrected oracle rerun in progress"
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -153,26 +158,22 @@
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
-      "last_run": {
-        "run_id": 49660573749,
+      "previous_run": {
+        "run_id": 49661800698,
         "status": "in_progress",
-        "python_security_regression_jobs": "in_progress",
-        "native_build_jobs": "in_progress",
-        "completed_jobs": "mixed success"
+        "python_security_regression_jobs": "in_progress"
       },
-      "follow_up_pr_run": {
-        "run_id": 49660751816,
-        "status": "queued"
+      "follow_up": {
+        "pr": 56,
+        "run_id": 49662433548,
+        "status": "pending"
       }
     },
     "ground_truth_corpus": {
-      "last_run": {
-        "run_id": 49660573916,
-        "status": "queued"
-      },
-      "follow_up_pr_run": {
-        "run_id": 49660751841,
-        "status": "queued"
+      "follow_up": {
+        "pr": 56,
+        "run_id": 49662433300,
+        "status": "in_progress"
       }
     }
   },
@@ -200,7 +201,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot records PR #55 head b97068d3f2daaad20c2fcdbbbabc8193be835210 before continuity updates. Refresh main, PR #55 head, workflow runs and audit output before relying on mutable values.",
+  "source_of_truth_note": "Snapshot records PR #56 head a9e2833afb302573088734b7c66d56044455ad21 before continuity updates. Refresh PR #56 head, workflow runs and artifact status before relying on mutable values.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -214,14 +215,14 @@
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
   },
   "follow_up_pull_request": {
-    "number": 55,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/55",
+    "number": 56,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/56",
     "state": "open",
     "draft": true,
     "base": "main",
-    "head_branch": "research/live-tsv-test-fix-20261216",
-    "head_sha": "b97068d3f2daaad20c2fcdbbbabc8193be835210",
-    "checks": "live refresh in progress; CI and ground-truth runs queued"
+    "head_branch": "research/gaia-acquisition-fix-20261216",
+    "head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
+    "checks": "live refresh in progress; CI pending; ground-truth in progress"
   },
   "merged_pull_requests": [
     {
@@ -243,6 +244,11 @@
       "number": 54,
       "merge_commit_sha": "077993eaa57522cdf81532c263cfde940f2e45b6",
       "topic": "repair analyzer workflows and preserve per-domain audit pins"
+    },
+    {
+      "number": 55,
+      "merge_commit_sha": "c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a",
+      "topic": "VizieR regression test fixture correction"
     }
   ]
 }
