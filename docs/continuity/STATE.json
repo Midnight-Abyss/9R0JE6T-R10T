@@ -15,11 +15,10 @@
   "comparison_at_snapshot": {
     "base": "main",
     "head": "research/continuity-20261216",
-    "ahead_by": 17,
+    "ahead_by": 18,
     "behind_by": 0,
     "changed_files": 14,
-    "last_observed_head_sha": "2806deb351a2be2f5d20b6d28ce25d21394b38e1",
-    "note": "This snapshot update creates another branch commit; refresh exact head after commit.",
+    "last_observed_head_sha": "1934ea8af9e555e9e14cfa70feb49bdb12c9e5fa",
     "refresh_before_use": true
   },
   "manifest": {
@@ -195,5 +194,17 @@
     ],
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
   },
-  "follow_up_pull_request": null
+  "follow_up_pull_request": {
+    "number": 51,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/51",
+    "state": "open",
+    "draft": true,
+    "base": "main",
+    "head_branch": "research/continuity-20261216",
+    "head_sha": "1934ea8af9e555e9e14cfa70feb49bdb12c9e5fa",
+    "commits": 18,
+    "changed_files": 14,
+    "mergeable": true,
+    "checks": "awaiting initial workflow results"
+  }
 }
