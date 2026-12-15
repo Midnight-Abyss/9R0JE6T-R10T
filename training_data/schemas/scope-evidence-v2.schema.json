@@ -466,6 +466,37 @@
                 "null"
               ],
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_tar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_member": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_build_dir": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "dataset_index_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
             }
           },
           "additionalProperties": false
