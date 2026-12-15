@@ -1,6 +1,6 @@
 {
   "dataset_name": "Morrow Binary Security Evidence Corpus",
-  "dataset_version": "0.4",
+  "dataset_version": "0.5",
   "schema": "training_data/schema.json",
   "versions": [
     {
@@ -37,15 +37,24 @@
       "artifact_count": 179,
       "purpose": "Tracked first-party parser fuzz regression inputs with bounded replay observations and no security verdicts",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.5-elf-oracle",
+      "records": "training_data/seed/v0.5-elf-oracle/records.jsonl",
+      "manifest": "training_data/seed/v0.5-elf-oracle/manifest.json",
+      "record_count": 106,
+      "artifact_count": 106,
+      "purpose": "Independent GNU readelf header comparison for tracked ELF parser regression inputs",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 195,
+  "total_records": 301,
   "total_artifacts": 178,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded parser regression seed; all new records are unreviewed parser observations. Not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 195,
+  "note": "Expanded regression and ELF-oracle evidence; all records remain unreviewed. Not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 301,
   "unique_artifacts": 178,
   "quality_report": "training_data/quality_report.md"
 }

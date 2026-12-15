@@ -68,3 +68,11 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 - Every record remains unreviewed with a null label; none is a vulnerability-positive or verified-negative example. All records share one split group to prevent correlated fuzz inputs leaking across partitions.
 - Reproduce with python scripts/build_fuzz_corpus_dataset.py; collection time is derived from the source commit for deterministic provenance.
 - artifact.raw_artifact_committed is a boolean: true for tracked first-party fixtures and false for metadata-only records whose source binary is not in the repository.
+
+## ELF independent-oracle comparison v0.5
+
+- seed/v0.5-elf-oracle/records.jsonl contains one differential record for each of the 106 tracked ELF fuzz inputs.
+- GNU readelf -h and Morrow were compared across ELF class, endianness, type, machine architecture, and entry point, with invalid identification bytes excluded from comparisons.
+- Results: 102 complete five-field matches; 1 partially comparable malformed identification header; 3 inputs rejected by readelf. No comparable header-field mismatches remained after treating unknown numeric ELF types consistently and excluding invalid EI_CLASS/EI_DATA values.
+- A readelf rejection is not by itself a Morrow defect; header agreement is not a semantic or security proof. Every record remains unreviewed and shares the same source-family split group as its fuzz seed.
+- Reproduce with python scripts/compare_elf_readelf_oracle.py. The script never executes the input binaries.

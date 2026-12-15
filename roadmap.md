@@ -190,3 +190,10 @@ Report progress separately for implementation, tests, independent-oracle validat
 - Corrected the evidence schema so artifact.raw_artifact_committed is a boolean rather than an invalid constant-false restriction.
 - All new labels remain unreviewed; replay completion is not treated as successful parsing or a security verdict.
 - Remaining Phase 1 gates: independent format oracles, architecture diversity, adjudicated positive examples, bounded negative controls, and leakage-resistant project-family splits.
+
+## Execution checkpoint — ELF oracle v0.5
+
+- Added a non-executing differential harness comparing Morrow ELF header observations with GNU readelf and raw ELF identification/header fields.
+- Compared 106 ELF regression inputs: 102 complete header matches, 1 partially comparable malformed identification header, and 3 readelf rejections.
+- No comparable header-field mismatches remain. All oracle records are unreviewed; header agreement is not a security verdict.
+- Next gates: independent PE and Mach-O header oracles, ARM/AArch64/RISC-V artifacts, semantic parser differential testing, and adjudicated security labels.

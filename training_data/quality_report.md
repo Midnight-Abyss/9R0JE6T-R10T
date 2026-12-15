@@ -55,3 +55,9 @@ The three related ELF build variants share one split group. The APK records shar
 The corpus indexes 179 tracked parser-fuzz regression inputs (176 unique SHA-256 values within this source family). Signature-level observations cover ELF, PE, Mach-O, ZIP, OLE2, PDF, ambiguous Mach-O-fat/JVM-class signatures, and unclassified data. Bounded replay reached supported parser targets for 161 inputs without an uncaught exception; 18 inputs had no supported dispatch. This does not establish successful semantic parsing, vulnerability status, or a verified-negative result. All 179 records remain unreviewed and share one source-family split group.
 
 The schema contract for artifact.raw_artifact_committed was corrected from a contradictory constant-false constraint to a boolean, matching both metadata-only third-party records and tracked first-party fixture records.
+
+## v0.5 ELF header differential oracle
+
+The 106 ELF fuzz-corpus artifacts were compared against GNU readelf -h without executing the binaries. Five header fields were compared: class, endianness, type, machine, and entry point. Results: 102 full five-field matches, one partially comparable malformed identification header, and three readelf rejections. No comparable header-field mismatches remained after normalizing unknown numeric e_type values and excluding invalid EI_CLASS/EI_DATA identifiers from comparisons. These results validate only the compared ELF header fields; they do not establish semantic parser correctness or absence of vulnerabilities.
+
+The initial comparison surfaced a false mismatch caused by an invalid ELF identification header that both tools represented as unknown. The comparator was corrected to treat invalid identification bytes as non-comparable rather than as a parser defect. This is retained as a methodological correction, not a target vulnerability.
