@@ -115,3 +115,12 @@ The Windows PE, Linux ELF and macOS ARM64 workflow artifacts reported export pre
 
 The v2 auditor reports fixture counts, fixture analysis and fixture oracle coverage separately from eligible real-world evidence. Oracle disagreements now block readiness by default.
 
+## Phase Q host-sample observations
+
+Phase Q now emits and retains three environment-provided interpreter observations:
+- Linux host Python executable: ELF, x86-64, 17,856 bytes.
+- macOS host Python executable: universal Mach-O (ARM64 + x86-64), 152,096 bytes.
+- Windows host Python executable: PE x64, 104,952 bytes.
+
+All three were analyzed as inert file bytes; the target was not launched or loaded by Morrow. Their SHA-256 values, architecture, section counts, entropy and string-bucket observations are retained in the v2 ledger. The source is currently identified only as runner-installed via `actions/setup-python`, and the license/provenance status is explicitly `unknown`. They are classified as `environment_sample`, not upstream binaries, and count as zero toward real-world acquisition floors until the upstream package identity and license are independently verified.
+
