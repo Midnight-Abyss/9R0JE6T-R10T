@@ -2,6 +2,17 @@ name: Morrow Live Domain Data Refresh
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - research/live-corpus-20261216
+    paths:
+      - "scripts/acquire_live_domain_data.py"
+      - "scripts/validate_live_domain_manifest.py"
+      - "scripts/qualify_live_domain_records.py"
+      - "tests/test_qualify_live_domain_records.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/schemas/scope-evidence-v2.schema.json"
+      - ".github/workflows/live-domain-data-refresh.yml"
   pull_request:
     paths:
       - "scripts/acquire_live_domain_data.py"
