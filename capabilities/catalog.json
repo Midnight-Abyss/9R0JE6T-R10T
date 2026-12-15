@@ -107,7 +107,7 @@
       "status": "existing_partial",
       "priority": "P3",
       "scope": "Xbox executable metadata and lawful public-format research",
-      "evidence": "Bounds-checked XBE header, certificate and section-table parser added, including debug/retail XOR entry-point candidates. Seventeen synthetic regression cases pass; no real XBE sample corpus is acquired yet, and the digital signature is not verified."
+      "evidence": "Bounds-checked XBE header, certificate and section-table parser; debug/retail XOR entry-point candidates. Seventeen synthetic regression cases pass. One real XBE (NXDK triangle sample, 163,840 bytes) independently identified by file(1) and parsed by Morrow: certificate/title, seven sections, retail entry-point candidate, no structural warnings. Signature verification remains unimplemented; real-sample breadth is only 1/10."
     },
     {
       "id": "xex",
