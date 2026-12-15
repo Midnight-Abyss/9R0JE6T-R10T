@@ -47,6 +47,7 @@ These are generated test artifacts, not third-party downloads. They exercise for
 | ELF shared object | 10 | Morrow ELF analyzer + readelf ET_DYN validation |
 | Universal Mach-O | 10 | Morrow identifies two slices (ARM64 and x86_64) in all ten; file(1) independently confirms universal containers; per-slice offset/size differential review pending |
 | DOS COM candidate | 10 | Generated; file(1) recognition; Morrow detection remains extension-hinted and low confidence |
+| Original Xbox XBE | 0 real / 10 synthetic test fixtures | Header/certificate/section parser tests pass; real XBE sample acquisition pending |
 | Raw PIC fragments | 10 | Generated; architecture-explicit analyzer still pending |
 | Raw firmware images | 10 | Generated; address-map and image-base analysis still pending |
 
