@@ -68,9 +68,9 @@ This is the project decision record. Add new decisions with date, status, ration
 ## D-010 — Analyzer revision is a stable code-snapshot pin
 - **Date:** 2026-12-16
 - **Status:** active
-- **Decision:** `analysis_revision` in the typed evidence manifest identifies the immutable analyzer source snapshot used for a batch, not the moving branch HEAD or a metadata-only manifest commit.
+- **Decision:** the root `analysis_revision` is the default immutable analyzer source snapshot; a domain may override it with its own `analysis_revision` when a specialized analyzer/qualification pipeline changes independently.
 - **Rationale:** importing analysis results changes the manifest commit itself. Requiring every run to equal the post-import HEAD creates a self-referential loop and invalidates otherwise reproducible results. The manifest pin must remain stable across metadata-only changes.
-- **Consequence:** reanalysis workflows consume the manifest-pinned `analysis_revision`. Update it only when the relevant analyzer implementation changes, then rerun the affected corpus. Each analysis record still stores its exact pinned commit.
+- **Consequence:** reanalysis workflows consume the relevant domain pin, falling back to the root pin. Update only affected domain pins when specialized analyzer logic changes, then rerun those domain corpora. Each analysis record stores its exact pinned commit. Metadata-only manifest commits do not invalidate completed analyses.
 
 ## D-011 — Normalize parser-specific CSV header representations
 - **Date:** 2026-12-16
@@ -85,3 +85,10 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** a successful download and snapshot-hash validation do not by themselves make live records eligible for the typed corpus.
 - **Rationale:** independent parser agreement, source licensing, immutable provenance and domain-specific quality gates are separate acceptance criteria.
 - **Consequence:** do not import the 40 live records until the Zenodo oracle passes, ATNF has an independent parser or is explicitly kept unqualified, and source license states remain accurately recorded.
+
+## D-013 — Domain-specific analyzer revision overrides
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** support optional `domains[].analysis_revision` overrides in the typed evidence schema. The auditor resolves each domain's expected revision as: explicit CLI override, then domain override, then root manifest revision.
+- **Rationale:** the live scientific-data parser/oracle pipeline evolves independently from PE/Mach-O/.NET/XEX binary analyzers. A single global revision would either misattribute live-data analyses or force unnecessary reanalysis of unaffected binary domains.
+- **Consequence:** four live domains (`binary_stars`, `binary_pulsars`, `binary_alloys`, `binary_compounds`) are pinned to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`; the root revision remains `85e9a48e83dedf60c448eb2cf2f036573060813e` for existing binary-analysis batches. The live evidence merger validates the per-domain pin and the scope auditor reports it per domain.
