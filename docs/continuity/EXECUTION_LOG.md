@@ -1,3 +1,20 @@
+## 2026-12-16 — Source-family policy and analysis workflow recovery
+
+- **Current branch/PR:** `research/live-tsv-test-fix-20261216`, draft PR #55, head at creation `b97068d3f2daaad20c2fcdbbbabc8193be835210`, base `main`. Refresh the PR head and checks before relying on this checkpoint.
+- **Merged PRs:** PR #53 merged at `c850da79059ef63aad63ddd7c9aa078a7bce1ee4` (three-source-family gate); PR #54 merged at `077993eaa57522cdf81532c263cfde940f2e45b6` (per-domain audit pin preservation and analysis workflow shell continuations).
+- **Source-family policy:** every domain now requires at least three distinct eligible source families. Real-world evidence requires `lineage.source_family_id`. The auditor and JSON Schema enforce the rule; focused tests passed in scope-audit run `49659781061`. The checked-in-manifest audit run `49660573784` now reports **3/45 qualified**, 42 pending, with PE, Mach-O and .NET CLR ready. It honors each domain's analyzer revision pin.
+- **Live preview qualification correction:** the previous 242-row preview result of 4/45 is superseded. Its ten CC-BY-4.0 alloy rows all share one Zenodo source family, below the new minimum of three. No live rows have been imported into the checked-in manifest.
+- **Analyzer workflow shell fix:** PR #54 removed a doubled trailing backslash from the `--analysis-commit` arguments in the PE/Mach-O/.NET, XEX2 and Assemblage ELF workflows. This previously made argparse report that required `--output` was missing.
+- **PE/Mach-O/.NET:** run `49660573790` succeeded, 30 requested / 30 completed / 0 failed, 50 independent oracle agreements, analysis revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16936992550`, SHA-256 `3595288f2be9873303999ce5bb9743e54315a3b94347e211fed9724c8f94f14e`.
+- **XEX2:** run `49660573886` succeeded, 10/10 static parses, all `execution_performed=false`, upstream SHA-1 checks all agree, analysis revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`, SHA-256 `8a57e8b25edf6626f44b3e3a8deab2e7dd12a68197ebcabfb8137d4a4de57295`. Licensing remains unknown; these samples do not qualify the real-world floor.
+- **Assemblage ELF:** run `49660573995` reached the download stage but Hugging Face returned HTTP 404 for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. No ELF sample was analyzed. Artifact `16937530592`, SHA-256 `b96753fe40295f10a7f119edb8a3c6ff3a63d6c85d74ed69dd0513e83e3e4cc7`.
+- **Live refresh:** main run `49660573780` failed in the focused parser tests before acquisition. The source parser delimiter is correct; the remaining no-data test fixture encoded literal backslash-t/backslash-n sequences. PR #55 changes those fixtures to actual tab/newline escapes. Its live workflow run `49660751807` is in progress; do not claim a new acquisition until the run completes and the artifact is inspected.
+- **Full CI:** main run `49660573749` had package, Rust/C, Linux and Windows jobs successful, with macOS and Python 3.10/3.11/3.12 security-regression jobs still running at last observation. PR #55 CI run `49660751816` is queued.
+- **Ground truth:** main run `49660573916` and PR #55 run `49660751841` were queued at last observation.
+- **Continuity:** PR #55 updates `STATE.json`, `NEXT_ACTIONS.md`, this log, `CONTINUE_HERE.md` and the decision register to preserve the current handoff.
+- **Still not done:** no live rows imported; no license upgrades for Gaia/ATNF/PubChem; no additional alloy source families; no Assemblage ELF analysis; no vulnerability label adjudication; no benchmark or cloud corpus rehash; no cloud restart.
+- **Next:** finish PR #55 live parser workflow and full CI; inspect new artifacts; then resolve the Hugging Face index source blocker and diversify the alloy dataset with independent source families.
+
 ## 2026-12-16 — Live-domain preview qualified; 4/45
 
 - **Active PR:** #51, draft, branch `research/continuity-20261216`. Refresh exact head and checks before relying on this snapshot.
