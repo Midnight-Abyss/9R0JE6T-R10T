@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 
 from reverse_forge.live_source_fetch import fetch_with_fallback
-from reverse_forge.live_domain_data import parse_vizier_tsv
+from reverse_forge.live_domain_data import collect_gaia_records
 
 DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
 ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
@@ -89,36 +89,16 @@ def add(domain: str, record_id: str, data_class: str, source: str,
 # Gaia DR3 non-single-star SB1 rows: bounded query with official mirrors.
 gaia_requested_url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
 gaia_fallback_url = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
-gaia_text = fetch(
+gaia_summary = collect_gaia_records(
+    fetch,
+    add,
+    snapshots,
     gaia_requested_url,
-    "gaia_dr3_sb1.tsv",
-    alternate_urls=(
+    (
         gaia_fallback_url,
         "https://vizier.nao.ac.jp/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100",
     ),
-    reject_markers=(
-        "QUERY_STATUS=ERROR",
-        "database is not currently reachable",
-        "no connection",
-        "#RESOURCE=\\n#Name:\\n#Title:",
-    ),
-    reject_content_types=("application/x-votable+xml",),
-).decode("utf-8", "replace")
-gaia_url = snapshots["gaia_dr3_sb1.tsv"]["url"]
-gaia_snapshot_name = "gaia_dr3_sb1.tsv"
-_, gaia_data = parse_vizier_tsv(gaia_text)
-if len(gaia_data) < 10:
-    raise RuntimeError(f"gaia_source_insufficient_rows:{len(gaia_data)}")
-for row in gaia_data[:10]:
-    add(
-        "binary_stars",
-        row["Source"],
-        "observational_catalogue_record",
-        gaia_url,
-        gaia_snapshot_name,
-        "Gaia/ESA data terms require source-specific review before redistribution or training",
-        row,
-    )
+)
 
 # ATNF current package. Only extract the known text database member; never execute archive content.
 atnf_url = "https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz"
