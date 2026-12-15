@@ -38,9 +38,9 @@ payload=json.loads(raw)
 markets=payload.get("markets")
 if not isinstance(markets,list):
     raise RuntimeError("kalshi_response_missing_markets")
-excluded=("election","president","senate","congress","governor","politician")
+excluded=("election","president","senate","congress","governor","politician","game","overtime","tie","winner","score","goal","match","team","champion","quarter","inning","set")
 selected=[]
-seen_events=set()
+seen_events=set()\nseen_titles=set()
 for market in markets:
     title=str(market.get("title") or "")
     if any(word in title.lower() for word in excluded):
