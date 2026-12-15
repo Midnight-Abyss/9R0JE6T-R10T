@@ -44,7 +44,7 @@
       "status": "existing_partial",
       "priority": "P0",
       "scope": "Architecture slices, per-slice validation and cross-slice comparison",
-      "evidence": "Ten first-party universal Mach-O object fixtures generated for x86_64 and arm64; file(1) independently confirms two slices. Morrow-specific cross-slice qualification remains pending."
+      "evidence": "Ten universal Mach-O object fixtures parsed by Morrow as two-slice fat images (ARM64 and x86_64); file(1) independently confirms universal two-architecture containers. Per-slice semantic and malformed-offset differential qualification remains open."
     },
     {
       "id": "coff",
@@ -55,7 +55,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "COFF objects, symbols, relocations and auxiliary records",
-      "evidence": "COFF object parser validates headers, sections, raw ranges, relocations and symbol/string table bounds; regression fixtures pass. Ten real COFF objects generated; real-corpus differential qualification remains pending."
+      "evidence": "COFF object parser validates headers, sections, raw ranges, relocations and symbol/string table bounds. Ten real COFF objects were parsed by Morrow (six sections and sixteen symbols per fixture); independent deep differential validation remains pending."
     },
     {
       "id": "aout",
@@ -127,7 +127,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Archive members, symbol indexes, thin archives and nested objects",
-      "evidence": "System V/GNU ar parser validates member boundaries, GNU/BSD long names and COFF member signatures; ten archives generated. Thin archives are explicitly unsupported."
+      "evidence": "System V/GNU ar parser validates member boundaries, GNU/BSD long names and COFF member signatures. Ten real archives were parsed by Morrow, each with one COFF member. Thin archives are explicitly unsupported; independent deep differential validation remains pending."
     },
     {
       "id": "shared_library",
