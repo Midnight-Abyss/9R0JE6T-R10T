@@ -36,7 +36,7 @@ on:
       - ".github/workflows/live-domain-data-refresh.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   refresh-and-qualify:
@@ -44,6 +44,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          token: ${{ github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -86,6 +89,42 @@ jobs:
             --summary "$RUNNER_TEMP/live-domain-merge-summary.json"
           python scripts/audit_scope_evidence.py "$RUNNER_TEMP/scope_evidence_v2.preview.json" \
             > "$RUNNER_TEMP/live-domain-preview-audit.json"
+      - name: Commit validated live evidence to the active draft PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/continuity-20261216'
+        env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          python - <<'PY'
+          import collections, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          evidence = json.loads((root / "live-domain-evidence.json").read_text())
+          merge = json.loads((root / "live-domain-merge-summary.json").read_text())
+          audit = json.loads((root / "live-domain-preview-audit.json").read_text())
+          outcomes = collections.Counter(
+              check["outcome"]
+              for item in evidence["evidence"]
+              for check in item.get("oracle_checks", [])
+          )
+          alloys_ready = any(
+              domain["capability_id"] == "binary_alloys" and domain["ready"]
+              for domain in audit["domains"]
+          )
+          assert audit["ok"] is True, "preview_scope_audit_not_ok"
+          assert audit["ready_domains"] >= 4, "expected_at_least_four_qualified_domains"
+          assert alloys_ready, "binary_alloys_not_qualified"
+          assert merge["added"] == 40 and evidence["record_count"] == 40, "expected_40_live_rows"
+          assert outcomes == {"agree": 40}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
+          assert merge["added_by_license_status"] == {"unknown": 30, "verified": 10}, "unexpected_license_counts"
+          assert merge["fine_tuning_allowed"] is False and evidence["training_readiness"]["fine_tuning_allowed"] is False
+          print("Validated preview: 40 records, 40 oracle agreements, 10 license-verified, binary_alloys qualified.")
+          PY
+          cp "$RUNNER_TEMP/scope_evidence_v2.preview.json" training_data/manifests/scope_evidence_v2.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add training_data/manifests/scope_evidence_v2.json
+          git commit -m "Import validated live-domain evidence (40 records)"
+          git push origin "HEAD:refs/heads/$HEAD_BRANCH"
       - name: Upload raw snapshots and qualification evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
