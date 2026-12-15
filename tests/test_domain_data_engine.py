@@ -239,3 +239,15 @@ def test_binary_formula_rejects_ternary_formula():
 def test_orbit_rejects_parabolic_or_unbound_eccentricity():
     with pytest.raises(DomainFormatError):
         E.validate_binary_orbit(1.0, 1.0)
+
+
+def test_uf2_high_flash_address_is_not_mistaken_for_large_payload():
+    image = E.parse_uf2(_uf2(0, 1, 0x08000000, b"firmware"))
+    assert image.data[0x08000000] == ord("f")
+
+
+def test_uf2_aggregate_payload_limit_is_enforced():
+    block_a = _uf2(0, 2, 0x08000000, b"A" * 300)
+    block_b = _uf2(1, 2, 0x08001000, b"B" * 300)
+    with pytest.raises(DomainFormatError):
+        E.parse_uf2(block_a + block_b, max_image_bytes=500)
