@@ -37,8 +37,8 @@ def main():
     a=ap.parse_args()
     names=subprocess.check_output(["git","ls-files","-z","tests/fuzz_corpus"],cwd=ROOT).decode().split("\0")
     paths=sorted((ROOT/n for n in names if n),key=lambda p:p.as_posix())
-    rev=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
-    stamp=datetime.fromtimestamp(int(subprocess.check_output(["git","show","-s","--format=%ct","HEAD"],cwd=ROOT,text=True).strip()),timezone.utc).isoformat()
+    rev=subprocess.check_output(["git","log","-1","--format=%H","--","tests/fuzz_corpus"],cwd=ROOT,text=True).strip()
+    stamp=datetime.fromtimestamp(int(subprocess.check_output(["git","log","-1","--format=%ct","--","tests/fuzz_corpus"],cwd=ROOT,text=True).strip()),timezone.utc).isoformat()
     rows=[]; outcomes={}
     for p in paths:
         if p.is_symlink() or not p.is_file(): continue

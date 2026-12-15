@@ -205,3 +205,12 @@ Report progress separately for implementation, tests, independent-oracle validat
 - Added independent PE comparison using pefile plus file(1), and Mach-O comparison using file(1); both controlled fixtures matched all selected checks.
 - Corrected v0.4 format labels: 20 MZ-prefixed fuzz samples are MZ candidates, not validated PE images. Parser dispatch remains documented separately from format identification.
 - Remaining gaps: valid PE32 and PE32+ coverage across more machine types, Mach-O universal/fat binaries and arm64, non-x86 ELF, DEX/JVM/WASM, and deeper semantic oracle comparisons.
+
+
+## Execution checkpoint — architecture matrix v0.8
+
+- Added reproducible first-party builds for AArch64, ARMv7, RISC-V64, and WebAssembly wasm32 from one source function.
+- Added independent GNU readelf comparisons for ELF class, machine, and ET_REL type; added file(1) plus Morrow parser checks for WASM v1.
+- All four controlled format/architecture checks pass. All artifacts share one split group to prevent cross-target source leakage between train/validation/test partitions.
+- Dataset generation provenance now tracks the latest source-corpus commit rather than HEAD, avoiding unrelated commits changing generated evidence.
+- Remaining: independent WASM validator, big-endian ELF, additional ABI variants, PE32/ARM64 and Mach-O arm64/fat validation, and deeper section/relocation/symbol differential comparisons.

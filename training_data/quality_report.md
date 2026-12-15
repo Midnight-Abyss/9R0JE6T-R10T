@@ -68,3 +68,8 @@ The initial comparison surfaced a false mismatch caused by an invalid ELF identi
 The v0.4 fuzz-corpus classifier was tightened: an MZ prefix alone is no longer labelled PE. All 20 MZ-prefixed fuzz inputs lack a validated PE signature at the DOS header's e_lfanew offset and Morrow's PEAnalyzer reports is_pe=false for them. They are now labelled MZ-signature-not-validated-as-PE; PEAnalyzer replay dispatch remains recorded separately. This avoids training a format classifier on DOS/truncated candidates as if they were PE images.
 
 Two first-party controlled fixtures were added in v0.6: a deterministic 1 KiB PE32+ x86-64 image and a Clang-produced x86-64 Mach-O object. The PE fixture agreed with pefile and file(1) on format, architecture, entry point, image base, and section count. The Mach-O fixture agreed with file(1) on x86_64 architecture and object-file type. v0.7 stores the two cross-format oracle records. These are parser/format controls, not security-positive or verified-negative examples.
+
+
+## Cross-architecture controls
+
+A first-party C function was compiled to AArch64, ARMv7, RISC-V64, and wasm32 outputs. GNU readelf independently confirmed ELF class, machine, and relocatable object type for the three native object files; Morrow's ELF analyzer agreed. file(1) confirmed the WASM module container, and Morrow's bytecode engine recognized WASM v1, its Code section, and decoded instructions. The WASM check is deliberately weaker than a standards-compliant validator because no independent wasm validation engine is installed. All labels remain unreviewed.

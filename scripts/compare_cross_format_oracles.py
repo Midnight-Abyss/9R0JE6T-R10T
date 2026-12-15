@@ -18,8 +18,8 @@ def main():
         (ROOT/"tests/fixtures/pe_minimal_x64.exe","PE"),
         (ROOT/"tests/fixtures/macho_x86_64_fixture.o","Mach-O"),
     ]
-    rev=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
-    stamp=datetime.fromtimestamp(int(subprocess.check_output(["git","show","-s","--format=%ct","HEAD"],cwd=ROOT,text=True).strip()),timezone.utc).isoformat()
+    rev=subprocess.check_output(["git","log","-1","--format=%H","--","tests/fixtures/pe_minimal_x64.exe","tests/fixtures/macho_x86_64_fixture.o"],cwd=ROOT,text=True).strip()
+    stamp=datetime.fromtimestamp(int(subprocess.check_output(["git","log","-1","--format=%ct","--","tests/fixtures/pe_minimal_x64.exe","tests/fixtures/macho_x86_64_fixture.o"],cwd=ROOT,text=True).strip()),timezone.utc).isoformat()
     rows=[]; outcomes={}
     for path,fmt in fixtures:
         raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest(); file_output=run_file(path)

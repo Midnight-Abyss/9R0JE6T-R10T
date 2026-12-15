@@ -88,3 +88,11 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 
 - seed/v0.7-cross-format-oracle/records.jsonl stores two differential cases, one PE and one Mach-O. All selected checks matched their independent tools.
 - The 20 MZ-prefixed fuzz inputs in v0.4 are now labelled MZ-signature-not-validated-as-PE, because their e_lfanew offsets did not point to a valid PE signature. Morrow's PE parser also reported is_pe=false for those samples. The parser was still exercised because its fuzz harness dispatches on MZ.
+
+
+## Cross-architecture fixtures v0.8
+
+- tests/fixtures/arch_matrix/ contains one first-party C source compiled with Clang for AArch64 ELF, ARMv7 ELF, RISC-V64 ELF, and WebAssembly wasm32. The source is shared across targets so all four artifacts remain in the same train/validation/test split group.
+- Rebuild with scripts/build_architecture_fixtures.sh. This requires Clang target support for aarch64-linux-gnu, armv7-linux-gnueabihf, riscv64-linux-gnu, and wasm32-unknown-unknown.
+- scripts/compare_architecture_fixtures.py compares the ELF class, machine, and ET_REL type with GNU readelf; WASM is checked with file(1) and Morrow's BytecodeManagedEngine. These are format/parser controls, not security labels. The WASM check is not a full WebAssembly specification validator.
+- Provenance revisions for generated datasets are now tied to the latest commit affecting their source corpus paths, rather than the moving repository HEAD. This prevents unrelated documentation or dataset commits from rewriting unchanged evidence records.

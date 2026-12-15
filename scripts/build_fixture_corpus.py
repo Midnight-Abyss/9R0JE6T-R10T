@@ -61,11 +61,11 @@ def main() -> int:
         (ROOT / name for name in tracked if name and (ROOT / name).suffix.lower() in BINARY_SUFFIXES),
         key=lambda path: path.as_posix(),
     )
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    revision = subprocess.check_output(["git", "log", "-1", "--format=%H", "--", "tests/fixtures"], cwd=ROOT, text=True).strip()
     epoch_value = os.environ.get("SOURCE_DATE_EPOCH")
     if epoch_value is None:
         epoch_value = subprocess.check_output(
-            ["git", "show", "-s", "--format=%ct", "HEAD"], cwd=ROOT, text=True
+            ["git", "log", "-1", "--format=%ct", "--", "tests/fixtures"], cwd=ROOT, text=True
         ).strip()
     collected_at = datetime.fromtimestamp(int(epoch_value), timezone.utc).isoformat()
     records = []
@@ -81,7 +81,7 @@ def main() -> int:
             if family_stem.endswith(variant):
                 family_stem = family_stem[: -len(variant)]
                 break
-        family_key = str(path.parent.relative_to(ROOT) / family_stem)
+        family_key = ("arch-matrix/" + family_stem) if "arch_matrix" in path.parts else str(path.parent.relative_to(ROOT) / family_stem)
         common = {
             "schema_version": "1.0",
             "artifact": {

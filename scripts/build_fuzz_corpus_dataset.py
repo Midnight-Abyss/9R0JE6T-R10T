@@ -37,7 +37,7 @@ def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--out",type=Path,default=Path("training_data/seed/v0.4-fuzz-corpus/records.jsonl")); a=ap.parse_args()
     names=subprocess.check_output(["git","ls-files","-z","tests/fuzz_corpus"],cwd=ROOT).decode().split("\0")
     paths=sorted((ROOT/n for n in names if n),key=lambda p:p.as_posix())
-    rev=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    rev=subprocess.check_output(["git","log","-1","--format=%H","--","tests/fuzz_corpus"],cwd=ROOT,text=True).strip()
     epoch=subprocess.check_output(["git","show","-s","--format=%ct","HEAD"],cwd=ROOT,text=True).strip()
     stamp=datetime.fromtimestamp(int(epoch),timezone.utc).isoformat()
     rows=[]; formats={}; replay={}
