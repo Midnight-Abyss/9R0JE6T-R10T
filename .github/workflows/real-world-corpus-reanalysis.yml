@@ -50,7 +50,7 @@ jobs:
             --manifest training_data/manifests/scope_evidence_v2.json \
             --domains pe,macho,dotnet \
             --workers 4 \
-            --analysis-commit "$GITHUB_SHA" \\
+            --analysis-commit "$GITHUB_SHA" \
             --output "$RUNNER_TEMP/morrow-reanalysis"
       - name: Upload per-artifact reanalysis evidence
         if: always()
