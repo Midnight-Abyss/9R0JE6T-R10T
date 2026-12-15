@@ -151,6 +151,7 @@ class ELFAnalyzer:
             0x28: "ARM (32-bit)",
             0xB7: "AArch64 (ARM 64-bit)",
             0xF3: "RISC-V",
+            0xF7: "eBPF",
             0x08: "MIPS"
         }
 
