@@ -2,7 +2,7 @@ name: Morrow CI — Phase 4.1 Hardened Pipeline
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "research/continuity-20261216"]
   pull_request:
     branches: ["main", "master"]
 
