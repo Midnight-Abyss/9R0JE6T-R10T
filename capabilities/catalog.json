@@ -63,7 +63,7 @@
       "name": "a.out",
       "platform": "unix_legacy",
       "engine": "legacy_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
       "scope": "Header variants, relocation, symbols and endianness",
       "evidence": "Three PDP-11 a.out candidates. PDP11AOutAnalyzer parses hello2 as OMAGIC (text 2,320 bytes; data 322 bytes); hello and tiny are rejected as malformed/truncated. Two VAX artifacts are ELF relocatable objects and counted under ELF."
@@ -85,7 +85,7 @@
       "name": "NE",
       "platform": "windows_legacy",
       "engine": "legacy_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
       "scope": "New Executable segments, resources and entry metadata",
       "evidence": "Two confirmed NE-signature candidates: anim8.exe parses the segment table; necrash is rejected for invalid alignment metadata. Third candidate is a Windows icon library and excluded."
@@ -96,7 +96,7 @@
       "name": "LE/LX",
       "platform": "os2_dos_extender",
       "engine": "legacy_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
       "scope": "Linear Executable objects, pages and fixups",
       "evidence": "Five real LE/LX samples parse structural headers and object/page-map table extents. Page payloads, imports, resources and fixups remain unparsed."
@@ -206,7 +206,7 @@
       "name": "Raw firmware / flash / ROM / IMG",
       "platform": "embedded",
       "engine": "raw_image",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P0",
       "scope": "Address inference, entropy, partitions, boot stages and code/data classification",
       "evidence": "Eleven pinned raw firmware candidates; size and hash provenance retained. Family identification and load-base conclusions remain unqualified."
@@ -274,8 +274,7 @@
       "engine": "native_format",
       "status": "planned",
       "priority": "P1",
-      "scope": "Relocations, symbols, signing, imports and kernel ABI",
-      "evidence": "Three ELF relocatable .ko candidates across x86, x86-64 and PowerPC64; metadata only, never loaded."
+      "scope": "Relocations, symbols, signing, imports and kernel ABI"
     },
     {
       "id": "core_dump",
@@ -283,7 +282,7 @@
       "name": "Core dumps .core/.dmp",
       "platform": "cross_platform",
       "engine": "memory_snapshot",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
       "scope": "Threads, registers, mappings, notes, minidumps and memory regions",
       "evidence": "Seven confirmed dump candidates: five MDMP, one ELF ET_CORE and one Windows crash dump. dSYM excluded; compressed-core candidate not counted."
