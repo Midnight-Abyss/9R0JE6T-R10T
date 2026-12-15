@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "collected_at_utc": "2026-12-15T19:27:39.926985+00:00",
+  "collection_mode": "live_http_refresh",
+  "record_count": 40,
+  "domain_counts": {
+    "binary_alloys": 10,
+    "binary_compounds": 10,
+    "binary_pulsars": 10,
+    "binary_stars": 10
+  },
+  "snapshots": {
+    "gaia_dr3_sb1.tsv": {
+      "bytes": 22983,
+      "content_type": "text/tab-separated-values",
+      "sha256": "cc4128c5f7c32140b870aab1a2d7058bacb8ca83a9e88ac9725e3befd28daf31",
+      "url": "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100",
+      "http_status": 200
+    },
+    "psrcat.db": {
+      "bytes": 10548603,
+      "content_type": "text/plain",
+      "sha256": "bac32471fef3e60cfd734f1db85503a9bd0a565018cb98edff54475f87eb642f",
+      "url": "https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz (member psrcat_tar/psrcat.db)",
+      "http_status": 200
+    },
+    "psrcat_pkg.tar.gz": {
+      "bytes": 1249005,
+      "content_type": "application/x-gzip",
+      "sha256": "55daa29f71f344c8de4064969b5812d6cb3a9b851efae0bef004ac9d5f6740c0",
+      "url": "https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz",
+      "http_status": 200
+    },
+    "pubchem_aluminum_oxide.json": {
+      "bytes": 169,
+      "content_type": "application/json",
+      "sha256": "2c4913afd02ff3aac1653b1565b8fedf35465b22d9acd9c97bb856a13ba2de29",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/aluminum%20oxide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_calcium_oxide.json": {
+      "bytes": 163,
+      "content_type": "application/json",
+      "sha256": "17a669e013f9c88a91a6abd6f04159472c9c2c884fed6b605ced97456dd4fbc0",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/calcium%20oxide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_carbon_dioxide.json": {
+      "bytes": 162,
+      "content_type": "application/json",
+      "sha256": "11251b4bf541dacf083feb809091ab70a2376f0b9929691e7600bdb7d3532688",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/carbon%20dioxide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_hydrogen_chloride.json": {
+      "bytes": 161,
+      "content_type": "application/json",
+      "sha256": "5b5607632f9be3b0828f43bbf299160f1f858f8a265c5afec08fa61a5714fc9f",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/hydrogen%20chloride/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_lithium_fluoride.json": {
+      "bytes": 163,
+      "content_type": "application/json",
+      "sha256": "df4c75656ba428549097492c07bf33caa9d36d77290d26eb95c429c476d43639",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/lithium%20fluoride/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_magnesium_oxide.json": {
+      "bytes": 164,
+      "content_type": "application/json",
+      "sha256": "54b87d613fd6f35d74741949ed26c9dd7385b98ccd03765b7be874688cf29852",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/magnesium%20oxide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_potassium_bromide.json": {
+      "bytes": 165,
+      "content_type": "application/json",
+      "sha256": "d2aa0c88da2dff226402e74b647eb08d0c4ede537ef620018ab29909e469e3f8",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/potassium%20bromide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_silicon_dioxide.json": {
+      "bytes": 165,
+      "content_type": "application/json",
+      "sha256": "29c702d490e2923ed9396e6a967c76de6226787747f1f719d1e94869df5fee9d",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/silicon%20dioxide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_sodium_chloride.json": {
+      "bytes": 163,
+      "content_type": "application/json",
+      "sha256": "73963b44f55009ee799b3943da13d39eceb7d15bbfe77db99cbd542fb1198096",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/sodium%20chloride/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "pubchem_zinc_sulfide.json": {
+      "bytes": 164,
+      "content_type": "application/json",
+      "sha256": "0bf898d36aa869f796d9251d159a53eaf20cb834b7827d3d1db4a9fde4f15fa5",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/zinc%20sulfide/property/MolecularFormula,MolecularWeight/JSON",
+      "http_status": 200
+    },
+    "zenodo_7540840_binary_alloy.csv": {
+      "bytes": 83471,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "ff2522e41ac3bd67814e3b85e27e5ab16ac75981f0f9a9fa79174528eebe240e",
+      "url": "https://zenodo.org/api/records/7540840/files/binary_alloy.csv/content",
+      "http_status": 200
+    },
+    "zenodo_7540840_metadata.json": {
+      "bytes": 5366,
+      "content_type": "application/json",
+      "sha256": "4919e6e3ce3e1ce5019ab132a2cad9c19df15e4d5143888ac2003e0c5862d945",
+      "url": "https://zenodo.org/api/records/7540840",
+      "http_status": 200
+    }
+  },
+  "source_license_metadata": {
+    "atnf_psrcat": "No machine-readable license found in package; local research pending terms review",
+    "gaia_dr3": "ESA/DPAC source terms require review",
+    "pubchem": "Contributor-specific source terms may apply",
+    "zenodo_7540840": "cc-by-4.0"
+  },
+  "training_readiness": {
+    "all_records_unreviewed": true,
+    "fine_tuning_allowed": false,
+    "security_labels": "none",
+    "reason": "Domain observations and measurements are not vulnerability labels; source terms and independent adjudication remain outstanding."
+  },
+  "local_snapshot_directory": "/home/reforge/morrow-external/domain-data/live-20261216-refresh-002",
+  "validation": "scripts/validate_live_domain_manifest.py returned valid=true with raw snapshot SHA-256 verification."
+}

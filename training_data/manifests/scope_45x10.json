@@ -648,6 +648,7 @@
     "training_data/manifests/xbe_build_samples.json",
     "training_data/manifests/legacy_fixture_samples.json",
     "training_data/manifests/kernel_module_fixture_samples.json",
-    "training_data/manifests/core_dump_fixture_samples.json"
+    "training_data/manifests/core_dump_fixture_samples.json",
+    "training_data/manifests/live_domain_refresh_20261216.json"
   ]
 }

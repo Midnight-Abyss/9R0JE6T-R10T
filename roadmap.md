@@ -433,3 +433,10 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Generated three synthetic ELF core fixtures across x86-64, AArch64 and RISC-V; all parse with unique hashes. Seven upstream dump candidates remain separately counted.
 - All 45 capability entries now meet ten domain-appropriate evidence units (513 total). This does not imply ten upstream binaries per format, production qualification or vulnerability labels.
 - Remaining major qualification work: upstream kernel-module validation, Windows minidump semantics, register-state decoding, parser differential testing and independent vulnerability adjudication.
+
+
+### Live scientific/materials refresh checkpoint (2026-12-16 local date)
+
+- Refreshed 40 observational/materials records: 10 Gaia DR3 SB1, 10 ATNF binary pulsars, 10 Zenodo binary-alloy records and 10 PubChem compound records.
+- Validated the manifest and all raw snapshot SHA-256 values. Raw snapshots and normalized JSONL remain on the EC2 research volume outside Git.
+- Committed a sanitized provenance manifest. Records remain unreviewed, training-ineligible and not vulnerability labels; source licensing review is still required.
