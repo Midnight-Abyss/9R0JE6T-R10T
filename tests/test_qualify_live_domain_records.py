@@ -1,9 +1,11 @@
 import importlib.util
 import tempfile
 import unittest
+import zipfile
+import json
 from pathlib import Path
 
-from reverse_forge.live_domain_data import collect_gaia_records, parse_vizier_tsv
+from reverse_forge.live_domain_data import collect_gaia_records, jarvis_binary_payload, oqmd_binary_payload, parse_vizier_tsv
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "qualify_live_domain_records.py"
 SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCRIPT)
@@ -114,6 +116,46 @@ class LiveDomainEvidenceTests(unittest.TestCase):
                 "source_snapshot": "gaia.tsv",
                 "record_id": "1234567890123456789",
             }
+            checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
+            self.assertEqual(checks[0]["outcome"], "agree")
+
+    def test_pandas_oracle_matches_jarvis_binary_record(self):
+        row = {
+            "jid": "JVASP-1", "formula": "AlNi",
+            "atoms": {"elements": ["Al", "Ni", "Al"]},
+            "ehull": 0.02, "formation_energy_peratom": -0.31,
+            "optb88vdw_bandgap": 0.0, "spg": 221,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "jarvis.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("jdft_3d.json", json.dumps([row]))
+            record = {
+                "domain": "binary_alloys",
+                "record_id": "jarvis-JVASP-1",
+                "source_snapshot": "jarvis_dft_3d_v10.zip",
+                "payload": jarvis_binary_payload(row),
+            }
+            manifest = {"snapshots": {"jarvis_dft_3d_v10.zip": {"path": str(path)}}}
+            checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
+            self.assertEqual(checks[0]["outcome"], "agree")
+
+    def test_pandas_oracle_matches_oqmd_binary_record(self):
+        row = {
+            "entry_id": 123, "name": "FeNi", "ntypes": 2,
+            "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
+            "spacegroup": 225, "composition_generic": "AB",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "oqmd.json"
+            path.write_text(json.dumps({"data": [row]}), encoding="utf-8")
+            record = {
+                "domain": "binary_alloys",
+                "record_id": "oqmd-123",
+                "source_snapshot": "oqmd_binary_metallic.json",
+                "payload": oqmd_binary_payload(row),
+            }
+            manifest = {"snapshots": {"oqmd_binary_metallic.json": {"path": str(path)}}}
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
             self.assertEqual(checks[0]["outcome"], "agree")
 
