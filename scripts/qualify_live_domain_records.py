@@ -14,7 +14,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
 from reverse_forge.live_domain_data import validate_live_domain_dataset
 
 ANALYSIS_REVISION = "e6a7ed187b13ec8b007bf713b6db50d06f40cd48"
@@ -60,6 +59,8 @@ def pandas_csv_payload(snapshot_path: Path, row_index: int) -> dict:
 
 
 def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dict]:
+    import pandas as pd
+
     domain = record["domain"]
     snapshot_name = record["source_snapshot"]
     snapshot_path = source_snapshot_path(manifest, snapshot_name)
