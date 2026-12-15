@@ -77,7 +77,7 @@ a.out (3), NE (2), LE/LX (5), Intel HEX (7), eBPF (3), kernel modules (3), and c
 
 ### Priority C — diversify and requalify existing batches
 
-The legacy manifest records ten or more upstream/compiled candidates for PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record. The typed v2 ledger has now qualified 40 permissively licensed, immutable upstream artifacts across PE, ELF, Mach-O and .NET (ten each). WASM remains blocked by mutable `main` source refs; APK/DEX is retained but blocked by copyleft/restricted license status; XBE compiled outputs lack per-sample license confirmation and exact toolchain pins; S-record candidates have unknown or copyleft/restricted license status. XEX and raw firmware still need artifact-level migration into v2.
+The legacy manifest records ten or more upstream/compiled candidates for PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record. The typed v2 ledger has now qualified 40 permissively licensed, immutable upstream artifacts across PE, ELF, Mach-O and .NET (ten each). WASM remains blocked by mutable `main` source refs; APK/DEX is retained but blocked by copyleft/restricted license status; XBE compiled outputs lack per-sample license confirmation and exact toolchain pins; S-record candidates have unknown or copyleft/restricted license status. XEX has ten upstream candidate rows in v2 and ten static analyses at the pinned revision, but remains excluded because sample-level licensing is unknown; raw firmware still needs artifact-level migration into v2.
 
 ## Manifest defects and corrective work
 
