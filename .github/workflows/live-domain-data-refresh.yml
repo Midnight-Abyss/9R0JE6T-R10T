@@ -67,7 +67,7 @@ jobs:
             --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl"
       - name: Create typed per-record evidence and independent parser comparisons
         run: |
-          ANALYSIS_REVISION="$(python -c 'import json; print(json.load(open("training_data/manifests/scope_evidence_v2.json"))["analysis_revision"])')"
+          ANALYSIS_REVISION="$(python -c 'import json; d=json.load(open("training_data/manifests/scope_evidence_v2.json")); print(next(x.get("analysis_revision", d["analysis_revision"]) for x in d["domains"] if x["capability_id"] == "binary_alloys"))')"
           python scripts/qualify_live_domain_records.py \
             --manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
             --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl" \
