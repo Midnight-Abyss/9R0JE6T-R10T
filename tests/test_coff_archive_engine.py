@@ -108,3 +108,22 @@ def test_correlation_engine_uses_static_container_dispatch(tmp_path, kind):
     assert result["tool_radare2"]["status"] == "skipped"
     assert result["tool_ghidra"]["status"] == "skipped"
     assert result["tool_capstone"]["status"] == "skipped"
+
+
+def test_com_is_only_identified_with_explicit_filename_hint():
+    from reverse_forge.correlation_engine import CorrelationEngine
+    engine = CorrelationEngine()
+    raw = b"\xb8\x00\x4c\xb0\x01\xcd\x21"
+    assert engine.identify_format(raw) == "Unknown"
+    assert engine.identify_format(raw, filename="sample.com") == "DOS COM Candidate"
+
+
+def test_com_candidate_analysis_never_executes(tmp_path):
+    from reverse_forge.correlation_engine import CorrelationEngine
+    target = tmp_path / "sample.com"
+    target.write_bytes(b"\xb8\x00\x4c\xb0\x01\xcd\x21")
+    result = CorrelationEngine().analyze_artifact(str(target), run_ghidra=False)
+    assert result["detected_format"] == "DOS COM Candidate"
+    assert result["structural_analysis"]["load_address"] == 0x100
+    assert result["structural_analysis"]["confidence"] == "low"
+    assert result["structural_analysis"]["execution_performed"] is False
