@@ -1,5 +1,6 @@
 name: Morrow Live Domain Data Refresh
 # Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
+# Validate the domain-specific analyzer revision and the evidence merger on every follow-up PR.
 
 on:
   workflow_dispatch:
