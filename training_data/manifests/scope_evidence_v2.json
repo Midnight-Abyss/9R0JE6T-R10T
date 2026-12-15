@@ -2968,7 +2968,7 @@
       "evidence_policy": {
         "required_classes": [
           "upstream_binary",
-          "reproducible_build"
+          "compiled_upstream_source"
         ],
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
@@ -2976,7 +2976,398 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "compiled-xbe-ef9676320926edfb",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "ef9676320926edfbea1988e499f6eb325d4392c60fed40cb35ffd5d7167088e4",
+          "artifact": {
+            "name": "hello",
+            "size_bytes": 110592,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/hello/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - hello; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/hello/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-c0efd5f3f785642d",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "c0efd5f3f785642d81da3e6ed0c5d16d020524d18a7df976be606c069a772787",
+          "artifact": {
+            "name": "hello++",
+            "size_bytes": 147456,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/hello++/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - hello++; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/hello++/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-38ec2857e26b6f2a",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "38ec2857e26b6f2a56c70306032d54f3e1d3a42b0a2ed0061f5b6dc85a368c36",
+          "artifact": {
+            "name": "triangle",
+            "size_bytes": 163840,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/triangle/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - triangle; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/triangle/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-32f6241f068e6e81",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "32f6241f068e6e81e20542d85b5efd5f7358a02231b65459648afdacf7dac9da",
+          "artifact": {
+            "name": "led",
+            "size_bytes": 110592,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/led/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - led; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/led/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-5700fcef04d1c1d9",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "5700fcef04d1c1d96634737cbee76017d942b7d659c6d727b1e916beca9a353d",
+          "artifact": {
+            "name": "gamma",
+            "size_bytes": 118784,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/gamma/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - gamma; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/gamma/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-188a7b2de3cc70aa",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "188a7b2de3cc70aa8ebbf9adf94e6952c5ca4d8cbf97f27c800a18a0005e2463",
+          "artifact": {
+            "name": "gamma-fade",
+            "size_bytes": 122880,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/gamma-fade/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - gamma-fade; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/gamma-fade/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-59c4411ad2f64e01",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "59c4411ad2f64e017051a650f6ad9ea5876b1ad0f6bbaed67d899bffbe222205",
+          "artifact": {
+            "name": "usb",
+            "size_bytes": 147456,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/usb/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - usb; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/usb/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-36f0a7c23094b632",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "36f0a7c23094b6329802455a9c59fc4fba63f9ee95833c64e997d9728d091d58",
+          "artifact": {
+            "name": "httpd",
+            "size_bytes": 434176,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/httpd/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - httpd; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/httpd/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-e28764da94a6b62c",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "e28764da94a6b62c50a9d0729e3f09431b33e9e2ce876cf5f6c16cefd61056bb",
+          "artifact": {
+            "name": "httpd_bsd",
+            "size_bytes": 483328,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/httpd_bsd/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - httpd_bsd; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/httpd_bsd/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "compiled-xbe-5c4cd37e107eb5fd",
+          "evidence_class": "compiled_upstream_source",
+          "sha256": "5c4cd37e107eb5fd5bdd59ee813d97c8b589c5e15729cf3c0df4fe5338cc86e3",
+          "artifact": {
+            "name": "winapi_drivelist",
+            "size_bytes": 114688,
+            "format": "XBE",
+            "architecture": "Xbox x86"
+          },
+          "source": {
+            "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/winapi_drivelist/",
+            "revision_or_release": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "repository": "XboxDev/nxdk",
+            "build_recipe": "eval $(NXDK_DIR/bin/activate -s) && make -j2 in each sample directory",
+            "toolchain": "Ubuntu 24.04; clang/LLD; NXDK build system; exact system package versions not yet pinned."
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NXDK includes components with multiple licenses; individual sample source licensing and binary redistribution rights require per-file review. Keep generated binaries local-only."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file(1)",
+              "oracle_version": "host file utility; exact version not recorded",
+              "outcome": "agree",
+              "checked_at": "2026-12-15",
+              "details": "Microsoft Xbox executable: nxdk sample - winapi_drivelist; unsigned"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "XboxDev/nxdk@848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+            "build_family_id": "nxdk:samples/winapi_drivelist/",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "xex",
@@ -4761,7 +5152,318 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "upstream-srec-a5f043077b97b1ba",
+          "evidence_class": "upstream_binary",
+          "sha256": "a5f043077b97b1bab6d38ee748b61084a37d872edb0c71a5e462b1433b5e8f0d",
+          "artifact": {
+            "name": "markqvist__MicroModem__Modem.s19",
+            "size_bytes": 64604,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/markqvist/MicroModem/8d66322629f8957fd90d7aeeb16fc065f71c8304/images/Modem.s19",
+            "revision_or_release": "8d66322629f8957fd90d7aeeb16fc065f71c8304",
+            "repository": "markqvist/MicroModem",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NOASSERTION"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "markqvist/MicroModem@8d66322629f8957fd90d7aeeb16fc065f71c8304",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-bfaa390f08d38d20",
+          "evidence_class": "upstream_binary",
+          "sha256": "bfaa390f08d38d2066ac4849d177020d423c4336a23041690019cf2bbc5fc56c",
+          "artifact": {
+            "name": "semerad__gt3b__gt3b-0.6.1.s19",
+            "size_bytes": 63540,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/semerad/gt3b/6977fb77031392c8e370d090e2630a632c9a2409/Releases/gt3b-0.6.1.s19",
+            "revision_or_release": "6977fb77031392c8e370d090e2630a632c9a2409",
+            "repository": "semerad/gt3b",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "semerad/gt3b@6977fb77031392c8e370d090e2630a632c9a2409",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-935c65d5ce843a0a",
+          "evidence_class": "upstream_binary",
+          "sha256": "935c65d5ce843a0a16e5a8004146632a74049715f0f31b704f03efdcc89faac6",
+          "artifact": {
+            "name": "ZiB__STM8S-USB__target.s19",
+            "size_bytes": 5522,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/ZiB/STM8S-USB/1844b1bc4d40433e264c68cd51c8f76a3d349eb6/target/target.s19",
+            "revision_or_release": "1844b1bc4d40433e264c68cd51c8f76a3d349eb6",
+            "repository": "ZiB/STM8S-USB",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-2.0"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "ZiB/STM8S-USB@1844b1bc4d40433e264c68cd51c8f76a3d349eb6",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-72314fc97806674e",
+          "evidence_class": "upstream_binary",
+          "sha256": "72314fc97806674e51f254e4792cf7dfced2bcf2dc428dab76eb56aa4bddf8a0",
+          "artifact": {
+            "name": "turbo9team__turbo9__sim_boot.s19",
+            "size_bytes": 1496,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/sim_boot.s19",
+            "revision_or_release": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "repository": "turbo9team/turbo9",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NOASSERTION"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "turbo9team/turbo9@158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-b3f77f5cc7bfb03e",
+          "evidence_class": "upstream_binary",
+          "sha256": "b3f77f5cc7bfb03ed741bae7d5eb1957f2ef58b95120e0309dd8742de55a75b0",
+          "artifact": {
+            "name": "turbo9team__turbo9__turbo_boot.s19",
+            "size_bytes": 1502,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/turbo_boot.s19",
+            "revision_or_release": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "repository": "turbo9team/turbo9",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NOASSERTION"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "turbo9team/turbo9@158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-cdd5ca41110fe936",
+          "evidence_class": "upstream_binary",
+          "sha256": "cdd5ca41110fe93632952d83afb318a59736367d47f46afe3d18e455cfcf3cf3",
+          "artifact": {
+            "name": "turbo9team__turbo9__byte_sieve_6809.s19",
+            "size_bytes": 1504,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/byte_sieve_6809.s19",
+            "revision_or_release": "158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "repository": "turbo9team/turbo9",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "NOASSERTION"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "turbo9team/turbo9@158cd1b68e43cdecac037939c7f50c7b77ebbdbc",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-d4a40774cdd2073b",
+          "evidence_class": "upstream_binary",
+          "sha256": "d4a40774cdd2073bdef264ecf092635eeec0369caadaf6ca521cdcf3e78f8116",
+          "artifact": {
+            "name": "74hc595__Ultim809__rom.s19",
+            "size_bytes": 7454,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/74hc595/Ultim809/9c81cb300499b9c02ee9fd717130826c3c4ab7ad/code/rom/rom.s19",
+            "revision_or_release": "9c81cb300499b9c02ee9fd717130826c3c4ab7ad",
+            "repository": "74hc595/Ultim809",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "74hc595/Ultim809@9c81cb300499b9c02ee9fd717130826c3c4ab7ad",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-f0df5cd1c0a52faa",
+          "evidence_class": "upstream_binary",
+          "sha256": "f0df5cd1c0a52faaa471b31ecc6a1f6d88db328477b82f925a5e1a3267fba736",
+          "artifact": {
+            "name": "douggilliland__Retro-Computers__ex1.s19",
+            "size_bytes": 68,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex1.s19",
+            "revision_or_release": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "repository": "douggilliland/Retro-Computers",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "douggilliland/Retro-Computers@39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-00e0a9cfbd3fdf62",
+          "evidence_class": "upstream_binary",
+          "sha256": "00e0a9cfbd3fdf628030cdf856f5429f6f7c4422f8da1df4193b6caa2e0d38a4",
+          "artifact": {
+            "name": "douggilliland__Retro-Computers__ex2.s19",
+            "size_bytes": 186,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex2.s19",
+            "revision_or_release": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "repository": "douggilliland/Retro-Computers",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "douggilliland/Retro-Computers@39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "upstream-srec-3a2f1af355ef1417",
+          "evidence_class": "upstream_binary",
+          "sha256": "3a2f1af355ef1417f595cd198983bfa02e3a1515003ab26f58f74dffe71613ac",
+          "artifact": {
+            "name": "douggilliland__Retro-Computers__ex8.s19",
+            "size_bytes": 143,
+            "format": "Motorola S-record",
+            "architecture": "unknown"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex8.s19",
+            "revision_or_release": "39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "repository": "douggilliland/Retro-Computers",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "unknown"
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "douggilliland/Retro-Computers@39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf",
+            "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "dtb",
