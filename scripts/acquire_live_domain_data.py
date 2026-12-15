@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from reverse_forge.live_domain_data import parse_vizier_tsv
+from reverse_forge.live_source_fetch import fetch_with_fallback
 
 DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
 ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
@@ -31,41 +31,48 @@ UA = "Morrow-Research-Corpus/1.0 (reproducible public-domain data acquisition)"
 records: list[dict] = []
 snapshots: dict[str, dict] = {}
 
-def fetch(url: str, filename: str) -> bytes:
-    last_error = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=180) as response:
-                if response.status != 200:
-                    raise RuntimeError(f"HTTP {response.status}: {url}")
-                body = response.read()
-                content_type = response.headers.get("Content-Type", "")
-                if not body:
-                    raise RuntimeError(f"empty_response:{url}")
-            path = ROOT / filename
-            path.write_bytes(body)
-            snapshots[filename] = {
-                "url": url, "http_status": 200, "content_type": content_type,
-                "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
-                "path": str(path),
-            }
-            # Preserve partial provenance if a later source becomes unavailable.
-            partial = {
-                "schema_version": "1.0", "collected_at_utc": NOW,
-                "collection_mode": "live_http_refresh_partial",
-                "snapshots": snapshots, "records_acquired_so_far": len(records),
-                "training_eligible": False,
-            }
-            (ROOT / "partial_acquisition_state.json").write_text(
-                json.dumps(partial, indent=2, sort_keys=True) + "\\n"
-            )
-            return body
-        except (TimeoutError, urllib.error.URLError, urllib.error.HTTPError, RuntimeError) as exc:
-            last_error = exc
-            if attempt < 2:
-                time.sleep(2 ** attempt)
-    raise RuntimeError(f"fetch_failed_after_retries:{url}:{last_error}")
+def fetch(
+    url: str,
+    filename: str,
+    *,
+    alternate_urls: tuple[str, ...] = (),
+    reject_markers: tuple[str, ...] = (),
+    reject_content_types: tuple[str, ...] = (),
+) -> bytes:
+    body, content_type, effective_url = fetch_with_fallback(
+        [url, *alternate_urls],
+        UA,
+        timeout=180,
+        retries_per_url=3,
+        max_bytes=64 * 1024 * 1024,
+        reject_markers=reject_markers,
+        reject_content_types=reject_content_types,
+    )
+    path = ROOT / filename
+    path.write_bytes(body)
+    snapshots[filename] = {
+        "url": effective_url,
+        "requested_url": url,
+        "http_status": 200,
+        "content_type": content_type,
+        "bytes": len(body),
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "path": str(path),
+    }
+    # Preserve one valid JSON checkpoint as later sources are acquired.
+    partial = {
+        "schema_version": "1.0",
+        "collected_at_utc": NOW,
+        "collection_mode": "live_http_refresh_partial",
+        "snapshots": snapshots,
+        "records_acquired_so_far": len(records),
+        "training_eligible": False,
+    }
+    (ROOT / "partial_acquisition_state.json").write_text(
+        json.dumps(partial, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return body
 
 def add(domain: str, record_id: str, data_class: str, source: str,
         snapshot: str, license_status: str, payload: dict) -> None:
@@ -78,16 +85,30 @@ def add(domain: str, record_id: str, data_class: str, source: str,
         "training_eligible": False, "payload": payload,
     })
 
-# Gaia DR3 non-single-star SB1 rows. Try the primary and an official mirror;
-# require a real TSV header and data rows instead of indexing an empty response.
-gaia_sources = [
-    ("https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out=Source%2CNSSmodel%2CConfPersp&-out.max=100",
-     "gaia_dr3_sb1_cfa.tsv"),
-    ("https://vizier.idia.ac.za/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out=Source%2CNSSmodel%2CConfPersp&-out.max=100",
-     "gaia_dr3_sb1_idia.tsv"),
-]
-gaia_url = ""
-gaia_snapshot_name = ""
+# Gaia DR3 non-single-star SB1 rows: the live query is bounded and read-only.
+gaia_requested_url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
+gaia_fallback_url = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
+gaia = fetch(
+    gaia_requested_url,
+    "gaia_dr3_sb1.tsv",
+    alternate_urls=(
+        gaia_fallback_url,
+        "https://vizier.nao.ac.jp/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100",
+    ),
+    reject_markers=(
+        "QUERY_STATUS=ERROR",
+        "database is not currently reachable",
+        "no connection",
+        "#RESOURCE=\n#Name:\n#Title:",
+    ),
+    reject_content_types=("application/x-votable+xml",),
+).decode("utf-8", "replace")
+gaia_url = snapshots["gaia_dr3_sb1.tsv"]["url"]
+gaia_lines = [line for line in gaia.splitlines() if line and not line.startswith("#")]
+gaia_rows = list(csv.reader(gaia_lines, delimiter="\t"))
+if len(gaia_rows) < 2:
+    raise RuntimeError("gaia_source_returned_no_table_rows_after_all_mirrors")
+gaia_header = gaia_rows[0]
 gaia_data = []
 gaia_errors = []
 for candidate_url, snapshot_name in gaia_sources:

@@ -9,6 +9,7 @@
 3. [Next-action queue](docs/continuity/NEXT_ACTIONS.md) — ordered, resumable tasks with entry criteria and acceptance evidence.
 4. [Decision register](docs/continuity/DECISIONS.md) — durable decisions and reasons; do not silently reverse them.
 5. [Execution log](docs/continuity/EXECUTION_LOG.md) — append-only session checkpoints, exact commits, commands, outputs and blockers.
+6. [Fresh ChatGPT session prompt](docs/continuity/SESSION_START_PROMPT.md) — copy-paste bootstrap for a new conversation.
 
 ## Non-negotiable
 

@@ -11,6 +11,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,10 +56,41 @@ def pandas_csv_payload(snapshot_path: Path, row_index: int) -> dict:
     import pandas as pd
 
     frame = pd.read_csv(snapshot_path, dtype=str, keep_default_na=False)
+    # pandas names an empty CSV header "Unnamed: 0"; stdlib csv keeps it as "".
+    # Normalize this parser-specific label so both independent parsers compare the same source field.
+    frame.columns = ["" if str(column).startswith("Unnamed:") else column for column in frame.columns]
     if row_index < 0 or row_index >= len(frame):
         raise ValueError(f"pandas_csv_row_out_of_range:{row_index}")
     row = frame.iloc[row_index].to_dict()
     return {key: value for key, value in list(row.items())[:24] if value not in (None, "")}
+
+
+def independent_psrcat_payload(snapshot_path: Path, target_name: str) -> dict | None:
+    """Independent line-state parser for a single ATNF PSRCAT record."""
+    wanted = {
+        "PSRJ", "PSRB", "BINARY", "A1", "PB", "ECC", "T0", "TASC",
+        "OM", "P0", "F0", "F1", "DM", "RAJ", "DECJ",
+    }
+    current: dict[str, str] = {}
+
+    def finish() -> dict | None:
+        name = current.get("PSRJ") or current.get("PSRB")
+        if name == target_name and current.get("BINARY"):
+            return {key: current[key] for key in wanted if key in current}
+        return None
+
+    with snapshot_path.open("r", encoding="latin-1", errors="replace") as stream:
+        for line in stream:
+            if line.lstrip().startswith("@"):
+                result = finish()
+                if result is not None:
+                    return result
+                current = {}
+                continue
+            match = re.match(r"^\s*([A-Z][A-Z0-9_]*)\s+(\S+)", line)
+            if match and match.group(1) in wanted:
+                current.setdefault(match.group(1), match.group(2))
+    return finish()
 
 
 def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dict]:
@@ -80,6 +112,18 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
             "outcome": "agree" if agrees else "disagree",
             "checked_at": checked_at,
             "details": f"Zenodo CSV row {row_index + 1}; pandas and stdlib csv payloads match={agrees}",
+        })
+
+    elif domain == "binary_pulsars":
+        independent = independent_psrcat_payload(snapshot_path, str(record["record_id"]))
+        expected = record["payload"]
+        agrees = independent is not None and independent == expected
+        checks.append({
+            "oracle": "psrcat_state_machine_regex",
+            "oracle_version": "Python stdlib re",
+            "outcome": "agree" if agrees else "disagree",
+            "checked_at": checked_at,
+            "details": f"ATNF PSRCAT record {record['record_id']} independently parsed and normalized={agrees}",
         })
 
     elif domain == "binary_stars":
