@@ -157,3 +157,14 @@ Follow `NEXT_ACTIONS.md` in priority order. The latest live refresh succeeded wi
 - **Fresh run:** 49662433564 live refresh in progress; 49662433548 CI pending; 49662433300 ground-truth in progress. Refresh before relying on status.
 - **Current evidence status:** checked-in manifest 202 rows, 3/45 qualified under the three-source-family policy. No live records imported; no vulnerability labels; fine-tuning disabled.
 - **Next:** verify PR #56 focused tests and full live refresh. Require 40/40 oracle agreements and inspect the new artifact. Only then evaluate whether to update the preview; do not import rows automatically.
+## 14. Three-family alloy acquisition — PR #61
+
+- **Merged implementation:** PR #60 at 8c7718c286ece03588bd68783df6b415130a685f added JARVIS-DFT 3D and OQMD acquisition helpers.
+- **Validation PR:** draft PR #61 at https://github.com/Midnight-Abyss/Morrow/pull/61, branch `research/alloy-source-validation-20261216`.
+- **JARVIS:** Figshare v10 DOI 10.6084/m9.figshare.6815699.v10; file 38521619; expected bytes 40,811,489; expected MD5 fb3e1eb80339a70ff313af1c644c1777; CC BY 4.0.
+- **OQMD:** HTTPS REST API; selects binary metallic systems with stability <=0.1 eV/atom; response snapshot SHA-256 pinned; CC BY 4.0.
+- **Selection:** ten stable metallic binary entries per source, disjoint element pairs across Zenodo/JARVIS/OQMD, explicit source_family_id values. Structure-level deduplication remains future work.
+- **Acceptance gate:** 60 records, 60/60 independent parser agreements, 30 license-verified, 3 alloy source families, 262-row preview, 4/45 qualified. No checked-in manifest import.
+- **Current live workflow:** run 49665881201 in progress at last check. Refresh run status and inspect retained test log artifact after completion.
+- **Previous valid state:** 40-record live preview run 49662433564, 40/40 agreements, 15/15 source snapshot hashes and 40/40 canonical payload hashes independently verified; preview 242 rows, 3/45. It remains valid as the baseline until the new run passes.
+- **Do not count JARVIS/OQMD as coverage until actual upstream downloads, licenses, hashes, oracles and source-family audit all pass.
