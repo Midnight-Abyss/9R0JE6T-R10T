@@ -5270,14 +5270,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.634164+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 e34bcb3f814c5a140dfd30e1b57b7851e4579b29 matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.634164+00:00",
+              "details": "Downloaded bytes SHA-1 e34bcb3f814c5a140dfd30e1b57b7851e4579b29 matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5311,14 +5319,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.606372+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 61d3e0d19a434de23e4a6dd953fe2cee5052978a matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.606372+00:00",
+              "details": "Downloaded bytes SHA-1 61d3e0d19a434de23e4a6dd953fe2cee5052978a matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5352,14 +5368,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.581525+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 614b5272373826f32cd51e2b08ff2da0c77f50fb matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.581525+00:00",
+              "details": "Downloaded bytes SHA-1 614b5272373826f32cd51e2b08ff2da0c77f50fb matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5393,14 +5417,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.620157+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 5e0ed7fc64bbdf6090b08d174ac53c0125c45ffa matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.620157+00:00",
+              "details": "Downloaded bytes SHA-1 5e0ed7fc64bbdf6090b08d174ac53c0125c45ffa matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5434,14 +5466,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.688902+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 420a671e95a5016da5b68a2b0f0d847c583362eb matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.688902+00:00",
+              "details": "Downloaded bytes SHA-1 420a671e95a5016da5b68a2b0f0d847c583362eb matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5475,14 +5515,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.695440+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 f84a9a7927f4fce51cc56f62cbc8c6d64fc58f4f matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.695440+00:00",
+              "details": "Downloaded bytes SHA-1 f84a9a7927f4fce51cc56f62cbc8c6d64fc58f4f matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5516,14 +5564,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.785445+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 e65a8cc0341430829964d71711eee0236df0d856 matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.785445+00:00",
+              "details": "Downloaded bytes SHA-1 e65a8cc0341430829964d71711eee0236df0d856 matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5557,14 +5613,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.712542+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 678dba4daf724b7e864030086e62ebfcb2fcccf2 matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.712542+00:00",
+              "details": "Downloaded bytes SHA-1 678dba4daf724b7e864030086e62ebfcb2fcccf2 matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5598,14 +5662,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.808480+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 684ed71363d3a305dc8280aa697b3dce3a700fcc matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.808480+00:00",
+              "details": "Downloaded bytes SHA-1 684ed71363d3a305dc8280aa697b3dce3a700fcc matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
@@ -5639,14 +5711,22 @@
             "identifier_or_basis": "Binary redistribution rights not independently verified; local research copy only."
           },
           "collected_at": "2026-12-15",
-          "analysis_runs": [],
+          "analysis_runs": [
+            {
+              "morrow_commit": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "engine": "XEXAnalyzer",
+              "engine_version": "74087dab4fcfc9375953bec3ece61c0c7b6acc26",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T21:26:11.795911+00:00"
+            }
+          ],
           "oracle_checks": [
             {
               "oracle": "upstream_readme_sha1",
-              "oracle_version": "README at pinned Git commit",
+              "oracle_version": "README at pinned source commit",
               "outcome": "agree",
-              "checked_at": "2026-12-15T00:00:00Z",
-              "details": "SHA-1 aafcdf9b8b063bee017f1fd73196f92190ef5fac matches the pinned upstream examples README."
+              "checked_at": "2026-12-15T21:26:11.795911+00:00",
+              "details": "Downloaded bytes SHA-1 aafcdf9b8b063bee017f1fd73196f92190ef5fac matches upstream published checksum; GitHub Actions run 49651283692."
             }
           ],
           "lineage": {
