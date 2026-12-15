@@ -110,12 +110,20 @@ if len(gaia_rows) < 2:
     raise RuntimeError("gaia_source_returned_no_table_rows_after_all_mirrors")
 gaia_header = gaia_rows[0]
 gaia_data = []
-for row in gaia_rows[1:]:
-    if row and row[0].strip().isdigit() and len(row) == len(gaia_header):
-        gaia_data.append(dict(zip(gaia_header, [x.strip() for x in row])))
+gaia_errors = []
+for candidate_url, snapshot_name in gaia_sources:
+    try:
+        candidate_text = fetch(candidate_url, snapshot_name).decode("utf-8", "replace")
+        _, candidate_rows = parse_vizier_tsv(candidate_text)
+        gaia_url, gaia_snapshot_name, gaia_data = candidate_url, snapshot_name, candidate_rows
+        break
+    except Exception as exc:
+        gaia_errors.append(f"{candidate_url}:{type(exc).__name__}:{exc}")
+if not gaia_data:
+    raise RuntimeError("gaia_dr3_sb1_acquisition_failed:" + " || ".join(gaia_errors))
 for row in gaia_data[:10]:
     add("binary_stars", row["Source"], "observational_catalogue_record",
-        gaia_url, "gaia_dr3_sb1.tsv",
+        gaia_url, gaia_snapshot_name,
         "Gaia/ESA data terms require source-specific review before redistribution or training",
         row)
 

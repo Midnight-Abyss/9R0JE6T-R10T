@@ -192,7 +192,7 @@ def main() -> None:
         raise SystemExit("huggingface_hub_required") from exc
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = resolve_analysis_revision(args.analysis_commit or doc.get("analysis_revision"))
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit)
     elf_domain = next(item for item in doc["domains"] if item["capability_id"] == "elf")
     targets = [
         item for item in elf_domain["evidence"]

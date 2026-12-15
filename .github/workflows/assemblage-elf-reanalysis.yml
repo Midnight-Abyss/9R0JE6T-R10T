@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - research/live-corpus-20261216
+      - research/evidence-audit-20261216
     paths:
       - "scripts/reanalyze_assemblage_elf.py"
       - "tests/test_reanalyze_assemblage_elf.py"
@@ -48,6 +49,7 @@ jobs:
         run: |
           python scripts/reanalyze_assemblage_elf.py \
             --manifest training_data/manifests/scope_evidence_v2.json \
+            --analysis-commit "$GITHUB_SHA" \\
             --output "$RUNNER_TEMP/morrow-elf-reanalysis"
       - name: Upload ELF reanalysis evidence
         if: always()
