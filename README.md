@@ -1,5 +1,10 @@
 # Morrow
 
+## Session continuity
+
+- [Start here](CONTINUE_HERE.md) — mandatory fresh-session handoff.
+- [Continuity state and resumable queue](docs/continuity/CONTINUE_HERE.md) — current workstream, decisions, blockers and next actions.
+
 ## Mission, requirements, roadmap, and training data
 
 - [Product and security research requirements](requirements.md)
