@@ -134,7 +134,7 @@ def main() -> None:
     args = parser.parse_args()
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = resolve_analysis_revision(args.analysis_commit)
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit or doc.get("analysis_revision"))
     domain = next(item for item in doc["domains"] if item["capability_id"] == "xex")
     targets = [item for item in domain["evidence"] if item["evidence_class"] == "upstream_binary"]
     args.output.mkdir(parents=True, exist_ok=True)
