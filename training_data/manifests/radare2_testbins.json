@@ -1,0 +1,454 @@
+{
+  "schema_version": "1.0",
+  "collected_at_utc": "2026-12-15T18:15:59.863875+00:00",
+  "source_repo": "https://github.com/radareorg/radare2-testbins",
+  "source_commit": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+  "source_license": "unknown",
+  "policy": "Pinned upstream artifacts retained outside Git; static inspection only; do not redistribute pending rights review.",
+  "record_count": 53,
+  "domain_counts": {
+    "aout": 3,
+    "core_dumps": 9,
+    "ebpf": 6,
+    "elf_legacy": 2,
+    "firmware": 11,
+    "intel_hex": 8,
+    "kernel_modules": 3,
+    "le_lx": 6,
+    "ne": 3,
+    "srec": 1,
+    "xbe": 1
+  },
+  "excluded_candidates": [
+    {
+      "path": "bpf/IEEE802_11_tcp_BE.bin",
+      "reason": "file(1) identifies it as an aria2 control file, not eBPF bytecode"
+    }
+  ],
+  "records": [
+    {
+      "domain": "aout",
+      "upstream_path": "pdp11/hello",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello",
+      "bytes": 92160,
+      "sha256": "01a5e04e62805ea772cdc39df39c44bccc2c4f109ad0925118edd742d506086e",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "upstream_path": "pdp11/hello2",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/hello2",
+      "bytes": 2658,
+      "sha256": "92bcade4dedd026e4337871165fb0fe208555bcd655568c311d890d4b11b0c37",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "aout",
+      "upstream_path": "pdp11/tiny",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pdp11/tiny",
+      "bytes": 688,
+      "sha256": "8f698ff731cd95c30055a1c829db7a789c8283804d9d0b9010926399add34333",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "elf_legacy",
+      "upstream_path": "vax/a.out",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/a.out",
+      "bytes": 848,
+      "sha256": "5826030f2bd2b42728b05d74f3424fed3543182c66d887d0001bf211dcdad169",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "elf_legacy",
+      "upstream_path": "vax/b.out",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/vax/b.out",
+      "bytes": 2144,
+      "sha256": "7205988462a831739bf4c77cdf97cd2f51c789a163861389d50ff877804a4f17",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "upstream_path": "ne/anim8.exe",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/anim8.exe",
+      "bytes": 313872,
+      "sha256": "a36350c3b146f15182bc49c796e6f3256d1b1e512fe618d3c5cb98bc685ec6a9",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "upstream_path": "ne/necrash",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/necrash",
+      "bytes": 81,
+      "sha256": "994441d9ea3ed049c042b90eb48e25f6a75937310de114d574960e4fa7828c10",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ne",
+      "upstream_path": "ne/ordinal-traversal.exe",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ne/ordinal-traversal.exe",
+      "bytes": 174,
+      "sha256": "e5971e3d69db679218f89ebe451f5e76ef28fcc34bd070a88fb86cf3db9ffb81",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/DOOM.LE",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/DOOM.LE",
+      "bytes": 415819,
+      "sha256": "f655c53bd4002ab07bcd77d8dbe6b236932ce5e4b2a1c1e19c37d25418221ce5",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/GCC.EXE",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GCC.EXE",
+      "bytes": 69636,
+      "sha256": "52532d26e8631d833ba3256b36acb22907cca8136526806134cae93d76022bb0",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/GNUGREP.DLL",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/GNUGREP.DLL",
+      "bytes": 38950,
+      "sha256": "1bb64245e91f0db8be49ba4130cb1d75b5cee6270b16d411d773f92d191b3e91",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/WSSFILL.EXE",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/WSSFILL.EXE",
+      "bytes": 203264,
+      "sha256": "bba2fff212ba3c9f8c2bb1a5a9abe030a3f1a4b30eb5d4c42bf6b096e3308c7f",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/cdogs.exe",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/cdogs.exe",
+      "bytes": 302988,
+      "sha256": "1a9420f29c7bd9c99b8c5083f583636c7b236c3f52e5ee1fba968a8d30647f1e",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "le_lx",
+      "upstream_path": "le/lx-iterated-page-bomb",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/le/lx-iterated-page-bomb",
+      "bytes": 218,
+      "sha256": "d2f416cefdc73a30f6e6f34ae038b1747194c941a3d59daeeda036536d27e02f",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "kernel_modules",
+      "upstream_path": "elf/linux-example-x86-32.ko",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/linux-example-x86-32.ko",
+      "bytes": 183968,
+      "sha256": "7a40c491032a4bfa9dff420b43d54cc9225330ffacba32e72e09fb7d566c63fe",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "kernel_modules",
+      "upstream_path": "elf/ppc64v1-crc32_generic.ko",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/ppc64v1-crc32_generic.ko",
+      "bytes": 9520,
+      "sha256": "4e264b34fc0142431b8f096824d4fe97b418edfa45050cbcbc3316b37fe6c27a",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "kernel_modules",
+      "upstream_path": "elf/test.ko",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/test.ko",
+      "bytes": 4176,
+      "sha256": "22a7b42692d8f75a6acc55d04320890fde7ceefd1c2d0f15be249ef1f937c1ec",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "elf/analysis/core.1159",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/analysis/core.1159",
+      "bytes": 245760,
+      "sha256": "ecb30b848018d35eba171649a679fd6f56e55bf40b18a1cf1ad9d01c62075f74",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "elf/core65k.gz",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/elf/core65k.gz",
+      "bytes": 621526,
+      "sha256": "7cd640341836957440b986de5fa190140d407d3a3de1b042fac4f915be184a8d",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mach0/core.dwarf",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mach0/core.dwarf",
+      "bytes": 475191,
+      "sha256": "3ee3c55d7352bac972083d4bf4c41a1dd85e8738d306d6bb6e7a1919e3685f12",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mdmp/calc.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/calc.dmp",
+      "bytes": 36724,
+      "sha256": "a8efc968340ae2055b9aecca2fd624b3065e95b8545b0d5098999aba85f4904a",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mdmp/hello.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello.dmp",
+      "bytes": 6646738,
+      "sha256": "11c8184dbf97db061ba0e0ec8013e2fa20430ade8b6466d217ce51d7bd7a1248",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mdmp/hello64.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/hello64.dmp",
+      "bytes": 4992143,
+      "sha256": "99f17f55783f17b1835381ef8c021d0c8a91af9223f4a1078a4a174706861524",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mdmp/radare2.exe.12964.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/radare2.exe.12964.dmp",
+      "bytes": 6074624,
+      "sha256": "b2fc4ec7d71153813c0ba873016633fb2dac879fa357195657731db22ed0a561",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "mdmp/trunc_memory64.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/mdmp/trunc_memory64.dmp",
+      "bytes": 76,
+      "sha256": "8d18611bb828061bec12b9162cd3a44df4e9fadaaab2e3627d521c985cbbbccf",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "core_dumps",
+      "upstream_path": "dmp/bmp.dmp",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/dmp/bmp.dmp",
+      "bytes": 88428600,
+      "sha256": "3053110b8853d7fe36a9d1220672add6a2fd7cd1b91b0ac67f64bad743f8a6aa",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/arduino_avr.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/arduino_avr.bin",
+      "bytes": 14114,
+      "sha256": "83890810c8dbdd293b80e90aab9e1a9bf1923db4d57f07dc83e2f98a0c0b6a17",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_128k.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_128k.bin",
+      "bytes": 131071,
+      "sha256": "2e7daf935d7b765fb37bba22d2bfac54c8731ec944287f5531fdc3ba1f0f425d",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_16M.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_16M.bin",
+      "bytes": 16777215,
+      "sha256": "403d2949b9aa0a16844c5d7be4a4929ef4e652afafd9e6299e0b5d2459d2128d",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_1M.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_1M.bin",
+      "bytes": 1048575,
+      "sha256": "774aa7283e9f3811beaae71ab0f5dba501c8118c58a475dfb5c94258149ae36f",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_256k.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_256k.bin",
+      "bytes": 262143,
+      "sha256": "4537ab63bb80f49caee1ed1883212415704e4903f38119d8a3415eb51cfba02d",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_2M.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_2M.bin",
+      "bytes": 2097151,
+      "sha256": "ee0b7a5ec02687f7f0046348164764558207aed0b44997d49991d0d4c7fe9402",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_4M.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_4M.bin",
+      "bytes": 4194303,
+      "sha256": "a348624c782529c5b2a777a43d6f7b407666c2b49de863b93fad73af715b4a02",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_512k.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_512k.bin",
+      "bytes": 524287,
+      "sha256": "0aaef1f1b33558f9a2163622676e9c7098b5ea296160231344e2332ac54cad18",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_64k.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_64k.bin",
+      "bytes": 65536,
+      "sha256": "5bfd68e99497b31b5ef4d1a5fda4aee70609d4c04999e7c53c62d249fe0dfe7e",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "firmware/bios_8M.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/firmware/bios_8M.bin",
+      "bytes": 8388607,
+      "sha256": "4fe9f7cbd000e8faa3c40a0ede57bd22fbfbe9c830a7f759647804e5d830fead",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "firmware",
+      "upstream_path": "8051/MP_8192E_FW_NIC.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/8051/MP_8192E_FW_NIC.bin",
+      "bytes": 31818,
+      "sha256": "c6e5beeeb2a716ce417a9ede5974d0876b18ebf0368c195da8a181f6ba6d9b4b",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/IEEE802_11_tcp_LE.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/IEEE802_11_tcp_LE.bin",
+      "bytes": 312,
+      "sha256": "3eaaa297a9ca29dd365ffd9fe10a5d94758c252ea484368c46d8eb3aa4cd69ca",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/bpf.bin",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/bpf.bin",
+      "bytes": 384,
+      "sha256": "a95a5b888d17cbb2b79a44f228c2c59ac65ea8535b4ff33806aba934a32381e5",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/hello_sbpf.so",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/hello_sbpf.so",
+      "bytes": 209648,
+      "sha256": "6d4877ddd2edd2b09b0b5833fe934dab9ebe0baa967ef1c19253e7c5db8d064c",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/memo_v2.solana.so",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/memo_v2.solana.so",
+      "bytes": 74800,
+      "sha256": "f520eaf096361abbb9639ea4dc3e5388a87b9330e121f476607b87c46ef67954",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/solana-accounts.o",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-accounts.o",
+      "bytes": 1216,
+      "sha256": "4f33b916ed203aa93175d3a3ea86c523aaae8a8ef297b2e02e636459c922d555",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "ebpf",
+      "upstream_path": "bpf/solana-hello.o",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-hello.o",
+      "bytes": 832,
+      "sha256": "2aded7a73cec2b620082f051b609549af8ff24fa215141ca183df4ad217afcdd",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "ihex/bad-checksum-last-record.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/bad-checksum-last-record.hex",
+      "bytes": 28,
+      "sha256": "5403e3e05ee6634a0e85633640c438b08b1881b43329b7171ce54499e38b2d54",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "ihex/many-records.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/many-records.hex",
+      "bytes": 458780,
+      "sha256": "41520765a6865b1e0c229d8d8c926b42eafdd1668ad72eee82609c839dcaed00",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "ihex/overlapping-records.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/overlapping-records.hex",
+      "bytes": 72,
+      "sha256": "61612f69b845a39c3ec46e07d8b1926f68c58274c61472d894b58e1e0442c51d",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "ihex/shuffled-records.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/shuffled-records.hex",
+      "bytes": 458828,
+      "sha256": "6654e2062ce90e490879a8f23d8bde29541d9e7d1b2095fcec07d093c8148ee0",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "ihex/unknown-record-type.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/ihex/unknown-record-type.hex",
+      "bytes": 52,
+      "sha256": "ee43478c9b39c914349b3a87cce3bbc2ee6b2b655e10fbfa006509af819e0d55",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "other/example.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/example.hex",
+      "bytes": 38,
+      "sha256": "b9fd7ff7b1cf81cfa5c2179891b591b65bce5cbdfb5a717854a2eed18f543e7f",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "other/td.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/other/td.hex",
+      "bytes": 265,
+      "sha256": "19fc082fdb80c01833fd1a44835d4cf3688b06d04971f124be3c4b3e13d05cfe",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "intel_hex",
+      "upstream_path": "pic18c/FreeRTOS-pic18c.hex",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/pic18c/FreeRTOS-pic18c.hex",
+      "bytes": 26749,
+      "sha256": "ad7ce933ea7e0115f27f1330b23538967d0d5b6adcf8703b072638b0c021b1f6",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "srec",
+      "upstream_path": "srec/seq.srec",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/srec/seq.srec",
+      "bytes": 9684,
+      "sha256": "e97578a5bc093985e3db7a5a31c5da494b50698a6031d3a349ad123aa87753dd",
+      "execution_status": "not_executed"
+    },
+    {
+      "domain": "xbe",
+      "upstream_path": "xbe/crash.xbe",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/xbe/crash.xbe",
+      "bytes": 45859,
+      "sha256": "f53145e07a378c9faa2556e9650c094951042adf62123a5782551e76c8a9a807",
+      "execution_status": "not_executed"
+    }
+  ]
+}

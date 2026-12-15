@@ -22,7 +22,7 @@
       "status": "existing_partial",
       "priority": "P0",
       "scope": "Executables, shared objects, relocatables, core files and dynamic metadata",
-      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+      "evidence": "Ten previously acquired ELF samples plus two VAX ELF relocatable objects from the pinned legacy corpus. EM_PPC64 (0x15) mapping added and tested."
     },
     {
       "id": "macho",
@@ -65,7 +65,8 @@
       "engine": "legacy_format",
       "status": "planned",
       "priority": "P2",
-      "scope": "Header variants, relocation, symbols and endianness"
+      "scope": "Header variants, relocation, symbols and endianness",
+      "evidence": "Three PDP-11 a.out candidates. PDP11AOutAnalyzer parses hello2 as OMAGIC (text 2,320 bytes; data 322 bytes); hello and tiny are rejected as malformed/truncated. Two VAX artifacts are ELF relocatable objects and counted under ELF."
     },
     {
       "id": "com",
@@ -86,7 +87,8 @@
       "engine": "legacy_format",
       "status": "planned",
       "priority": "P2",
-      "scope": "New Executable segments, resources and entry metadata"
+      "scope": "New Executable segments, resources and entry metadata",
+      "evidence": "Two confirmed NE-signature candidates: anim8.exe parses the segment table; necrash is rejected for invalid alignment metadata. Third candidate is a Windows icon library and excluded."
     },
     {
       "id": "le_lx",
@@ -96,7 +98,8 @@
       "engine": "legacy_format",
       "status": "planned",
       "priority": "P2",
-      "scope": "Linear Executable objects, pages and fixups"
+      "scope": "Linear Executable objects, pages and fixups",
+      "evidence": "Five real LE/LX samples parse structural headers and object/page-map table extents. Page payloads, imports, resources and fixups remain unparsed."
     },
     {
       "id": "xbe",
@@ -107,7 +110,7 @@
       "status": "existing_partial",
       "priority": "P3",
       "scope": "Xbox executable metadata and lawful public-format research",
-      "evidence": "Bounds-checked XBE header, certificate and section-table parser; debug/retail XOR entry-point candidates. Seventeen synthetic regression cases pass. One real XBE (NXDK triangle sample, 163,840 bytes) independently identified by file(1) and parsed by Morrow: certificate/title, seven sections, retail entry-point candidate, no structural warnings. Signature verification remains unimplemented; real-sample breadth is only 1/10."
+      "evidence": "Two unique upstream XBE samples: triangle.xbe parses; crash.xbe is rejected for invalid image base/size and retained as a malformed negative."
     },
     {
       "id": "xex",
@@ -205,7 +208,8 @@
       "engine": "raw_image",
       "status": "planned",
       "priority": "P0",
-      "scope": "Address inference, entropy, partitions, boot stages and code/data classification"
+      "scope": "Address inference, entropy, partitions, boot stages and code/data classification",
+      "evidence": "Eleven pinned raw firmware candidates; size and hash provenance retained. Family identification and load-base conclusions remain unqualified."
     },
     {
       "id": "uf2",
@@ -227,7 +231,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Record types, addresses, checksums, EOF and overlap detection",
-      "evidence": "Ten Intel HEX fixtures parsed through Morrow and independently round-tripped with GNU objcopy; checksum, record type, EOF and overlap checks implemented."
+      "evidence": "Seven pinned Intel HEX candidate records including malformed negatives; two valid real images parse to 32,768 data bytes each."
     },
     {
       "id": "srec",
@@ -238,7 +242,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Record families, addresses, checksums and termination",
-      "evidence": "Ten Motorola S-record fixtures parsed through Morrow and independently round-tripped with GNU objcopy; record length, checksum, address and overlap checks implemented."
+      "evidence": "One pinned Motorola S-record candidate is incomplete (missing termination record) and rejected as a negative parser case."
     },
     {
       "id": "dtb",
@@ -260,7 +264,7 @@
       "status": "existing_partial",
       "priority": "P0",
       "scope": "ELF containers, BTF, maps, helpers, verifier constraints and CO-RE",
-      "evidence": "Ten EM_BPF ELF objects decoded through Morrow and independently identified with readelf; instruction, register, branch and helper-call metadata is static-only."
+      "evidence": "Three real ELF EM_BPF objects parsed by ELFAnalyzer and EBPFAnalyzer; each yielded one executable section."
     },
     {
       "id": "kernel_modules",
@@ -270,7 +274,8 @@
       "engine": "native_format",
       "status": "planned",
       "priority": "P1",
-      "scope": "Relocations, symbols, signing, imports and kernel ABI"
+      "scope": "Relocations, symbols, signing, imports and kernel ABI",
+      "evidence": "Three ELF relocatable .ko candidates across x86, x86-64 and PowerPC64; metadata only, never loaded."
     },
     {
       "id": "core_dump",
@@ -280,7 +285,8 @@
       "engine": "memory_snapshot",
       "status": "planned",
       "priority": "P1",
-      "scope": "Threads, registers, mappings, notes, minidumps and memory regions"
+      "scope": "Threads, registers, mappings, notes, minidumps and memory regions",
+      "evidence": "Seven confirmed dump candidates: five MDMP, one ELF ET_CORE and one Windows crash dump. dSYM excluded; compressed-core candidate not counted."
     },
     {
       "id": "pic_shellcode",

@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "collected_at_utc": "2026-12-15",
-  "sample_count": 1,
-  "source_repository": "https://github.com/XboxDev/ghidra-xbe",
+  "sample_count": 2,
+  "source_repository": "multiple",
   "source_path": "tests/xbefiles/triangle.xbe",
   "upstream_note": "triangle.xbe.readme attributes the binary to the XboxDev/nxdk samples/triangle example and identifies the source commit f998bdca9e7a7d2360ab3d464c91ff45745b111a.",
-  "license_status": "Binary redistribution rights not independently established; local research copy only.",
+  "license_status": "Both binaries are local research copies only; redistribution rights are not independently established.",
   "samples": [
     {
       "name": "triangle.xbe",
@@ -21,6 +21,23 @@
         "section_count": 7,
         "retail_entry_point_candidate": 223008,
         "warnings": []
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "crash.xbe",
+      "size": 45859,
+      "sha256": "f53145e07a378c9faa2556e9650c094951042adf62123a5782551e76c8a9a807",
+      "source_repository": "https://github.com/radareorg/radare2-testbins",
+      "source_path": "xbe/crash.xbe",
+      "source_commit": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+      "source_license": "unknown; local research only",
+      "format_identification": "file(1): Microsoft Xbox executable, signed",
+      "morrow_result": {
+        "format": "Xbox XBE",
+        "accepted": false,
+        "error": "invalid XBE image base or image size"
       },
       "signature_verified": false,
       "execution_performed": false

@@ -112,3 +112,16 @@ The validator checks record counts, per-domain counts, unique identities, snapsh
 Morrow now includes strict encoders/decoders for 8421 BCD, 2421 and 5421 weighted codes, reflected Gray code, Excess-3, ASCII, EBCDIC CP037, UTF-8/UTF-16LE/UTF-16BE, byte-level even parity, Hamming(7,4) single-error correction, and opaque BLOB preservation. The implementation is in reverse_forge/binary_encodings.py.
 
 Run scripts/build_encoding_corpus.py to create ten deterministic byte-level fixtures for each applicable capability. The output is under training_data/encoding_samples and has a per-sample SHA-256 manifest. These are synthetic implementation fixtures, not third-party downloads, observed records, or security labels. The Hamming(7,4) decoder performs single-bit correction; without an overall parity bit it cannot reliably distinguish all multi-bit error patterns.
+
+
+## Legacy executable and firmware parser implementation — 2026-12-15
+
+Morrow now includes:
+- `reverse_forge/aout_engine.py`: bounded PDP-11 16-bit a.out header and segment extent parser. It does not claim generic BSD a.out support or decode relocation/symbol records.
+- `reverse_forge/legacy_exe_engine.py`: bounded NE segment-table and LE/LX object/page-map structural parsers. NE entry bundles, resources, relocations and LE/LX page payloads/fixups are not decoded yet.
+- `reverse_forge/firmware_record_engine.py`: Intel HEX and Motorola S-record checksum, count, address, overlap, EOF/termination and budget validation.
+- ELF machine mapping recognizes EM_PPC64 (0x15).
+
+Real corpus checks: PDP-11 hello2 parsed as OMAGIC (2,320-byte text, 322-byte data); anim8.exe parsed as NE; five LE/LX candidates parsed structurally; two Intel HEX images parsed to 32,768 bytes each; three EM_BPF ELF samples each yielded one executable section; one MDMP and one ELF ET_CORE sample parsed. XBE triangle.xbe parsed; crash.xbe was rejected as a malformed negative. Incomplete and malformed samples are not counted as successful decodes.
+
+The pinned radare2-testbins corpus contains 53 artifacts and remains local-only because its repository license declaration was not found. See training_data/manifests/radare2_testbins.json. Do not redistribute or train on these samples pending rights review.

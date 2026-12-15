@@ -15,16 +15,16 @@
     },
     {
       "capability_id": "elf",
-      "current_evidence_units": 10,
+      "current_evidence_units": 12,
       "evidence_class": "upstream_binary",
-      "evidence_note": "Upstream Rust application ELF corpus; readelf/objdump comparisons recorded",
+      "evidence_note": "Ten prior ELF samples plus two VAX ELF relocatable objects from the pinned legacy corpus.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Add stripped, PIE, static, debug, ARM and malformed ELF families.",
+      "next_action": "Add more architecture and ABI diversity.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 12
     },
     {
       "capability_id": "macho",
@@ -67,16 +67,16 @@
     },
     {
       "capability_id": "aout",
-      "current_evidence_units": 0,
-      "evidence_class": "missing",
-      "evidence_note": "No verified samples",
+      "current_evidence_units": 3,
+      "evidence_class": "upstream_binary",
+      "evidence_note": "Three PDP-11 a.out candidates; hello2 parses as OMAGIC, hello and tiny rejected as malformed/truncated.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Acquire a.out binaries and implement header/relocation parsing.",
+      "next_action": "Acquire seven more; extend beyond PDP-11 16-bit a.out.",
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "com",
@@ -93,42 +93,42 @@
     },
     {
       "capability_id": "ne",
-      "current_evidence_units": 0,
-      "evidence_class": "missing",
-      "evidence_note": "No verified samples",
+      "current_evidence_units": 2,
+      "evidence_class": "upstream_binary",
+      "evidence_note": "Two confirmed NE signatures; anim8 parses, necrash rejected for invalid alignment; icon library excluded.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Acquire NE executables and implement segmented header/resource parsing.",
+      "next_action": "Acquire eight more; extend entry/resource/relocation parsing.",
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 2
     },
     {
       "capability_id": "le_lx",
-      "current_evidence_units": 0,
-      "evidence_class": "missing",
-      "evidence_note": "No verified samples",
+      "current_evidence_units": 5,
+      "evidence_class": "upstream_binary",
+      "evidence_note": "Five real LE/LX samples parsed structurally; object/page-map table bounds checked.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Acquire LE/LX executables and implement object/page/fixup parsing.",
+      "next_action": "Acquire five more; extend page payload, imports and fixups.",
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 5
     },
     {
       "capability_id": "xbe",
-      "current_evidence_units": 11,
-      "evidence_class": "mixed",
-      "evidence_note": "One real Xbox XBE plus ten synthetic regression fixtures",
+      "current_evidence_units": 12,
+      "evidence_class": "upstream_binary+generated_fixture",
+      "evidence_note": "Two unique upstream XBE samples (triangle parses; crash is malformed negative) plus ten generated fixtures.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
-      "next_action": "Acquire nine more independent real XBE samples; verify certificates without executing.",
+      "next_action": "Acquire eight more real XBE binaries; keep synthetic fixtures separate.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 1
+      "upstream_binary_samples": 2
     },
     {
       "capability_id": "xex",
@@ -236,16 +236,16 @@
     },
     {
       "capability_id": "raw_firmware",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten generated raw-image fixtures",
+      "current_evidence_units": 21,
+      "evidence_class": "upstream_binary+generated_fixture",
+      "evidence_note": "Eleven pinned raw firmware candidates plus ten generated raw-image fixtures; family/base classification not qualified.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
-      "next_action": "Acquire vendor firmware images with documented device/version and image maps.",
+      "next_action": "Acquire vendor firmware with device/version provenance and validate address maps.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 11
     },
     {
       "capability_id": "uf2",
@@ -262,29 +262,29 @@
     },
     {
       "capability_id": "intel_hex",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten generated Intel HEX fixtures with objcopy round-trip",
+      "current_evidence_units": 17,
+      "evidence_class": "upstream_binary+generated_fixture",
+      "evidence_note": "Seven pinned Intel HEX candidates plus ten generated fixtures; two real images parsed (32,768 bytes each).",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
-      "next_action": "Acquire upstream programmer/firmware HEX images and verify address records.",
+      "next_action": "Acquire more valid upstream images; malformed samples retained as negative cases.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 7
     },
     {
       "capability_id": "srec",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten generated Motorola S-record fixtures with objcopy round-trip",
+      "current_evidence_units": 11,
+      "evidence_class": "upstream_binary+generated_fixture",
+      "evidence_note": "One incomplete upstream S-record candidate plus ten generated fixtures; incomplete source rejected.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
-      "next_action": "Acquire upstream S-record firmware and verify checksums/address widths.",
+      "next_action": "Acquire valid upstream S-record firmware across address widths.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 1
     },
     {
       "capability_id": "dtb",
@@ -301,42 +301,42 @@
     },
     {
       "capability_id": "ebpf",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten generated eBPF ELF objects; readelf architecture validation",
+      "current_evidence_units": 13,
+      "evidence_class": "upstream_binary+generated_fixture",
+      "evidence_note": "Three real EM_BPF ELF objects each parsed with one executable section, plus ten generated fixtures.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
-      "next_action": "Acquire real BPF object files from kernel/selftests and inspect BTF/CO-RE.",
+      "next_action": "Acquire additional kernel/selftest objects with BTF/CO-RE variants.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "kernel_modules",
-      "current_evidence_units": 0,
-      "evidence_class": "missing",
-      "evidence_note": "No verified .ko/.kext corpus",
+      "current_evidence_units": 3,
+      "evidence_class": "upstream_binary",
+      "evidence_note": "Three ELF relocatable .ko candidates across x86, x86-64 and PowerPC64; never loaded.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Acquire signed/unsigned modules across kernel versions; static-only analysis.",
+      "next_action": "Acquire seven more across kernel versions and architectures.",
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "core_dump",
-      "current_evidence_units": 0,
-      "evidence_class": "missing",
-      "evidence_note": "No verified core/minidump corpus",
+      "current_evidence_units": 7,
+      "evidence_class": "upstream_binary",
+      "evidence_note": "Seven confirmed dump candidates: five MDMP, one ELF ET_CORE and one Windows crash dump.",
       "generated_binary_fixtures": 0,
       "live_domain_records": 0,
-      "next_action": "Build controlled crash dumps with source/debug metadata and privacy-safe payloads.",
+      "next_action": "Acquire/build three more controlled dumps with privacy-safe payloads.",
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 7
     },
     {
       "capability_id": "pic_shellcode",
@@ -588,7 +588,7 @@
   ],
   "counting_policy": "Upstream binaries, generated byte fixtures, live observational/materials records, and synthetic formal vectors are counted separately. They are not interchangeable and do not imply vulnerability labels or training eligibility.",
   "created_at_utc": "2026-12-15",
-  "evidence_units": 411,
+  "evidence_units": 456,
   "known_shortfalls": [
     "aout",
     "ne",
@@ -600,5 +600,9 @@
   "target_capabilities": 45,
   "target_evidence_units_per_capability": 10,
   "target_total_evidence_units": 450,
-  "training_readiness": "not_ready; no vulnerability labels; licensing and independent adjudication required"
+  "training_readiness": "not_ready; no vulnerability labels; licensing and independent adjudication required",
+  "source_manifests": [
+    "training_data/manifests/radare2_testbins.json",
+    "training_data/manifests/xbe_samples.json"
+  ]
 }

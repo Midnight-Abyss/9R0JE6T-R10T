@@ -147,6 +147,7 @@ class ELFAnalyzer:
         }
         machines = {
             0x03: "x86 (Intel 80386)",
+            0x15: "PowerPC64",
             0x3E: "x86-64 (AMD64)",
             0x28: "ARM (32-bit)",
             0xB7: "AArch64 (ARM 64-bit)",
