@@ -1,6 +1,7 @@
 name: Morrow Live Domain Data Refresh
 # Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
 # Validate the domain-specific analyzer revision and the evidence merger on every follow-up PR.
+# Final gate checkpoint: require 40/40 oracle agreement and a 4/45 preview before publishing artifacts.
 
 on:
   workflow_dispatch:
