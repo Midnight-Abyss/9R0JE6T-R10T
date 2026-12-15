@@ -13,7 +13,7 @@ SHA256 = re.compile(r"^[a-f0-9]{64}$")
 IMMUTABLE_COMMIT = re.compile(r"^[a-f0-9]{7,40}$")
 VERSION_TAG = re.compile(r"^v?\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$")
 SNAPSHOT_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})?)?$")
-REAL_CLASSES = {"upstream_binary", "reproducible_build", "live_dataset", "formal_vector"}
+REAL_CLASSES = {"upstream_binary", "compiled_upstream_source", "reproducible_build", "live_dataset", "formal_vector"}
 FIXTURE_CLASSES = {"generated_fixture", "malformed_adversarial"}
 ENVIRONMENT_CLASSES = {"environment_sample"}
 NON_READINESS_CLASSES = FIXTURE_CLASSES | ENVIRONMENT_CLASSES
@@ -95,6 +95,13 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             if is_real_candidate and not immutable_revision(source.get("revision_or_release")):
                 reasons.append(f"mutable_or_unpinned_source_revision:{eid}")
                 continue
+            if cls in {"compiled_upstream_source", "reproducible_build"}:
+                if not IMMUTABLE_COMMIT.fullmatch(str(source.get("revision_or_release", ""))):
+                    reasons.append(f"compiled_source_commit_not_pinned:{eid}")
+                    continue
+                if not source.get("repository") or not source.get("build_recipe") or not source.get("toolchain"):
+                    reasons.append(f"compiled_source_build_provenance_incomplete:{eid}")
+                    continue
             if not isinstance(license_info, dict):
                 reasons.append(f"license_record_missing:{eid}")
                 continue
