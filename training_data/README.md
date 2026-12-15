@@ -3,6 +3,8 @@
 This directory contains normalized, provenance-bearing analysis examples—not arbitrary executables.
 
 ## Current status
+- Quality checkpoint: [quality_report.md](quality_report.md)
+- Versioned dataset manifest: manifest.json (16 records, 5 unique artifacts across 3 source/binary families)
 - Schema: schema.json
 - Initial seed: seed/v0.1.jsonl
 - Manifest: seed/manifest.json
