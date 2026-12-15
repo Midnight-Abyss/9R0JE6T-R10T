@@ -32,39 +32,60 @@
       "environment_sample": 3
     },
     "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
-    "counts_are_ledger_rows_not_qualification": true,
+    "domain_analysis_revisions": {
+      "binary_stars": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
+      "binary_pulsars": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
+      "binary_alloys": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
+      "binary_compounds": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10"
+    },
+    "counts_are_checked_in_ledger_rows_not_qualification": true,
     "live_rows_imported": 0
   },
   "qualification": {
-    "last_successful_audit_rows": 202,
-    "last_successful_qualified_domains": 3,
-    "total_domains": 45,
-    "last_result_domains": [
-      "pe",
-      "macho",
-      "dotnet_clr"
-    ],
-    "audit_run_id": 49652594204,
-    "run_result": "success",
-    "remaining_domains": 42
+    "checked_in_manifest": {
+      "rows": 202,
+      "qualified": 3,
+      "total_domains": 45,
+      "pending": 42,
+      "last_audit_run_id": 49657601880,
+      "result": "success"
+    },
+    "live_preview": {
+      "rows": 242,
+      "qualified": 4,
+      "total_domains": 45,
+      "pending": 41,
+      "ready_domains": [
+        "pe",
+        "macho",
+        "dotnet_clr",
+        "binary_alloys"
+      ],
+      "run_id": 49657601973,
+      "artifact_id": 16933709590,
+      "artifact_sha256": "4e91295d6f14a56d5fee81daad78cb71d84c499f9dc8f2605d9e41d9d390c263",
+      "preview_only": true,
+      "not_imported": true
+    }
   },
   "fine_tuning": {
     "ready": false,
     "reason": [
       "labels not adjudicated",
       "no vulnerability-positive or verified-negative ground truth",
-      "split lineage/leakage controls need further validation"
+      "split lineage/leakage controls need further validation",
+      "live datasets are not vulnerability labels"
     ]
   },
   "workflows": {
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49652593768,
+        "run_id": 49657601973,
         "result": "success",
-        "artifact_id": 16931114838,
-        "artifact_sha256": "fcc308af6b870a3adfbcc60b8fb86330c019a4d9463f13eb332ff5ee416ee38c",
-        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+        "artifact_id": 16933709590,
+        "artifact_sha256": "4e91295d6f14a56d5fee81daad78cb71d84c499f9dc8f2605d9e41d9d390c263",
+        "analysis_revision": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
         "records": 40,
         "domain_counts": {
           "binary_stars": 10,
@@ -72,28 +93,25 @@
           "binary_alloys": 10,
           "binary_compounds": 10
         },
-        "oracle_agreements": 20,
-        "oracle_disagreements": 10,
-        "records_without_independent_oracle": 10,
-        "license_verified_records": 10
+        "oracle_agreements": 40,
+        "oracle_disagreements": 0,
+        "license_verified_records": 10,
+        "license_unknown_records": 30,
+        "snapshot_hashes_verified": true,
+        "record_payload_hashes_verified": true,
+        "preview_rows": 242,
+        "preview_ready_domains": 4
       },
-      "status": "acquisition_success; qualification blocked until parser normalization fix passes CI and ATNF independent oracle gap is addressed",
-      "correction_branch": "research/continuity-20261216",
-      "correction_commits": [
-        "2bd9782a91f75df2f611a5f374e71ade35b3251c",
-        "110dc4ee340b92946815a170a74a7adc1c56baf6",
-        "80bac4ab1757d0b23a9122f4d4569fca5460c7b6",
-        "923c40e03e52423523e643897d77d0b17e460ea7"
-      ],
-      "local_reproduction": "All ten Zenodo CSV rows compare equal after blank-header normalization; no live workflow rerun yet."
+      "status": "last run success; explicit acceptance gate added afterward and needs rerun; checked-in manifest remains 202 rows",
+      "source_family_note": "The ten licensed alloy records all originate from one Zenodo source family; cross-source diversity remains a limitation."
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
       "status": "success",
       "last_run": {
-        "run_id": 49652593746,
-        "artifact_id": 16932711573,
-        "artifact_sha256": "8894f466aee994538bc89e3e3a1e235eeb28c6655cba24dd4185ce6cc0a3eed3",
+        "run_id": 49657602188,
+        "artifact_id": 16933814412,
+        "artifact_sha256": "798f2059fd56984870cffdf9ce8adb9c691e77ee8b927a89d2a159c96936f157",
         "requested": 10,
         "completed": 10,
         "failed": 0,
@@ -107,9 +125,9 @@
       "path": ".github/workflows/real-world-corpus-reanalysis.yml",
       "status": "success",
       "last_run": {
-        "run_id": 49652593742,
-        "artifact_id": 16933990293,
-        "artifact_sha256": "c132829fd236c9d9e24117930a8b9a7874b3d814da1cb1ade76656d30d2e7e7d",
+        "run_id": 49657602067,
+        "artifact_id": 16935091442,
+        "artifact_sha256": "1097e38bcf1e8d15f70f8dc6782a86e3271d893a8ed9fa59dafa1b96651e4e5e",
         "requested": 30,
         "completed": 30,
         "failed": 0,
@@ -122,9 +140,10 @@
       "path": ".github/workflows/assemblage-elf-reanalysis.yml",
       "status": "blocked",
       "last_run": {
-        "run_id": 49652593730,
+        "run_id": 49657601907,
         "result": "failure",
-        "artifact_id": 16931872404,
+        "artifact_id": 16933494187,
+        "artifact_sha256": "219f7b9ee65adb16b3a85248f9801957f215ce2241e9194d741126a302b8116b",
         "reason": "Hugging Face index.jsonl HTTP 404 at pinned revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; HF_TOKEN was blank"
       },
       "dataset_revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
@@ -133,28 +152,24 @@
     "scope_evidence_audit": {
       "path": ".github/workflows/scope-evidence-audit.yml",
       "last_run": {
-        "run_id": 49652594204,
+        "run_id": 49657601880,
         "result": "success",
         "rows": 202,
         "qualified": 3,
         "total_domains": 45,
-        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e"
+        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+        "per_domain_revision_overrides_validated": true
       }
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
       "last_run": {
-        "run_id": 49652593821,
-        "result": "failure",
-        "failed_jobs": [
-          "Security & Regression — Python 3.10",
-          "Security & Regression — Python 3.11",
-          "Security & Regression — Python 3.12"
-        ],
-        "failure": "pytest collection failed because zstandard was not installed"
+        "run_id": 49657601888,
+        "result": "cancelled",
+        "reason": "branch was still receiving commits; previous run 49657601888 did not reach final conclusions"
       },
-      "correction": "zstandard>=0.23.0 added to CI test dependency install in commit baefa785628fcb0b4a7b7f3ce7d5923b17d8f5f1",
-      "rerun_status": "pending"
+      "correction": "zstandard>=0.23.0 added; CI path filters exclude docs-only changes",
+      "rerun_status": "pending after branch stabilization"
     }
   },
   "cloud": {
@@ -201,10 +216,6 @@
     "draft": true,
     "base": "main",
     "head_branch": "research/continuity-20261216",
-    "head_sha": "1934ea8af9e555e9e14cfa70feb49bdb12c9e5fa",
-    "commits": 18,
-    "changed_files": 14,
-    "mergeable": true,
-    "checks": "awaiting initial workflow results"
+    "checks": "live preview success; checked-in manifest unchanged; full CI rerun pending"
   }
 }
