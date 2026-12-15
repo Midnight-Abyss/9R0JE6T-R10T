@@ -87,3 +87,24 @@ def test_archive_bad_member_trailer_rejected():
     raw[8 + 58] = 0
     with pytest.raises(ContainerFormatError):
         E.parse_archive(bytes(raw))
+
+
+def test_correlation_engine_recognizes_coff_and_ar():
+    from reverse_forge.correlation_engine import CorrelationEngine
+    engine = CorrelationEngine.__new__(CorrelationEngine)
+    assert engine.identify_format(make_coff()) == "COFF Object"
+    assert engine.identify_format(make_archive(1)) == "AR Static Archive (.a/.lib)"
+
+
+@pytest.mark.parametrize("kind", ["coff", "archive"])
+def test_correlation_engine_uses_static_container_dispatch(tmp_path, kind):
+    from reverse_forge.correlation_engine import CorrelationEngine
+    engine = CorrelationEngine.__new__(CorrelationEngine)
+    target = tmp_path / ("sample.obj" if kind == "coff" else "sample.a")
+    target.write_bytes(make_coff() if kind == "coff" else make_archive(1))
+    result = engine.analyze_artifact(str(target), run_ghidra=False)
+    expected = "COFF Object" if kind == "coff" else "AR Static Archive (.a/.lib)"
+    assert result["detected_format"] == expected
+    assert result["tool_radare2"]["status"] == "skipped"
+    assert result["tool_ghidra"]["status"] == "skipped"
+    assert result["tool_capstone"]["status"] == "skipped"
