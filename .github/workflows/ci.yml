@@ -1,6 +1,7 @@
 name: Morrow CI — Phase 4.1 Hardened Pipeline
 # Keep research-branch verification batches intact; docs-only commits do not retrigger this matrix.
 # Full regression must include the live evidence merger and domain-revision audit tests.
+# Run this matrix only after the branch's code/test batch is frozen.
 
 on:
   push:
