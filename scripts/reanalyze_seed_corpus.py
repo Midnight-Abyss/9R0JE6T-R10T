@@ -263,7 +263,7 @@ def main() -> None:
     args = parser.parse_args()
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = resolve_analysis_revision(args.analysis_commit)
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit or doc.get("analysis_revision"))
     selected = {item.strip() for item in args.domains.split(",") if item.strip()}
     if not selected or not selected <= ALLOWED_DOMAINS:
         raise SystemExit(f"domains_must_be_subset_of:{sorted(ALLOWED_DOMAINS)}")
