@@ -27,6 +27,15 @@ This directory contains normalized, provenance-bearing analysis examples—not a
 ## Record types
 artifact_summary, format_summary, analysis_observation, candidate_finding, adjudicated_finding, negative_control, differential_case, execution_trace, and parser_case.
 
+## First-party fixture seed v0.3
+
+- `seed/v0.3-fixtures/records.jsonl` contains six deterministic records for three Git-tracked Morrow-owned x86_64 ELF fixtures: no-frame-pointer, stripped, and unstripped variants.
+- `seed/v0.3-fixtures/manifest.json` records the artifact SHA-256 values, sizes, architecture, source paths, builder revision, and format counts.
+- `scripts/build_fixture_corpus.py` enumerates only Git-tracked binary fixtures under `tests/fixtures`; it never copies their bytes into the dataset output.
+- Reproduce with `SOURCE_DATE_EPOCH=0 .venv/bin/python scripts/build_fixture_corpus.py`. The fixed timestamp makes normalized records byte-for-byte reproducible for a fixed source revision and artifact set.
+- These records describe fixture identity and magic bytes only. They do not encode parser correctness, vulnerability status, or a verified-negative claim.
+- The three ELF fixture binaries already exist as first-party test assets in the repository. This does not authorize adding third-party binaries; third-party raw artifacts remain excluded by default.
+
 ## Fine-tuning is not the first step
 First build a reliable evaluation set and non-fine-tuned baseline. The future model should learn tool selection, evidence extraction, semantic explanation, hypothesis ranking, and report synthesis. It must not learn to invent vulnerabilities from suspicious strings or APIs.
 
@@ -38,5 +47,13 @@ Run from the repository root in the project virtual environment:
 For a larger explicitly budgeted archive:
 
     python scripts/build_training_corpus.py --apk /path/to/authorized.apk --source-id sample-id --max-members 1024 --out training_data/seed/custom-full/records.jsonl
+
+Rebuild first-party binary fixture identity records:
+
+    SOURCE_DATE_EPOCH=0 .venv/bin/python scripts/build_fixture_corpus.py --out training_data/seed/v0.3-fixtures/records.jsonl
+
+Run the determinism and provenance regression:
+
+    .venv/bin/pytest -q tests/test_fixture_corpus_builder.py
 
 The member budget is bounded by the engine's maximum archive-entry limit. The tool writes normalized metadata and a manifest; it never copies the input binary into the dataset folder.
