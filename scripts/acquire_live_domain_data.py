@@ -186,12 +186,15 @@ for index, row in enumerate(alloy_rows[:10]):
 
 # Add two independent computational sources. Select disjoint metallic element pairs
 # so identical chemical systems do not inflate cross-source family diversity.
-jarvis_pairs = collect_jarvis_binary_records(fetch, add, snapshots, used_alloy_pairs)
+zenodo_pairs = set(used_alloy_pairs)
+jarvis_pairs = collect_jarvis_binary_records(fetch, add, snapshots, zenodo_pairs)
+if len(jarvis_pairs) != 10 or jarvis_pairs.intersection(zenodo_pairs):
+    raise RuntimeError("jarvis_source_pair_diversity_incomplete")
 used_alloy_pairs.update(jarvis_pairs)
 oqmd_pairs = collect_oqmd_binary_records(fetch, add, snapshots, used_alloy_pairs)
+if len(oqmd_pairs) != 10 or oqmd_pairs.intersection(zenodo_pairs | jarvis_pairs):
+    raise RuntimeError("oqmd_source_pair_diversity_incomplete")
 used_alloy_pairs.update(oqmd_pairs)
-if len(used_alloy_pairs) < 30:
-    raise RuntimeError(f"alloy_source_pair_diversity_incomplete:{len(used_alloy_pairs)}")
 
 # PubChem PUG REST: ten named two-element compounds; retain exact returned formula and CID.
 compound_names = [
