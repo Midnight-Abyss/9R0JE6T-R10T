@@ -1,3 +1,15 @@
+## 2026-12-16 — Three-family binary-alloy acquisition implementation
+
+- **PR #60:** merged at `8c7718c286ece03588bd68783df6b415130a685f`. It introduced pinned JARVIS-DFT 3D Figshare v10 and OQMD REST acquisition helpers.
+- **PR #61:** draft PR https://github.com/Midnight-Abyss/Morrow/pull/61, branch `research/alloy-source-validation-20261216`. Adds offline selection/acquisition tests, pandas oracle tests, and a 60-row live refresh acceptance gate.
+- **JARVIS source:** Figshare v10 DOI `10.6084/m9.figshare.6815699.v10`, file id 38521619, expected 40,811,489 bytes and MD5 `fb3e1eb80339a70ff313af1c644c1777`; source license CC BY 4.0.
+- **OQMD source:** HTTPS REST API query for binary systems with stability below 0.1 eV/atom; response is retained and SHA-256 pinned; source license CC BY 4.0.
+- **Selection policy:** ten stable metallic binary records per source, with element pairs disjoint across Zenodo/JARVIS/OQMD; explicit source-family IDs and source revisions. This reduces chemistry-system overlap but does not replace future structure-level deduplication.
+- **Oracle:** pandas.json_normalize independently re-selects JARVIS JIDs and OQMD entry IDs and compares normalized payloads. Unit tests cover stable-metal filtering, source hashes, distinct-pair selection and source-family attribution.
+- **Workflow:** requires 60 live rows, 60/60 oracle agreements, 30 verified licenses, three alloy source families, a 262-row preview and 4/45 qualified domains. No automatic manifest import; fine-tuning remains disabled.
+- **Current validation:** PR #61 live refresh run `49665881201` is in progress at last check. Earlier run `49665349336` failed during the prior test suite; test fixtures and log retention were corrected afterward. Do not count the new source families until the current run passes and artifacts are inspected.
+- **Still required:** verify the actual JARVIS download size/MD5, OQMD API response schema, 10 eligible unique pairs per source, 60/60 oracle outcomes, 3 source families, 4/45 preview audit, and no duplicate chemical systems.
+- **No target execution, no vulnerability labels, no live-row import, no fine-tuning, no cloud restart.
 ## 2026-12-16 — Verified 40-record live preview
 
 - **Merged PR #56:** `ba626d78c5276038023fe6157387d115dd453931`. This includes the testable Gaia acquisition helper and pandas whitespace normalization for VizieR Source IDs.
