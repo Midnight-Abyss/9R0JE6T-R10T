@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Acquire fresh, provenance-preserving domain records from public read-only sources.
+
+This creates observational/materials records, not vulnerability labels. Raw source
+snapshots are retained outside Git by default. No downloaded executable is run.
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import hashlib
+import io
+import json
+import os
+import pathlib
+import re
+import tarfile
+import urllib.parse
+import urllib.request
+
+ROOT = pathlib.Path(os.environ.get(
+    "MORROW_DOMAIN_DATA_DIR",
+    "/home/reforge/morrow-external/domain-data/live-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d"),
+))
+ROOT.mkdir(parents=True, exist_ok=True)
+NOW = dt.datetime.now(dt.timezone.utc).isoformat()
+UA = "Morrow-Research-Corpus/1.0 (reproducible public-domain data acquisition)"
+records: list[dict] = []
+snapshots: dict[str, dict] = {}
+
+def fetch(url: str, filename: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        if response.status != 200:
+            raise RuntimeError(f"HTTP {response.status}: {url}")
+        body = response.read()
+        content_type = response.headers.get("Content-Type", "")
+    path = ROOT / filename
+    path.write_bytes(body)
+    snapshots[filename] = {
+        "url": url, "http_status": 200, "content_type": content_type,
+        "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+        "path": str(path),
+    }
+    return body
+
+def add(domain: str, record_id: str, data_class: str, source: str,
+        snapshot: str, license_status: str, payload: dict) -> None:
+    records.append({
+        "schema_version": "1.0", "domain": domain, "record_id": record_id,
+        "data_class": data_class, "source_url": source,
+        "source_snapshot": snapshot, "source_snapshot_sha256": snapshots[snapshot]["sha256"],
+        "collected_at_utc": NOW, "license_status": license_status,
+        "security_label_status": "unreviewed",
+        "training_eligible": False, "payload": payload,
+    })
+
+# Gaia DR3 non-single-star SB1 rows: the live query is bounded and read-only.
+gaia_url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
+gaia = fetch(gaia_url, "gaia_dr3_sb1.tsv").decode("utf-8", "replace")
+gaia_lines = [line for line in gaia.splitlines() if line and not line.startswith("#")]
+gaia_rows = list(csv.reader(gaia_lines, delimiter="\t"))
+gaia_header = gaia_rows[0]
+gaia_data = []
+for row in gaia_rows[1:]:
+    if row and row[0].strip().isdigit() and len(row) == len(gaia_header):
+        gaia_data.append(dict(zip(gaia_header, [x.strip() for x in row])))
+for row in gaia_data[:10]:
+    add("binary_stars", row["Source"], "observational_catalogue_record",
+        gaia_url, "gaia_dr3_sb1.tsv",
+        "Gaia/ESA data terms require source-specific review before redistribution or training",
+        row)
+
+# ATNF current package. Only extract the known text database member; never execute archive content.
+atnf_url = "https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz"
+atnf_bytes = fetch(atnf_url, "psrcat_pkg.tar.gz")
+with tarfile.open(fileobj=io.BytesIO(atnf_bytes), mode="r:gz") as archive:
+    member = next((m for m in archive.getmembers()
+                   if m.isfile() and m.name == "psrcat_tar/psrcat.db"), None)
+    if member is None:
+        raise RuntimeError("Expected ATNF psrcat_tar/psrcat.db member missing")
+    extracted = archive.extractfile(member)
+    if extracted is None:
+        raise RuntimeError("Could not read ATNF database member")
+    db_bytes = extracted.read()
+(ROOT / "psrcat.db").write_bytes(db_bytes)
+snapshots["psrcat.db"] = {
+    "url": atnf_url + " (member psrcat_tar/psrcat.db)",
+    "http_status": 200, "content_type": "text/plain",
+    "bytes": len(db_bytes), "sha256": hashlib.sha256(db_bytes).hexdigest(),
+    "path": str(ROOT / "psrcat.db"),
+}
+db_text = db_bytes.decode("latin-1", "replace")
+for block in re.split(r"(?m)^@-+\s*$", db_text):
+    fields = {}
+    for line in block.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            fields.setdefault(parts[0], parts[1])
+    name = fields.get("PSRJ") or fields.get("PSRB")
+    if name and fields.get("BINARY"):
+        payload = {k: fields[k] for k in (
+            "PSRJ", "PSRB", "BINARY", "A1", "PB", "ECC", "T0", "TASC",
+            "OM", "P0", "F0", "F1", "DM", "RAJ", "DECJ"
+        ) if k in fields}
+        add("binary_pulsars", name, "observational_catalogue_record",
+            atnf_url, "psrcat.db",
+            "ATNF package did not declare a machine-readable license; local research pending terms review",
+            payload)
+        if sum(1 for x in records if x["domain"] == "binary_pulsars") >= 10:
+            break
+
+# Zenodo binary-alloy dataset: select the explicitly binary_alloy.csv file, not quaternary_alloys.csv.
+zenodo_url = "https://zenodo.org/api/records/7540840"
+meta_bytes = fetch(zenodo_url, "zenodo_7540840_metadata.json")
+meta = json.loads(meta_bytes)
+zenodo_license = (meta.get("metadata", {}).get("license") or {}).get("id", "unspecified")
+binary_file = next((f for f in meta.get("files", []) if f.get("key") == "binary_alloy.csv"), None)
+if binary_file is None:
+    raise RuntimeError("Zenodo record 7540840 no longer exposes binary_alloy.csv")
+alloy_url = binary_file.get("links", {}).get("self")
+alloy_bytes = fetch(alloy_url, "zenodo_7540840_binary_alloy.csv")
+alloy_text = alloy_bytes.decode("utf-8-sig", "replace")
+alloy_rows = list(csv.DictReader(io.StringIO(alloy_text)))
+for index, row in enumerate(alloy_rows[:10]):
+    compact = {k: v for k, v in list(row.items())[:24] if v not in (None, "")}
+    add("binary_alloys", f"zenodo-7540840-row-{index+1:04d}",
+        "third_party_materials_dataset_record", alloy_url,
+        "zenodo_7540840_binary_alloy.csv",
+        f"Zenodo record license: {zenodo_license}; attribution required",
+        compact)
+
+# PubChem PUG REST: ten named two-element compounds; retain exact returned formula and CID.
+compound_names = [
+    "sodium chloride", "magnesium oxide", "silicon dioxide", "carbon dioxide",
+    "hydrogen chloride", "calcium oxide", "potassium bromide", "lithium fluoride",
+    "zinc sulfide", "aluminum oxide",
+]
+pubchem_records = []
+for name in compound_names:
+    url = ("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/"
+           + urllib.parse.quote(name, safe="")
+           + "/property/MolecularFormula,MolecularWeight/JSON")
+    body = fetch(url, "pubchem_" + re.sub(r"[^a-z0-9]+", "_", name) + ".json")
+    data = json.loads(body)
+    props = data.get("PropertyTable", {}).get("Properties", [])
+    if not props:
+        raise RuntimeError(f"PubChem returned no properties for {name}")
+    p = props[0]
+    payload = {"query_name": name, **p}
+    pubchem_records.append(payload)
+    add("binary_compounds", str(p.get("CID", name)),
+        "public_chemical_record", url,
+        pathlib.Path(snapshots[list(snapshots)[-1]]["path"]).name,
+        "PubChem aggregates contributor data; review source/contributor terms per record",
+        payload)
+
+counts = {}
+for row in records:
+    counts[row["domain"]] = counts.get(row["domain"], 0) + 1
+expected = {"binary_stars": 10, "binary_pulsars": 10,
+            "binary_alloys": 10, "binary_compounds": 10}
+for domain, count in expected.items():
+    if counts.get(domain) != count:
+        raise RuntimeError(f"{domain}: expected {count}, acquired {counts.get(domain, 0)}")
+
+jsonl_path = ROOT / "live_domain_samples.jsonl"
+jsonl_path.write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in records))
+manifest = {
+    "schema_version": "1.0", "collected_at_utc": NOW,
+    "collection_mode": "live_http_refresh", "record_count": len(records),
+    "domain_counts": counts, "snapshots": snapshots,
+    "source_license_metadata": {
+        "zenodo_7540840": zenodo_license,
+        "gaia_dr3": "ESA/DPAC source terms require review",
+        "atnf_psrcat": "No machine-readable license found in package; local research pending terms review",
+        "pubchem": "Contributor-specific source terms may apply",
+    },
+    "training_readiness": {
+        "security_labels": "none",
+        "all_records_unreviewed": True,
+        "fine_tuning_allowed": False,
+        "reason": "Domain observations and measurements are not vulnerability labels; source terms and independent adjudication remain outstanding.",
+    },
+}
+(ROOT / "live_domain_manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+print(json.dumps({"manifest": str(ROOT / "live_domain_manifest.json"),
+                  "jsonl": str(jsonl_path), "record_count": len(records),
+                  "domain_counts": counts,
+                  "snapshot_hashes": {k:v["sha256"] for k,v in snapshots.items()}},
+                 indent=2, sort_keys=True))

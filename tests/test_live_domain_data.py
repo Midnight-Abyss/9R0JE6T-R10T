@@ -1,0 +1,47 @@
+import hashlib
+import json
+from reverse_forge.live_domain_data import validate_live_domain_dataset
+
+def _write_dataset(tmp_path, *, training_eligible=False, source_hash=None):
+    raw = b"fresh public source snapshot\n"
+    source = tmp_path / "source.bin"
+    source.write_bytes(raw)
+    digest = source_hash or hashlib.sha256(raw).hexdigest()
+    row = {
+        "schema_version": "1.0", "domain": "binary_stars", "record_id": "gaia-1",
+        "data_class": "observational_catalogue_record",
+        "source_url": "https://example.invalid/catalog", "source_snapshot": "source.bin",
+        "source_snapshot_sha256": digest, "collected_at_utc": "2026-12-15T00:00:00+00:00",
+        "license_status": "review required", "security_label_status": "unreviewed",
+        "training_eligible": training_eligible, "payload": {"period_days": "1.25"},
+    }
+    jsonl = tmp_path / "records.jsonl"
+    jsonl.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    manifest = {
+        "schema_version": "1.0", "record_count": 1, "domain_counts": {"binary_stars": 1},
+        "snapshots": {"source.bin": {"path": str(source), "sha256": hashlib.sha256(raw).hexdigest()}},
+        "training_readiness": {"fine_tuning_allowed": False, "security_labels": "none"},
+    }
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return manifest_path, jsonl
+
+def test_valid_live_domain_dataset_passes(tmp_path):
+    manifest, jsonl = _write_dataset(tmp_path)
+    assert validate_live_domain_dataset(manifest, jsonl) == []
+
+def test_training_eligibility_cannot_be_enabled_before_review(tmp_path):
+    manifest, jsonl = _write_dataset(tmp_path, training_eligible=True)
+    errors = validate_live_domain_dataset(manifest, jsonl)
+    assert any("training_eligible=false" in error for error in errors)
+
+def test_source_snapshot_hash_mismatch_fails(tmp_path):
+    manifest, jsonl = _write_dataset(tmp_path, source_hash="0" * 64)
+    errors = validate_live_domain_dataset(manifest, jsonl)
+    assert any("snapshot SHA-256" in error for error in errors)
+
+def test_snapshot_file_tampering_fails(tmp_path):
+    manifest, jsonl = _write_dataset(tmp_path)
+    (tmp_path / "source.bin").write_bytes(b"tampered")
+    errors = validate_live_domain_dataset(manifest, jsonl)
+    assert any("file hash mismatch" in error for error in errors)

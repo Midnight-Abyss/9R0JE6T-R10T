@@ -83,3 +83,32 @@ Source repository and sample index: https://github.com/Deterous/ParseXboxMetadat
 - ATNF PSRCAT package: https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz
 - Zenodo binary alloy record: https://zenodo.org/records/7540840
 - PubChem PUG REST: https://pubchem.ncbi.nlm.nih.gov/rest/pug/
+
+
+## Live domain refresh — 2026-12-15
+
+A reproducible live refresh was acquired from the research instance on 2026-12-15 UTC. The acquisition script is scripts/acquire_live_domain_data.py; it writes raw snapshots and normalized JSONL outside Git under /home/reforge/morrow-external/domain-data/live-YYYYMMDD/.
+
+| Domain | Fresh records | Source | Evidence class |
+|---|---:|---|---|
+| Binary stars | 10 | Gaia DR3 SB1 via VizieR table I/357/tbosb1 | Observational catalogue |
+| Binary pulsars | 10 | Current ATNF PSRCAT package (psrcat.db) | Observational catalogue |
+| Binary alloys | 10 | Zenodo record 7540840, binary_alloy.csv | Third-party materials dataset |
+| Binary compounds | 10 | NIH PubChem PUG REST | Public chemical records |
+
+The refresh produced 40 records in live_domain_samples.jsonl and live_domain_manifest.json. Each record binds to a source snapshot name and SHA-256, collection timestamp, source URL, and license-review status. Zenodo record 7540840 declares CC-BY-4.0; the manifest records that exact identifier. Gaia/ESA terms, ATNF package terms, and PubChem contributor provenance remain subject to source-specific review. Raw snapshots include the Gaia TSV query, ATNF package and extracted psrcat.db, Zenodo metadata and binary-alloy CSV, and ten individual PubChem property responses.
+
+The ATNF archive was inspected and only the expected psrcat_tar/psrcat.db data member was extracted. No archive program was executed. The Zenodo fetch selected the explicitly named binary_alloy.csv file; it did not substitute the accompanying quaternary_alloys.csv.
+
+**Important:** these are live scientific/materials records, not executable samples and not vulnerability labels. All records remain security_label_status=unreviewed and training_eligible=false. Verify Gaia/ESA, ATNF and PubChem source-specific terms before redistribution or model training; the Zenodo alloy dataset is declared CC-BY-4.0 and requires attribution. Fine-tuning remains blocked.
+
+Validate a retained live refresh with:
+python scripts/validate_live_domain_manifest.py --manifest /path/to/live_domain_manifest.json --jsonl /path/to/live_domain_samples.jsonl
+
+The validator checks record counts, per-domain counts, unique identities, snapshot bindings, SHA-256 integrity, and the training-readiness guardrails.
+
+## Binary-code fixture corpus
+
+Morrow now includes strict encoders/decoders for 8421 BCD, 2421 and 5421 weighted codes, reflected Gray code, Excess-3, ASCII, EBCDIC CP037, UTF-8/UTF-16LE/UTF-16BE, byte-level even parity, Hamming(7,4) single-error correction, and opaque BLOB preservation. The implementation is in reverse_forge/binary_encodings.py.
+
+Run scripts/build_encoding_corpus.py to create ten deterministic byte-level fixtures for each applicable capability. The output is under training_data/encoding_samples and has a per-sample SHA-256 manifest. These are synthetic implementation fixtures, not third-party downloads, observed records, or security labels. The Hamming(7,4) decoder performs single-bit correction; without an overall parity bit it cannot reliably distinguish all multi-bit error patterns.

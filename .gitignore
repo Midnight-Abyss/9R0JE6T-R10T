@@ -20,3 +20,5 @@ rust_core/target/
 *.egg-info/
 build/
 dist/
+
+training_data/encoding_samples/
