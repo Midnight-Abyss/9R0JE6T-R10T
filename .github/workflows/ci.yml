@@ -404,9 +404,19 @@ jobs:
         shell: bash
         env:
           PYTHONUTF8: "1"
+          PHASE_Q_EVIDENCE_DIR: ${{ runner.temp }}/morrow-phase-q-evidence
         run: |
           set -euo pipefail
+          mkdir -p "$PHASE_Q_EVIDENCE_DIR"
           python -m pytest -q tests/test_phase_q_host_binary_qualification.py
+
+      - name: Upload machine-readable host-binary evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: morrow-phase-q-host-${{ matrix.platform }}
+          path: ${{ runner.temp }}/morrow-phase-q-evidence/*.json
+          if-no-files-found: error
+          retention-days: 14
 
   native-platform-builds:
     name: "Native Build — ${{ matrix.platform }}"
