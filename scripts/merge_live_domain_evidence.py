@@ -144,7 +144,9 @@ def merge_live_evidence(
             raise ValueError(f"record_timestamp_mismatch:{sample_key}")
         if evidence["source"]["uri"] != sample["source_url"]:
             raise ValueError(f"record_source_uri_mismatch:{sample_key}")
-        if evidence["license"]["identifier_or_basis"] != sample["license_status"]:
+        evidence_license = str(evidence["license"]["identifier_or_basis"]).strip().casefold()
+        sample_license = str(sample["license_status"]).strip().casefold()
+        if evidence_license != sample_license:
             raise ValueError(f"record_license_basis_mismatch:{sample_key}")
 
         runs = evidence.get("analysis_runs", [])
