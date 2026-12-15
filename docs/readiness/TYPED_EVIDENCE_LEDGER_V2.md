@@ -30,7 +30,7 @@ Oracle checks are an independent quality dimension; they do not create additiona
 
 Each domain currently requires ten distinct eligible records, ten completed analyses at the manifest-pinned analyzer revision, ten independent oracle agreements, and zero unresolved oracle disagreements.
 
-The v2 ledger now contains 102 distinct evidence rows:
+The v2 ledger now contains 172 distinct evidence rows:
 - 40 eligible upstream binaries across PE, ELF, Mach-O and .NET CLR (ten each). All ten in each domain have independent oracle agreements. PE, Mach-O and .NET have now been re-downloaded, hash-verified and re-analyzed at the pinned analyzer revision: 30/30 succeeded with 50 independent oracle agreements, and these three domains now pass the v2 readiness gate. ELF's ten records still have only historical analysis at a different Morrow revision and require the same current-revision reanalysis.
 - 10 WASM upstream candidates, blocked because their source references are mutable `main` branches rather than immutable commits/releases. Two records also retain Wasmtime validation inconclusives.
 - 10 APK/DEX upstream candidates, retained but excluded from the real-evidence floor because their recorded licenses are copyleft/restricted under the current policy.
