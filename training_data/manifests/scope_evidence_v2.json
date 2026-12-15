@@ -3537,6 +3537,293 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "fixture-aout-543c86b2ebd82941",
+          "evidence_class": "generated_fixture",
+          "sha256": "543c86b2ebd82941dcd9d79fe42a713449d2c190ac1d6070664ef622d0c79adf",
+          "artifact": {
+            "name": "pdp11_01.aout",
+            "size_bytes": 22,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_01.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-054b9702a7a375b3",
+          "evidence_class": "generated_fixture",
+          "sha256": "054b9702a7a375b3bb6634a68c80b87e36448adf15a634409e025722121c5e4f",
+          "artifact": {
+            "name": "pdp11_02.aout",
+            "size_bytes": 26,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_02.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-cd5e96866fcd02e3",
+          "evidence_class": "generated_fixture",
+          "sha256": "cd5e96866fcd02e33e58c72a013c66820dbff21daa60c2df6129a779dc2ef4d6",
+          "artifact": {
+            "name": "pdp11_03.aout",
+            "size_bytes": 30,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_03.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-1446958438b19c25",
+          "evidence_class": "generated_fixture",
+          "sha256": "1446958438b19c25e45a56bbac09986d997b2f8815ab2ecdf41768bca7ac6524",
+          "artifact": {
+            "name": "pdp11_04.aout",
+            "size_bytes": 34,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_04.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-fff21dd84f0b7f38",
+          "evidence_class": "generated_fixture",
+          "sha256": "fff21dd84f0b7f380f0fb2de423e8a175d97ea6466959e2e135ae7ca7b22de8f",
+          "artifact": {
+            "name": "pdp11_05.aout",
+            "size_bytes": 38,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_05.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-4b81ae8a0a3e121e",
+          "evidence_class": "generated_fixture",
+          "sha256": "4b81ae8a0a3e121e78a94134751726d10f93bbabe158bb87f2bf622faac39974",
+          "artifact": {
+            "name": "pdp11_06.aout",
+            "size_bytes": 42,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_06.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-aout-0e04a18391effe8c",
+          "evidence_class": "generated_fixture",
+          "sha256": "0e04a18391effe8cd88fa5a6a9c867140ba95599bf112de63c523fc4cba8185a",
+          "artifact": {
+            "name": "pdp11_07.aout",
+            "size_bytes": 46,
+            "format": "PDP-11 a.out",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/aout/pdp11_07.aout"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "PDP11AOutAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-aout",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -3666,6 +3953,334 @@
           "lineage": {
             "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
             "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-e6df9a959eaed09a",
+          "evidence_class": "generated_fixture",
+          "sha256": "e6df9a959eaed09ac2e78e85472bb293ceea9e2a5e2594a53e561c86f5351317",
+          "artifact": {
+            "name": "ne_01.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_01.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-a2f9c901bf4d59f7",
+          "evidence_class": "generated_fixture",
+          "sha256": "a2f9c901bf4d59f7f09e9f7f78c4c2559f805770dab0d37a5fd70c18f57c33b1",
+          "artifact": {
+            "name": "ne_02.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_02.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-705edd82928a15d2",
+          "evidence_class": "generated_fixture",
+          "sha256": "705edd82928a15d2b2c9c94064e6756bdba8a624609803c3867816a2aa20458a",
+          "artifact": {
+            "name": "ne_03.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_03.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-c0223d5a7caf873e",
+          "evidence_class": "generated_fixture",
+          "sha256": "c0223d5a7caf873ee58adace3b94761a439d082764d22100253812067d578bb7",
+          "artifact": {
+            "name": "ne_04.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_04.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-27d0c9f386ef679c",
+          "evidence_class": "generated_fixture",
+          "sha256": "27d0c9f386ef679cce9b404fbf1cab50d0b84a36fa6419e1b83d02966866234a",
+          "artifact": {
+            "name": "ne_05.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_05.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-dac65af7fba7a7b6",
+          "evidence_class": "generated_fixture",
+          "sha256": "dac65af7fba7a7b6f3b1c453c0a13ca4973f45eef3852557061f893086676122",
+          "artifact": {
+            "name": "ne_06.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_06.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-de6bef352c77ade6",
+          "evidence_class": "generated_fixture",
+          "sha256": "de6bef352c77ade6692677463a28fefd6a7501e5d682da5d50749b0be0f04987",
+          "artifact": {
+            "name": "ne_07.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_07.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-ne-3267620bcdebf060",
+          "evidence_class": "generated_fixture",
+          "sha256": "3267620bcdebf060442fb331b640cf2e51cc181525df8dc238f6436c85069974",
+          "artifact": {
+            "name": "ne_08.exe",
+            "size_bytes": 1056,
+            "format": "NE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/ne/ne_08.exe"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-ne",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
@@ -3881,6 +4496,211 @@
           "lineage": {
             "source_family_id": "https://github.com/radareorg/radare2-testbins@c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
             "build_family_id": null,
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-le_lx-3192be699e656692",
+          "evidence_class": "generated_fixture",
+          "sha256": "3192be699e656692f8de5bcf7b013208a23700eee57bac1662509cc48e751fb6",
+          "artifact": {
+            "name": "le_01.bin",
+            "size_bytes": 4608,
+            "format": "LE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/le_lx/le_01.bin"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-le_lx",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-le_lx-b657637dc84c2726",
+          "evidence_class": "generated_fixture",
+          "sha256": "b657637dc84c272680f5fb672943a371bc356ae2731629cea48ec1bb3eedb188",
+          "artifact": {
+            "name": "le_02.bin",
+            "size_bytes": 8704,
+            "format": "LE",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/le_lx/le_02.bin"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-le_lx",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-le_lx-c0eb73192c9101a5",
+          "evidence_class": "generated_fixture",
+          "sha256": "c0eb73192c9101a560b0e9ede6ce19076dd2335085aa81aabefa18dd299caaf7",
+          "artifact": {
+            "name": "lx_03.bin",
+            "size_bytes": 4608,
+            "format": "LX",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/le_lx/lx_03.bin"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-le_lx",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-le_lx-4dcd3e1d2e761608",
+          "evidence_class": "generated_fixture",
+          "sha256": "4dcd3e1d2e76160819509b0e358129292ddb667a28d255a166db531e20954402",
+          "artifact": {
+            "name": "lx_04.bin",
+            "size_bytes": 8704,
+            "format": "LX",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/le_lx/lx_04.bin"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-le_lx",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "fixture-le_lx-5f0f78ef686e7aeb",
+          "evidence_class": "generated_fixture",
+          "sha256": "5f0f78ef686e7aebba127fe19760a18899831625cad2c2bda9b89ef12f914a4b",
+          "artifact": {
+            "name": "lx_05.bin",
+            "size_bytes": 12800,
+            "format": "LX",
+            "architecture": "unknown",
+            "download_url": null,
+            "source_path": "legacy-generated/le_lx/lx_05.bin"
+          },
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/3ff35bb1852220b1ec6fc3a191abc6ea60334254/scripts/generate_legacy_fixture_corpus.py",
+            "revision_or_release": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "repository": "https://github.com/Midnight-Abyss/Morrow",
+            "build_recipe": "scripts/generate_legacy_fixture_corpus.py; deterministic synthetic fixture generation",
+            "toolchain": "Python standard library"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "Morrow-generated synthetic parser fixture; no upstream binary or third-party source content; not a real-world training sample."
+          },
+          "collected_at": "2026-12-15",
+          "analysis_runs": [
+            {
+              "morrow_commit": "3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+              "engine": "LegacyExecutableAnalyzer",
+              "engine_version": "generator-pinned",
+              "outcome": "completed",
+              "completed_at": "2026-12-15"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "Morrow/generate_legacy_fixture_corpus.py@3ff35bb1852220b1ec6fc3a191abc6ea60334254",
+            "build_family_id": "synthetic-le_lx",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
