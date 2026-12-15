@@ -47,11 +47,18 @@ These are generated test artifacts, not third-party downloads. They exercise for
 | ELF shared object | 10 | Morrow ELF analyzer + readelf ET_DYN validation |
 | Universal Mach-O | 10 | Morrow identifies two slices (ARM64 and x86_64) in all ten; file(1) independently confirms universal containers; per-slice offset/size differential review pending |
 | DOS COM candidate | 10 | Generated; file(1) recognition; Morrow detection remains extension-hinted and low confidence |
-| Original Xbox XBE | 0 real / 10 synthetic test fixtures | Header/certificate/section parser tests pass; real XBE sample acquisition pending |
+| Original Xbox XBE | 1 real / 10 synthetic test fixtures | NXDK triangle sample parsed (7 sections, certificate/title metadata, retail entry-point candidate); 17 synthetic regression cases pass; 9 more real samples needed for the ten-sample target |
 | Raw PIC fragments | 10 | Generated; architecture-explicit analyzer still pending |
 | Raw firmware images | 10 | Generated; address-map and image-base analysis still pending |
 
 Generated samples are useful parser fixtures but do not replace representative third-party production binaries, adversarial samples, or independent semantic ground truth.
+
+## Original Xbox XBE sample
+
+- Acquired `triangle.xbe` from the public XboxDev/ghidra-xbe test corpus. Its companion README attributes it to the XboxDev/nxdk `samples/triangle` example and cites source commit `f998bdca9e7a7d2360ab3d464c91ff45745b111a`.
+- File size: 163,840 bytes; SHA-256: `420d47ee31063ba6bcc2f6836c87467b46f5ad074b380ef115e0e16042d81eeb`.
+- Independent `file(1)` identification reports a Microsoft Xbox executable. Morrow parsed the certificate (title `triangle`, seven sections), recovered one in-range retail entry-point candidate, and emitted no structural warnings.
+- Signature verification was not performed; execution was not performed. Binary redistribution rights are not independently established, so the sample remains local. Hash and parser evidence: `training_data/manifests/xbe_samples.json`.
 
 ## Downloaded legacy executable samples
 
