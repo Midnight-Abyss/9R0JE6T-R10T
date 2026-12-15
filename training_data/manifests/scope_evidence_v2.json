@@ -10515,7 +10515,8 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [],
+      "analysis_revision": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10"
     },
     {
       "capability_id": "binary_pulsars",
@@ -10530,7 +10531,8 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [],
+      "analysis_revision": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10"
     },
     {
       "capability_id": "binary_math",
@@ -10590,7 +10592,8 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [],
+      "analysis_revision": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10"
     },
     {
       "capability_id": "binary_alloys",
@@ -10605,7 +10608,8 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [],
+      "analysis_revision": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10"
     },
     {
       "capability_id": "binary_options",

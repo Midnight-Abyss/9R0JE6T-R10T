@@ -39,7 +39,7 @@ The v2 ledger now contains 202 distinct evidence rows:
 - 19 CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten). These remain `generated_fixture` and never count toward real-world floors.
 - 3 Phase Q environment samples (Windows PE, Linux ELF and universal macOS Mach-O host Python executables). Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness.
 
-The last successful auditor run, at the 162-row checkpoint, reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The current 202-row ledger requires a fresh audit. The 70 added upstream candidates remain license-unknown and the 30 added generated fixtures are non-real-world evidence, so neither group increases the eligible floor. This is evidence-domain qualification, not an overall TRL score.
+The latest checked-in-manifest audit (`49657601880`) passed at 202 rows and reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The root analyzer pin remains `85e9a48e83dedf60c448eb2cf2f036573060813e`; the four live dataset domains use a separate pin, `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`. Thirty PE/Mach-O/.NET artifacts have 50 independent oracle agreements at the root pin; ten XEX2 artifacts have static analysis and upstream SHA-1 agreement but remain license-unknown. The live refresh run `49657601973` acquired 40 records, verified source snapshot and per-record hashes, and returned **40/40 independent oracle agreements**. The preview merger added 40 rows to a 242-row preview and the preview auditor reported **4/45 ready**, with `binary_alloys` newly qualified under the current policy. Ten alloy records have a CC-BY-4.0 basis; 30 Gaia/ATNF/PubChem records remain license-unknown. The 10 alloy rows derive from one Zenodo source family. The preview is an Actions artifact only; no live rows have been imported into the checked-in ledger. Fine-tuning remains blocked. This is evidence-domain qualification, not an overall TRL score.
 
 Example:
 
@@ -47,7 +47,7 @@ Example:
 python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json
 ```
 
-When the analyzer implementation changes, update `analysis_revision` to the exact commit used for the new analysis batch and rerun the corpus qualification.
+When an analyzer implementation changes, update the affected domain's `analysis_revision` override (or the root default when shared analyzers change), then rerun only the affected corpus. Metadata-only ledger commits must not invalidate unrelated analysis batches.
 
 The schema is provided as a separate contract. The auditor uses Python's standard library and performs the critical readiness checks directly; CI should additionally validate the manifest against the JSON Schema using a pinned JSON Schema 2020-12 validator.
 

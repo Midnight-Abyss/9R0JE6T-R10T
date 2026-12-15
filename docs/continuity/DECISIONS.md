@@ -60,7 +60,35 @@ This is the project decision record. Add new decisions with date, status, ration
 
 ## D-009 — Analysis provenance must use the checked-out commit
 - **Date:** 2026-12-16
-- **Status:** active
+- **Status:** superseded by D-010 after identifying the self-referential metadata-commit problem.
 - **Decision:** every analysis run must record the exact Morrow source revision actually checked out and executed by the workflow, not a historical `analysis_revision` value copied from the corpus manifest.
 - **Rationale:** an XEX2 workflow passed 10/10 samples while reporting the old manifest revision even though GitHub Actions checked out a PR merge commit. That artifact is not valid evidence of current-revision analysis.
 - **Consequence:** reanalysis and live-data qualification scripts resolve the commit from explicit CLI input, `GITHUB_SHA`, or `git rev-parse HEAD`; rerun the affected pipelines and reject stale attribution.
+
+## D-010 — Analyzer revision is a stable code-snapshot pin
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** the root `analysis_revision` is the default immutable analyzer source snapshot; a domain may override it with its own `analysis_revision` when a specialized analyzer/qualification pipeline changes independently.
+- **Rationale:** importing analysis results changes the manifest commit itself. Requiring every run to equal the post-import HEAD creates a self-referential loop and invalidates otherwise reproducible results. The manifest pin must remain stable across metadata-only changes.
+- **Consequence:** reanalysis workflows consume the relevant domain pin, falling back to the root pin. Update only affected domain pins when specialized analyzer logic changes, then rerun those domain corpora. Each analysis record stores its exact pinned commit. Metadata-only manifest commits do not invalidate completed analyses.
+
+## D-011 — Normalize parser-specific CSV header representations
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** independent CSV parser comparisons normalize an empty source header consistently before comparing payloads.
+- **Rationale:** stdlib `csv.DictReader` preserves a blank first header as an empty string, while pandas labels it `Unnamed: 0`. The original live Zenodo comparison falsely reported ten disagreements despite identical source values.
+- **Consequence:** normalize pandas `Unnamed: N` labels to the original empty header, retain the disagreement from the original run as historical evidence, and require a fresh successful comparison before qualifying/importing those records.
+
+## D-012 — Live data is not qualified by acquisition success alone
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** a successful download and snapshot-hash validation do not by themselves make live records eligible for the typed corpus.
+- **Rationale:** independent parser agreement, source licensing, immutable provenance and domain-specific quality gates are separate acceptance criteria.
+- **Consequence:** do not import the 40 live records until the Zenodo oracle passes, ATNF has an independent parser or is explicitly kept unqualified, and source license states remain accurately recorded.
+
+## D-013 — Domain-specific analyzer revision overrides
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** support optional `domains[].analysis_revision` overrides in the typed evidence schema. The auditor resolves each domain's expected revision as: explicit CLI override, then domain override, then root manifest revision.
+- **Rationale:** the live scientific-data parser/oracle pipeline evolves independently from PE/Mach-O/.NET/XEX binary analyzers. A single global revision would either misattribute live-data analyses or force unnecessary reanalysis of unaffected binary domains.
+- **Consequence:** four live domains (`binary_stars`, `binary_pulsars`, `binary_alloys`, `binary_compounds`) are pinned to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`; the root revision remains `85e9a48e83dedf60c448eb2cf2f036573060813e` for existing binary-analysis batches. The live evidence merger validates the per-domain pin and the scope auditor reports it per domain.

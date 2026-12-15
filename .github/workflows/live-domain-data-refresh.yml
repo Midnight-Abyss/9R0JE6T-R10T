@@ -1,4 +1,7 @@
 name: Morrow Live Domain Data Refresh
+# Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
+# Validate the domain-specific analyzer revision and the evidence merger on every follow-up PR.
+# Final gate checkpoint: require 40/40 oracle agreement and a 4/45 preview before publishing artifacts.
 
 on:
   workflow_dispatch:
@@ -6,17 +9,26 @@ on:
     branches:
       - main
       - research/live-corpus-20261216
+      - research/continuity-20261216
     paths:
       - "scripts/acquire_live_domain_data.py"
+      - "reverse_forge/live_source_fetch.py"
+      - "tests/test_live_source_fetch.py"
       - "scripts/validate_live_domain_manifest.py"
       - "scripts/qualify_live_domain_records.py"
       - "tests/test_qualify_live_domain_records.py"
+      - "scripts/merge_live_domain_evidence.py"
+      - "tests/test_merge_live_domain_evidence.py"
       - "training_data/manifests/scope_evidence_v2.json"
       - "training_data/schemas/scope-evidence-v2.schema.json"
       - ".github/workflows/live-domain-data-refresh.yml"
   pull_request:
     paths:
       - "scripts/acquire_live_domain_data.py"
+      - "reverse_forge/live_source_fetch.py"
+      - "tests/test_live_source_fetch.py"
+      - "scripts/merge_live_domain_evidence.py"
+      - "tests/test_merge_live_domain_evidence.py"
       - "scripts/validate_live_domain_manifest.py"
       - "scripts/qualify_live_domain_records.py"
       - "tests/test_qualify_live_domain_records.py"
@@ -42,6 +54,10 @@ jobs:
           python -m pip install -e . "pandas==2.2.3"
       - name: Test live-record hashing and independent parser oracle
         run: python -m unittest discover -s tests -p "test_qualify_live_domain_records.py" -v
+      - name: Test upstream fetch validation and mirror fallback
+        run: python -m unittest discover -s tests -p "test_live_source_fetch.py" -v
+      - name: Test live evidence merge guards
+        run: python -m unittest discover -s tests -p "test_merge_live_domain_evidence.py" -v
       - name: Acquire fresh observational and materials records
         env:
           MORROW_DOMAIN_DATA_DIR: ${{ runner.temp }}/morrow-live-domain
@@ -53,12 +69,54 @@ jobs:
             --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl"
       - name: Create typed per-record evidence and independent parser comparisons
         run: |
-          ANALYSIS_REVISION="$(python -c 'import json; print(json.load(open("training_data/manifests/scope_evidence_v2.json"))["analysis_revision"])')"
+          ANALYSIS_REVISION="$(python -c 'import json; d=json.load(open("training_data/manifests/scope_evidence_v2.json")); print(next(x.get("analysis_revision", d["analysis_revision"]) for x in d["domains"] if x["capability_id"] == "binary_alloys"))')"
           python scripts/qualify_live_domain_records.py \
             --manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
             --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl" \
             --analysis-revision "$ANALYSIS_REVISION" \
             --output "$RUNNER_TEMP/live-domain-evidence.json"
+      - name: Merge live evidence into a validated manifest preview
+        run: |
+          python scripts/merge_live_domain_evidence.py \
+            --manifest training_data/manifests/scope_evidence_v2.json \
+            --live-manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
+            --samples "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl" \
+            --evidence "$RUNNER_TEMP/live-domain-evidence.json" \
+            --snapshot-dir "$RUNNER_TEMP/morrow-live-domain" \
+            --output "$RUNNER_TEMP/scope_evidence_v2.preview.json" \
+            --summary "$RUNNER_TEMP/live-domain-merge-summary.json"
+          python scripts/audit_scope_evidence.py "$RUNNER_TEMP/scope_evidence_v2.preview.json" \
+            > "$RUNNER_TEMP/live-domain-preview-audit.json"
+      - name: Enforce live evidence preview acceptance gates
+        run: |
+          python - <<'PY'
+          import collections, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          evidence = json.loads((root / "live-domain-evidence.json").read_text())
+          merge = json.loads((root / "live-domain-merge-summary.json").read_text())
+          audit = json.loads((root / "live-domain-preview-audit.json").read_text())
+          outcomes = collections.Counter(
+              check["outcome"]
+              for item in evidence["evidence"]
+              for check in item.get("oracle_checks", [])
+          )
+          licenses = collections.Counter(item["license"]["status"] for item in evidence["evidence"])
+          alloys_ready = any(
+              domain["capability_id"] == "binary_alloys" and domain["ready"]
+              for domain in audit["domains"]
+          )
+          assert audit["ok"] is True, "preview_scope_audit_not_ok"
+          assert audit["ready_domains"] >= 4, "expected_at_least_four_qualified_domains"
+          assert alloys_ready, "binary_alloys_not_qualified"
+          assert merge["added"] + merge["skipped_identical"] == 40, "expected_40_live_rows"
+          assert merge["preview_record_count"] == 242, "unexpected_preview_ledger_size"
+          assert evidence["record_count"] == 40, "expected_40_live_evidence_rows"
+          assert outcomes == {"agree": 40}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
+          assert licenses == {"unknown": 30, "verified": 10}, f"unexpected_license_counts:{dict(licenses)}"
+          assert merge["fine_tuning_allowed"] is False, "fine_tuning_must_remain_disabled"
+          print("Preview accepted: 40 records, 40 oracle agreements, 10 license-verified, binary_alloys qualified. No repository mutation performed.")
+          PY
       - name: Upload raw snapshots and qualification evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -67,5 +125,8 @@ jobs:
           path: |
             ${{ runner.temp }}/morrow-live-domain/**
             ${{ runner.temp }}/live-domain-evidence.json
+            ${{ runner.temp }}/live-domain-merge-summary.json
+            ${{ runner.temp }}/live-domain-preview-audit.json
+            ${{ runner.temp }}/scope_evidence_v2.preview.json
           if-no-files-found: warn
           retention-days: 14

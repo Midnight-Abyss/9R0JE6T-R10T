@@ -44,13 +44,17 @@ def parse_time(value: object) -> bool:
         return False
 
 
+def expected_revision_for_domain(domain: dict, default_revision: str, override: str | None = None) -> str:
+    return override or domain.get("analysis_revision") or default_revision
+
+
 def audit(path: Path, expected_commit: str | None = None) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
-    expected_commit = expected_commit or doc.get("analysis_revision")
+    default_expected_commit = expected_commit or doc.get("analysis_revision")
     errors, warnings, summaries = [], [], []
-    if not isinstance(expected_commit, str) or len(expected_commit) < 7:
+    if not isinstance(default_expected_commit, str) or len(default_expected_commit) < 7:
         errors.append("missing_or_invalid_analysis_revision")
-        expected_commit = ""
+        default_expected_commit = ""
     seen_domains, seen_ids = set(), set()
 
     if doc.get("schema_version") != "2.0":
@@ -62,6 +66,10 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             errors.append(f"invalid_or_duplicate_capability_id:{cid}")
             continue
         seen_domains.add(cid)
+        domain_expected_commit = expected_revision_for_domain(domain, default_expected_commit, expected_commit)
+        if not isinstance(domain_expected_commit, str) or len(domain_expected_commit) < 7:
+            errors.append(f"missing_or_invalid_domain_analysis_revision:{cid}")
+            domain_expected_commit = ""
         policy = domain.get("evidence_policy", {})
         required = set(policy.get("required_classes", []))
         if not required or not required <= REAL_CLASSES:
@@ -129,7 +137,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             has_current_analysis = any(
                 isinstance(run, dict)
                 and run.get("outcome") == "completed"
-                and run.get("morrow_commit") == expected_commit
+                and run.get("morrow_commit") == domain_expected_commit
                 and run.get("engine")
                 and run.get("engine_version")
                 and parse_time(run.get("completed_at"))
@@ -179,6 +187,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             "capability_id": cid,
             "evidence_class_counts": dict(class_counts),
             "distinct_eligible_real_world": len(valid_real),
+            "expected_morrow_commit": domain_expected_commit,
             "analyzed_by_expected_commit": len(analyzed_real),
             "oracle_agreed_real_world": len(oracle_agreed_real),
             "oracle_disagreed_real_world": len(oracle_disagreed_real),
@@ -197,7 +206,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
     return {
         "ok": not errors,
         "schema_version": doc.get("schema_version"),
-        "expected_morrow_commit": expected_commit,
+        "expected_morrow_commit": default_expected_commit,
         "domain_count": len(seen_domains),
         "ready_domains": sum(item["ready"] for item in summaries),
         "pending_domains": sum(not item["ready"] for item in summaries),
