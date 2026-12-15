@@ -77,7 +77,11 @@ a.out (3), NE (2), LE/LX (5), Intel HEX (7), eBPF (3), kernel modules (3), and c
 
 ### Priority C — diversify and requalify existing batches
 
-The legacy manifest records ten or more upstream/compiled candidates for PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record. The typed v2 ledger has now qualified 40 permissively licensed, immutable upstream artifacts across PE, ELF, Mach-O and .NET (ten each). WASM remains blocked by mutable `main` source refs; APK/DEX is retained but blocked by copyleft/restricted license status; XBE compiled outputs lack per-sample license confirmation and exact toolchain pins; S-record candidates have unknown or copyleft/restricted license status. XEX has ten upstream candidate rows in v2 and ten static analyses at the pinned revision, but remains excluded because sample-level licensing is unknown; raw firmware still needs artifact-level migration into v2.
+The legacy manifest records ten or more upstream/compiled candidates for PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record. The typed v2 ledger has now qualified 40 permissively licensed, immutable upstream artifacts across PE, ELF, Mach-O and .NET (ten each). WASM remains blocked by mutable `main` source refs; APK/DEX is retained but blocked by copyleft/restricted license status; XBE compiled outputs lack per-sample license confirmation and exact toolchain pins; S-record candidates have unknown or copyleft/restricted license status. XEX has ten upstream candidate rows in v2 and ten static analyses at the root analyzer pin, but remains excluded because sample-level licensing is unknown; raw firmware still needs artifact-level migration into v2.
+
+## Latest live-data qualification checkpoint
+
+The live refresh run `49657601973` produced 40 records across four domains and 40 independent oracle agreements. It used the per-domain analyzer revision `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`. Snapshot hashes/byte sizes and all 40 canonical record hashes were independently rechecked from artifact `16933709590`. The merge preview contains 242 evidence rows and audits to 4/45 qualified domains: PE, Mach-O, .NET CLR and binary alloys. Only the ten Zenodo alloy rows have a verified CC-BY-4.0 basis; the other 30 records remain license-unknown. The ten alloy rows come from one source family, so cross-source diversity is still needed. The preview remains an Actions artifact; it has not been imported into the checked-in 202-row manifest.
 
 ## Manifest defects and corrective work
 
