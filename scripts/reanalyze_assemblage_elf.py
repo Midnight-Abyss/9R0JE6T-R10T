@@ -179,14 +179,42 @@ def main() -> None:
     if len(targets) != 10:
         raise SystemExit(f"expected_10_licensed_elf_targets_got:{len(targets)}")
 
+    args.output.mkdir(parents=True, exist_ok=True)
     token = os.environ.get("HF_TOKEN") or None
-    index_path = Path(hf_hub_download(
-        repo_id=DATASET_REPO,
-        filename="index.jsonl",
-        repo_type="dataset",
-        revision=DATASET_REVISION,
-        token=token,
-    ))
+    index_path = None
+    index_errors = []
+    for revision in (DATASET_REVISION, DATASET_REVISION[:7]):
+        try:
+            index_path = Path(hf_hub_download(
+                repo_id=DATASET_REPO,
+                filename="index.jsonl",
+                repo_type="dataset",
+                revision=revision,
+                token=token,
+            ))
+            break
+        except Exception as exc:
+            index_errors.append(f"{revision}:{type(exc).__name__}:{exc}")
+    if index_path is None:
+        failures = [
+            {"evidence_id": item["evidence_id"], "error": "dataset_index_unavailable"}
+            for item in targets
+        ]
+        summary = {
+            "analysis_revision": analyzer_commit,
+            "dataset_repository": DATASET_REPO,
+            "dataset_revision": DATASET_REVISION,
+            "requested": len(targets),
+            "completed": 0,
+            "failed": len(failures),
+            "index_errors": index_errors,
+            "failures": failures,
+            "results": [],
+        }
+        (args.output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps({k: summary[k] for k in ("dataset_revision", "requested", "completed", "failed", "index_errors")}, indent=2))
+        raise SystemExit(1)
+
     index_sha = sha256(index_path.read_bytes())
     index_rows = load_index(index_path)
 
@@ -195,7 +223,6 @@ def main() -> None:
         key = (normalize_repo(item["source"]["repository"]), item["source"]["revision_or_release"])
         grouped.setdefault(key, []).append(item)
 
-    args.output.mkdir(parents=True, exist_ok=True)
     results, failures = [], []
     for (repo_url, commit), repo_targets in grouped.items():
         matching_rows = [
