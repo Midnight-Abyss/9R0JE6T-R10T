@@ -167,7 +167,8 @@
             "generated_fixture",
             "malformed_adversarial",
             "live_dataset",
-            "formal_vector"
+            "formal_vector",
+            "environment_sample"
           ]
         },
         "sha256": {
@@ -350,6 +351,34 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          "additionalProperties": false
+        },
+        "artifact": {
+          "type": "object",
+          "required": [
+            "name",
+            "size_bytes",
+            "format",
+            "architecture"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "format": {
+              "type": "string",
+              "minLength": 1
+            },
+            "architecture": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "additionalProperties": false
