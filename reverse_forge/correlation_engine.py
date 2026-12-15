@@ -14,6 +14,7 @@ from reverse_forge.domain_data_engine import BinaryDomainEngine, DomainFormatErr
 from reverse_forge.jar_engine import JARAnalyzer
 from reverse_forge.jvm_class_engine import JVMClassAnalyzer
 from reverse_forge.xex_engine import XEXAnalyzer
+from reverse_forge.xbe_engine import XBEAnalyzer
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -173,6 +174,8 @@ class CorrelationEngine:
                            "execution_performed":False}
         elif fmt == "Xbox 360 XEX2":
             format_info = XEXAnalyzer.analyze(data)
+        elif fmt == "Xbox XBE":
+            format_info = XBEAnalyzer.analyze(data)
         elif fmt == "COFF Object":
             format_info = {"format": "COFF Object", **asdict(COFFArchiveEngine.parse_coff(data))}
         elif fmt == "AR Static Archive (.a/.lib)":
@@ -185,7 +188,7 @@ class CorrelationEngine:
 
         if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump",
                    "UF2 Firmware", "Intel HEX Firmware", "Motorola S-Record Firmware",
-                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive", "JVM Class", "DOS COM Candidate", "Xbox 360 XEX2"}:
+                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive", "JVM Class", "DOS COM Candidate", "Xbox 360 XEX2", "Xbox XBE"}:
             r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
