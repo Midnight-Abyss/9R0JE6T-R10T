@@ -89,13 +89,14 @@ class JVMClassAnalyzer:
             item = {"name":name,"length":length}
             if method and name == "Code":
                 sub = JVMClassAnalyzer(raw)
+                sub.cp = self.cp
                 max_stack, max_locals = sub.u2(), sub.u2()
                 code_length = sub.u4()
                 sub.read(code_length)
                 exception_count = sub.u2()
                 sub.read(exception_count * 8)
                 nested_count = sub.u2()
-                nested = sub.parse_attributes(nested_count)
+                nested, _ = sub.parse_attributes(nested_count)
                 if sub.pos != len(raw):
                     raise JVMClassFormatError("Code attribute contains trailing or malformed bytes")
                 item.update({"max_stack":max_stack,"max_locals":max_locals,
