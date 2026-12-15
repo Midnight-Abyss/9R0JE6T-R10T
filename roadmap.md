@@ -246,9 +246,9 @@ Report progress separately for implementation, tests, independent-oracle validat
 
 ### Validation and repository state
 
-- Full Python suite after the v0.12 format expansion: **1,322 passed, 8 skipped, 129 subtests passed**, one expected duplicate-ZIP warning, 194.43 seconds. This full run preceded the later APK/.NET data-only additions.
-- After v0.14, focused dataset integrity and fixture-builder tests: **3 passed**. Split normalization check: **243 hashes, 46 groups, zero conflicts**.
-- Latest pushed commit: 76059d4 — data: add Android APK and .NET CLR samples. Main was clean and synchronized at the checkpoint.
+- Full Python suite after v0.14 and corpus-audit tooling: **1,324 passed, 8 skipped, 129 subtests passed**, one expected duplicate-ZIP warning, 191.16 seconds.
+- Focused corpus-audit and dataset regressions: **5 passed**. Split normalization check: **243 hashes, 46 groups, zero conflicts**.
+- Corpus data commit: 76059d4; corpus-audit tooling commit: 8b0c86c. Main was clean and synchronized after the audit-tooling push.
 
 ### Next execution order
 

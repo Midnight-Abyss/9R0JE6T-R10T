@@ -126,3 +126,7 @@ The corpus now contains 415 records, 243 unique artifact hashes, and 46 connecte
 ## Corpus audit tooling
 
 Added scripts/audit_training_corpus.py and tests/test_training_corpus_audit.py. The audit runs without third-party dependencies and checks all versioned JSONL snapshots against the global manifest, validates required evidence/provenance fields, and rejects SHA-256 values assigned to multiple split groups. The focused audit and dataset regression set passes five tests. Current audit: 415 records, 243 unique artifact hashes, 46 split groups, zero conflicts, zero audit errors.
+
+## Final regression checkpoint — 2026-12-15
+
+The full Python regression suite was rerun after the v0.14 corpus addition and corpus-audit tooling: **1,324 passed, 8 skipped, 129 subtests passed**, one expected duplicate-ZIP warning, in 191.16 seconds. The corpus audit completed with zero errors: 415 records, 243 unique artifact hashes, 46 split groups, and zero artifact split conflicts. All 415 records remain unreviewed.
