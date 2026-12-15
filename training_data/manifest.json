@@ -82,18 +82,27 @@
       "artifact_count": 10,
       "purpose": "Ten real-world ELF x86-64 executables from ten independent permissively licensed Rust projects; Morrow ELFAnalyzer compared against GNU readelf, objdump, and file",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.10-real-pe-corpus",
+      "records": "training_data/seed/v0.10-real-pe-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.10-real-pe-corpus/manifest.json",
+      "record_count": 10,
+      "artifact_count": 10,
+      "purpose": "Ten real-world Windows x86-64 PE executables from ten independent official GitHub releases under permissive SPDX licenses; Morrow PEAnalyzer compared with GNU objdump and file(1)",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 335,
-  "total_artifacts": 194,
+  "total_records": 345,
+  "total_artifacts": 204,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded corpus with ten real-world ELF x86-64 executables from independent projects. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 335,
-  "unique_artifacts": 194,
+  "note": "Expanded corpus with ten real-world ELF and ten real-world PE executables from independent projects. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 345,
+  "unique_artifacts": 204,
   "quality_report": "training_data/quality_report.md",
-  "split_group_count": 14,
+  "split_group_count": 24,
   "split_integrity_verified": true,
   "split_ready_for_ml": false
 }

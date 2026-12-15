@@ -110,3 +110,11 @@ Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versio
 - Results: 10/10 identified by Morrow as ELF; 10/10 readelf and objdump invocations succeeded; all 10 ELF class and entry-point comparisons matched. This is header/format agreement only, not a security verdict.
 - Each source project has a separate split group. All records remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.
 - Raw binaries are not committed.
+
+## v0.10 real-world Windows PE corpus
+
+- seed/v0.10-real-pe-corpus/records.jsonl indexes ten Windows x86-64 PE executables from ten independent official GitHub release assets. Repository SPDX license, release tag, asset URL, and archive member are recorded per artifact.
+- Raw PE files and release archives remain outside Git at /home/reforge/morrow-external/pe. Only hashes, provenance, structural analysis, and independent-oracle evidence are committed.
+- Morrow PEAnalyzer processed all ten artifacts in parallel using four workers. GNU objdump -f/-p and file(1) supplied independent format, architecture, and entry-point checks.
+- Results: 10/10 Morrow PE identifications, 10/10 objdump success, 10/10 file(1) PE identifications, 10/10 architecture matches, and 10/10 entry-point matches. These checks do not establish complete PE semantic correctness or security.
+- All records remain unreviewed; no vulnerability-positive or verified-negative labels are asserted. Samples were not executed.

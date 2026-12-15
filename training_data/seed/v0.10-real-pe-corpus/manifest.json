@@ -1,0 +1,113 @@
+{
+  "dataset_version": "0.10-real-pe-corpus",
+  "source": "official GitHub release assets",
+  "artifact_count": 10,
+  "record_count": 10,
+  "unique_sha256": 10,
+  "split_group_count": 10,
+  "parallel_workers": 4,
+  "license_policy": "only SPDX MIT, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, Unlicense, CC0-1.0, or Zlib",
+  "artifacts": [
+    {
+      "source": "BurntSushi/ripgrep@16.0.0",
+      "sha256": "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64",
+      "license": "Unlicense",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "sharkdp/fd@v10.5.2",
+      "sha256": "6c4207b4bc1a2422c674a9efcead4e461af47b969e0fbf0bf8dcceda63dd665c",
+      "license": "Apache-2.0",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "sharkdp/bat@v0.27.0",
+      "sha256": "2bbc1d075854847671e92646fa3b8df65265683d82a4e0011dfbcd87e94b40f4",
+      "license": "Apache-2.0",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "sharkdp/hexyl@v0.17.0",
+      "sha256": "9fa04c965ba6b670580e30f9395c87391fd83bb719d930fa503f92357f40a44a",
+      "license": "Apache-2.0",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "sharkdp/hyperfine@v2.0.0",
+      "sha256": "e42ed192500a7191296b95d7b60d3a3466423535c7ba2b7d0e97ab389cfec5ca",
+      "license": "Apache-2.0",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "ajeetdsouza/zoxide@v0.11.0",
+      "sha256": "a82860f903d957cb2e390cc038ae4c31c217ab6d836c759b1e6c4d4dca876f14",
+      "license": "MIT",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "starship/starship@v1.28.0",
+      "sha256": "b59b3cc1974786c41c72a5c4b13778a613a672ed75601ffc1f4687ec3a1a4098",
+      "license": "ISC",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "junegunn/fzf@v0.76.0",
+      "sha256": "211bcf1da46e5053fec4d9c523183526b153b881809fdb7d014eb6bde9c5ed59",
+      "license": "MIT",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "casey/just@1.59.0",
+      "sha256": "146c26ccfe1e40fadb59183cf8bc17d46c0cdf1bd1e43e52cca686cef0c44627",
+      "license": "CC0-1.0",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    },
+    {
+      "source": "cli/cli@v2.107.0",
+      "sha256": "76f889ffbbae5ea459b92e11208bcf1d88a60f915655b5c39100e4033d900cf3",
+      "license": "MIT",
+      "morrow_is_pe": true,
+      "objdump_success": true,
+      "file_identifies_pe": true,
+      "architecture_match": true,
+      "entry_point_match": true
+    }
+  ],
+  "security_labels": "all unreviewed; no vulnerability-positive or verified-negative claims"
+}

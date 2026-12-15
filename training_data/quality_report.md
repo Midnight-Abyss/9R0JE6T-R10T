@@ -86,3 +86,11 @@ Ten x86-64 ELF executables from ten independent Rust projects were downloaded fr
 Morrow's ELFAnalyzer processed all ten artifacts in parallel using four workers. GNU readelf -h, GNU objdump -f, and file(1) supplied independent format/header observations. Results: 10/10 Morrow ELF identifications, 10/10 successful readelf invocations, 10/10 successful objdump invocations, 10/10 class matches, and 10/10 entry-point matches. This is a limited header/format differential check; it does not validate all ELF semantics, establish runtime behavior, or prove absence of vulnerabilities.
 
 The corpus now has 335 records, 194 unique artifact hashes, and 14 connected split groups after the v0.9 addition. Ten new independent project groups improve source diversity, but 14 groups remain insufficient for reliable ML evaluation. All labels remain unreviewed; fine-tuning remains blocked.
+
+## v0.10 real-world Windows PE corpus expansion
+
+Ten Windows x86-64 PE executables were downloaded from official releases of ten independent projects: ripgrep, fd, bat, hexyl, hyperfine, zoxide, starship, fzf, just, and GitHub CLI. GitHub repository SPDX license identifiers were checked before acquisition; selected licenses are Unlicense, Apache-2.0, MIT, ISC, and CC0-1.0. Release tag, asset URL, and archive member are recorded in each artifact's provenance. Raw files remain outside Git.
+
+Morrow PEAnalyzer processed all ten artifacts in parallel using four workers. GNU objdump -f/-p and file(1) supplied independent format/header observations. Results: 10/10 Morrow PE identifications, 10/10 objdump success, 10/10 file(1) PE identifications, 10/10 architecture matches, and 10/10 entry-point matches. These checks validate only the tested structural fields; they do not prove complete parser correctness, runtime safety, or absence of vulnerabilities. No downloaded executable was run.
+
+The corpus now contains 345 records, 204 unique artifact hashes, and 24 connected split groups. This includes ten new ELF and ten new PE project families. Twenty-four groups remain insufficient for strong ML generalization claims; all labels remain unreviewed and fine-tuning remains blocked.
