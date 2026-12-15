@@ -330,8 +330,8 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added a low-confidence COM candidate path based only on an explicit .com filename hint. It is not a definitive file-type detector.
 
 ### Regression evidence
-- Full suite before the XEX2 addition: **1,618 passed, 8 skipped, 2 expected duplicate-ZIP warnings, and 129 subtests passed** in 192.06 seconds.
-- XEX2-specific regression suite after that run: **19 passed**. A full suite rerun including XEX2 is still required.
+- Full suite after XEX2 and XBE implementation: **1,654 passed, 8 skipped, 2 expected duplicate-ZIP warnings, and 129 subtests passed** in 188.44 seconds.
+- XEX2-specific suite: **19 passed**; XBE-specific suite: **17 passed**. Both are included in the 1,654-test full-suite result.
 - COM candidate tests were included in the full passing suite; the real ten-file COM corpus remains extension-hint-only and is not treated as definitively identified.
 - Previous taxonomy checkpoint baseline: 1,327 passed, 8 skipped, and 129 subtests. The current full-suite result supersedes that baseline.
 - Ten-sample batches are smoke-test evidence, not format qualification. No universal reverse-engineering or zero-day-detection claim is implied.
