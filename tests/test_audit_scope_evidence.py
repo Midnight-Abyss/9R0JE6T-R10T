@@ -46,7 +46,7 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
             path.write_text(json.dumps(self.doc), encoding="utf-8")
-            return MODULE.audit(path)
+            return MODULE.audit(path, '1234567890abcdef')
 
     def test_empty_ledger_is_valid_but_not_ready(self):
         result = self.audit_doc()
