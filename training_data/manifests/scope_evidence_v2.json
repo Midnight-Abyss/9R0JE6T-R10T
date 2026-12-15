@@ -310,6 +310,606 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "legacy-pe-a140ac0ec5346e6a",
+          "evidence_class": "upstream_binary",
+          "sha256": "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64",
+          "artifact": {
+            "name": "BurntSushi/ripgrep@16.0.0",
+            "size_bytes": 4074496,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "16.0.0",
+            "repository": "BurntSushi/ripgrep",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Unlicense"
+          },
+          "collected_at": "2026-12-15T10:55:07.004049+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.004049+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/ripgrep__rg.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x000000014029e790\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.004049+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/ripgrep__rg.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tSun Nov 22 22:56:44 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinkerVersio"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.004049+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 7 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.004049+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:9838c427361c9674",
+            "build_family_id": null,
+            "package_release_id": "16.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-6c4207b4bc1a2422",
+          "evidence_class": "upstream_binary",
+          "sha256": "6c4207b4bc1a2422c674a9efcead4e461af47b969e0fbf0bf8dcceda63dd665c",
+          "artifact": {
+            "name": "sharkdp/fd@v10.5.2",
+            "size_bytes": 3618816,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-gnu.zip",
+            "revision_or_release": "v10.5.2",
+            "repository": "sharkdp/fd",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T10:55:06.414622+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:06.414622+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/fd__fd.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x00000103:\nHAS_RELOC, EXEC_P, D_PAGED\nstart address 0x00000001400013f0\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:06.414622+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/fd__fd.exe:     file format pei-x86-64\n\nCharacteristics 0x22e\n\texecutable\n\tline numbers stripped\n\tsymbols stripped\n\tlarge address aware\n\tdebugging information removed\n\nTime/Date\t\tSat Nov  7 07:27:"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:06.414622+00:00",
+              "details": "PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows, 9 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:06.414622+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:d3c99b5ac7649854",
+            "build_family_id": null,
+            "package_release_id": "v10.5.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-2bbc1d0758548476",
+          "evidence_class": "upstream_binary",
+          "sha256": "2bbc1d075854847671e92646fa3b8df65265683d82a4e0011dfbcd87e94b40f4",
+          "artifact": {
+            "name": "sharkdp/bat@v0.27.0",
+            "size_bytes": 8411136,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "v0.27.0",
+            "repository": "sharkdp/bat",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T10:55:11.866014+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.866014+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/bat__bat.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x0000000140493db0\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.866014+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/bat__bat.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tSat Nov 28 07:25:38 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinkerVersion\t5"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.866014+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 6 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.866014+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:e7bc612a7731267e",
+            "build_family_id": null,
+            "package_release_id": "v0.27.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-9fa04c965ba6b670",
+          "evidence_class": "upstream_binary",
+          "sha256": "9fa04c965ba6b670580e30f9395c87391fd83bb719d930fa503f92357f40a44a",
+          "artifact": {
+            "name": "sharkdp/hexyl@v0.17.0",
+            "size_bytes": 1069056,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "v0.17.0",
+            "repository": "sharkdp/hexyl",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T10:55:05.746006+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:05.746006+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/hexyl__hexyl.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x00000001400c521c\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:05.746006+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/hexyl__hexyl.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tSat Feb 14 12:56:48 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinkerVersi"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:05.746006+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 5 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:05.746006+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:b2c75aba05af2e4f",
+            "build_family_id": null,
+            "package_release_id": "v0.17.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-e42ed192500a7191",
+          "evidence_class": "upstream_binary",
+          "sha256": "e42ed192500a7191296b95d7b60d3a3466423535c7ba2b7d0e97ab389cfec5ca",
+          "artifact": {
+            "name": "sharkdp/hyperfine@v2.0.0",
+            "size_bytes": 1441792,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "v2.0.0",
+            "repository": "sharkdp/hyperfine",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T10:55:07.008445+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.008445+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/hyperfine__hyperfine.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x000000014010a85c\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.008445+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/hyperfine__hyperfine.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tWed Oct  7 21:13:58 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLin"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.008445+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 5 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.008445+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:1257d98362da8727",
+            "build_family_id": null,
+            "package_release_id": "v2.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-a82860f903d957cb",
+          "evidence_class": "upstream_binary",
+          "sha256": "a82860f903d957cb2e390cc038ae4c31c217ab6d836c759b1e6c4d4dca876f14",
+          "artifact": {
+            "name": "ajeetdsouza/zoxide@v0.11.0",
+            "size_bytes": 1395712,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "v0.11.0",
+            "repository": "ajeetdsouza/zoxide",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T10:55:07.713343+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.713343+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/zoxide__zoxide.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x00000001400cf260\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.713343+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/zoxide__zoxide.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tThu Dec  3 10:16:26 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinkerVer"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.713343+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 6 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:07.713343+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:c06a36024bdba8e4",
+            "build_family_id": null,
+            "package_release_id": "v0.11.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-b59b3cc1974786c4",
+          "evidence_class": "upstream_binary",
+          "sha256": "b59b3cc1974786c41c72a5c4b13778a613a672ed75601ffc1f4687ec3a1a4098",
+          "artifact": {
+            "name": "starship/starship@v1.28.0",
+            "size_bytes": 13941024,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "v1.28.0",
+            "repository": "starship/starship",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "ISC"
+          },
+          "collected_at": "2026-12-15T10:55:15.267747+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:15.267747+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/starship__starship.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x000000014096a8f0\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:15.267747+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/starship__starship.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tSun Dec  6 14:22:59 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinke"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:15.267747+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 7 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:15.267747+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:6f49e155f3a4f7ff",
+            "build_family_id": null,
+            "package_release_id": "v1.28.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-211bcf1da46e5053",
+          "evidence_class": "upstream_binary",
+          "sha256": "211bcf1da46e5053fec4d9c523183526b153b881809fdb7d014eb6bde9c5ed59",
+          "artifact": {
+            "name": "junegunn/fzf@v0.76.0",
+            "size_bytes": 6393344,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
+            "revision_or_release": "v0.76.0",
+            "repository": "junegunn/fzf",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T10:55:11.391496+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.391496+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/fzf__fzf.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x000000014008a280\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.391496+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/fzf__fzf.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tThu Jan  1 00:00:00 1970\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t3\nMinorLinkerVersion\t0\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.391496+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 8 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:11.391496+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:aefedfb975a7672d",
+            "build_family_id": null,
+            "package_release_id": "v0.76.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-146c26ccfe1e40fa",
+          "evidence_class": "upstream_binary",
+          "sha256": "146c26ccfe1e40fadb59183cf8bc17d46c0cdf1bd1e43e52cca686cef0c44627",
+          "artifact": {
+            "name": "casey/just@1.59.0",
+            "size_bytes": 5922304,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
+            "revision_or_release": "1.59.0",
+            "repository": "casey/just",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "CC0-1.0"
+          },
+          "collected_at": "2026-12-15T10:55:12.978450+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:12.978450+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/just__just.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x00000001403f97c0\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:12.978450+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/just__just.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tThu Oct 15 07:54:16 2026\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t14\nMinorLinkerVersion"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:12.978450+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 6 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:12.978450+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:32dc38d274b654ac",
+            "build_family_id": null,
+            "package_release_id": "1.59.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-pe-76f889ffbbae5ea4",
+          "evidence_class": "upstream_binary",
+          "sha256": "76f889ffbbae5ea459b92e11208bcf1d88a60f915655b5c39100e4033d900cf3",
+          "artifact": {
+            "name": "cli/cli@v2.107.0",
+            "size_bytes": 42402104,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.zip",
+            "revision_or_release": "v2.107.0",
+            "repository": "cli/cli",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T10:55:18.309959+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:18.309959+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/cli__gh.exe:     file format pei-x86-64\narchitecture: i386:x86-64, flags 0x0000012f:\nHAS_RELOC, EXEC_P, HAS_LINENO, HAS_DEBUG, HAS_LOCALS, D_PAGED\nstart address 0x000000014008f9c0\n\n"
+            },
+            {
+              "oracle": "objdump -p",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:18.309959+00:00",
+              "details": "\n/home/reforge/morrow-external/pe/artifacts/cli__gh.exe:     file format pei-x86-64\n\nCharacteristics 0x22\n\texecutable\n\tlarge address aware\n\nTime/Date\t\tThu Jan  1 00:00:00 1970\nMagic\t\t\t020b\t(PE32+)\nMajorLinkerVersion\t3\nMinorLinkerVersion\t0\nS"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:18.309959+00:00",
+              "details": "PE32+ executable (console) x86-64, for MS Windows, 9 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:55:18.309959+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:0969f93425965dec",
+            "build_family_id": null,
+            "package_release_id": "v2.107.0",
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -585,6 +1185,686 @@
             "source_family_id": "actions-setup-python:Python 3.12.16 on Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
             "build_family_id": "elf-Python 3.12.16 on Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
             "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-6bb25de9d0d8c0c1",
+          "evidence_class": "upstream_binary",
+          "sha256": "6bb25de9d0d8c0c108a817bb463a277a7a894d5af6b7f9f03e5d26f4c103e9a1",
+          "artifact": {
+            "name": "https://github.com/0Albiere/LSM_Tree_Storage_Engine@3aa71c69557b",
+            "size_bytes": 5584896,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "3aa71c69557b",
+            "repository": "https://github.com/0Albiere/LSM_Tree_Storage_Engine",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:19.707272+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:19.707272+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:19.707272+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:19.707272+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/LSM_Tree_Storage_Engine__basic_usage:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x0000000000030970\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:19.707272+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=01aef2d984d06cac5ff1ca0960adfdc36a384d52, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:19.707272+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:7cf3ae37d39f678d",
+            "build_family_id": null,
+            "package_release_id": "3aa71c69557b",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-b7b3a159888b6b58",
+          "evidence_class": "upstream_binary",
+          "sha256": "b7b3a159888b6b5891a620a2950f9a0f8517d26fd3f9f9f486185e4d20354fdb",
+          "artifact": {
+            "name": "https://github.com/09Catho/Sieve@11e70ec50adc",
+            "size_bytes": 6126224,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "11e70ec50adc",
+            "repository": "https://github.com/09Catho/Sieve",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:20.673887+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:20.673887+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:20.673887+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:20.673887+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/Sieve__sieve:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x00000000000e1750\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:20.673887+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=e68fb018c6d56ee5abcc47869d6d7604622675c2, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:20.673887+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:e40d8e59cb8a2404",
+            "build_family_id": null,
+            "package_release_id": "11e70ec50adc",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-e8932f66451e9d01",
+          "evidence_class": "upstream_binary",
+          "sha256": "e8932f66451e9d01482382419236a15ab44a07f793f222e8075c4cc5a589a68c",
+          "artifact": {
+            "name": "https://github.com/0010200303/bioctl@2ec00bac0738",
+            "size_bytes": 28338000,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "2ec00bac0738",
+            "repository": "https://github.com/0010200303/bioctl",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:29.752972+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:29.752972+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:29.752972+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:29.752972+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/bioctl__bioctl:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x00000000000ab000\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:29.752972+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=465b00a5e53c8bd83c4bbf54a586518be15a325b, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:29.752972+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:720973135507a2a9",
+            "build_family_id": null,
+            "package_release_id": "2ec00bac0738",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-9205a6dc017a74f0",
+          "evidence_class": "upstream_binary",
+          "sha256": "9205a6dc017a74f0a71d7acd0f368d9bae0caaa2941493ee3d7057e0674edb29",
+          "artifact": {
+            "name": "https://github.com/007gzs/hash_benchmark@4988745d830e",
+            "size_bytes": 8311096,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "4988745d830e",
+            "repository": "https://github.com/007gzs/hash_benchmark",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache License 2.0"
+          },
+          "collected_at": "2026-12-15T10:45:21.562530+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:21.562530+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:21.562530+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:21.562530+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/hash_benchmark__hash_benchmark:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x0000000000098be0\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:21.562530+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=4dd649f586a8fb8c7b7aafcfe16bbf4fc0d811e1, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:21.562530+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:81d66a40be42459f",
+            "build_family_id": null,
+            "package_release_id": "4988745d830e",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-f69dd6d8a6b547bb",
+          "evidence_class": "upstream_binary",
+          "sha256": "f69dd6d8a6b547bb34dd46ca7d2f524274a2b08520ede0894ac98699c28aa4f2",
+          "artifact": {
+            "name": "https://github.com/098orin/imdb_nn@6c4448c63070",
+            "size_bytes": 7331128,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "6c4448c63070",
+            "repository": "https://github.com/098orin/imdb_nn",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:24.625667+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:24.625667+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:24.625667+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:24.625667+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/imdb_nn__imdb_nn:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x0000000000037910\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:24.625667+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3ff1e8ec83f7d1b8e54db817b81cc54b9acf6c01, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:24.625667+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:cf982f55a7f0d71b",
+            "build_family_id": null,
+            "package_release_id": "6c4448c63070",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-040e7d287691116e",
+          "evidence_class": "upstream_binary",
+          "sha256": "040e7d287691116e94559ab35d2ad18a505aaaf20f7d6391723320dc0b337a36",
+          "artifact": {
+            "name": "https://github.com/0x4D44/mdscreensnap@ed29c4118c12",
+            "size_bytes": 14386936,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "ed29c4118c12",
+            "repository": "https://github.com/0x4D44/mdscreensnap",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:30.320979+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:30.320979+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:30.320979+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:30.320979+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/mdscreensnap__mdscreensnap:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x000000000005a180\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:30.320979+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=1cecc2e9fac40a9bbda5ec9c5e6a1956a70980ec, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:30.320979+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:44d1a4827754b175",
+            "build_family_id": null,
+            "package_release_id": "ed29c4118c12",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-624ccdb750835d73",
+          "evidence_class": "upstream_binary",
+          "sha256": "624ccdb750835d730ddd26c8e7190b280f2543ac02574a91cef3adc676872f86",
+          "artifact": {
+            "name": "https://github.com/0bVdnt/obv_lexer@1632b2f4fa52",
+            "size_bytes": 19897504,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "1632b2f4fa52",
+            "repository": "https://github.com/0bVdnt/obv_lexer",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:33.105764+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:33.105764+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.105764+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.105764+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/obv_lexer__obv_lexer:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x00000000000daa00\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.105764+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=b2a51ee0a852f046e2494d15caf3795f72ff5552, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.105764+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:3d0ae35b480b24c3",
+            "build_family_id": null,
+            "package_release_id": "1632b2f4fa52",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-a07cdd521503d4ac",
+          "evidence_class": "upstream_binary",
+          "sha256": "a07cdd521503d4ac910c85e4bfd20c356b641bf35d10e2f1e443115abca1bc22",
+          "artifact": {
+            "name": "https://github.com/0x6b/pv@c4876246bc6a",
+            "size_bytes": 11351456,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "c4876246bc6a",
+            "repository": "https://github.com/0x6b/pv",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:31.989264+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:31.989264+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:31.989264+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:31.989264+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/pv__pv:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x00000000001adae0\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:31.989264+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=93cb3fd90fcb8e8a7caac97398d0243c89107a17, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:31.989264+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:f1fa564da28adfb8",
+            "build_family_id": null,
+            "package_release_id": "c4876246bc6a",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-8cd277446ba96888",
+          "evidence_class": "upstream_binary",
+          "sha256": "8cd277446ba96888b4f40f210df5ade786b749cb8e491af79028f3b17be6680a",
+          "artifact": {
+            "name": "https://github.com/0x48piraj/tune-my-hole@f2336a41c421",
+            "size_bytes": 19280352,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "f2336a41c421",
+            "repository": "https://github.com/0x48piraj/tune-my-hole",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT License"
+          },
+          "collected_at": "2026-12-15T10:45:34.717320+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:34.717320+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:34.717320+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:34.717320+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/tune-my-hole__tmhole:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x000000000015b5a0\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:34.717320+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=5f103f05c6fb5ca26a6ca17cd423cdcbea59fe1e, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:34.717320+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:918e9fe2f04053cd",
+            "build_family_id": null,
+            "package_release_id": "f2336a41c421",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-elf-e63045884ac5ddfc",
+          "evidence_class": "upstream_binary",
+          "sha256": "e63045884ac5ddfc4b9104f24e389da94753d249b197eed1ceed71569e57ef24",
+          "artifact": {
+            "name": "https://github.com/0x68616F4C/zkb-tree@451991cc0a3a",
+            "size_bytes": 5102656,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
+            "revision_or_release": "451991cc0a3a",
+            "repository": "https://github.com/0x68616F4C/zkb-tree",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache License 2.0"
+          },
+          "collected_at": "2026-12-15T10:45:33.100476+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
+              "engine_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T10:45:33.100476+00:00"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "readelf -h",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.100476+00:00",
+              "details": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:"
+            },
+            {
+              "oracle": "objdump -f",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.100476+00:00",
+              "details": "\n/home/reforge/morrow-external/assemblage-rust/artifacts/zkb-tree__btree_ops:     file format elf64-x86-64\narchitecture: i386:x86-64, flags 0x00000150:\nHAS_SYMS, DYNAMIC, D_PAGED\nstart address 0x000000000003c7c0\n\n"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.100476+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3e1fdd4b19bb1601623a7dc0e7269c213f446ed1, with debug_info, not stripped"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T10:45:33.100476+00:00",
+              "details": "5/5 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:ead1391c9ae5b224",
+            "build_family_id": null,
+            "package_release_id": "451991cc0a3a",
             "parent_evidence_ids": []
           }
         }
@@ -1123,6 +2403,466 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "legacy-mach-o-dabb6baa856f1c84",
+          "evidence_class": "upstream_binary",
+          "sha256": "dabb6baa856f1c84690d87485618f536d13412fab097057390cce46988832cb4",
+          "artifact": {
+            "name": "BurntSushi/ripgrep@16.0.0",
+            "size_bytes": 4223912,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "16.0.0",
+            "repository": "BurntSushi/ripgrep",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Unlicense"
+          },
+          "collected_at": "2026-12-15T11:00:32.343738+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.343738+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.343738+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:9838c427361c9674",
+            "build_family_id": null,
+            "package_release_id": "16.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-3060edfa6cc9e2c2",
+          "evidence_class": "upstream_binary",
+          "sha256": "3060edfa6cc9e2c240e96b2d766ef8050d9b56e1325a32fe41991614dd5ced20",
+          "artifact": {
+            "name": "sharkdp/fd@v10.5.2",
+            "size_bytes": 3252896,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v10.5.2",
+            "repository": "sharkdp/fd",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:00:31.936131+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:31.936131+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:31.936131+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:d3c99b5ac7649854",
+            "build_family_id": null,
+            "package_release_id": "v10.5.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-9284167d874aa211",
+          "evidence_class": "upstream_binary",
+          "sha256": "9284167d874aa211a6605a3ec0efdcb8fbcb1b63d3d5bef3ddf98d7601d1673e",
+          "artifact": {
+            "name": "sharkdp/bat@v0.27.0",
+            "size_bytes": 7267936,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v0.27.0",
+            "repository": "sharkdp/bat",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:00:33.225295+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:33.225295+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:33.225295+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:e7bc612a7731267e",
+            "build_family_id": null,
+            "package_release_id": "v0.27.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-59fff90e49c1959a",
+          "evidence_class": "upstream_binary",
+          "sha256": "59fff90e49c1959a553aceb504c08bdfdd64a04783b2045ad50b9674ac0316d2",
+          "artifact": {
+            "name": "sharkdp/hexyl@v0.17.0",
+            "size_bytes": 1200112,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v0.17.0",
+            "repository": "sharkdp/hexyl",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:00:31.440197+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:31.440197+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:31.440197+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:b2c75aba05af2e4f",
+            "build_family_id": null,
+            "package_release_id": "v0.17.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-e5a65bc7e1e8047d",
+          "evidence_class": "upstream_binary",
+          "sha256": "e5a65bc7e1e8047d94c23701036fd4f5f76d42e38549526ee47a7cb21a10c552",
+          "artifact": {
+            "name": "sharkdp/hyperfine@v2.0.0",
+            "size_bytes": 1292856,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v2.0.0",
+            "repository": "sharkdp/hyperfine",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:00:32.346493+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.346493+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.346493+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:1257d98362da8727",
+            "build_family_id": null,
+            "package_release_id": "v2.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-043041a3ce5f5475",
+          "evidence_class": "upstream_binary",
+          "sha256": "043041a3ce5f54755617120b74bb4b1b23853ab2e4cfba7e19d4b7b792fdf69f",
+          "artifact": {
+            "name": "ajeetdsouza/zoxide@v0.11.0",
+            "size_bytes": 1091824,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v0.11.0",
+            "repository": "ajeetdsouza/zoxide",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:00:32.375738+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.375738+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:32.375738+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:c06a36024bdba8e4",
+            "build_family_id": null,
+            "package_release_id": "v0.11.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-463efe2da4e6e0ce",
+          "evidence_class": "upstream_binary",
+          "sha256": "463efe2da4e6e0ceece3a659bcc0c44b6ea195642256e6b7cabbef6d2b5c6735",
+          "artifact": {
+            "name": "starship/starship@v1.28.0",
+            "size_bytes": 10609184,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "v1.28.0",
+            "repository": "starship/starship",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "ISC"
+          },
+          "collected_at": "2026-12-15T11:00:35.237659+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:35.237659+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:35.237659+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:6f49e155f3a4f7ff",
+            "build_family_id": null,
+            "package_release_id": "v1.28.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-ddd17a1f18031332",
+          "evidence_class": "upstream_binary",
+          "sha256": "ddd17a1f1803133272bb3156b9907de5db8b93318408012463c00035dfb31d49",
+          "artifact": {
+            "name": "junegunn/fzf@v0.76.0",
+            "size_bytes": 5830302,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_amd64.tar.gz",
+            "revision_or_release": "v0.76.0",
+            "repository": "junegunn/fzf",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:00:34.253412+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:34.253412+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:34.253412+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:aefedfb975a7672d",
+            "build_family_id": null,
+            "package_release_id": "v0.76.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-800786f88539439a",
+          "evidence_class": "upstream_binary",
+          "sha256": "800786f88539439a3ee3be97cfa2ef7b1a399adc6f4235f311f8e6a1afee4be4",
+          "artifact": {
+            "name": "casey/just@1.59.0",
+            "size_bytes": 5727912,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz",
+            "revision_or_release": "1.59.0",
+            "repository": "casey/just",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "CC0-1.0"
+          },
+          "collected_at": "2026-12-15T11:00:34.345462+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:34.345462+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:34.345462+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:32dc38d274b654ac",
+            "build_family_id": null,
+            "package_release_id": "1.59.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-mach-o-bd80dc6703b82b40",
+          "evidence_class": "upstream_binary",
+          "sha256": "bd80dc6703b82b40cf17cde660afbb9d2179c285ea95adf2a5333a5c04ce645a",
+          "artifact": {
+            "name": "cli/cli@v2.107.0",
+            "size_bytes": 42753472,
+            "format": "Mach-O",
+            "architecture": "x86_64"
+          },
+          "source": {
+            "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_macOS_amd64.zip",
+            "revision_or_release": "v2.107.0",
+            "repository": "cli/cli",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:00:36.558652+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:36.558652+00:00",
+              "details": "Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; file utility host version",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:00:36.558652+00:00",
+              "details": "3/3 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:0969f93425965dec",
+            "build_family_id": null,
+            "package_release_id": "v2.107.0",
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -1332,7 +3072,538 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "legacy-dotnet-clr-12246aa5e14245cb",
+          "evidence_class": "upstream_binary",
+          "sha256": "12246aa5e14245cbd1a0b8794851defd46e6d782c60eb650ba5aa90ef8447eee",
+          "artifact": {
+            "name": "newtonsoft.json@13.0.4",
+            "size_bytes": 717736,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/13.0.4/newtonsoft.json.13.0.4.nupkg",
+            "revision_or_release": "13.0.4",
+            "repository": "NuGet package newtonsoft.json",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:31:34.593939+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:34.593939+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:34.593939+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:34.593939+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:2c4cf1fb57e212f9",
+            "build_family_id": null,
+            "package_release_id": "13.0.4",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-6b2ad46872daebd3",
+          "evidence_class": "upstream_binary",
+          "sha256": "6b2ad46872daebd3ee96229bdaa574950b30e763df012ed32e06e22c0aff8064",
+          "artifact": {
+            "name": "serilog@4.4.2",
+            "size_bytes": 168960,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/serilog/4.4.2/serilog.4.4.2.nupkg",
+            "revision_or_release": "4.4.2",
+            "repository": "NuGet package serilog",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:31:32.639675+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:32.639675+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:32.639675+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:32.639675+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:5f96820c2c894ac2",
+            "build_family_id": null,
+            "package_release_id": "4.4.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-82b99cee493fe62b",
+          "evidence_class": "upstream_binary",
+          "sha256": "82b99cee493fe62bb78d16b72fc73ca8ca040db215a3b53405dea924221460f6",
+          "artifact": {
+            "name": "spectre.console@0.57.2",
+            "size_bytes": 1340928,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/spectre.console/0.57.2/spectre.console.0.57.2.nupkg",
+            "revision_or_release": "0.57.2",
+            "repository": "NuGet package spectre.console",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:31:36.764271+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:36.764271+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:36.764271+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:36.764271+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:e941ee3f2e583890",
+            "build_family_id": null,
+            "package_release_id": "0.57.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-bc6110a70195a243",
+          "evidence_class": "upstream_binary",
+          "sha256": "bc6110a70195a2438c824b54741a2657e7f401e303b18085be3bb368ac86808e",
+          "artifact": {
+            "name": "polly@8.9.1",
+            "size_bytes": 287648,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/polly/8.9.1/polly.8.9.1.nupkg",
+            "revision_or_release": "8.9.1",
+            "repository": "NuGet package polly",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "BSD-3-Clause"
+          },
+          "collected_at": "2026-12-15T11:31:33.253719+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:33.253719+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:33.253719+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:33.253719+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:ee4a4d2d0f10b5f8",
+            "build_family_id": null,
+            "package_release_id": "8.9.1",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-69ade4853c424fa4",
+          "evidence_class": "upstream_binary",
+          "sha256": "69ade4853c424fa412bc1dfd4391c34f973702b0f29e32d3376913963384b2b8",
+          "artifact": {
+            "name": "dapper@2.1.100",
+            "size_bytes": 236544,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.2.1.100.nupkg",
+            "revision_or_release": "2.1.100",
+            "repository": "NuGet package dapper",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:31:37.129055+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.129055+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.129055+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.129055+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:88ba772b3ad11277",
+            "build_family_id": null,
+            "package_release_id": "2.1.100",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-91f44263029013ef",
+          "evidence_class": "upstream_binary",
+          "sha256": "91f44263029013ef507f33109ac0028f87ede91ab66541687250c5253d4e39c0",
+          "artifact": {
+            "name": "nunit@5.0.0",
+            "size_bytes": 638976,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/nunit/5.0.0/nunit.5.0.0.nupkg",
+            "revision_or_release": "5.0.0",
+            "repository": "NuGet package nunit",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:31:39.580897+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:39.580897+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:39.580897+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:39.580897+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:fa4e282323452e97",
+            "build_family_id": null,
+            "package_release_id": "5.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-07373bb5527d6d96",
+          "evidence_class": "upstream_binary",
+          "sha256": "07373bb5527d6d96908c60962102c9c1339b363c4ee8ad62277eb2ffc6387df4",
+          "artifact": {
+            "name": "fluentvalidation@12.2.0",
+            "size_bytes": 549888,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg",
+            "revision_or_release": "12.2.0",
+            "repository": "NuGet package fluentvalidation",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:31:37.487093+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.487093+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.487093+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:37.487093+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:93a68eca422829fd",
+            "build_family_id": null,
+            "package_release_id": "12.2.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-3ca7b931deae19de",
+          "evidence_class": "upstream_binary",
+          "sha256": "3ca7b931deae19de7c4c25858d2d9ef1cc9b1fb9b8f287ef92c6d51a826db87a",
+          "artifact": {
+            "name": "system.commandline@3.0.1",
+            "size_bytes": 157496,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.1/system.commandline.3.0.1.nupkg",
+            "revision_or_release": "3.0.1",
+            "repository": "NuGet package system.commandline",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:31:38.277034+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.277034+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.277034+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.277034+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:2386298b702a5bc2",
+            "build_family_id": null,
+            "package_release_id": "3.0.1",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-bf8372de89194b37",
+          "evidence_class": "upstream_binary",
+          "sha256": "bf8372de89194b372aeb4ef486f44c01d9a9fbb7dbb3137db85e4fd666974f98",
+          "artifact": {
+            "name": "microsoft.extensions.logging.abstractions@11.0.1",
+            "size_bytes": 72488,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/microsoft.extensions.logging.abstractions/11.0.1/microsoft.extensions.logging.abstractions.11.0.1.nupkg",
+            "revision_or_release": "11.0.1",
+            "repository": "NuGet package microsoft.extensions.logging.abstractions",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "MIT"
+          },
+          "collected_at": "2026-12-15T11:31:38.722977+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.722977+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.722977+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:38.722977+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:588c538b032a175d",
+            "build_family_id": null,
+            "package_release_id": "11.0.1",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-dotnet-clr-c505a84f93634981",
+          "evidence_class": "upstream_binary",
+          "sha256": "c505a84f93634981275a29ac15c7e9e1402296615cf509c0cdd3fa6e436d9d4a",
+          "artifact": {
+            "name": "moq@4.21.0",
+            "size_bytes": 312320,
+            "format": "DOTNET_CLR",
+            "architecture": "managed/unknown"
+          },
+          "source": {
+            "uri": "https://api.nuget.org/v3-flatcontainer/moq/4.21.0/moq.4.21.0.nupkg",
+            "revision_or_release": "4.21.0",
+            "repository": "NuGet package moq",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "BSD-3-Clause"
+          },
+          "collected_at": "2026-12-15T11:31:40.075914+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "dnfile",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:40.075914+00:00",
+              "details": null
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:40.075914+00:00",
+              "details": "PE32 executable (DLL) (console) Intel 80386 Mono/.Net assembly, for MS Windows, 3 sections"
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; dnfile 0.18.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:31:40.075914+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:5ffc1f0147bb8f0a",
+            "build_family_id": null,
+            "package_release_id": "4.21.0",
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "wasm",
@@ -1348,7 +3619,538 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "legacy-wasm-50a40873d3696de2",
+          "evidence_class": "upstream_binary",
+          "sha256": "50a40873d3696de27c84d6fdb7d83cff7e8dd4a1fa52a5019eb65079e6a0b179",
+          "artifact": {
+            "name": "WebAssembly/binaryen@main:test/br_to_exit.wasm",
+            "size_bytes": 26,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_exit.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/binaryen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:23.518550+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.518550+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.518550+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.518550+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:dc1bdf3b9f55185f",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-d9cc57d039b89e9e",
+          "evidence_class": "upstream_binary",
+          "sha256": "d9cc57d039b89e9e2fa5bbe2cc102d4cb73a1983cd3243e770fa85bd5963d30d",
+          "artifact": {
+            "name": "WebAssembly/binaryen@main:test/br_to_try.wasm",
+            "size_bytes": 41,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_try.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/binaryen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:23.521402+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.521402+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "inconclusive",
+              "checked_at": "2026-12-15T11:05:23.521402+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "inconclusive",
+              "checked_at": "2026-12-15T11:05:23.521402+00:00",
+              "details": "3/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:dc1bdf3b9f55185f",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-c80386a82f8e03d8",
+          "evidence_class": "upstream_binary",
+          "sha256": "c80386a82f8e03d8e59c639e6545b7e8d4cc2eeeee95a8a49b462994d1446b73",
+          "artifact": {
+            "name": "WebAssembly/binaryen@main:test/break-to-return.wasm",
+            "size_bytes": 51,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-to-return.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/binaryen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:23.519181+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.519181+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.519181+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.519181+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:dc1bdf3b9f55185f",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-69a307b1c243d695",
+          "evidence_class": "upstream_binary",
+          "sha256": "69a307b1c243d69529499c2ad16c2f4a2df226c8c203fa09398db619909b9a9b",
+          "artifact": {
+            "name": "WebAssembly/binaryen@main:test/break-within-catch.wasm",
+            "size_bytes": 42,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-within-catch.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/binaryen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:23.521009+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.521009+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "inconclusive",
+              "checked_at": "2026-12-15T11:05:23.521009+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "inconclusive",
+              "checked_at": "2026-12-15T11:05:23.521009+00:00",
+              "details": "3/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:dc1bdf3b9f55185f",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-2d435c4cfa5d4b00",
+          "evidence_class": "upstream_binary",
+          "sha256": "2d435c4cfa5d4b008ff15e5391d39a4ba9e554f9c774a262ece4b4771a6901e4",
+          "artifact": {
+            "name": "WebAssembly/binaryen@main:test/complexBinaryNames.wasm",
+            "size_bytes": 73,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/complexBinaryNames.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/binaryen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:23.548625+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.548625+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.548625+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:23.548625+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:dc1bdf3b9f55185f",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-f48ba86bef5539a5",
+          "evidence_class": "upstream_binary",
+          "sha256": "f48ba86bef5539a59db3089c88799a968ded68f78e61365249c99dcbd97767dc",
+          "artifact": {
+            "name": "WebAssembly/wabt@main:docs/demo/libwabt.wasm",
+            "size_bytes": 628731,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/docs/demo/libwabt.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/wabt",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:24.531019+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.531019+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.531019+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.531019+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:b3d9a64b2cde80ff",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-bd2c1d020feb8020",
+          "evidence_class": "upstream_binary",
+          "sha256": "bd2c1d020feb80203218b323124497fbac7317b73edd97e70d629a382f180b5b",
+          "artifact": {
+            "name": "WebAssembly/wabt@main:wasm2c/benchmarks/dhrystone/dhrystone.wasm",
+            "size_bytes": 33999,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/wasm2c/benchmarks/dhrystone/dhrystone.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/wabt",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:24.509876+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.509876+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.509876+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.509876+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:b3d9a64b2cde80ff",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-e243f6ba1cb02d7a",
+          "evidence_class": "upstream_binary",
+          "sha256": "e243f6ba1cb02d7a8d6809ad1c51da45ee9e17378234b119f78622fcecbad79f",
+          "artifact": {
+            "name": "WebAssembly/wabt@main:fuzz-in/wasm/stuff.wasm",
+            "size_bytes": 112,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/fuzz-in/wasm/stuff.wasm",
+            "revision_or_release": "main",
+            "repository": "WebAssembly/wabt",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:24.503106+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503106+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503106+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503106+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:b3d9a64b2cde80ff",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-eaf0899b344da983",
+          "evidence_class": "upstream_binary",
+          "sha256": "eaf0899b344da983e748abfc35ce4acde1157427052d3c39a692462e0bdc100a",
+          "artifact": {
+            "name": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm-imports/src/native_add.wasm",
+            "size_bytes": 76,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm-imports/src/native_add.wasm",
+            "revision_or_release": "main",
+            "repository": "rustwasm/wasm-bindgen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:24.503636+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503636+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503636+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.503636+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:9aaafc26630d0c98",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-wasm-6eeaec3f18adbffe",
+          "evidence_class": "upstream_binary",
+          "sha256": "6eeaec3f18adbffe83d6f5746571f99d33c6796a6e7adfae9d4895560875fc0c",
+          "artifact": {
+            "name": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm/src/add.wasm",
+            "size_bytes": 62,
+            "format": "WASM",
+            "architecture": "wasm32"
+          },
+          "source": {
+            "uri": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm/src/add.wasm",
+            "revision_or_release": "main",
+            "repository": "rustwasm/wasm-bindgen",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "verified",
+            "identifier_or_basis": "Apache-2.0"
+          },
+          "collected_at": "2026-12-15T11:05:24.522751+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "file -b",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.522751+00:00",
+              "details": "WebAssembly (wasm) binary module version 0x1 (MVP)"
+            },
+            {
+              "oracle": "Wasmtime Module validation",
+              "oracle_version": "Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.522751+00:00",
+              "details": null
+            },
+            {
+              "oracle": "legacy Morrow-vs-independent-oracle comparison",
+              "oracle_version": "Morrow working tree; Wasmtime 51.0.0",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:05:24.522751+00:00",
+              "details": "4/4 boolean comparison fields true"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:9aaafc26630d0c98",
+            "build_family_id": null,
+            "package_release_id": "main",
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "apk_dex",
@@ -1364,7 +4166,538 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "legacy-android-apk-576228432fd261ab",
+          "evidence_class": "upstream_binary",
+          "sha256": "576228432fd261ab3d34b30ea9d5a23b3d53022e18c98f5b5e2e18b885988f05",
+          "artifact": {
+            "name": "org.schabi.newpipe@0.29.3",
+            "size_bytes": 16980865,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.schabi.newpipe_1017.apk",
+            "revision_or_release": "0.29.3",
+            "repository": "https://github.com/TeamNewPipe/NewPipe",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-or-later"
+          },
+          "collected_at": "2026-12-15T11:19:25.332264+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:25.332264+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:25.332264+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:25.332264+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:be26e645d44fb3ac",
+            "build_family_id": null,
+            "package_release_id": "0.29.3",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-dac55a0d17b1edf7",
+          "evidence_class": "upstream_binary",
+          "sha256": "dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959",
+          "artifact": {
+            "name": "org.fdroid.fdroid@2.0.3",
+            "size_bytes": 12774751,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk",
+            "revision_or_release": "2.0.3",
+            "repository": "https://gitlab.com/fdroid/fdroidclient",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-or-later"
+          },
+          "collected_at": "2026-12-15T11:19:26.789646+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:26.789646+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:26.789646+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:26.789646+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "artifact-family:dac55a0d17b1edf7",
+            "build_family_id": null,
+            "package_release_id": "2.0.3",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-fdd476982cd74f2f",
+          "evidence_class": "upstream_binary",
+          "sha256": "fdd476982cd74f2f00aac12d3683b1fa260a0b2d146411b94e09d773be3a7b56",
+          "artifact": {
+            "name": "com.termux@0.119.0-beta.3",
+            "size_bytes": 114920926,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/com.termux_1022.apk",
+            "revision_or_release": "0.119.0-beta.3",
+            "repository": "https://github.com/termux/termux-app",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-only"
+          },
+          "collected_at": "2026-12-15T11:19:38.511515+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:38.511515+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:38.511515+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:38.511515+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:ab6687a0b40d4c3b",
+            "build_family_id": null,
+            "package_release_id": "0.119.0-beta.3",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-e94bac18cc2c4023",
+          "evidence_class": "upstream_binary",
+          "sha256": "e94bac18cc2c4023b26cc093af6f7583bd34fe2454d23ea1ad50bd5dfdd5131a",
+          "artifact": {
+            "name": "org.mozilla.fennec_fdroid@161.0.0",
+            "size_bytes": 131716555,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.mozilla.fennec_fdroid_1610020.apk",
+            "revision_or_release": "161.0.0",
+            "repository": "https://hg.mozilla.org/mozilla-central/file/tip/mobile/android",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "MPL-2.0"
+          },
+          "collected_at": "2026-12-15T11:20:13.984011+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:13.984011+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:13.984011+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:13.984011+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:9069ecd10d8a997f",
+            "build_family_id": null,
+            "package_release_id": "161.0.0",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-a92205901130f86c",
+          "evidence_class": "upstream_binary",
+          "sha256": "a92205901130f86ca66aaad1d01efe410f2b866282125a560ae2ea224c05df54",
+          "artifact": {
+            "name": "org.kde.kdeconnect_tp@1.37.6",
+            "size_bytes": 7352414,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.kde.kdeconnect_tp_13706.apk",
+            "revision_or_release": "1.37.6",
+            "repository": "https://invent.kde.org/network/kdeconnect-android",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-only"
+          },
+          "collected_at": "2026-12-15T11:19:41.049507+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:41.049507+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:41.049507+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:41.049507+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:275f01ca3c577009",
+            "build_family_id": null,
+            "package_release_id": "1.37.6",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-727693d59c4d678c",
+          "evidence_class": "upstream_binary",
+          "sha256": "727693d59c4d678c046386812a103209a25423460c9d22e38e12460f12402ab6",
+          "artifact": {
+            "name": "org.videolan.vlc@3.7.2",
+            "size_bytes": 51460280,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.videolan.vlc_13070208.apk",
+            "revision_or_release": "3.7.2",
+            "repository": "https://code.videolan.org/videolan/vlc-android",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-only"
+          },
+          "collected_at": "2026-12-15T11:20:06.417719+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:06.417719+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:06.417719+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:06.417719+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:fb623bed1c296867",
+            "build_family_id": null,
+            "package_release_id": "3.7.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-c7056f611c66fc91",
+          "evidence_class": "upstream_binary",
+          "sha256": "c7056f611c66fc91a8e290e18268a0d708e813704f51c66e4af1534d468f6790",
+          "artifact": {
+            "name": "com.ichi2.anki@2.25.3",
+            "size_bytes": 43962488,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/com.ichi2.anki_225033004.apk",
+            "revision_or_release": "2.25.3",
+            "repository": "https://github.com/ankidroid/Anki-Android",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "AGPL-3.0-or-later"
+          },
+          "collected_at": "2026-12-15T11:19:59.120764+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:59.120764+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:59.120764+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:19:59.120764+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:bd7c60301163f2a1",
+            "build_family_id": null,
+            "package_release_id": "2.25.3",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-fdd4218676647140",
+          "evidence_class": "upstream_binary",
+          "sha256": "fdd4218676647140275706018a5e8f7ef94047d73bd40a25c4db75cfc0a11611",
+          "artifact": {
+            "name": "org.tasks@15.14.2",
+            "size_bytes": 25790505,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.tasks_151414.apk",
+            "revision_or_release": "15.14.2",
+            "repository": "https://github.com/tasks/tasks",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-only"
+          },
+          "collected_at": "2026-12-15T11:20:16.989525+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:16.989525+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:16.989525+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:16.989525+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:101e1c8932a11454",
+            "build_family_id": null,
+            "package_release_id": "15.14.2",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-f88374b9113aa9dd",
+          "evidence_class": "upstream_binary",
+          "sha256": "f88374b9113aa9ddba865258bd989eb3ac2ca1577d92e59d6e84228e080674ce",
+          "artifact": {
+            "name": "org.sufficientlysecure.keychain@6.0.4",
+            "size_bytes": 12043256,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.sufficientlysecure.keychain_60400.apk",
+            "revision_or_release": "6.0.4",
+            "repository": "https://github.com/open-keychain/open-keychain",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "GPL-3.0-or-later"
+          },
+          "collected_at": "2026-12-15T11:20:28.823322+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.823322+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.823322+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.823322+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:8d73f2ea277d8c37",
+            "build_family_id": null,
+            "package_release_id": "6.0.4",
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "legacy-android-apk-15465bc845560bd1",
+          "evidence_class": "upstream_binary",
+          "sha256": "15465bc845560bd14bee0e47fc59dc4ed70fa522dc7c94306e2ba4fd89bf40a1",
+          "artifact": {
+            "name": "org.openhab.habdroid@3.21.1",
+            "size_bytes": 8301732,
+            "format": "ANDROID_APK",
+            "architecture": "multi-ABI/unknown"
+          },
+          "source": {
+            "uri": "https://f-droid.org/repo/org.openhab.habdroid_599.apk",
+            "revision_or_release": "3.21.1",
+            "repository": "https://github.com/openhab/openhab-android",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "restricted",
+            "identifier_or_basis": "EPL-2.0"
+          },
+          "collected_at": "2026-12-15T11:20:28.332427+00:00",
+          "analysis_runs": [],
+          "oracle_checks": [
+            {
+              "oracle": "F-Droid index-v2.json",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.332427+00:00",
+              "details": "downloaded APK SHA-256 matched signed-index metadata hash"
+            },
+            {
+              "oracle": "file -b",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.332427+00:00",
+              "details": "Android package (APK), with gradle app-metadata.properties"
+            },
+            {
+              "oracle": "Python zipfile.testzip",
+              "oracle_version": "repository-working-tree",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T11:20:28.332427+00:00",
+              "details": "passed"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "source-project:1b0d4c9f86bccbbe",
+            "build_family_id": null,
+            "package_release_id": "3.21.1",
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "raw_firmware",
