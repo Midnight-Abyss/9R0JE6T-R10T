@@ -24,9 +24,13 @@ def parse_time(value: object) -> bool:
         return False
 
 
-def audit(path: Path, expected_commit: str) -> dict:
+def audit(path: Path, expected_commit: str | None = None) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
+    expected_commit = expected_commit or doc.get("analysis_revision")
     errors, warnings, summaries = [], [], []
+    if not isinstance(expected_commit, str) or len(expected_commit) < 7:
+        errors.append("missing_or_invalid_analysis_revision")
+        expected_commit = ""
     seen_domains, seen_ids = set(), set()
 
     if doc.get("schema_version") != "2.0":
@@ -169,8 +173,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--morrow-commit",
-        required=True,
-        help="Exact Morrow commit whose completed analysis runs count toward readiness",
+        help="Optional override for the pinned analysis_revision in the manifest",
     )
     args = parser.parse_args()
     result = audit(args.manifest, args.morrow_commit)
