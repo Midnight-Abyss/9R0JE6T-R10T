@@ -9278,7 +9278,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9287,7 +9288,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-f203ce333fd076f4",
@@ -9317,7 +9319,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9326,7 +9329,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-bb8e04cecbc4d054",
@@ -9356,7 +9360,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9365,7 +9370,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-88068e92fbb09032",
@@ -9395,7 +9401,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9404,7 +9411,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-85f9f343c4caa00f",
@@ -9434,7 +9442,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9443,7 +9452,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-b339f44e008a888b",
@@ -9473,7 +9483,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9482,7 +9493,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         },
         {
           "evidence_id": "fixture-kmod-aee9697ecf988153",
@@ -9512,7 +9524,8 @@
               "morrow_commit": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
               "engine": "KernelModuleAnalyzer",
               "engine_version": "31a334332f57de8c96f75650ff925b6f6ea63fb5",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:14:23Z"
             }
           ],
           "oracle_checks": [],
@@ -9521,7 +9534,8 @@
             "build_family_id": "kernel-module-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:14:23Z"
         }
       ]
     },
@@ -9865,7 +9879,8 @@
               "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
               "engine": "CoreDumpAnalyzer",
               "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:19:27Z"
             }
           ],
           "oracle_checks": [],
@@ -9874,7 +9889,8 @@
             "build_family_id": "core-dump-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:19:27Z"
         },
         {
           "evidence_id": "fixture-core-f5322238217ec45d",
@@ -9904,7 +9920,8 @@
               "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
               "engine": "CoreDumpAnalyzer",
               "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:19:27Z"
             }
           ],
           "oracle_checks": [],
@@ -9913,7 +9930,8 @@
             "build_family_id": "core-dump-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:19:27Z"
         },
         {
           "evidence_id": "fixture-core-81f141067bacd13f",
@@ -9943,7 +9961,8 @@
               "morrow_commit": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
               "engine": "CoreDumpAnalyzer",
               "engine_version": "58f0375f1ad12a8c45f6c96cce5d6717093b1332",
-              "outcome": "completed"
+              "outcome": "completed",
+              "completed_at": "2026-12-15T19:19:27Z"
             }
           ],
           "oracle_checks": [],
@@ -9952,7 +9971,8 @@
             "build_family_id": "core-dump-fixture-set",
             "package_release_id": null,
             "parent_evidence_ids": []
-          }
+          },
+          "collected_at": "2026-12-15T19:19:27Z"
         }
       ]
     },
