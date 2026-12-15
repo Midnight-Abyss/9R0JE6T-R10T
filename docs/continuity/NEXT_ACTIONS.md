@@ -66,7 +66,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Status:** completed for the 40-row preview; no import performed. Continue license review and independent family expansion before any manifest merge.
 
 ### NQ-013 — Full CI rerun after PR #56
-- **Status:** pending. All jobs must finish successfully on a current main commit; include Python 3.10/3.11/3.12, native builds and platform containment.
+- **Status:** PR #62 Windows pipe fix validates the prior failure. CI run `49666452577` passed all required jobs, including Windows Worker Containment; ground-truth run `49666452591` passed Windows PE, Linux ELF and macOS Mach-O. iOS native qualification `49666452604` remains in progress.
 
 ## Session completion checklist
 - [ ] Refresh main SHA, branches, PRs and workflow runs.
@@ -75,3 +75,6 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - [ ] Acquire and verify JARVIS and OQMD binary-alloy samples; prove source independence and de-duplicate structures.
 - [ ] Do not import live rows without license, lineage and three-family checks.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
+### NQ-025 — Merge Windows worker pipe classification fix
+- **Status:** PR #62 open draft. CI run 49666452577 passed all required jobs; ground-truth run 49666452591 passed Windows PE, Linux ELF and macOS Mach-O. iOS native qualification run 49666452604 is still in progress.
+- **Acceptance:** wait for iOS result, review PR #62 diff and merge after all required checks pass.
