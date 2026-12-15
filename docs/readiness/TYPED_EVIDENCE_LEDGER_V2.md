@@ -39,7 +39,7 @@ The v2 ledger now contains 202 distinct evidence rows:
 - 19 CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten). These remain `generated_fixture` and never count toward real-world floors.
 - 3 Phase Q environment samples (Windows PE, Linux ELF and universal macOS Mach-O host Python executables). Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness.
 
-The auditor now reports **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. This is evidence-domain qualification, not an overall TRL score. The remaining 42 domains are pending because of missing current-revision analysis, insufficient eligible samples, mutable source refs, unverified licensing, or fixture-only coverage. No legacy aggregate count is silently promoted into verified evidence.
+The last successful auditor run, at the 162-row checkpoint, reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The current 202-row ledger requires a fresh audit. The 70 added upstream candidates remain license-unknown and the 30 added generated fixtures are non-real-world evidence, so neither group increases the eligible floor. This is evidence-domain qualification, not an overall TRL score.
 
 Example:
 
