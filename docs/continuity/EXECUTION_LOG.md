@@ -1,3 +1,11 @@
+## 2026-12-16 — Alloy source selector correction and Windows worker CI repair
+
+- **PR #61 run 49665881201:** all offline tests passed; JARVIS archive downloaded with the expected 40,811,489-byte size and MD5; OQMD returned 1,000 entries. The run then failed on an incorrect final guard that expected 30 distinct element pairs overall.
+- **Root cause:** the ten Zenodo records represent only four distinct element pairs (Co-Ce, Fe-Ce, Co-Dy, Mn-Dy). Ten JARVIS plus ten OQMD records therefore produced 24 unique pairs, not 30, even though both computational sources supplied ten unique pairs each and no source-to-source pair overlap.
+- **Correction:** selector now enforces element-disjoint sets across Zenodo, JARVIS and OQMD, rather than requiring 30 total unique pairs. It selects ten disjoint element pairs per computational source and excludes all elements already represented in the earlier source families.
+- **Independent artifact analysis:** JARVIS and OQMD snapshots contained sufficient candidates for ten element-disjoint systems each. The current run `49667389515` is rerunning after the correction; its unit tests and independent pandas oracle tests have passed.
+- **PR #62 Windows fix:** `fix/windows-worker-broken-pipe-20261216` changes Windows pipe polling/result-read handling to classify abrupt child exits as typed worker errors. CI run `49666452577` passed all required jobs, including Windows Worker Containment; ground-truth run `49666452591` passed Windows PE, Linux ELF and macOS Mach-O. iOS native qualification run `49666452604` remains in progress.
+- **No new coverage is counted yet:** until run `49667389515` completes with 60/60 parser agreements, 30 license-verified records, three source families and 4/45 preview audit, the validated live preview remains the earlier 40-record / 40-oracle / 3-of-45 batch.
 ## 2026-12-16 — Three-family binary-alloy acquisition implementation
 
 - **PR #60:** merged at `8c7718c286ece03588bd68783df6b415130a685f`. It introduced pinned JARVIS-DFT 3D Figshare v10 and OQMD REST acquisition helpers.
