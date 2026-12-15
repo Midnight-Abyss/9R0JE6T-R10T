@@ -1,0 +1,100 @@
+# 45-Domain Evidence Coverage Audit — 2026-12-16
+
+## Purpose and interpretation
+
+This report audits the declared evidence counters in the catalog and scope manifest. It does not independently rehash the cloud files or rerun analyzers. The ten-sample floor is interpreted by evidence class: binary-format domains require real upstream artifacts or independently compiled outputs from pinned upstream source; generated fixtures are tracked separately. Scientific/data domains require live, licensed datasets and independent domain validation. Formal mathematics and encodings require exhaustive/property-based vectors with independent reference checks, not upstream binaries.
+
+## Per-domain evidence inventory
+
+| ID | Domain | Kind | Priority | Upstream | Compiled | Generated fixtures | Live records | Synthetic vectors | Current status |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| pe | PE / PE32+ | executable | P0 | 10 | 0 | 0 | 0 | 0 | target_met |
+| elf | ELF | executable | P0 | 12 | 0 | 0 | 0 | 0 | target_met |
+| macho | Mach-O | executable | P0 | 10 | 0 | 0 | 0 | 0 | target_met |
+| macho_fat | Fat / Universal Mach-O | executable | P0 | 0 | 0 | 10 | 0 | 0 | target_met |
+| coff | COFF | object | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| aout | a.out | legacy_executable | P2 | 3 | 0 | 7 | 0 | 0 | shortfall |
+| com | COM | legacy_executable | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| ne | NE | legacy_executable | P2 | 2 | 0 | 8 | 0 | 0 | shortfall |
+| le_lx | LE/LX | legacy_executable | P2 | 5 | 0 | 5 | 0 | 0 | shortfall |
+| xbe | XBE | console_executable | P3 | 3 | 10 | 10 | 0 | 0 | target_met |
+| xex | XEX | console_executable | P3 | 10 | 0 | 0 | 0 | 0 | target_met |
+| static_archive | Static archives .a/.lib | library | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| shared_library | Shared libraries .so/.dll/.dylib | library | P0 | 0 | 0 | 10 | 0 | 0 | target_met |
+| jvm_class | JVM class | runtime | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| jvm_jar | JAR | runtime | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| dotnet | .NET CIL / PE CLI | runtime | P0 | 10 | 0 | 0 | 0 | 0 | target_met |
+| wasm | WebAssembly | runtime | P0 | 10 | 0 | 0 | 0 | 0 | target_met |
+| apk_dex | Android APK / DEX / ART | runtime | P0 | 10 | 0 | 0 | 0 | 0 | target_met |
+| raw_firmware | Raw firmware / flash / ROM / IMG | firmware | P0 | 11 | 0 | 10 | 0 | 0 | target_met |
+| uf2 | UF2 | firmware | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| intel_hex | Intel HEX | firmware | P1 | 7 | 0 | 10 | 0 | 0 | target_met |
+| srec | Motorola S-record | firmware | P1 | 17 | 0 | 10 | 0 | 0 | target_met |
+| dtb | Device Tree Blob | firmware | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| ebpf | eBPF bytecode | kernel | P0 | 3 | 0 | 10 | 0 | 0 | target_met |
+| kernel_modules | Kernel modules .ko/.kext | kernel | P1 | 3 | 0 | 7 | 0 | 0 | shortfall |
+| core_dump | Core dumps .core/.dmp | memory | P1 | 7 | 0 | 3 | 0 | 0 | shortfall |
+| pic_shellcode | PIC / shellcode | code_fragment | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| bcd | Weighted BCD 8421 | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| weighted_codes | 2421 / 5421 and weighted codes | encoding | P2 | 0 | 0 | 20 | 0 | 0 | target_met |
+| gray | Gray code | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| excess3 | Excess-3 | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| ascii | ASCII | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| ebcdic | EBCDIC | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| unicode | UTF-8 / UTF-16 | encoding | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| parity | Parity codes | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| hamming | Hamming codes | encoding | P2 | 0 | 0 | 10 | 0 | 0 | target_met |
+| binary_blob | BINARY / VARBINARY / BLOB | data | P1 | 0 | 0 | 10 | 0 | 0 | target_met |
+| binary_stars | Binary star systems | scientific | P3 | 0 | 0 | 0 | 10 | 0 | target_met |
+| binary_pulsars | Binary pulsars / compact binaries | scientific | P3 | 0 | 0 | 0 | 10 | 0 | target_met |
+| binary_math | Base-2 numbers and binary operations | mathematics | P2 | 0 | 0 | 0 | 0 | 10 | target_met |
+| binary_relations | Binary relations | mathematics | P3 | 0 | 0 | 0 | 0 | 10 | target_met |
+| binary_trees | Binary trees / heaps | mathematics | P2 | 0 | 0 | 0 | 0 | 10 | target_met |
+| binary_compounds | Binary compounds | materials | P3 | 0 | 0 | 0 | 10 | 0 | target_met |
+| binary_alloys | Binary alloys | materials | P3 | 0 | 0 | 0 | 10 | 0 | target_met |
+| binary_options | Binary options | finance | P3 | 0 | 0 | 0 | 0 | 10 | target_met |
+
+## Evidence policy correction
+
+- Never add upstream, compiled, generated, malformed, live-domain and synthetic counts into one readiness number.
+- For executable/object/library/runtime/firmware/kernel/memory/raw-code domains, count upstream artifacts separately from independently compiled artifacts and generated fixtures.
+- A compiled sample counts as an upstream-source artifact only when the source repository, immutable revision, build recipe, toolchain, build result and output hash are retained.
+- For headerless formats such as DOS COM, use source provenance and trusted metadata; filename extension alone is not a reliable format oracle.
+- For scientific/material/financial domains, use licensed source datasets, dataset version, schema, units, uncertainty, source record identifiers and independent domain checks.
+- For encodings and mathematical domains, prefer exhaustive finite-state coverage where feasible, property-based tests, formal invariants and independent reference implementations.
+- A sample only counts as analyzed when its hash, Morrow revision, engine version, configuration, result status and resource-limit outcome are recorded.
+- Malformed and adversarial inputs are essential regression evidence but do not count toward valid real-world sample floors.
+
+## Initial acquisition priorities
+
+### Priority A — real-world coverage absent
+
+Universal Mach-O, COFF, COM, static archives, shared libraries, JVM class, JAR, UF2, DTB and PIC/code-fragment corpora have no upstream or upstream-source compiled artifacts recorded in the current scope manifest.
+
+### Priority B — expand incomplete real-world sets
+
+a.out (3), NE (2), LE/LX (5), Intel HEX (7), eBPF (3), kernel modules (3), and core dumps (7) are below ten recorded upstream/compiled artifacts. Preserve existing generated fixtures separately.
+
+### Priority C — diversify existing batches
+
+PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record meet or exceed ten recorded upstream/compiled artifacts, but still require architecture/vendor/compiler/version diversity, independent hash verification and deeper semantic-oracle coverage.
+
+## Manifest defects and corrective work
+
+1. Replace aggregate `current_evidence_units` with typed counters and per-domain policies.
+2. Recompute status from the policy; do not trust manually assigned `target_met`.
+3. Add `verified_sha256_count`, `provenance_complete_count`, `analyzed_by_current_revision_count`, `oracle_checked_count`, `oracle_agreement_count`, `unresolved_disagreement_count`, and `valid_sample_count`.
+4. Record per-artifact immutable source URL, repository, commit/release, license evidence, acquisition timestamp, SHA-256, size, architecture/variant, analyzer revision and oracle results.
+5. Require a family/split-group identity derived from source and build lineage, not just file hash.
+6. Keep all training labels unreviewed until a named adjudication process records evidence, reviewer, criteria and confidence.
+
+## Exit criteria
+
+A domain reaches its initial evidence floor only when ten distinct, provenance-complete, hash-verified real-world artifacts have been analyzed by the current Morrow revision. For compiled samples, require independently reproducible builds from pinned source. This floor is a starting point, not proof of broad domain coverage or TRL qualification.
+
+## Source manifests
+
+- `capabilities/catalog.json`
+- `training_data/manifests/scope_45x10.json`
+- `training_data/manifest.json`
+- `training_data/quality_report.md`
