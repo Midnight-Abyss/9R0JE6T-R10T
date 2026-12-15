@@ -32,7 +32,7 @@ artifact_summary, format_summary, analysis_observation, candidate_finding, adjud
 - `seed/v0.3-fixtures/records.jsonl` contains six deterministic records for three Git-tracked Morrow-owned x86_64 ELF fixtures: no-frame-pointer, stripped, and unstripped variants.
 - `seed/v0.3-fixtures/manifest.json` records the artifact SHA-256 values, sizes, architecture, source paths, builder revision, and format counts.
 - `scripts/build_fixture_corpus.py` enumerates only Git-tracked binary fixtures under `tests/fixtures`; it never copies their bytes into the dataset output.
-- Reproduce with `SOURCE_DATE_EPOCH=0 .venv/bin/python scripts/build_fixture_corpus.py`. The fixed timestamp makes normalized records byte-for-byte reproducible for a fixed source revision and artifact set.
+- Reproduce with `.venv/bin/python scripts/build_fixture_corpus.py`. The default timestamp is derived from the checked-out source commit; set `SOURCE_DATE_EPOCH=0` for a fixed-epoch deterministic test. Related no-frame-pointer, stripped, and unstripped variants share one `split_group` to prevent train/test leakage.
 - These records describe fixture identity and magic bytes only. They do not encode parser correctness, vulnerability status, or a verified-negative claim.
 - The three ELF fixture binaries already exist as first-party test assets in the repository. This does not authorize adding third-party binaries; third-party raw artifacts remain excluded by default.
 
