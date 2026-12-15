@@ -5,7 +5,7 @@
 **Active follow-up branch:** `research/continuity-20261216`  
 **Last merged research PR:** [#50 — Research: expand upstream corpus and qualify live domain data](https://github.com/Midnight-Abyss/Morrow/pull/50)  
 **PR #50 merge commit:** `b191497b6732b98d03cb5212b889c424f4cbaddb`  
-**Current follow-up PR:** not yet opened at this snapshot  
+**Current follow-up PR:** [#51 — Follow-up: stabilize live-data oracle and execution continuity](https://github.com/Midnight-Abyss/Morrow/pull/51), open draft  
 **Base branch:** `main`  
 **Status:** ongoing research / implementation; not release-ready; no formal TRL assigned.
 
