@@ -10,13 +10,14 @@ import argparse
 import csv
 import hashlib
 import json
+import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from reverse_forge.live_domain_data import validate_live_domain_dataset
 
-ANALYSIS_REVISION = "e6a7ed187b13ec8b007bf713b6db50d06f40cd48"
 DOI = "10.5281/zenodo.7540840"
 
 SOURCE_NAMES = {
@@ -51,6 +52,8 @@ def parse_csv_payload(snapshot_path: Path, row_index: int) -> dict:
 
 
 def pandas_csv_payload(snapshot_path: Path, row_index: int) -> dict:
+    import pandas as pd
+
     frame = pd.read_csv(snapshot_path, dtype=str, keep_default_na=False)
     if row_index < 0 or row_index >= len(frame):
         raise ValueError(f"pandas_csv_row_out_of_range:{row_index}")
@@ -109,13 +112,32 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
     return checks
 
 
+def resolve_analysis_revision(explicit: str | None = None) -> str:
+    if explicit:
+        return explicit
+    github_sha = os.environ.get("GITHUB_SHA")
+    if github_sha:
+        return github_sha
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    revision = result.stdout.strip()
+    if not revision:
+        raise RuntimeError("unable_to_resolve_checked_out_analysis_revision")
+    return revision
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--jsonl", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--analysis-revision", default=ANALYSIS_REVISION)
+    parser.add_argument("--analysis-revision", help="Exact commit of the checked-out Morrow analyzer")
     args = parser.parse_args()
+    args.analysis_revision = resolve_analysis_revision(args.analysis_revision)
 
     errors = validate_live_domain_dataset(args.manifest, args.jsonl, verify_files=True)
     if errors:
