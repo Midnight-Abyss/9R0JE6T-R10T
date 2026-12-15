@@ -22,7 +22,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -37,7 +38,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": [
         {
@@ -204,7 +206,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": [
         {
@@ -508,7 +511,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -523,7 +527,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -538,7 +543,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -553,7 +559,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -568,7 +575,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -583,7 +591,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -598,7 +607,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -613,7 +623,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -628,7 +639,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -643,7 +655,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -658,7 +671,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -673,7 +687,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -688,7 +703,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -703,7 +719,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -718,7 +735,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -733,7 +751,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -748,7 +767,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -763,7 +783,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -778,7 +799,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -793,7 +815,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -808,7 +831,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -823,7 +847,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -838,7 +863,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -853,7 +879,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -867,7 +894,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -881,7 +909,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -895,7 +924,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -909,7 +939,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -923,7 +954,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -937,7 +969,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -951,7 +984,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -965,7 +999,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -979,7 +1014,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -993,7 +1029,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1007,7 +1044,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1021,7 +1059,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1035,7 +1074,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1049,7 +1089,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1063,7 +1104,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1077,7 +1119,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1091,7 +1134,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     },
@@ -1105,7 +1149,8 @@
         "minimum_distinct_evidence": 10,
         "minimum_analyzed_evidence": 10,
         "minimum_oracle_checked": 10,
-        "license_required": true
+        "license_required": true,
+        "maximum_oracle_disagreements": 0
       },
       "evidence": []
     }
