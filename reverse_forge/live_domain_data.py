@@ -2,7 +2,11 @@
 from __future__ import annotations
 import csv
 import hashlib
+import io
 import json
+import math
+import re
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -127,3 +131,194 @@ def collect_gaia_records(fetch, add, snapshots: dict, requested_url: str, altern
             row,
         )
     return {"snapshot_name": snapshot_name, "source_url": source["url"], "records_added": 10}
+
+METALLIC_ELEMENTS = set("""
+Li Be Na Mg Al K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi
+""".split())
+
+JARVIS_FIGSHARE_URL = "https://ndownloader.figshare.com/files/38521619"
+JARVIS_FIGSHARE_DOI = "10.6084/m9.figshare.6815699.v10"
+JARVIS_FIGSHARE_MD5 = "fb3e1eb80339a70ff313af1c644c1777"
+JARVIS_FIGSHARE_BYTES = 40811489
+OQMD_QUERY_URL = (
+    "https://oqmd.org/oqmdapi/formationenergy?"
+    "fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic"
+    "&filter=ntypes%3D2%20AND%20stability%3C0.1"
+    "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
+)
+
+
+def parse_binary_metal_pair(formula: str) -> tuple[str, str] | None:
+    """Return a sorted pair only for simple formulas containing exactly two metals."""
+    if not isinstance(formula, str) or not re.fullmatch(r"(?:[A-Z][a-z]?\d*(?:\.\d+)?)+" , formula.strip()):
+        return None
+    elements = re.findall(r"[A-Z][a-z]?", formula.strip())
+    unique = sorted(set(elements))
+    if len(unique) != 2 or not set(unique) <= METALLIC_ELEMENTS:
+        return None
+    return unique[0], unique[1]
+
+
+def _finite_number(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def jarvis_binary_payload(row: dict) -> dict | None:
+    atoms = row.get("atoms") or {}
+    elements = sorted(set(str(value) for value in atoms.get("elements", []) if value))
+    if len(elements) != 2 or not set(elements) <= METALLIC_ELEMENTS:
+        return None
+    ehull = _finite_number(row.get("ehull"))
+    if ehull is None or ehull > 0.1:
+        return None
+    formula = row.get("formula")
+    if not formula:
+        counts = {element: atoms.get("elements", []).count(element) for element in elements}
+        formula = "".join(element + (str(counts[element]) if counts[element] > 1 else "") for element in elements)
+    payload = {
+        "source_record_id": str(row.get("jid")),
+        "formula": str(formula),
+        "elements": elements,
+        "element_pair": "-".join(elements),
+        "ehull_eV_per_atom": ehull,
+    }
+    for source_key, target_key in (
+        ("formation_energy_peratom", "formation_energy_eV_per_atom"),
+        ("optb88vdw_bandgap", "band_gap_eV"),
+    ):
+        number = _finite_number(row.get(source_key))
+        if number is not None:
+            payload[target_key] = number
+    spacegroup = row.get("spg") or row.get("spacegroup")
+    if spacegroup not in (None, ""):
+        payload["spacegroup"] = str(spacegroup)
+    return payload
+
+
+def oqmd_binary_payload(row: dict) -> dict | None:
+    formula = str(row.get("name") or "")
+    pair = parse_binary_metal_pair(formula)
+    stability = _finite_number(row.get("stability"))
+    if pair is None or stability is None or stability > 0.1:
+        return None
+    payload = {
+        "source_record_id": str(row.get("entry_id")),
+        "formula": formula,
+        "elements": list(pair),
+        "element_pair": "-".join(pair),
+        "stability_eV_per_atom": stability,
+    }
+    for source_key, target_key in (
+        ("delta_e", "formation_energy_eV_per_atom"),
+        ("band_gap", "band_gap_eV"),
+    ):
+        number = _finite_number(row.get(source_key))
+        if number is not None:
+            payload[target_key] = number
+    if row.get("spacegroup") not in (None, ""):
+        payload["spacegroup"] = str(row["spacegroup"])
+    if row.get("composition_generic") not in (None, ""):
+        payload["composition_generic"] = str(row["composition_generic"])
+    return payload
+
+
+def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Acquire ten stable metallic binary entries from pinned JARVIS-DFT 3D Figshare v10."""
+    snapshot_name = "jarvis_dft_3d_v10.zip"
+    raw = fetch(JARVIS_FIGSHARE_URL, snapshot_name, reject_markers=("Access denied", "File not found"))
+    if len(raw) != JARVIS_FIGSHARE_BYTES or hashlib.md5(raw).hexdigest() != JARVIS_FIGSHARE_MD5:
+        raise ValueError("jarvis_figshare_v10_snapshot_integrity_mismatch")
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        member = next((name for name in archive.namelist() if name.endswith(".json")), None)
+        if member is None:
+            raise ValueError("jarvis_figshare_v10_json_member_missing")
+        rows = json.loads(archive.read(member).decode("utf-8"))
+    if not isinstance(rows, list):
+        raise ValueError("jarvis_figshare_v10_expected_json_array")
+    candidates = []
+    for row in rows:
+        payload = jarvis_binary_payload(row)
+        if payload is None:
+            continue
+        pair = tuple(payload["elements"])
+        if pair in excluded_pairs:
+            continue
+        candidates.append((payload["ehull_eV_per_atom"], pair, payload))
+    selected = []
+    seen_pairs = set(excluded_pairs)
+    for _, pair, payload in sorted(candidates, key=lambda item: (item[0], item[1], item[2]["source_record_id"])):
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        selected.append(payload)
+        if len(selected) == 10:
+            break
+    if len(selected) != 10:
+        raise ValueError(f"jarvis_insufficient_distinct_metallic_binary_pairs:{len(selected)}")
+    for payload in selected:
+        add(
+            "binary_alloys",
+            "jarvis-" + payload["source_record_id"],
+            "computational_materials_record",
+            JARVIS_FIGSHARE_URL,
+            snapshot_name,
+            "CC-BY-4.0",
+            payload,
+            source_name="JARVIS-DFT 3D",
+            source_revision_or_release=JARVIS_FIGSHARE_DOI,
+            source_family_id="jarvis_dft_3d:figshare:6815699:v10",
+        )
+    return {tuple(payload["elements"]) for payload in selected}
+
+
+def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Acquire ten stable metallic binary entries from a hash-pinned OQMD REST response."""
+    snapshot_name = "oqmd_binary_metallic.json"
+    raw = fetch(
+        OQMD_QUERY_URL,
+        snapshot_name,
+        reject_markers=('"response_message": "ERROR"', "Internal Server Error", "Service Unavailable"),
+    )
+    document = json.loads(raw.decode("utf-8"))
+    rows = document.get("data")
+    if not isinstance(rows, list):
+        raise ValueError("oqmd_response_missing_data_array")
+    candidates = []
+    for row in rows:
+        payload = oqmd_binary_payload(row)
+        if payload is None:
+            continue
+        pair = tuple(payload["elements"])
+        if pair in excluded_pairs:
+            continue
+        candidates.append((payload["stability_eV_per_atom"], pair, payload))
+    selected = []
+    seen_pairs = set(excluded_pairs)
+    for _, pair, payload in sorted(candidates, key=lambda item: (item[0], item[1], item[2]["source_record_id"])):
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        selected.append(payload)
+        if len(selected) == 10:
+            break
+    if len(selected) != 10:
+        raise ValueError(f"oqmd_insufficient_distinct_metallic_binary_pairs:{len(selected)}")
+    source_revision = "api-snapshot-sha256:" + snapshots[snapshot_name]["sha256"]
+    for payload in selected:
+        add(
+            "binary_alloys",
+            "oqmd-" + payload["source_record_id"],
+            "computational_materials_record",
+            OQMD_QUERY_URL,
+            snapshot_name,
+            "CC-BY-4.0",
+            payload,
+            source_name="Open Quantum Materials Database (OQMD)",
+            source_revision_or_release=source_revision,
+            source_family_id="oqmd:rest-api:2026",
+        )
+    return {tuple(payload["elements"]) for payload in selected}
