@@ -323,7 +323,7 @@ pub fn parse_android_resource_table(d: &[u8]) -> AndroidResourceTable {
             }
         } else if child_kind == RES_TABLE_PACKAGE_TYPE {
             result.package_count += 1;
-            if let Err(e) = parse_package(
+            let parsed = parse_package(
                 d,
                 q,
                 child_header,
@@ -331,14 +331,15 @@ pub fn parse_android_resource_table(d: &[u8]) -> AndroidResourceTable {
                 &global,
                 &mut result.entries,
                 &mut parse_stats,
-            ) {
+            );
+            result.skipped_non_default_configs = parse_stats.skipped_non_default_configs;
+            result.skipped_complex_entries = parse_stats.skipped_complex_entries;
+            if let Err(e) = parsed {
                 result.errors.push(e);
             }
         }
         q += child_size;
     }
-    result.skipped_non_default_configs = parse_stats.skipped_non_default_configs;
-    result.skipped_complex_entries = parse_stats.skipped_complex_entries;
     result.global_string_count = global.len();
     if result.package_count != package_count {
         result.errors.push("package_count_mismatch".into());
