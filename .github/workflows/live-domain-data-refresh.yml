@@ -31,8 +31,6 @@ jobs:
   refresh-and-qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      MORROW_DOMAIN_DATA_DIR: ${{ runner.temp }}/morrow-live-domain
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,8 +47,8 @@ jobs:
       - name: Verify source snapshots, record counts and label guardrails
         run: |
           python scripts/validate_live_domain_manifest.py \
-            --manifest "$MORROW_DOMAIN_DATA_DIR/live_domain_manifest.json" \
-            --jsonl "$MORROW_DOMAIN_DATA_DIR/live_domain_samples.jsonl"
+            --manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
+            --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl"
       - name: Create typed per-record evidence and independent parser comparisons
         run: |
           python scripts/qualify_live_domain_records.py \
