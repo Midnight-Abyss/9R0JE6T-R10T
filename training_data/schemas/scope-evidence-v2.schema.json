@@ -108,7 +108,8 @@
                   "upstream_binary",
                   "reproducible_build",
                   "live_dataset",
-                  "formal_vector"
+                  "formal_vector",
+                  "compiled_upstream_source"
                 ]
               }
             },
@@ -168,7 +169,8 @@
             "malformed_adversarial",
             "live_dataset",
             "formal_vector",
-            "environment_sample"
+            "environment_sample",
+            "compiled_upstream_source"
           ]
         },
         "sha256": {
@@ -234,8 +236,16 @@
           "additionalProperties": false
         },
         "collected_at": {
-          "type": "string",
-          "format": "date-time"
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "string",
+              "format": "date"
+            }
+          ]
         },
         "analysis_runs": {
           "type": "array",
@@ -391,6 +401,45 @@
             "properties": {
               "evidence_class": {
                 "const": "reproducible_build"
+              }
+            },
+            "required": [
+              "evidence_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "required": [
+                  "uri",
+                  "revision_or_release",
+                  "repository",
+                  "build_recipe",
+                  "toolchain"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "build_recipe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "evidence_class": {
+                "const": "compiled_upstream_source"
               }
             },
             "required": [
