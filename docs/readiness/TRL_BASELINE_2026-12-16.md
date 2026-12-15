@@ -109,5 +109,5 @@ A typed v2 evidence ledger has now been added:
 - `tests/test_audit_scope_evidence.py`
 - `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md`
 
-The ledger starts with 45 domains and zero imported evidence rows. This is intentional: legacy aggregate counters and catalog prose are not promoted to verified artifact-level evidence. The auditor requires distinct SHA-256 identities, provenance, verified license status, a completed analyzer run at the exact manifest-pinned analyzer revision, and separate oracle observations. Therefore its initial readiness result is expected to be 0/45 until artifact-level migration is performed.
+The ledger contains 45 domain policies and 19 imported CI-generated fixture records across PE, ELF and Mach-O. It contains no eligible real-world evidence rows. This is intentional: legacy aggregate counters and catalog prose are not promoted to verified artifact-level evidence. The auditor requires distinct SHA-256 identities, provenance, verified license status, a completed analyzer run at the exact manifest-pinned analyzer revision, and separate oracle observations. Therefore its initial readiness result is expected to be 0/45 until artifact-level migration is performed.
 
