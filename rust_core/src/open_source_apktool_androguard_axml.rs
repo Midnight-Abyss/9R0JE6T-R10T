@@ -224,8 +224,10 @@ pub(crate) fn parse_pool(d: &[u8], base: usize, size: usize) -> Result<Vec<Strin
                 return Err("utf16_string_out_of_bounds_or_unterminated".into());
             }
             let words: Vec<u16> = d[p..end]
-                .chunks_exact(2)
-                .map(|x| u16::from_le_bytes([x[0], x[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|x| u16::from_le_bytes(*x))
                 .collect();
             String::from_utf16(&words).map_err(|_| "invalid_utf16_string")?
         };
@@ -368,7 +370,7 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
         return empty("invalid_axml_root_chunk");
     }
     let total = u32at(data, 4).unwrap_or(0) as usize;
-    if total < 8 || total != data.len() || total % 4 != 0 {
+    if total < 8 || total != data.len() || !total.is_multiple_of(4) {
         return empty("axml_declared_size_out_of_bounds");
     }
     let mut pool: Vec<String> = vec![];
@@ -388,9 +390,9 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
         let hs = u16at(data, pos + 2).unwrap() as usize;
         let sz = u32at(data, pos + 4).unwrap() as usize;
         if hs < 8
-            || hs % 4 != 0
+            || !hs.is_multiple_of(4)
             || sz < hs
-            || sz % 4 != 0
+            || !sz.is_multiple_of(4)
             || pos.checked_add(sz).filter(|e| *e <= total).is_none()
         {
             errors.push(format!("invalid_chunk_bounds_at_{pos}"));
@@ -404,7 +406,7 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
             },
             RES_XML_RESOURCE_MAP_TYPE => {
                 let payload_size = sz - hs;
-                if payload_size % 4 != 0 || payload_size / 4 > MAX_STRINGS {
+                if !payload_size.is_multiple_of(4) || payload_size / 4 > MAX_STRINGS {
                     errors.push("resource_map_misaligned_or_oversized".into());
                 } else if !resource_map.is_empty() {
                     errors.push("duplicate_resource_map".into());
@@ -450,8 +452,8 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
                 let mut attrs = vec![];
                 if let Some(base) = base {
                     let table_end =
-                        base.checked_add(count.checked_mul(attr_size).unwrap_or(usize::MAX));
-                    if table_end.map_or(true, |x| x > end) {
+                        base.checked_add(count.saturating_mul(attr_size));
+                    if table_end.is_none_or(|x| x > end) {
                         errors.push("attribute_table_out_of_bounds".into());
                     } else {
                         for i in 0..count {

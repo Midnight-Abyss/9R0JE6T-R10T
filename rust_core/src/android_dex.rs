@@ -63,7 +63,7 @@ fn section(d: &[u8], count: u32, off: u32, width: usize) -> Result<(), String> {
     if count == 0 {
         return Ok(());
     }
-    if off == 0 || off as usize % 4 != 0 {
+    if off == 0 || !(off as usize).is_multiple_of(4) {
         return Err("dex_section_offset_invalid".into());
     }
     let end = (off as usize)
@@ -775,7 +775,7 @@ pub fn analyze_dex(d: &[u8]) -> DexAnalysis {
         let mut security_api_names = BTreeSet::new();
         for (method_idx, code_off) in method_to_code {
             let p = code_off as usize;
-            if p % 4 != 0
+            if !p.is_multiple_of(4)
                 || p < data_off as usize
                 || p.checked_add(16)
                     .filter(|e| *e <= data_section_end)

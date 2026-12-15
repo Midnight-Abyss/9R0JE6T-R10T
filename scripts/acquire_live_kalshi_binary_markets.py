@@ -40,13 +40,14 @@ if not isinstance(markets,list):
     raise RuntimeError("kalshi_response_missing_markets")
 excluded=("election","president","senate","congress","governor","politician","game","overtime","tie","winner","score","goal","match","team","champion","quarter","inning","set")
 selected=[]
-seen_events=set()\nseen_titles=set()
+seen_events=set()
+seen_titles=set()
 for market in markets:
     title=str(market.get("title") or "")
     if any(word in title.lower() for word in excluded):
         continue
     event=market.get("event_ticker") or market.get("ticker")
-    if event in seen_events:
+    if event in seen_events or title in seen_titles:
         continue
     def price(key, fallback=None):
         value=market.get(key)
@@ -91,6 +92,7 @@ for market in markets:
       "execution_status":"not_executed","orders_placed":False
     })
     seen_events.add(event)
+    seen_titles.add(title)
     if len(selected)>=10:
         break
 if len(selected)<10:

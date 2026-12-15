@@ -86,6 +86,12 @@ fn decode_value(data_type: u8, data: u32, global: &[String]) -> ResourceValue {
     }
 }
 
+#[derive(Default)]
+struct PackageParseStats {
+    skipped_non_default_configs: usize,
+    skipped_complex_entries: usize,
+}
+
 fn parse_package(
     d: &[u8],
     p: usize,
@@ -93,8 +99,7 @@ fn parse_package(
     size: usize,
     global: &[String],
     entries: &mut BTreeMap<u32, ResourceEntry>,
-    skipped_non_default_configs: &mut usize,
-    skipped_complex_entries: &mut usize,
+    stats: &mut PackageParseStats,
 ) -> Result<(), String> {
     if header < 284 {
         return Err("package_header_too_small".into());
@@ -149,7 +154,7 @@ fn parse_package(
             }
             let config = &d[q + 24..q + 20 + config_size];
             if config.iter().any(|b| *b != 0) {
-                *skipped_non_default_configs += 1;
+                stats.skipped_non_default_configs += 1;
                 q += child_size;
                 continue;
             }
@@ -237,7 +242,7 @@ fn parse_package(
                     return Err("invalid_resource_entry_size".into());
                 }
                 if entry_flags & 0x0001 != 0 {
-                    *skipped_complex_entries += 1;
+                    stats.skipped_complex_entries += 1;
                     continue;
                 }
                 let vp = ep + entry_size;
@@ -297,6 +302,7 @@ pub fn parse_android_resource_table(d: &[u8]) -> AndroidResourceTable {
         return result;
     }
     let mut global: Vec<String> = Vec::new();
+    let mut parse_stats = PackageParseStats::default();
     let mut q = header;
     let mut saw_global_pool = false;
     while q < size {
@@ -317,16 +323,18 @@ pub fn parse_android_resource_table(d: &[u8]) -> AndroidResourceTable {
             }
         } else if child_kind == RES_TABLE_PACKAGE_TYPE {
             result.package_count += 1;
-            if let Err(e) = parse_package(
+            let parsed = parse_package(
                 d,
                 q,
                 child_header,
                 child_size,
                 &global,
                 &mut result.entries,
-                &mut result.skipped_non_default_configs,
-                &mut result.skipped_complex_entries,
-            ) {
+                &mut parse_stats,
+            );
+            result.skipped_non_default_configs = parse_stats.skipped_non_default_configs;
+            result.skipped_complex_entries = parse_stats.skipped_complex_entries;
+            if let Err(e) = parsed {
                 result.errors.push(e);
             }
         }

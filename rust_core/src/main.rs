@@ -203,7 +203,6 @@ fn main() {
             if !dex.valid {
                 process::exit(2);
             }
-            return;
         }
         "arsc-decode" => {
             let arsc_data = if data.starts_with(b"PK\x03\x04") {
