@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "collected_at_utc": "2026-12-15",
+  "sample_count": 1,
+  "source_repository": "https://github.com/XboxDev/ghidra-xbe",
+  "source_path": "tests/xbefiles/triangle.xbe",
+  "upstream_note": "triangle.xbe.readme attributes the binary to the XboxDev/nxdk samples/triangle example and identifies the source commit f998bdca9e7a7d2360ab3d464c91ff45745b111a.",
+  "license_status": "Binary redistribution rights not independently established; local research copy only.",
+  "samples": [
+    {
+      "name": "triangle.xbe",
+      "size": 163840,
+      "sha256": "420d47ee31063ba6bcc2f6836c87467b46f5ad074b380ef115e0e16042d81eeb",
+      "format_identification": "file(1): Microsoft Xbox executable",
+      "morrow_result": {
+        "format": "Xbox XBE",
+        "certificate_file_offset": 376,
+        "certificate_size": 464,
+        "title_id": 4294901762,
+        "title_name": "triangle",
+        "section_count": 7,
+        "retail_entry_point_candidate": 223008,
+        "warnings": []
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    }
+  ]
+}
