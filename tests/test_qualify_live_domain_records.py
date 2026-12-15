@@ -3,10 +3,35 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from reverse_forge.live_domain_data import parse_vizier_tsv
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "qualify_live_domain_records.py"
 SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
+class VizieRParsingTests(unittest.TestCase):
+    def test_parses_header_data_and_skips_units_and_separator_rows(self):
+        payload = """#Table I/357/tbosb1
+Source\tNSSmodel\tConfPersp
+-----\t--------\t---------
+\t\t
+1234567890123456789\tSB1\t0.99
+9876543210987654321\tSB1\t0.98
+"""
+        header, rows = parse_vizier_tsv(payload)
+        self.assertEqual(header, ["Source", "NSSmodel", "ConfPersp"])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["Source"], "1234567890123456789")
+
+    def test_empty_or_error_response_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "vizier_expected_header_not_found"):
+            parse_vizier_tsv("# no table selected\\nERROR: unknown table\\n")
+
+    def test_header_without_data_rows_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "vizier_header_found_but_no_data_rows"):
+            parse_vizier_tsv("Source\\tNSSmodel\\n-----\\t--------\\n")
+
 
 @unittest.skipUnless(importlib.util.find_spec('pandas'), 'pandas optional dependency is not installed')
 class LiveDomainEvidenceTests(unittest.TestCase):
