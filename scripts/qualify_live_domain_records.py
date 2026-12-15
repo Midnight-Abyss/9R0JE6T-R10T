@@ -55,6 +55,9 @@ def pandas_csv_payload(snapshot_path: Path, row_index: int) -> dict:
     import pandas as pd
 
     frame = pd.read_csv(snapshot_path, dtype=str, keep_default_na=False)
+    # pandas names an empty CSV header "Unnamed: 0"; stdlib csv keeps it as "".
+    # Normalize this parser-specific label so both independent parsers compare the same source field.
+    frame.columns = ["" if str(column).startswith("Unnamed:") else column for column in frame.columns]
     if row_index < 0 or row_index >= len(frame):
         raise ValueError(f"pandas_csv_row_out_of_range:{row_index}")
     row = frame.iloc[row_index].to_dict()
