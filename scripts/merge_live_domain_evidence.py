@@ -55,13 +55,19 @@ def merge_live_evidence(
     evidence_document: dict,
     snapshot_dir: Path,
 ) -> tuple[dict, dict]:
+    records = evidence_document.get("evidence", [])
+    if len(records) != evidence_document.get("record_count"):
+        raise ValueError("live_evidence_record_count_mismatch")
+    domain_map = {domain["capability_id"]: domain for domain in manifest["domains"]}
+    live_domain_ids = {evidence_domain(item["evidence_id"]) for item in records}
+    if not live_domain_ids or not live_domain_ids <= set(domain_map):
+        raise ValueError("live_evidence_contains_unknown_or_empty_domains")
     live_revisions = {
-        domain.get("analysis_revision", manifest["analysis_revision"])
-        for domain in manifest["domains"]
-        if "live_dataset" in domain.get("evidence_policy", {}).get("required_classes", [])
+        domain_map[domain_id].get("analysis_revision", manifest["analysis_revision"])
+        for domain_id in live_domain_ids
     }
     if len(live_revisions) != 1:
-        raise ValueError("live_domain_revision_pins_must_be_identical")
+        raise ValueError("live_evidence_domain_revision_pins_must_be_identical")
     expected_live_revision = next(iter(live_revisions))
     if evidence_document.get("analysis_revision") != expected_live_revision:
         raise ValueError("live_evidence_analysis_revision_mismatch")
@@ -95,7 +101,7 @@ def merge_live_evidence(
             raise ValueError(f"duplicate_live_sample:{key}")
         sample_map[key] = sample
 
-    domains = {domain["capability_id"]: domain for domain in manifest["domains"]}
+    domains = domain_map
     existing_ids = {
         evidence["evidence_id"]
         for domain in manifest["domains"]
@@ -112,9 +118,6 @@ def merge_live_evidence(
     by_license = Counter()
     by_oracle = Counter()
 
-    records = evidence_document.get("evidence", [])
-    if len(records) != evidence_document.get("record_count"):
-        raise ValueError("live_evidence_record_count_mismatch")
     if len(samples) != len(records):
         raise ValueError("live_sample_count_mismatch")
 
