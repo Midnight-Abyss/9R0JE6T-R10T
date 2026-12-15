@@ -122,3 +122,7 @@ Ten managed assemblies were downloaded from official NuGet packages: Newtonsoft.
 Morrow BytecodeManagedEngine identified all ten as DOTNET_CLR. Independent dnfile inspection found CLR metadata and one Assembly table in all ten; file(1) identified the underlying PE format in all ten. dnfile emitted one compressed-integer warning during the batch even though metadata summaries were returned. This remains an unresolved oracle warning requiring per-artifact triage; it is not automatically a Morrow parser defect or a vulnerability finding. No assembly was loaded or executed.
 
 The corpus now contains 415 records, 243 unique artifact hashes, and 46 connected split groups. It contains ten acquired artifacts each for ELF, PE, Mach-O, WASM, Android APK/DEX, and .NET CLR. The APK batch includes one exact duplicate of an earlier seed artifact, already merged into the same split group. All labels remain unreviewed, and fine-tuning remains blocked.
+
+## Corpus audit tooling
+
+Added scripts/audit_training_corpus.py and tests/test_training_corpus_audit.py. The audit runs without third-party dependencies and checks all versioned JSONL snapshots against the global manifest, validates required evidence/provenance fields, and rejects SHA-256 values assigned to multiple split groups. The focused audit and dataset regression set passes five tests. Current audit: 415 records, 243 unique artifact hashes, 46 split groups, zero conflicts, zero audit errors.

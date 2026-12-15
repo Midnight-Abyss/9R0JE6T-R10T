@@ -152,3 +152,11 @@ Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versio
 - All records remain unreviewed; metadata parsing is not a security verdict.
 
 Corpus deduplication note: the F-Droid package APK for org.fdroid.fdroid is byte-identical to an earlier seed artifact. The v0.13 records are retained as additional analysis observations, but the global split normalizer merged the artifact's connected split group. The global unique-artifact count therefore increases by nine, not ten, for the APK batch.
+
+## Corpus integrity audit
+
+Run the standard-library audit from the repository root:
+
+    python scripts/audit_training_corpus.py
+
+The audit checks record structure, provenance fields, label status, artifact hashes, per-version counts, global record/artifact/split-group counts, and SHA-256-to-split-group consistency. Historical dataset snapshots may reuse identical record IDs; artifact identity and split-group consistency are the leakage controls. The current audit result is clean: 415 records, 243 unique hashes, 46 groups, zero artifact split conflicts.

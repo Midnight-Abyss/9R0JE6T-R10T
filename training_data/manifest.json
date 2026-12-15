@@ -34,7 +34,7 @@
       "records": "training_data/seed/v0.4-fuzz-corpus/records.jsonl",
       "manifest": "training_data/seed/v0.4-fuzz-corpus/manifest.json",
       "record_count": 179,
-      "artifact_count": 179,
+      "artifact_count": 176,
       "purpose": "Tracked first-party parser fuzz regression inputs with bounded replay observations and no security verdicts",
       "security_labels": "unreviewed only"
     },
@@ -43,7 +43,7 @@
       "records": "training_data/seed/v0.5-elf-oracle/records.jsonl",
       "manifest": "training_data/seed/v0.5-elf-oracle/manifest.json",
       "record_count": 106,
-      "artifact_count": 106,
+      "artifact_count": 104,
       "purpose": "Independent GNU readelf header comparison for tracked ELF parser regression inputs",
       "security_labels": "unreviewed only"
     },
