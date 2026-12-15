@@ -98,3 +98,12 @@ A domain reaches its initial evidence floor only when ten distinct, provenance-c
 - `training_data/manifests/scope_45x10.json`
 - `training_data/manifest.json`
 - `training_data/quality_report.md`
+
+## Cross-source reconciliation caveat
+
+A subsequent comparison of `capabilities/catalog.json` against `scope_45x10.json` found conflicting claims. The scope manifest classifies COFF and static-archive counts as generated fixtures, while catalog prose says ten real objects/archives were parsed. Other catalog entries describe JDK-generated JVM classes and independently decompiled DTB fixtures without corresponding typed evidence rows. Therefore the earlier fixture-only and shortfall totals are **manifest-declared classifications**, not a reconciled ground-truth inventory of every artifact currently available in the repository or cloud corpus.
+
+Do not resolve these conflicts by choosing the larger count or by treating prose as proof. The typed v2 ledger now exists as an empty 45-domain scaffold. Populate it only from artifact-level evidence with hashes, immutable source/release identity, license basis, analyzer commit and independent oracle details. Until then, the 10 / 7 / 10 binary-domain split remains a statement about the legacy scope manifest only.
+
+See `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md` for the implementation contract and migration procedure.
+
