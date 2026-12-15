@@ -395,7 +395,24 @@ def run_isolated_callable(
                 ) from exc
         start_gate.set()
         deadline = started + float(limits.wall_seconds)
-        while not recv.poll(0.02):
+        while True:
+            try:
+                result_ready = recv.poll(0.02)
+            except (BrokenPipeError, EOFError, OSError) as exc:
+                proc.join(timeout=0)
+                if not proc.is_alive():
+                    _raise_worker_exit_without_result(
+                        proc, containment, started, input_size, limits
+                    )
+                metrics = _failure_metrics(
+                    proc, containment, started, input_size, limits,
+                    "failed", "worker_result_pipe_poll_failed",
+                )
+                raise WorkerExecutionError(
+                    "worker_result_pipe_poll_failed", resource_metrics=metrics
+                ) from exc
+            if result_ready:
+                break
             if containment is not None and hasattr(containment, "cpu_usage_usec"):
                 cpu_usec = containment.cpu_usage_usec()
                 if cpu_usec is not None and cpu_usec > limits.cpu_seconds * 1_000_000:
@@ -413,7 +430,11 @@ def run_isolated_callable(
                     )
             if started_process and not proc.is_alive():
                 proc.join(timeout=0)
-                if not recv.poll():
+                try:
+                    result_pending = recv.poll()
+                except (BrokenPipeError, EOFError, OSError):
+                    result_pending = False
+                if not result_pending:
                     _raise_worker_exit_without_result(
                         proc, containment, started, input_size, limits
                     )
@@ -445,14 +466,22 @@ def run_isolated_callable(
                 )
         try:
             raw = recv.recv_bytes(limits.output_bytes + 8192)
-        except EOFError as exc:
+        except (EOFError, BrokenPipeError, OSError) as exc:
             proc.join(timeout=2)
-            try:
-                _raise_worker_exit_without_result(
-                    proc, containment, started, input_size, limits
-                )
-            except WorkerExecutionError as classified:
-                raise classified from exc
+            if not proc.is_alive():
+                try:
+                    _raise_worker_exit_without_result(
+                        proc, containment, started, input_size, limits
+                    )
+                except WorkerExecutionError as classified:
+                    raise classified from exc
+            metrics = _failure_metrics(
+                proc, containment, started, input_size, limits,
+                "failed", "worker_result_pipe_read_failed",
+            )
+            raise WorkerExecutionError(
+                "worker_result_pipe_read_failed", resource_metrics=metrics
+            ) from exc
         proc.join(timeout=2)
         if scratch_path is not None:
             scratch_bytes_observed = max(scratch_bytes_observed, _directory_size_bytes(scratch_path))
