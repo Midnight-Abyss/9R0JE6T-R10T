@@ -60,6 +60,9 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         result = self.audit_doc()
         self.assertEqual(result["ready_domains"], 0)
         self.assertFalse(result["domains"][0]["ready"])
+        self.assertEqual(result["domains"][0]["generated_or_adversarial_hashes"], 1)
+        self.assertEqual(result["domains"][0]["fixtures_analyzed_by_expected_commit"], 1)
+        self.assertEqual(result["domains"][0]["fixtures_with_oracle_checks"], 1)
 
     def test_real_evidence_requires_analysis_and_oracle(self):
         self.doc["domains"][0]["evidence"] = [sample()]
@@ -73,6 +76,14 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         ]
         result = self.audit_doc()
         self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 1)
+
+    def test_oracle_disagreement_blocks_real_world_readiness(self):
+        item = sample()
+        item["oracle_checks"][0]["outcome"] = "disagree"
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["ready_domains"], 0)
+        self.assertEqual(result["domains"][0]["oracle_disagreed_real_world"], 1)
 
     def test_analysis_from_different_revision_does_not_count(self):
         item = sample()
