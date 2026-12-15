@@ -51,9 +51,10 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
 
     def _jarvis_rows(self):
         pairs = [
-            ("Al", "Ni"), ("Fe", "Co"), ("Cu", "Zn"), ("Ti", "Al"),
-            ("Mg", "Zn"), ("Ni", "Cr"), ("Mo", "W"), ("Ag", "Au"),
-            ("Pt", "Pd"), ("Nb", "Ta"), ("V", "Co"),
+            ("Al", "Ni"), ("Fe", "Co"), ("Cu", "Zn"), ("Ti", "Mg"),
+            ("Cr", "Mn"), ("Mo", "W"), ("Ag", "Au"), ("Pt", "Pd"),
+            ("Nb", "Ta"), ("V", "Sc"), ("Zr", "Hf"), ("Ru", "Rh"),
+            ("Os", "Ir"),
         ]
         return [
             {
@@ -80,11 +81,12 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
 
             pairs = MODULE.collect_jarvis_binary_records(
                 fake_fetch, lambda *args, **kwargs: added.append((args, kwargs)),
-                snapshots, {("Al", "Ni")},
+                snapshots, {"Al", "Ni"},
             )
             self.assertEqual(len(added), 10)
-            self.assertNotIn(("Al", "Ni"), pairs)
+            self.assertFalse(any(set(pair).intersection({"Al", "Ni"}) for pair in pairs))
             self.assertEqual(len(pairs), 10)
+            self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
             self.assertTrue(all(item[1]["source_family_id"] == "jarvis_dft_3d:figshare:6815699:v10" for item in added))
         finally:
             MODULE.JARVIS_FIGSHARE_BYTES, MODULE.JARVIS_FIGSHARE_MD5 = old_size, old_md5
@@ -103,9 +105,10 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
     def test_collect_oqmd_pins_response_and_uses_distinct_pairs(self):
         rows = []
         for index, pair in enumerate([
-            ("Al", "Ni"), ("Fe", "Co"), ("Cu", "Zn"), ("Ti", "Al"),
-            ("Mg", "Zn"), ("Ni", "Cr"), ("Mo", "W"), ("Ag", "Au"),
-            ("Pt", "Pd"), ("Nb", "Ta"), ("V", "Co"),
+            ("Al", "Ni"), ("Fe", "Co"), ("Cu", "Zn"), ("Ti", "Mg"),
+            ("Cr", "Mn"), ("Mo", "W"), ("Ag", "Au"), ("Pt", "Pd"),
+            ("Nb", "Ta"), ("V", "Sc"), ("Zr", "Hf"), ("Ru", "Rh"),
+            ("Os", "Ir"),
         ], start=1):
             rows.append({
                 "entry_id": index, "name": "".join(pair), "ntypes": 2,
@@ -121,10 +124,11 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
 
         pairs = MODULE.collect_oqmd_binary_records(
             fake_fetch, lambda *args, **kwargs: added.append((args, kwargs)),
-            snapshots, {("Al", "Ni")},
+            snapshots, {"Al", "Ni"},
         )
         self.assertEqual(len(added), 10)
-        self.assertNotIn(("Al", "Ni"), pairs)
+        self.assertFalse(any(set(pair).intersection({"Al", "Ni"}) for pair in pairs))
+        self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
         self.assertTrue(all(item[1]["source_family_id"] == "oqmd:rest-api:2026" for item in added))
         self.assertTrue(all(item[1]["source_revision_or_release"].startswith("api-snapshot-sha256:") for item in added))
 
