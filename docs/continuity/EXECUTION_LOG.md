@@ -1,3 +1,18 @@
+## 2026-12-16 — Verified 40-record live preview
+
+- **Merged PR #56:** `ba626d78c5276038023fe6157387d115dd453931`. This includes the testable Gaia acquisition helper and pandas whitespace normalization for VizieR Source IDs.
+- **Live refresh run:** `49662433564` completed successfully. Acquired 40 records: Gaia DR3 SB1 10, ATNF PSRCAT 10, Zenodo alloy 10, PubChem 10.
+- **Oracle:** 40/40 independent parser agreements, 0 disagreements.
+- **Artifact:** `16937755948`, SHA-256 `a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6`.
+- **Independent artifact verification:** all 15 retained source snapshots match manifest SHA-256 values; all 40 canonical record payload hashes match the evidence ledger. Preview merger contains 242 rows.
+- **Qualification:** preview audit is 3/45, 42 pending. The ten CC-BY-4.0 Zenodo alloy rows have one source family, below the three-family minimum. Thirty Gaia/ATNF/PubChem rows remain license-unknown. No rows were imported into the checked-in manifest.
+- **Checked-in audit:** run `49660573784` remains the latest verified 202-row audit: 3/45 qualified (PE, Mach-O, .NET CLR), 42 pending.
+- **CI:** PR #56 matrix run `49662433548` was cancelled when the PR merged; rerun full CI on current main. Ground-truth run `49662433300` completed Linux ELF and macOS Mach-O, but Windows PE was cancelled and needs rerun.
+- **Assemblage ELF:** still blocked. The pinned `index.jsonl` exists on the Hugging Face file page at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`, but anonymous `hf_hub_download` returned 404 and `HF_TOKEN` was blank. Expected index SHA-256 is `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. A read-scoped HF token in the Actions secret is the next required external input.
+- **Alloy diversification:** identified two independent CC-BY-4.0 candidate sources: JARVIS-DFT 3D Figshare v10 (DOI `10.6084/m9.figshare.6815699.v10`) and OQMD public API. Neither has been acquired yet. Need metallic binary compounds, stable snapshot hashes, attribution, and cross-source structure deduplication.
+- **No target execution, no vulnerability labels, no fine-tuning, no live-row import, no cloud restart or benchmark.**
+- **Next:** rerun full CI and Windows PE qualification; add JARVIS/OQMD source acquisition with independent parser oracles; resolve HF_TOKEN for Assemblage.
+
 ## 2026-12-16 — Gaia oracle disagreement isolated and corrected
 
 - **PR #56 live workflow run:** `49661800712` acquired all 40 observational/materials records and created artifact `16936529130` (SHA-256 `e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd`). It failed the final oracle gate: 30 agree, 10 disagree.
