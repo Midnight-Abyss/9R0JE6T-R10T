@@ -117,20 +117,23 @@ class COFFArchiveEngine:
             if pos + 60 > len(data):
                 raise ContainerFormatError("truncated ar member header")
             header = data[pos:pos+60]
-            if header[58:60] != b"`\n":
+            if header[58:60] != b"\x60\n":
                 raise ContainerFormatError("invalid ar member trailer")
             try:
-                size = int(header[48:58].decode("ascii").strip() or "0")
+                member_size = int(header[48:58].decode("ascii").strip() or "0")
             except ValueError as exc:
                 raise ContainerFormatError("invalid ar member size") from exc
-            if size < 0 or pos + 60 + size > len(data):
+            data_start = pos + 60
+            data_end = data_start + member_size
+            if member_size < 0 or data_end > len(data):
                 raise ContainerFormatError("ar member data exceeds archive bounds")
             name = header[:16].decode("ascii", "replace").strip()
-            member_offset = pos + 60
-            payload = data[member_offset:member_offset+size]
+            payload = data[data_start:data_end]
             if name == "//":
                 long_names = payload
             elif name not in {"/", "/SYM64/"}:
+                payload_offset = data_start
+                payload_size = member_size
                 if name.startswith("#1/"):
                     try:
                         name_len = int(name[3:])
@@ -140,8 +143,8 @@ class COFFArchiveEngine:
                         raise ContainerFormatError("BSD extended ar name exceeds member")
                     name = payload[:name_len].decode("utf-8", "replace")
                     payload = payload[name_len:]
-                    member_offset += name_len
-                    size -= name_len
+                    payload_offset += name_len
+                    payload_size -= name_len
                 elif name.startswith("/") and name[1:].isdigit():
                     name_offset = int(name[1:])
                     if name_offset >= len(long_names):
@@ -153,10 +156,8 @@ class COFFArchiveEngine:
                 else:
                     name = name.rstrip("/")
                 kind = "coff" if len(payload) >= 2 and struct.unpack_from("<H", payload, 0)[0] in COFFArchiveEngine.MACHINES else "other"
-                raw_members.append(ArchiveMember(name, size, member_offset, kind))
-            pos = member_offset - (name_len if name.startswith("#1/") else 0) + 60 + (int(header[48:58].decode("ascii").strip() or "0"))
-            if pos & 1:
-                pos += 1
+                raw_members.append(ArchiveMember(name, payload_size, payload_offset, kind))
+            pos = data_end + (member_size & 1)
         if pos != len(data) and any(data[pos:]):
             raise ContainerFormatError("non-padding bytes follow archive members")
         return ArchiveReport("ar", len(raw_members), raw_members,
