@@ -271,6 +271,45 @@
             "package_release_id": null,
             "parent_evidence_ids": []
           }
+        },
+        {
+          "evidence_id": "phase-q-host-pe-4d6f5f81a4bca111",
+          "evidence_class": "environment_sample",
+          "sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a",
+          "artifact": {
+            "name": "python.exe",
+            "size_bytes": 104952,
+            "format": "PE",
+            "architecture": "x64 (64-bit AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/actions/setup-python",
+            "revision_or_release": "Python 3.12.10 on Windows-2025Server-10.0.26100-SP0",
+            "repository": "actions/setup-python",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Runner-installed interpreter; upstream package identity and license not independently verified."
+          },
+          "collected_at": "2026-12-15T20:40:43.987027+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BinaryIntelEngine",
+              "engine_version": "BinaryIntelEngine; PE; 6 sections; entropy 6.3689; 200 general strings; analyzer revision e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:40:43.987027+00:00"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "actions-setup-python:Python 3.12.10 on Windows-2025Server-10.0.26100-SP0",
+            "build_family_id": "pe-Python 3.12.10 on Windows-2025Server-10.0.26100-SP0",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
         }
       ]
     },
@@ -506,6 +545,45 @@
           "lineage": {
             "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
             "build_family_id": "elf-stripped-phase-r",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "phase-q-host-elf-b41931ede07c4887",
+          "evidence_class": "environment_sample",
+          "sha256": "b41931ede07c48874a96d435155f3c1691cc5bf6e0d1104370c28ad8eb3f8532",
+          "artifact": {
+            "name": "python3.12",
+            "size_bytes": 17856,
+            "format": "ELF",
+            "architecture": "x86-64 (AMD64)"
+          },
+          "source": {
+            "uri": "https://github.com/actions/setup-python",
+            "revision_or_release": "Python 3.12.16 on Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+            "repository": "actions/setup-python",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Runner-installed interpreter; upstream package identity and license not independently verified."
+          },
+          "collected_at": "2026-12-15T20:40:27.981417+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BinaryIntelEngine",
+              "engine_version": "BinaryIntelEngine; ELF; 39 sections; entropy 1.9677; 109 general strings; analyzer revision e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:40:27.981417+00:00"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "actions-setup-python:Python 3.12.16 on Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+            "build_family_id": "elf-Python 3.12.16 on Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
@@ -1003,6 +1081,45 @@
           "lineage": {
             "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
             "build_family_id": "mach-o-stripped-phase-s-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "phase-q-host-mach-o-d4f152f2a753c94e",
+          "evidence_class": "environment_sample",
+          "sha256": "d4f152f2a753c94e0e7935c8ebbe6b2609979e1df7898422b577d0076383d08b",
+          "artifact": {
+            "name": "python3.12",
+            "size_bytes": 152096,
+            "format": "Mach-O",
+            "architecture": "Universal/Fat (2 architectures: ARM64, x86_64)"
+          },
+          "source": {
+            "uri": "https://github.com/actions/setup-python",
+            "revision_or_release": "Python 3.12.10 on macOS-15.8.3-arm64-arm-64bit",
+            "repository": "actions/setup-python",
+            "build_recipe": null,
+            "toolchain": null
+          },
+          "license": {
+            "status": "unknown",
+            "identifier_or_basis": "Runner-installed interpreter; upstream package identity and license not independently verified."
+          },
+          "collected_at": "2026-12-15T20:40:36.286050+00:00",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "BinaryIntelEngine",
+              "engine_version": "BinaryIntelEngine; universal Mach-O; 2 architectures; 2 sections; entropy 1.9074; 200 general strings; analyzer revision e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:40:36.286050+00:00"
+            }
+          ],
+          "oracle_checks": [],
+          "lineage": {
+            "source_family_id": "actions-setup-python:Python 3.12.10 on macOS-15.8.3-arm64-arm-64bit",
+            "build_family_id": "mach-o-Python 3.12.10 on macOS-15.8.3-arm64-arm-64bit",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
