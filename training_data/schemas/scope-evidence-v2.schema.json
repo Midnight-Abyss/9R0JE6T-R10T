@@ -345,7 +345,48 @@
           "additionalProperties": false
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_class": {
+                "const": "reproducible_build"
+              }
+            },
+            "required": [
+              "evidence_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "required": [
+                  "uri",
+                  "revision_or_release",
+                  "repository",
+                  "build_recipe",
+                  "toolchain"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "build_recipe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
