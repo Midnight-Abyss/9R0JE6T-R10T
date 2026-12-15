@@ -15,7 +15,14 @@ def identify(data,suffix):
             m=int.from_bytes(data[18:20],"little" if data[5]==1 else "big"); arch=ARCH.get(m,f"e_machine:{m}")
         if len(data)<=MAX_ELF_INPUT_BYTES: targets.append("ELFAnalyzer")
         else: return fmt,arch,targets,"oversized_for_elf_parser"
-    elif data.startswith(b"MZ"): fmt="PE"; targets.append("PEAnalyzer")
+    elif data.startswith(b"MZ"):
+        peoff=int.from_bytes(data[0x3C:0x40],"little") if len(data)>=0x40 else -1
+        if peoff>=0 and peoff+6<=len(data) and data[peoff:peoff+4]==b"PE\0\0":
+            machine=int.from_bytes(data[peoff+4:peoff+6],"little")
+            fmt="PE"
+            arch=({0x14C:"x86",0x8664:"x86_64",0x1C0:"ARM",0xAA64:"AArch64"}.get(machine))
+        else: fmt="MZ-signature-not-validated-as-PE"
+        targets.append("PEAnalyzer")
     elif len(data)>=4 and data[:4] in MACHO: fmt="Mach-O"; targets.append("MachOAnalyzer")
     elif data.startswith(b"\xca\xfe\xba\xbe"): fmt="ambiguous:Mach-O-fat-or-JVM-class"
     elif data.startswith(b"PK\x03\x04"): fmt="ZIP"; targets.append("ArchiveContainerTriageEngine")

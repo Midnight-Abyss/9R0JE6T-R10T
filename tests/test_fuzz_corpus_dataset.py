@@ -13,7 +13,7 @@ def test_fuzz_corpus_dataset_is_deterministic_and_provenance_complete(tmp_path):
     assert len(rows)==m["record_count"] and len(rows)>=150
     assert m["source"]=="Git-tracked tests/fuzz_corpus only"
     assert sum(m["bounded_replay_status"].values())==len(rows)
-    for fmt in ("ELF","PE","Mach-O","ZIP"): assert any(x["artifact"]["format"]==fmt for x in rows)
+    for fmt in ("ELF","Mach-O","ZIP"): assert any(x["artifact"]["format"]==fmt for x in rows)
     for x in rows:
         assert len(x["artifact"]["sha256"])==64 and x["artifact"]["raw_artifact_committed"] is True
         assert x["provenance"]["source_type"]=="first_party_repository_fuzz_regression_corpus"

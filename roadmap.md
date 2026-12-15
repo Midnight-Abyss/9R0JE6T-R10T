@@ -197,3 +197,11 @@ Report progress separately for implementation, tests, independent-oracle validat
 - Compared 106 ELF regression inputs: 102 complete header matches, 1 partially comparable malformed identification header, and 3 readelf rejections.
 - No comparable header-field mismatches remain. All oracle records are unreviewed; header agreement is not a security verdict.
 - Next gates: independent PE and Mach-O header oracles, ARM/AArch64/RISC-V artifacts, semantic parser differential testing, and adjudicated security labels.
+
+
+## Execution checkpoint — controlled PE/Mach-O coverage v0.6–v0.7
+
+- Added deterministic first-party PE32+ x86-64 and Clang-produced Mach-O x86-64 object fixtures.
+- Added independent PE comparison using pefile plus file(1), and Mach-O comparison using file(1); both controlled fixtures matched all selected checks.
+- Corrected v0.4 format labels: 20 MZ-prefixed fuzz samples are MZ candidates, not validated PE images. Parser dispatch remains documented separately from format identification.
+- Remaining gaps: valid PE32 and PE32+ coverage across more machine types, Mach-O universal/fat binaries and arm64, non-x86 ELF, DEX/JVM/WASM, and deeper semantic oracle comparisons.

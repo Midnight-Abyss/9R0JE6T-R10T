@@ -35,7 +35,14 @@ def test_fixture_corpus_is_deterministic_and_provenance_complete(tmp_path: Path)
     assert summary["artifacts"] * 2 == len(rows)
     assert summary["formats"].get("ELF", 0) >= 1
 
-    assert len({row["split_group"] for row in rows}) == 1
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["artifact"]["repository_path"], row["split_group"])
+    elf_groups = {group for path, group in groups.items() if Path(path).name.startswith("known_control_flow_")}
+    assert len(elf_groups) == 1
+    assert summary["formats"].get("PE", 0) >= 1
+    assert summary["formats"].get("Mach-O", 0) >= 1
+    assert len(set(groups.values())) >= 3
     for row in rows:
         assert row["schema_version"] == "1.0"
         assert len(row["artifact"]["sha256"]) == 64

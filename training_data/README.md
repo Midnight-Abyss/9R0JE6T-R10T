@@ -4,7 +4,7 @@ This directory contains normalized, provenance-bearing analysis examples—not a
 
 ## Current status
 - Quality checkpoint: [quality_report.md](quality_report.md)
-- Versioned dataset manifest: manifest.json (16 records, 5 unique artifacts across 3 source/binary families)
+- Versioned dataset manifest: manifest.json (313 records, 180 unique artifacts across the versioned evidence corpus)
 - Schema: schema.json
 - Initial seed: seed/v0.1.jsonl
 - Manifest: seed/manifest.json
@@ -52,7 +52,7 @@ For a larger explicitly budgeted archive:
 
 Rebuild first-party binary fixture identity records:
 
-    SOURCE_DATE_EPOCH=0 .venv/bin/python scripts/build_fixture_corpus.py --out training_data/seed/v0.3-fixtures/records.jsonl
+    .venv/bin/python scripts/build_fixture_corpus.py --out training_data/seed/v0.6-cross-format-fixtures/records.jsonl
 
 Run the determinism and provenance regression:
 
@@ -63,7 +63,7 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 ## Parser regression corpus v0.4
 
 - seed/v0.4-fuzz-corpus/records.jsonl indexes all 179 Git-tracked files in tests/fuzz_corpus; 176 SHA-256 values are unique within this source set. Raw artifacts were not copied or duplicated by the builder.
-- Signature-level observations: 106 ELF, 20 PE, 7 Mach-O, 24 ZIP, 2 OLE2, 2 PDF, 15 ambiguous Mach-O-fat/JVM-class magic values, and 3 unclassified inputs. These are not complete format validation.
+- Signature-level observations: 106 ELF, 20 MZ-signature candidates not validated as PE, 7 Mach-O, 24 ZIP, 2 OLE2, 2 PDF, 15 ambiguous Mach-O-fat/JVM-class magic values, and 3 unclassified inputs. These are not complete format validation.
 - Bounded replay: 161 inputs reached supported parser targets and returned without an uncaught exception; 18 had no supported parser dispatch. This is not a parser-correctness verdict.
 - Every record remains unreviewed with a null label; none is a vulnerability-positive or verified-negative example. All records share one split group to prevent correlated fuzz inputs leaking across partitions.
 - Reproduce with python scripts/build_fuzz_corpus_dataset.py; collection time is derived from the source commit for deterministic provenance.
@@ -76,3 +76,15 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 - Results: 102 complete five-field matches; 1 partially comparable malformed identification header; 3 inputs rejected by readelf. No comparable header-field mismatches remained after treating unknown numeric ELF types consistently and excluding invalid EI_CLASS/EI_DATA values.
 - A readelf rejection is not by itself a Morrow defect; header agreement is not a semantic or security proof. Every record remains unreviewed and shares the same source-family split group as its fuzz seed.
 - Reproduce with python scripts/compare_elf_readelf_oracle.py. The script never executes the input binaries.
+
+
+## Controlled PE and Mach-O fixtures v0.6
+
+- seed/v0.6-cross-format-fixtures/records.jsonl adds two first-party artifacts: a deterministic 1 KiB PE32+ x86-64 executable fixture and a Clang-produced x86-64 Mach-O object file. The three existing ELF variants remain grouped together; PE and Mach-O each have separate split groups.
+- Rebuild the PE fixture with python scripts/build_synthetic_pe_fixture.py. Rebuild the Mach-O object with scripts/build_macho_fixture.sh on a host with Clang and the requested cross-target support.
+- The PE fixture was independently parsed by pefile and identified by file(1); Morrow agreed on architecture, entry point, image base, and section count. The Mach-O object was identified by Morrow and file(1) as x86_64 MH_OBJECT.
+
+## PE and Mach-O oracle records v0.7
+
+- seed/v0.7-cross-format-oracle/records.jsonl stores two differential cases, one PE and one Mach-O. All selected checks matched their independent tools.
+- The 20 MZ-prefixed fuzz inputs in v0.4 are now labelled MZ-signature-not-validated-as-PE, because their e_lfanew offsets did not point to a valid PE signature. Morrow's PE parser also reported is_pe=false for those samples. The parser was still exercised because its fuzz harness dispatches on MZ.

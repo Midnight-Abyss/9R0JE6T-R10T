@@ -1,0 +1,23 @@
+{
+  "artifact_count": 5,
+  "artifact_sha256": [
+    "24b53def544c00cb57534f32b596e2460aa90e9f2a9c32ffc086646cbe7fcff6",
+    "331730615ed2468e245ae2840d8da2f0a360a798728c87604765154e86a2d4d0",
+    "4ec00f755903b22cb04b17f92ac84d89cbed2722c30cc78982ba4531d1a5512d",
+    "51ce4c450aa868dee8f152b9f21feda60a2241072c5a5fe70a2474a83026ff57",
+    "99a7d2930111a750b4a314d1f2ca3f182654897a2b808c17020535552cf3b9e4"
+  ],
+  "collected_at": "2026-12-15T09:09:01+00:00",
+  "dataset_version": "0.6-cross-format-fixtures",
+  "formats": {
+    "ELF": 3,
+    "Mach-O": 1,
+    "PE": 1
+  },
+  "raw_artifacts_copied": false,
+  "record_count": 10,
+  "records_file": "training_data/seed/v0.6-cross-format-fixtures/records.jsonl",
+  "schema": "training_data/schema.json",
+  "security_labels": "none; all records are unreviewed fixture identity observations",
+  "source_revision": "1a6386e5bf3e6eabb69768ab6829c5160940c330"
+}

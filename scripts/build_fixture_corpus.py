@@ -28,9 +28,19 @@ def identify(data: bytes, suffix: str) -> tuple[str, str | None]:
         architecture = {3: "x86", 62: "x86_64", 40: "ARM", 183: "AArch64", 243: "RISC-V"}.get(machine, f"e_machine:{machine}")
         return "ELF", architecture
     if data.startswith(b"MZ"):
-        return "PE", None
-    if data.startswith((b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")):
-        return "Mach-O-or-JVM", None
+        pe_offset = int.from_bytes(data[0x3C:0x40], "little") if len(data) >= 0x40 else -1
+        if pe_offset >= 0 and pe_offset + 6 <= len(data) and data[pe_offset:pe_offset + 4] == b"PE\0\0":
+            machine = int.from_bytes(data[pe_offset + 4:pe_offset + 6], "little")
+            architecture = {0x14C: "x86", 0x8664: "x86_64", 0x1C0: "ARM", 0xAA64: "AArch64"}.get(machine, f"machine:0x{machine:04x}")
+            return "PE", architecture
+        return "MZ-signature-not-validated-as-PE", None
+    if data.startswith((b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe")):
+        little = data[:4] in (b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
+        cpu = int.from_bytes(data[4:8], "little" if little else "big") if len(data) >= 8 else -1
+        architecture = {7: "x86", 0x01000007: "x86_64", 12: "ARM", 0x0100000C: "AArch64"}.get(cpu, f"cpu:0x{cpu:08x}")
+        return "Mach-O", architecture
+    if data.startswith(b"\xca\xfe\xba\xbe"):
+        return "Mach-O-fat-or-JVM-class", None
     if data.startswith(b"PK\x03\x04"):
         return "ZIP/container", None
     if data.startswith(b"\x00asm"):
@@ -44,7 +54,7 @@ def identify(data: bytes, suffix: str) -> tuple[str, str | None]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=Path("training_data/seed/v0.3-fixtures/records.jsonl"))
+    parser.add_argument("--out", type=Path, default=Path("training_data/seed/v0.6-cross-format-fixtures/records.jsonl"))
     args = parser.parse_args()
     tracked = subprocess.check_output(["git", "ls-files", "-z", "tests/fixtures"], cwd=ROOT).decode().split("\0")
     files = sorted(
@@ -125,7 +135,7 @@ def main() -> int:
         encoding="utf-8",
     )
     manifest = {
-        "dataset_version": "0.3-fixtures",
+        "dataset_version": "0.6-cross-format-fixtures",
         "schema": "training_data/schema.json",
         "records_file": args.out.as_posix(),
         "record_count": len(records),
