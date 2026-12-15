@@ -31,12 +31,16 @@ def sha256(data: bytes) -> str:
 
 
 def download_bytes(url: str, limit: int = MAX_ARCHIVE_BYTES) -> bytes:
+    if not url.lower().startswith("https://"):
+        raise ValueError("non_https_download_url_rejected")
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "Morrow-Static-Corpus-Reanalysis/1.0"},
     )
     chunks, total = [], 0
     with urllib.request.urlopen(request, timeout=60) as response:
+        if not response.geturl().lower().startswith("https://"):
+            raise ValueError("non_https_redirect_rejected")
         while True:
             chunk = response.read(1024 * 1024)
             if not chunk:
@@ -110,6 +114,7 @@ def analyze_artifact(domain: str, evidence: dict, analyzer_commit: str) -> dict:
     if not download_url:
         raise ValueError("missing_download_url")
     archive = download_bytes(download_url)
+    archive_sha = sha256(archive)
     package_sha = artifact.get("package_sha256")
     if package_sha and sha256(archive) != package_sha:
         raise ValueError(f"package_sha256_mismatch:{sha256(archive)}")
@@ -209,6 +214,7 @@ def analyze_artifact(domain: str, evidence: dict, analyzer_commit: str) -> dict:
         "domain": domain,
         "sha256": actual_sha,
         "size_bytes": len(raw),
+        "archive_sha256": archive_sha,
         "source_revision_or_release": evidence["source"]["revision_or_release"],
         "analysis_revision": analyzer_commit,
         "analysis_run": {
@@ -250,7 +256,10 @@ def main() -> None:
                 continue
             if evidence["license"]["status"] != "verified":
                 continue
-            if not evidence["source"].get("revision_or_release"):
+            revision = str(evidence["source"].get("revision_or_release", "")).lower()
+            if revision in {"main", "master", "latest", "head", "trunk", "develop"}:
+                continue
+            if not evidence["artifact"].get("download_url"):
                 continue
             jobs.append((domain["capability_id"], evidence))
 
