@@ -74,9 +74,10 @@ def fixture():
         },
     }
     manifest = {
-        "analysis_revision": revision,
+        "analysis_revision": "b" * 40,
         "domains": [{
             "capability_id": "binary_alloys",
+            "analysis_revision": revision,
             "domain_kind": "materials",
             "evidence_policy": {
                 "required_classes": ["live_dataset"],
