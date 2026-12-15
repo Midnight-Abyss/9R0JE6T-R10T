@@ -5,7 +5,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current branch state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** completed — PR #50 merged at b191497b6732b98d03cb5212b889c424f4cbaddb; follow-up branch research/continuity-20261216 created from main; follow-up PR not yet opened
+- **Status:** completed — PR #50 merged at b191497b6732b98d03cb5212b889c424f4cbaddb; follow-up draft PR #51 opened from research/continuity-20261216 at head 1934ea8af9e555e9e14cfa70feb49bdb12c9e5fa; initial checks pending
 - **Entry:** fresh session has read `CONTINUE_HERE.md`.
 - **Actions:** fetch PR #50, exact head SHA, review threads, reviews, checks, changed files; compare branch to `main`; inspect full diff.
 - **Acceptance:** exact base/head SHAs and PR status recorded in `STATE.json` and appended to `EXECUTION_LOG.md`.
