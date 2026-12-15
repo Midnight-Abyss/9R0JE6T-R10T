@@ -2,7 +2,7 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/gaia-acquisition-fix-20261216",
+  "active_branch": "research/live-refresh-continuity-2-20261216",
   "pull_request": {
     "number": 50,
     "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
@@ -12,11 +12,11 @@
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "head": "research/gaia-acquisition-fix-20261216",
-    "ahead_by": 12,
+    "head": "research/live-refresh-continuity-2-20261216",
+    "ahead_by": 0,
     "behind_by": 0,
-    "changed_files": 8,
-    "last_observed_head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
+    "changed_files": 0,
+    "last_observed_base_sha": "2af822590376ff118b517ab1d641ed356e2f3f6e",
     "refresh_before_use": true
   },
   "manifest": {
@@ -58,9 +58,10 @@
     },
     "live_preview": {
       "rows": 242,
-      "prior_policy_qualified": 4,
-      "current_policy_qualified": null,
-      "status": "prior_4_of_45_result_superseded_by_three_source_family_policy; rerun pending",
+      "current_policy_qualified": 3,
+      "total_domains": 45,
+      "pending": 42,
+      "status": "verified by live refresh run 49662433564; preview-only",
       "source_family_gate": {
         "minimum": 3,
         "binary_alloys_observed": 1,
@@ -83,23 +84,31 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49661800712,
-        "result": "failure",
-        "records_acquired": 40,
-        "oracle_agreements": 30,
-        "oracle_disagreements": 10,
-        "reason": "Gaia pandas oracle retained leading whitespace in Source values while the acquisition parser normalized them",
-        "artifact_id": 16936529130,
-        "artifact_sha256": "e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd"
-      },
-      "follow_up": {
-        "pr": 56,
         "run_id": 49662433564,
-        "status": "in_progress",
-        "head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
-        "fix": "normalize Gaia Source values with pandas Series.str.strip and add regression test"
+        "result": "success",
+        "records_acquired": 40,
+        "domains": {
+          "binary_stars": 10,
+          "binary_pulsars": 10,
+          "binary_alloys": 10,
+          "binary_compounds": 10
+        },
+        "oracle_agreements": 40,
+        "oracle_disagreements": 0,
+        "source_snapshots": 15,
+        "source_snapshot_hashes_verified": 15,
+        "record_payload_hashes_verified": 40,
+        "preview_rows": 242,
+        "preview_qualified_domains": 3,
+        "preview_pending_domains": 42,
+        "artifact_id": 16937755948,
+        "artifact_sha256": "a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6"
       },
-      "status": "live acquisition completed in prior run but acceptance failed on 10 Gaia oracle disagreements; corrected oracle rerun in progress"
+      "license_status": {
+        "verified_cc_by_4_0": 10,
+        "unknown": 30
+      },
+      "status": "successful preview acquisition and independent verification; no checked-in import"
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -115,7 +124,8 @@
         "artifact_id": 16934934475,
         "artifact_sha256": "8a57e8b25edf6626f44b3e3a8deab2e7dd12a68197ebcabfb8137d4a4de57295"
       },
-      "license_note": "All ten XEX samples remain license-unknown and excluded from eligible real-world qualification."
+      "license_note": "All ten XEX samples remain license-unknown and excluded from eligible real-world qualification.",
+      "status": "success 10/10 static parses; no execution; licenses remain unknown"
     },
     "real_world_corpus_reanalysis": {
       "path": ".github/workflows/real-world-corpus-reanalysis.yml",
@@ -130,7 +140,8 @@
         "oracle_disagreements": 0,
         "artifact_id": 16936992550,
         "artifact_sha256": "3595288f2be9873303999ce5bb9743e54315a3b94347e211fed9724c8f94f14e"
-      }
+      },
+      "status": "success 30/30; 50 independent oracle agreements"
     },
     "assemblage_elf_reanalysis": {
       "path": ".github/workflows/assemblage-elf-reanalysis.yml",
@@ -141,7 +152,7 @@
         "artifact_id": 16937530592,
         "artifact_sha256": "b96753fe40295f10a7f119edb8a3c6ff3a63d6c85d74ed69dd0513e83e3e4cc7"
       },
-      "status": "blocked on immutable upstream index retrieval; script unit tests passed and invocation reached download stage"
+      "status": "blocked: pinned Hugging Face index.jsonl 404; HF_TOKEN blank"
     },
     "scope_evidence_audit": {
       "path": ".github/workflows/scope-evidence-audit.yml",
@@ -158,23 +169,21 @@
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
-      "previous_run": {
-        "run_id": 49661800698,
-        "status": "in_progress",
-        "python_security_regression_jobs": "in_progress"
-      },
-      "follow_up": {
-        "pr": 56,
+      "last_run": {
         "run_id": 49662433548,
-        "status": "pending"
-      }
+        "result": "cancelled",
+        "reason": "PR #56 merged before all matrix jobs completed"
+      },
+      "status": "full CI rerun required on main"
     },
     "ground_truth_corpus": {
-      "follow_up": {
-        "pr": 56,
+      "last_run": {
         "run_id": 49662433300,
-        "status": "in_progress"
-      }
+        "windows_pe": "cancelled",
+        "linux_elf": "success",
+        "macos_macho": "success"
+      },
+      "status": "Windows PE corpus job rerun required"
     }
   },
   "cloud": {
@@ -201,7 +210,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot records PR #56 head a9e2833afb302573088734b7c66d56044455ad21 before continuity updates. Refresh PR #56 head, workflow runs and artifact status before relying on mutable values.",
+  "source_of_truth_note": "Snapshot updated after PR #56 merged at ba626d78c5276038023fe6157387d115dd453931. Latest main at branch creation was 2af822590376ff118b517ab1d641ed356e2f3f6e. Refresh current main and branch/PR state before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -214,16 +223,7 @@
     ],
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
   },
-  "follow_up_pull_request": {
-    "number": 56,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/56",
-    "state": "open",
-    "draft": true,
-    "base": "main",
-    "head_branch": "research/gaia-acquisition-fix-20261216",
-    "head_sha": "a9e2833afb302573088734b7c66d56044455ad21",
-    "checks": "live refresh in progress; CI pending; ground-truth in progress"
-  },
+  "follow_up_pull_request": null,
   "merged_pull_requests": [
     {
       "number": 50,
@@ -249,6 +249,33 @@
       "number": 55,
       "merge_commit_sha": "c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a",
       "topic": "VizieR regression test fixture correction"
+    },
+    {
+      "number": 56,
+      "merge_commit_sha": "ba626d78c5276038023fe6157387d115dd453931",
+      "topic": "Gaia acquisition helper and pandas oracle normalization"
     }
-  ]
+  ],
+  "candidate_sources": {
+    "binary_alloys": [
+      {
+        "source": "JARVIS-DFT 3D",
+        "doi": "10.6084/m9.figshare.6815699.v10",
+        "license": "CC BY 4.0",
+        "status": "candidate; acquisition not run"
+      },
+      {
+        "source": "OQMD",
+        "url": "https://oqmd.org",
+        "license": "CC BY 4.0",
+        "status": "candidate; API query not run"
+      }
+    ],
+    "assemblage_elf": {
+      "source": "Hugging Face changliu8541/assemblage-rust",
+      "revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
+      "index_sha256": "d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6",
+      "status": "file exists on Hub page but unauthenticated download returned 404; HF_TOKEN secret absent"
+    }
+  }
 }
