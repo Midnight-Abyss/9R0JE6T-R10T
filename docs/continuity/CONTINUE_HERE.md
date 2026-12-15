@@ -168,3 +168,11 @@ Follow `NEXT_ACTIONS.md` in priority order. The latest live refresh succeeded wi
 - **Current live workflow:** run 49665881201 in progress at last check. Refresh run status and inspect retained test log artifact after completion.
 - **Previous valid state:** 40-record live preview run 49662433564, 40/40 agreements, 15/15 source snapshot hashes and 40/40 canonical payload hashes independently verified; preview 242 rows, 3/45. It remains valid as the baseline until the new run passes.
 - **Do not count JARVIS/OQMD as coverage until actual upstream downloads, licenses, hashes, oracles and source-family audit all pass.
+## 15. Latest validation checkpoint — 2026-12-16
+
+- **PR #61:** live run 49667389515 is in progress. All offline tests passed (live-data oracles, alloy acquisition tests, fetch validation and merge guards).
+- **Prior failed run 49665881201:** source snapshots were downloaded successfully (JARVIS MD5/size matched; OQMD returned 1,000 rows), but the final guard incorrectly expected 30 distinct element pairs. Ten Zenodo rows actually represent four distinct element pairs; 10 JARVIS and 10 OQMD records still yielded 24 total distinct pairs.
+- **Correction:** current selector requires element-disjoint sets across Zenodo, JARVIS and OQMD, and ten mutually element-disjoint pairs within each computational source. This is stricter than pair-only separation and avoids the invalid total-pair-count assumption.
+- **PR #62:** Windows worker pipe fix. CI run 49666452577 passed all required jobs, including Windows Worker Containment; ground-truth run 49666452591 passed Windows PE, Linux ELF and macOS Mach-O. iOS native qualification 49666452604 is still in progress.
+- **Do not claim:** JARVIS/OQMD coverage or 4/45 qualification until PR #61 run 49667389515 finishes and the 60-row artifact is independently inspected.
+- **Next:** inspect PR #61 live artifact; confirm 60/60 oracles, 30 verified licenses, three families and 4/45 audit. Then complete iOS check and merge PR #62. Rerun full CI on updated main.
