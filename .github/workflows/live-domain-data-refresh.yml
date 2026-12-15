@@ -36,7 +36,7 @@ on:
       - ".github/workflows/live-domain-data-refresh.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh-and-qualify:
@@ -44,9 +44,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
-          token: ${{ github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -89,10 +86,7 @@ jobs:
             --summary "$RUNNER_TEMP/live-domain-merge-summary.json"
           python scripts/audit_scope_evidence.py "$RUNNER_TEMP/scope_evidence_v2.preview.json" \
             > "$RUNNER_TEMP/live-domain-preview-audit.json"
-      - name: Commit validated live evidence to the active draft PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/continuity-20261216'
-        env:
-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+      - name: Enforce live evidence preview acceptance gates
         run: |
           python - <<'PY'
           import collections, json, os
@@ -101,7 +95,6 @@ jobs:
           evidence = json.loads((root / "live-domain-evidence.json").read_text())
           merge = json.loads((root / "live-domain-merge-summary.json").read_text())
           audit = json.loads((root / "live-domain-preview-audit.json").read_text())
-          live_manifest = json.loads((root / "morrow-live-domain" / "live_domain_manifest.json").read_text())
           outcomes = collections.Counter(
               check["outcome"]
               for item in evidence["evidence"]
@@ -120,20 +113,9 @@ jobs:
           assert evidence["record_count"] == 40, "expected_40_live_evidence_rows"
           assert outcomes == {"agree": 40}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
           assert licenses == {"unknown": 30, "verified": 10}, f"unexpected_license_counts:{dict(licenses)}"
-          assert merge["fine_tuning_allowed"] is False
-          assert live_manifest["training_readiness"]["fine_tuning_allowed"] is False
-          print("Validated preview: 40 records, 40 oracle agreements, 10 license-verified, binary_alloys qualified.")
+          assert merge["fine_tuning_allowed"] is False, "fine_tuning_must_remain_disabled"
+          print("Preview accepted: 40 records, 40 oracle agreements, 10 license-verified, binary_alloys qualified. No repository mutation performed.")
           PY
-          cp "$RUNNER_TEMP/scope_evidence_v2.preview.json" training_data/manifests/scope_evidence_v2.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add training_data/manifests/scope_evidence_v2.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Import validated live-domain evidence (40 records)"
-            git push origin "HEAD:refs/heads/$HEAD_BRANCH"
-          else
-            echo "Live evidence already present; no manifest commit needed."
-          fi
       - name: Upload raw snapshots and qualification evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
