@@ -55,6 +55,15 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         self.assertEqual(result["ready_domains"], 0)
         self.assertEqual(result["pending_domains"], 45)
 
+    def test_mutable_branch_reference_does_not_count_as_real_world(self):
+        item = sample()
+        item["source"]["revision_or_release"] = "main"
+        self.doc["domains"][0]["evidence"] = [item]
+        result = self.audit_doc()
+        self.assertEqual(result["domains"][0]["distinct_eligible_real_world"], 0)
+        self.assertIn("mutable_or_unpinned_source_revision:sample-1",
+                      result["domains"][0]["evidence_warnings"])
+
     def test_generated_fixture_never_satisfies_real_world_gate(self):
         self.doc["domains"][0]["evidence"] = [sample("generated_fixture")]
         result = self.audit_doc()
