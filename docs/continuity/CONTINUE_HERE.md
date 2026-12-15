@@ -34,7 +34,7 @@
 
 ## 3. Evidence and readiness snapshot
 
-The last directly fetched main-branch v2 manifest contained 45 domain records and 202 evidence rows:
+The last directly fetched checked-in v2 manifest contained 45 domain records and 202 evidence rows:
 - 140 `upstream_binary`
 - 10 `compiled_upstream_source`
 - 49 `generated_fixture`
@@ -49,7 +49,7 @@ At that pinned revision:
 - 10 XEX2 artifacts were statically parsed; upstream SHA-1 checks agreed and `execution_performed=false`. They remain license-unknown and excluded from qualification.
 - No live dataset rows have yet been imported into the typed v2 ledger.
 
-Live refresh run `49652593768` acquired 40 records (10 each Gaia DR3 SB1, ATNF PSRCAT, Zenodo alloy and PubChem), verified source snapshot hashes and record counts, and generated a qualification artifact. Its parser comparison reported 20 agreements, 10 Zenodo CSV disagreements and 10 ATNF records without an independent parser oracle. All ten Zenodo disagreements were caused by pandas renaming the blank first CSV header to `Unnamed: 0`; stdlib `csv` preserved it as an empty string. The follow-up branch normalizes this header and adds a regression test. The first test run failed because the fixture encoded literal backslash-n characters; the fixture has been corrected. The corrected Actions run is still pending. Only the ten Zenodo alloy rows have a recorded CC-BY-4.0 basis; Gaia, ATNF and PubChem remain license-unknown.
+Live refresh run `49657601973` acquired 40 records (10 each Gaia DR3 SB1, ATNF PSRCAT, Zenodo alloy and PubChem), verified snapshot hashes/byte counts and per-record payload hashes, and produced 40/40 independent parser agreements. The ATNF state-machine parser and Zenodo blank-header normalization are covered by regression tests. The preview merger produced a 242-row manifest and audit result of **4/45 qualified**; `binary_alloys` is the newly qualified domain. Ten alloy rows have a recorded CC-BY-4.0 basis; the other 30 live records remain license-unknown. The ten alloy records all come from one Zenodo source family. This is a preview artifact only: no live rows have been imported into the checked-in 202-row manifest.
 
 No formal TRL has been assigned. Repository activity, test counts and sample totals are not a substitute for system-level validation against acceptance criteria in a relevant environment.
 
@@ -68,12 +68,15 @@ PR #50 was merged on 2026-12-15 at `b191497b6732b98d03cb5212b889c424f4cbaddb`. I
 
 The PR description was not updated after the later audit/live-data findings. Treat this handoff and the execution log as the more recent checkpoint; a post-merge correction comment should also be present on PR #50.
 
-The current follow-up branch `research/continuity-20261216` was created from merged `main`. It contains:
+The current follow-up branch `research/continuity-20261216` is in draft PR #51. It contains:
 - blank-header normalization in `scripts/qualify_live_domain_records.py`;
 - a regression test with a blank first CSV header;
-- a workflow trigger for the follow-up branch;
+- a workflow trigger for the follow-up branch and an explicit live-preview acceptance gate;
 - a corrected test fixture using real newline-delimited CSV rows;
 - CI test dependency `zstandard>=0.23.0` for the Assemblage ELF test module;
+- per-domain analyzer revision pins in the evidence schema/auditor;
+- bounded HTTPS retries, VizieR response-body validation and Gaia mirror fallback;
+- an idempotent live-evidence merger that emits a preview only and never mutates the checked-in manifest.
 - updated readiness and continuity documentation.
 
 No follow-up PR number has been assigned at this snapshot. Open a draft PR after verifying the focused workflow and current diff.
@@ -115,10 +118,10 @@ Follow root `AGENTS.md`. Additional task-specific rules:
 
 ## 7. Current known blockers
 
-1. Corrected live-data CSV oracle fix and regression test need a passing GitHub Actions run; then inspect all 40 records and only import evidence after every gate passes.
-2. ATNF PSRCAT currently has no independent parser oracle; design and test a second parser or keep it explicitly unqualified.
+1. The live-data refresh and preview audit passed: 40 records, 40 oracle agreements, 10 license-verified, 30 unknown; 4/45 qualified in the preview. The workflow has since gained an explicit acceptance gate; rerun once to validate that final gate. The preview remains uncommitted.
+2. ATNF PSRCAT now has an independent state-machine/regex parser and ten agreeing comparisons. Keep it license-unknown until terms are reviewed.
 3. Assemblage ELF index retrieval remains HTTP 404 at the pinned revision; `HF_TOKEN` was blank in the last run. Confirm access or select a verifiable immutable alternative.
-4. Full CI needs rerun after adding `zstandard` to test dependencies; inspect any subsequent failures instead of stopping at collection.
+4. Full CI run `49657601888` was cancelled while the branch was receiving successive commits. `zstandard>=0.23.0` is now installed by CI; rerun the full Python 3.10/3.11/3.12 matrix after the branch stops changing.
 5. License review is unresolved for most new upstream binary candidates and 30 of the 40 live records.
 6. Cloud-side corpus SHA-256 reconciliation and execution benchmarks have not been performed. Historical AWS instance was requested to stop; last observed state was `stopping`, not confirmed stopped. Do not restart without need/authorization.
 7. Dataset lineage/split leakage checks and adjudicated vulnerability labels remain insufficient for fine-tuning.
@@ -139,4 +142,4 @@ Never use vague progress percentages without a measurable denominator and accept
 
 ## 9. Where to resume
 
-Follow `NEXT_ACTIONS.md` in priority order. First verify the corrected live-data oracle test and workflow on `research/continuity-20261216`; inspect the full CI rerun after the zstandard dependency correction; then continue the Assemblage ELF access investigation. Do not import the 40 live rows until the parser comparison and licensing gates are satisfied.
+Follow `NEXT_ACTIONS.md` in priority order. First rerun the final live workflow with its explicit 40-row/4-of-45 acceptance gate; then rerun full CI after the zstandard correction. Keep the 40 live rows in preview-only status until source-family policy and license review are complete. Continue the Assemblage ELF access investigation; do not count the failed retrieval as analysis.
