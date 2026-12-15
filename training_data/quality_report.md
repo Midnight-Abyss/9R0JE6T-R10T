@@ -94,3 +94,15 @@ Ten Windows x86-64 PE executables were downloaded from official releases of ten 
 Morrow PEAnalyzer processed all ten artifacts in parallel using four workers. GNU objdump -f/-p and file(1) supplied independent format/header observations. Results: 10/10 Morrow PE identifications, 10/10 objdump success, 10/10 file(1) PE identifications, 10/10 architecture matches, and 10/10 entry-point matches. These checks validate only the tested structural fields; they do not prove complete parser correctness, runtime safety, or absence of vulnerabilities. No downloaded executable was run.
 
 The corpus now contains 345 records, 204 unique artifact hashes, and 24 connected split groups. This includes ten new ELF and ten new PE project families. Twenty-four groups remain insufficient for strong ML generalization claims; all labels remain unreviewed and fine-tuning remains blocked.
+
+## v0.11 real-world Mach-O corpus expansion
+
+Ten macOS x86-64 Mach-O executables were acquired from official releases of the same ten independently licensed projects represented in the PE batch: ripgrep, fd, bat, hexyl, hyperfine, zoxide, starship, fzf, just, and GitHub CLI. Their source repositories declare permissive SPDX licenses. Raw binaries remain outside Git. Morrow MachOAnalyzer processed all ten in parallel using four workers; file(1) identified all ten as Mach-O 64-bit x86_64 executables, and Morrow identified all ten as Mach-O x86_64. This is format/architecture agreement only. No target was executed.
+
+The Mach-O artifacts share source-project split groups with their corresponding PE release artifacts. This is intentional: related release products from the same source project must not leak across train/validation/test partitions.
+
+## v0.12 real-world WebAssembly corpus expansion
+
+Ten WASM v1 modules were downloaded from official Binaryen, WABT, and wasm-bindgen repositories, all recorded as Apache-2.0. Morrow BytecodeManagedEngine recognized all ten as WEBASSEMBLY/WASM v1 and decoded instruction records; file(1) identified all ten as WebAssembly. Wasmtime 51.0.0 accepted eight of ten modules during module compilation/validation without instantiation or execution. Two modules were rejected by Wasmtime; those cases remain unresolved differential-validation cases pending review of exact validator errors and feature/proposal support. They are not automatically parser bugs or security findings.
+
+The combined corpus now contains 365 records, 224 unique artifact hashes, and 27 connected split groups. It includes ten newly acquired artifacts each for ELF, PE, Mach-O, and WASM. The corpus is still small and not representative across all architectures, ABIs, compiler families, runtime versions, or binary subformats. All labels remain unreviewed, and fine-tuning remains blocked.

@@ -91,18 +91,36 @@
       "artifact_count": 10,
       "purpose": "Ten real-world Windows x86-64 PE executables from ten independent official GitHub releases under permissive SPDX licenses; Morrow PEAnalyzer compared with GNU objdump and file(1)",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.11-real-macho-corpus",
+      "records": "training_data/seed/v0.11-real-macho-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.11-real-macho-corpus/manifest.json",
+      "record_count": 10,
+      "artifact_count": 10,
+      "purpose": "Ten real-world macOS x86-64 Mach-O executables from ten independent official GitHub releases; Morrow MachOAnalyzer compared with file(1)",
+      "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.12-real-wasm-corpus",
+      "records": "training_data/seed/v0.12-real-wasm-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.12-real-wasm-corpus/manifest.json",
+      "record_count": 10,
+      "artifact_count": 10,
+      "purpose": "Ten WebAssembly v1 modules from official Binaryen, WABT, and wasm-bindgen repositories; Morrow BytecodeManagedEngine compared with file(1) and Wasmtime validation",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 345,
-  "total_artifacts": 204,
+  "total_records": 365,
+  "total_artifacts": 224,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded corpus with ten real-world ELF and ten real-world PE executables from independent projects. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 345,
-  "unique_artifacts": 204,
+  "note": "Expanded real-world corpus includes ten each of ELF, PE, Mach-O, and WASM samples. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 365,
+  "unique_artifacts": 224,
   "quality_report": "training_data/quality_report.md",
-  "split_group_count": 24,
+  "split_group_count": 27,
   "split_integrity_verified": true,
   "split_ready_for_ml": false
 }

@@ -1,0 +1,138 @@
+{
+  "dataset_version": "0.12-real-wasm-corpus",
+  "source": "official GitHub repository test/benchmark fixtures",
+  "artifact_count": 10,
+  "record_count": 10,
+  "unique_sha256": 10,
+  "split_group_count": 3,
+  "parallel_workers": 4,
+  "wasmtime_version": "51.0.0",
+  "outcomes": {
+    "morrow_webassembly": 10,
+    "file_identifies_wasm": 10,
+    "wasmtime_validates": 8
+  },
+  "artifacts": [
+    {
+      "source": "WebAssembly/binaryen@main:test/br_to_exit.wasm",
+      "sha256": "50a40873d3696de27c84d6fdb7d83cff7e8dd4a1fa52a5019eb65079e6a0b179",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "WebAssembly/binaryen@main:test/br_to_try.wasm",
+      "sha256": "d9cc57d039b89e9e2fa5bbe2cc102d4cb73a1983cd3243e770fa85bd5963d30d",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": false
+      },
+      "wasmtime_error": "failed to compile: wasm[0]::function[0]\n\nCaused by:\n    0: WebAssembly translation error\n    1: Invalid input WebAssembly code at offset 32: legacy_exceptions feature required for try instruction\n"
+    },
+    {
+      "source": "WebAssembly/binaryen@main:test/break-to-return.wasm",
+      "sha256": "c80386a82f8e03d8e59c639e6545b7e8d4cc2eeeee95a8a49b462994d1446b73",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "WebAssembly/binaryen@main:test/break-within-catch.wasm",
+      "sha256": "69a307b1c243d69529499c2ad16c2f4a2df226c8c203fa09398db619909b9a9b",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": false
+      },
+      "wasmtime_error": "failed to compile: wasm[0]::function[0]\n\nCaused by:\n    0: WebAssembly translation error\n    1: Invalid input WebAssembly code at offset 32: legacy_exceptions feature required for try instruction\n"
+    },
+    {
+      "source": "WebAssembly/binaryen@main:test/complexBinaryNames.wasm",
+      "sha256": "2d435c4cfa5d4b008ff15e5391d39a4ba9e554f9c774a262ece4b4771a6901e4",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "WebAssembly/wabt@main:docs/demo/libwabt.wasm",
+      "sha256": "f48ba86bef5539a59db3089c88799a968ded68f78e61365249c99dcbd97767dc",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "WebAssembly/wabt@main:wasm2c/benchmarks/dhrystone/dhrystone.wasm",
+      "sha256": "bd2c1d020feb80203218b323124497fbac7317b73edd97e70d629a382f180b5b",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "WebAssembly/wabt@main:fuzz-in/wasm/stuff.wasm",
+      "sha256": "e243f6ba1cb02d7a8d6809ad1c51da45ee9e17378234b119f78622fcecbad79f",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm-imports/src/native_add.wasm",
+      "sha256": "eaf0899b344da983e748abfc35ce4acde1157427052d3c39a692462e0bdc100a",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    },
+    {
+      "source": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm/src/add.wasm",
+      "sha256": "6eeaec3f18adbffe83d6f5746571f99d33c6796a6e7adfae9d4895560875fc0c",
+      "license": "Apache-2.0",
+      "checks": {
+        "morrow_webassembly": true,
+        "wasm_v1": true,
+        "file_identifies_wasm": true,
+        "wasmtime_validates": true
+      },
+      "wasmtime_error": null
+    }
+  ],
+  "security_labels": "all unreviewed"
+}

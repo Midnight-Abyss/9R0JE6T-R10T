@@ -1,0 +1,102 @@
+{
+  "dataset_version": "0.11-real-macho-corpus",
+  "source": "official GitHub release assets",
+  "artifact_count": 10,
+  "record_count": 10,
+  "unique_sha256": 10,
+  "split_group_count": 10,
+  "parallel_workers": 4,
+  "artifacts": [
+    {
+      "source": "BurntSushi/ripgrep@16.0.0",
+      "sha256": "dabb6baa856f1c84690d87485618f536d13412fab097057390cce46988832cb4",
+      "license": "Unlicense",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "sharkdp/fd@v10.5.2",
+      "sha256": "3060edfa6cc9e2c240e96b2d766ef8050d9b56e1325a32fe41991614dd5ced20",
+      "license": "Apache-2.0",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "sharkdp/bat@v0.27.0",
+      "sha256": "9284167d874aa211a6605a3ec0efdcb8fbcb1b63d3d5bef3ddf98d7601d1673e",
+      "license": "Apache-2.0",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "sharkdp/hexyl@v0.17.0",
+      "sha256": "59fff90e49c1959a553aceb504c08bdfdd64a04783b2045ad50b9674ac0316d2",
+      "license": "Apache-2.0",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "sharkdp/hyperfine@v2.0.0",
+      "sha256": "e5a65bc7e1e8047d94c23701036fd4f5f76d42e38549526ee47a7cb21a10c552",
+      "license": "Apache-2.0",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "ajeetdsouza/zoxide@v0.11.0",
+      "sha256": "043041a3ce5f54755617120b74bb4b1b23853ab2e4cfba7e19d4b7b792fdf69f",
+      "license": "MIT",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "starship/starship@v1.28.0",
+      "sha256": "463efe2da4e6e0ceece3a659bcc0c44b6ea195642256e6b7cabbef6d2b5c6735",
+      "license": "ISC",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "junegunn/fzf@v0.76.0",
+      "sha256": "ddd17a1f1803133272bb3156b9907de5db8b93318408012463c00035dfb31d49",
+      "license": "MIT",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>"
+    },
+    {
+      "source": "casey/just@1.59.0",
+      "sha256": "800786f88539439a3ee3be97cfa2ef7b1a399adc6f4235f311f8e6a1afee4be4",
+      "license": "CC0-1.0",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>"
+    },
+    {
+      "source": "cli/cli@v2.107.0",
+      "sha256": "bd80dc6703b82b40cf17cde660afbb9d2179c285ea95adf2a5333a5c04ce645a",
+      "license": "MIT",
+      "morrow_is_macho": true,
+      "file_success": true,
+      "architecture_match": true,
+      "file_identification": "Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>"
+    }
+  ],
+  "security_labels": "all unreviewed"
+}

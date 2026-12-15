@@ -118,3 +118,18 @@ Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versio
 - Morrow PEAnalyzer processed all ten artifacts in parallel using four workers. GNU objdump -f/-p and file(1) supplied independent format, architecture, and entry-point checks.
 - Results: 10/10 Morrow PE identifications, 10/10 objdump success, 10/10 file(1) PE identifications, 10/10 architecture matches, and 10/10 entry-point matches. These checks do not establish complete PE semantic correctness or security.
 - All records remain unreviewed; no vulnerability-positive or verified-negative labels are asserted. Samples were not executed.
+
+## v0.11 real-world Mach-O corpus
+
+- seed/v0.11-real-macho-corpus/records.jsonl indexes ten macOS x86-64 Mach-O executables from official release assets of ten independent projects. Source repository, release tag, asset URL, archive member, and permissive SPDX license are recorded per artifact.
+- Raw binaries and release archives remain outside Git at /home/reforge/morrow-external/macho.
+- Morrow MachOAnalyzer processed all ten artifacts in parallel using four workers. file(1) independently identified all ten as Mach-O 64-bit x86_64 executables; Morrow identified all ten as Mach-O x86_64.
+- These are structural format/architecture checks only. No macOS execution, code-signature trust evaluation, or vulnerability adjudication was performed. All labels remain unreviewed.
+
+## v0.12 real-world WebAssembly corpus
+
+- seed/v0.12-real-wasm-corpus/records.jsonl indexes ten WASM v1 modules from official Binaryen, WABT, and wasm-bindgen repositories, all with Apache-2.0 repository licenses.
+- Raw modules remain outside Git at /home/reforge/morrow-external/wasm.
+- Morrow BytecodeManagedEngine identified all ten as WEBASSEMBLY/WASM v1 and decoded instruction records. file(1) independently identified all ten as WebAssembly modules. Wasmtime 51.0.0 compiled/validated eight of ten modules without instantiating or executing them.
+- Two modules were not accepted by the Wasmtime validation step. This is recorded as an independent-oracle disagreement requiring follow-up; it is not automatically a Morrow defect or a vulnerability. The exact validator error and proposal support must be reviewed before classifying these cases.
+- All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.
