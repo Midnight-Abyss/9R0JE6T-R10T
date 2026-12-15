@@ -92,3 +92,24 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** support optional `domains[].analysis_revision` overrides in the typed evidence schema. The auditor resolves each domain's expected revision as: explicit CLI override, then domain override, then root manifest revision.
 - **Rationale:** the live scientific-data parser/oracle pipeline evolves independently from PE/Mach-O/.NET/XEX binary analyzers. A single global revision would either misattribute live-data analyses or force unnecessary reanalysis of unaffected binary domains.
 - **Consequence:** four live domains (`binary_stars`, `binary_pulsars`, `binary_alloys`, `binary_compounds`) are pinned to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`; the root revision remains `85e9a48e83dedf60c448eb2cf2f036573060813e` for existing binary-analysis batches. The live evidence merger validates the per-domain pin and the scope auditor reports it per domain.
+
+## D-014 — Require independent source-family diversity for domain qualification
+- **Date:** 2026-12-16
+- **Status:** active; merged in PR #53
+- **Decision:** every domain requires at least three distinct eligible source families in addition to the ten-distinct-evidence, analysis, oracle and license gates. Real-world evidence must provide `lineage.source_family_id`.
+- **Rationale:** ten distinct hashes from one dataset or upstream release do not demonstrate broad domain coverage and can inflate readiness.
+- **Consequence:** the ten licensed alloy rows from one Zenodo family remain pending. The earlier live-preview result of 4/45 is superseded; current checked-in audit reports 3/45.
+
+## D-015 — Scope audit must preserve manifest-pinned analyzer revisions
+- **Date:** 2026-12-16
+- **Status:** active; corrected in PR #54
+- **Decision:** the routine scope-audit workflow must not pass the current workflow commit as a global `--morrow-commit` override. It must resolve expected revisions using domain override, then root manifest pin.
+- **Rationale:** a metadata-only workflow commit must not invalidate analyses performed by a pinned analyzer revision. A global SHA override caused a false 0/45 result.
+- **Consequence:** run `49660573784` validates 202 rows at 3/45 with per-domain pins honored.
+
+## D-016 — Test VizieR parser behavior with actual tab/newline input
+- **Date:** 2026-12-16
+- **Status:** active; correction proposed in PR #55
+- **Decision:** TSV parser fixtures must contain actual tab and newline characters (or single escaped sequences in Python source), not double-escaped literal backslash sequences.
+- **Rationale:** the previous no-data fixture never presented a valid TSV header to the parser and failed for the wrong reason.
+- **Consequence:** PR #55 corrects the fixture; accept only after the focused test and full live refresh workflow pass.
