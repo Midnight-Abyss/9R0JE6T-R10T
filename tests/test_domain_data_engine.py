@@ -163,3 +163,79 @@ def test_dtb_truncated_header_is_rejected():
 def test_parity_rejects_out_of_width_value():
     with pytest.raises(DomainFormatError):
         E.check_even_parity(512)
+
+
+@pytest.mark.parametrize("n", range(1, 11))
+def test_relation_properties_ten_directed_cycles(n):
+    pairs = [(i, (i + 1) % n) for i in range(n)]
+    result = E.relation_properties(range(n), pairs)
+    assert result["pair_count"] == n
+    assert result["reflexive"] is (n == 1)
+    assert result["transitive"] is (n == 1)
+
+
+@pytest.mark.parametrize("n", range(1, 11))
+def test_binary_tree_ten_right_chains(n):
+    nodes = [{"value": i + 1, "left": None, "right": i + 1 if i + 1 < n else None} for i in range(n)]
+    result = E.analyze_binary_tree(nodes)
+    assert result["node_count"] == n
+    assert result["height"] == n
+    assert result["is_bst"] is True
+    assert result["preorder"] == list(range(1, n + 1))
+
+
+@pytest.mark.parametrize("spot", range(91, 101))
+def test_binary_option_call_payoff_ten_spots(spot):
+    result = E.binary_option_payoff(spot, 95, "CALL", 100, 20)
+    assert result["in_the_money"] is (spot > 95)
+    assert result["net_pnl"] == (80 if spot > 95 else -20)
+
+
+@pytest.mark.parametrize("formula", ["NaCl", "MgO", "ZnS", "GaAs", "SiC",
+                                     "AlN", "TiO2", "CaF2", "FeS", "Cu2O"])
+def test_binary_compound_formula_ten_samples(formula):
+    assert len(E.parse_binary_formula(formula)) == 2
+
+
+@pytest.mark.parametrize("period", range(1, 11))
+def test_binary_orbit_ten_valid_periods(period):
+    result = E.validate_binary_orbit(float(period), 0.25)
+    assert result["bound_orbit"] is True
+
+
+def test_relation_rejects_unknown_elements():
+    with pytest.raises(DomainFormatError):
+        E.relation_properties([1, 2], [(1, 3)])
+
+
+def test_binary_tree_rejects_multiple_parents():
+    with pytest.raises(DomainFormatError):
+        E.analyze_binary_tree([
+            {"value": 2, "left": 1, "right": 2},
+            {"value": 1, "left": None, "right": None},
+            {"value": 3, "left": 1, "right": None},
+        ])
+
+
+def test_binary_tree_rejects_unreachable_node():
+    with pytest.raises(DomainFormatError):
+        E.analyze_binary_tree([
+            {"value": 1, "left": None, "right": None},
+            {"value": 2, "left": None, "right": None},
+        ])
+
+
+def test_binary_option_equality_is_not_in_the_money_by_default():
+    result = E.binary_option_payoff(100, 100, "CALL", 100, 5)
+    assert result["in_the_money"] is False
+    assert result["net_pnl"] == -5
+
+
+def test_binary_formula_rejects_ternary_formula():
+    with pytest.raises(DomainFormatError):
+        E.parse_binary_formula("CaTiO3")
+
+
+def test_orbit_rejects_parabolic_or_unbound_eccentricity():
+    with pytest.raises(DomainFormatError):
+        E.validate_binary_orbit(1.0, 1.0)
