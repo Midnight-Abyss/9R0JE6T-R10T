@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
 """Audit typed Morrow scope evidence without conflating fixtures and real-world data."""
 from __future__ import annotations
-import argparse, json, re, sys
+
+import argparse
+import json
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 REAL_CLASSES = {"upstream_binary", "reproducible_build", "live_dataset", "formal_vector"}
-NON_READINESS_CLASSES = {"generated_fixture", "malformed_adversarial"}
+FIXTURE_CLASSES = {"generated_fixture", "malformed_adversarial"}
+
 
 def parse_time(value: object) -> bool:
-    if not isinstance(value, str): return False
-    try: datetime.fromisoformat(value.replace("Z", "+00:00")); return True
-    except ValueError: return False
+    if not isinstance(value, str):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return True
+    except ValueError:
+        return False
+
 
 def audit(path: Path, expected_commit: str) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
     errors, warnings, summaries = [], [], []
     seen_domains, seen_ids = set(), set()
+
+    if doc.get("schema_version") != "2.0":
+        errors.append("unsupported_schema_version")
+
     for domain in doc.get("domains", []):
         cid = domain.get("capability_id")
         if not isinstance(cid, str) or not cid or cid in seen_domains:
@@ -29,12 +42,17 @@ def audit(path: Path, expected_commit: str) -> dict:
         required = set(policy.get("required_classes", []))
         if not required or not required <= REAL_CLASSES:
             errors.append(f"invalid_required_classes:{cid}")
+
         min_total = policy.get("minimum_distinct_evidence", 10)
         min_analyzed = policy.get("minimum_analyzed_evidence", min_total)
-        min_oracle = policy.get("minimum_oracle_checked", 0)
+        min_oracle = policy.get("minimum_oracle_checked", min_analyzed)
+        max_disagreements = policy.get("maximum_oracle_disagreements", 0)
+
         evidence = domain.get("evidence", [])
-        valid_real, analyzed, oracle_checked = set(), set(), set()
+        valid_real, analyzed_real, oracle_agreed_real, oracle_disagreed_real = set(), set(), set(), set()
+        fixture_hashes, fixture_analyzed, fixture_oracle_checked = set(), set(), set()
         class_counts, reasons = Counter(), []
+
         for item in evidence:
             eid = item.get("evidence_id")
             if not isinstance(eid, str) or not eid or eid in seen_ids:
@@ -43,50 +61,122 @@ def audit(path: Path, expected_commit: str) -> dict:
             seen_ids.add(eid)
             cls = item.get("evidence_class")
             class_counts[cls] += 1
-            if cls in NON_READINESS_CLASSES: continue
-            if cls not in REAL_CLASSES: errors.append(f"unknown_evidence_class:{cid}:{eid}:{cls}"); continue
-            if cls not in required: continue
+
             digest = item.get("sha256")
             source = item.get("source", {})
-            lic = item.get("license", {})
+            license_info = item.get("license", {})
             if not isinstance(digest, str) or not SHA256.fullmatch(digest):
-                reasons.append(f"missing_or_invalid_sha256:{eid}"); continue
-            if not source.get("uri") or not source.get("revision_or_release"):
-                reasons.append(f"incomplete_source_provenance:{eid}"); continue
-            if policy.get("license_required", True) and lic.get("status") != "verified":
-                reasons.append(f"license_not_verified:{eid}"); continue
+                reasons.append(f"missing_or_invalid_sha256:{eid}")
+                continue
+            if not isinstance(source, dict) or not source.get("uri") or not source.get("revision_or_release"):
+                reasons.append(f"incomplete_source_provenance:{eid}")
+                continue
+            if not isinstance(license_info, dict):
+                reasons.append(f"license_record_missing:{eid}")
+                continue
             if not parse_time(item.get("collected_at")):
-                reasons.append(f"invalid_collected_at:{eid}"); continue
-            valid_real.add(digest)
+                reasons.append(f"invalid_collected_at:{eid}")
+                continue
+
+            is_real_candidate = cls in REAL_CLASSES and cls in required
+            if is_real_candidate and policy.get("license_required", True) and license_info.get("status") != "verified":
+                reasons.append(f"license_not_verified:{eid}")
+                continue
+            if cls not in REAL_CLASSES and cls not in FIXTURE_CLASSES:
+                errors.append(f"unknown_evidence_class:{cid}:{eid}:{cls}")
+                continue
+
             runs = item.get("analysis_runs", [])
-            if any(isinstance(run, dict) and run.get("outcome") == "completed"
-                   and run.get("morrow_commit") == expected_commit
-                   and run.get("engine") and run.get("engine_version")
-                   and parse_time(run.get("completed_at")) for run in runs):
-                analyzed.add(digest)
-            if any(isinstance(check, dict) and check.get("outcome") in {"agree", "disagree"}
-                   and check.get("oracle") and check.get("oracle_version")
-                   and parse_time(check.get("checked_at")) for check in item.get("oracle_checks", [])):
-                oracle_checked.add(digest)
-        ready = len(valid_real) >= min_total and len(analyzed) >= min_analyzed and len(oracle_checked) >= min_oracle
+            has_current_analysis = any(
+                isinstance(run, dict)
+                and run.get("outcome") == "completed"
+                and run.get("morrow_commit") == expected_commit
+                and run.get("engine")
+                and run.get("engine_version")
+                and parse_time(run.get("completed_at"))
+                for run in runs
+            )
+            checks = [
+                check for check in item.get("oracle_checks", [])
+                if isinstance(check, dict)
+                and check.get("oracle")
+                and check.get("oracle_version")
+                and parse_time(check.get("checked_at"))
+            ]
+            has_oracle_agreement = any(check.get("outcome") == "agree" for check in checks)
+            has_oracle_disagreement = any(check.get("outcome") == "disagree" for check in checks)
+
+            if cls in FIXTURE_CLASSES:
+                fixture_hashes.add(digest)
+                if has_current_analysis:
+                    fixture_analyzed.add(digest)
+                if checks:
+                    fixture_oracle_checked.add(digest)
+
+            if is_real_candidate:
+                valid_real.add(digest)
+                if has_current_analysis:
+                    analyzed_real.add(digest)
+                if has_oracle_agreement:
+                    oracle_agreed_real.add(digest)
+                if has_oracle_disagreement:
+                    oracle_disagreed_real.add(digest)
+
+        ready = (
+            len(valid_real) >= min_total
+            and len(analyzed_real) >= min_analyzed
+            and len(oracle_agreed_real) >= min_oracle
+            and len(oracle_disagreed_real) <= max_disagreements
+        )
         if not ready:
             warnings.append(f"readiness_gate_not_met:{cid}")
-        summaries.append({"capability_id":cid,"evidence_class_counts":dict(class_counts),
-                          "distinct_eligible_real_world":len(valid_real),"analyzed_by_expected_commit":len(analyzed),
-                          "oracle_checked":len(oracle_checked),"ready":ready,"evidence_warnings":reasons})
+        summaries.append({
+            "capability_id": cid,
+            "evidence_class_counts": dict(class_counts),
+            "distinct_eligible_real_world": len(valid_real),
+            "analyzed_by_expected_commit": len(analyzed_real),
+            "oracle_agreed_real_world": len(oracle_agreed_real),
+            "oracle_disagreed_real_world": len(oracle_disagreed_real),
+            "generated_or_adversarial_hashes": len(fixture_hashes),
+            "fixtures_analyzed_by_expected_commit": len(fixture_analyzed),
+            "fixtures_with_oracle_checks": len(fixture_oracle_checked),
+            "ready": ready,
+            "evidence_warnings": reasons,
+        })
+
     if len(seen_domains) != 45:
         errors.append(f"expected_45_domains_got:{len(seen_domains)}")
-    return {"ok":not errors,"schema_version":doc.get("schema_version"),"domain_count":len(seen_domains),
-            "ready_domains":sum(x["ready"] for x in summaries),"pending_domains":sum(not x["ready"] for x in summaries),
-            "errors":errors,"warnings":warnings,"domains":summaries}
+    return {
+        "ok": not errors,
+        "schema_version": doc.get("schema_version"),
+        "expected_morrow_commit": expected_commit,
+        "domain_count": len(seen_domains),
+        "ready_domains": sum(item["ready"] for item in summaries),
+        "pending_domains": sum(not item["ready"] for item in summaries),
+        "errors": errors,
+        "warnings": warnings,
+        "domains": summaries,
+    }
+
 
 def main() -> None:
-    p=argparse.ArgumentParser()
-    p.add_argument("manifest",nargs="?",type=Path,default=Path("training_data/manifests/scope_evidence_v2.json"))
-    p.add_argument("--morrow-commit",required=True,help="Exact Morrow commit whose completed analysis runs count toward readiness")
-    args=p.parse_args()
-    result=audit(args.manifest, args.morrow_commit)
-    print(json.dumps(result,indent=2,sort_keys=True))
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "manifest",
+        nargs="?",
+        type=Path,
+        default=Path("training_data/manifests/scope_evidence_v2.json"),
+    )
+    parser.add_argument(
+        "--morrow-commit",
+        required=True,
+        help="Exact Morrow commit whose completed analysis runs count toward readiness",
+    )
+    args = parser.parse_args()
+    result = audit(args.manifest, args.morrow_commit)
+    print(json.dumps(result, indent=2, sort_keys=True))
     raise SystemExit(0 if result["ok"] else 1)
 
-if __name__ == "__main__": main()
+
+if __name__ == "__main__":
+    main()
