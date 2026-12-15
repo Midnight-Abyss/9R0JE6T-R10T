@@ -71,7 +71,7 @@ def parse_vizier_tsv(text: str, required_columns: tuple[str, ...] = ("Source", "
     for index, line in enumerate(lines):
         if line.lstrip().startswith("#"):
             continue
-        columns = next(csv.reader([line], delimiter="\\t"))
+        columns = next(csv.reader([line], delimiter="\t"))
         if all(column in columns for column in required_columns):
             header_index = index
             header = [column.strip() for column in columns]
@@ -83,7 +83,7 @@ def parse_vizier_tsv(text: str, required_columns: tuple[str, ...] = ("Source", "
     for line in lines[header_index + 1:]:
         if line.lstrip().startswith("#"):
             continue
-        columns = next(csv.reader([line], delimiter="\\t"))
+        columns = next(csv.reader([line], delimiter="\t"))
         if len(columns) != len(header):
             continue
         record = {name: value.strip() for name, value in zip(header, columns)}

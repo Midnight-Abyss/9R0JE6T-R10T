@@ -41,7 +41,7 @@ jobs:
         run: |
           python scripts/reanalyze_xex_corpus.py \
             --manifest training_data/manifests/scope_evidence_v2.json \
-            --analysis-commit "$GITHUB_SHA" \\
+            --analysis-commit "$GITHUB_SHA" \
             --output "$RUNNER_TEMP/morrow-xex-reanalysis"
       - name: Upload per-artifact XEX2 evidence
         if: always()

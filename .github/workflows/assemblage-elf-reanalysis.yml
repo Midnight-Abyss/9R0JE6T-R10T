@@ -49,7 +49,7 @@ jobs:
         run: |
           python scripts/reanalyze_assemblage_elf.py \
             --manifest training_data/manifests/scope_evidence_v2.json \
-            --analysis-commit "$GITHUB_SHA" \\
+            --analysis-commit "$GITHUB_SHA" \
             --output "$RUNNER_TEMP/morrow-elf-reanalysis"
       - name: Upload ELF reanalysis evidence
         if: always()
