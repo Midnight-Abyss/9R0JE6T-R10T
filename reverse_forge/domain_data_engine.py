@@ -161,6 +161,124 @@ class BinaryDomainEngine:
         return (cb[3]<<3)|(cb[5]<<2)|(cb[6]<<1)|cb[7], syndrome
 
     @staticmethod
+    def relation_properties(universe, relation_pairs):
+        elements = list(universe)
+        if len(set(elements)) != len(elements):
+            raise DomainFormatError("relation universe contains duplicates")
+        relation = set()
+        for pair in relation_pairs:
+            if len(pair) != 2 or pair[0] not in elements or pair[1] not in elements:
+                raise DomainFormatError("relation pair must contain two universe elements")
+            relation.add((pair[0], pair[1]))
+        reflexive = all((x, x) in relation for x in elements)
+        irreflexive = all((x, x) not in relation for x in elements)
+        symmetric = all((b, a) in relation for a, b in relation)
+        antisymmetric = all(a == b or (b, a) not in relation for a, b in relation)
+        transitive = all((a, d) in relation for a, b in relation for c, d in relation if b == c)
+        total = all((a, b) in relation or (b, a) in relation for a in elements for b in elements if a != b)
+        return {
+            "reflexive": reflexive, "irreflexive": irreflexive, "symmetric": symmetric,
+            "antisymmetric": antisymmetric, "transitive": transitive, "total": total,
+            "equivalence_relation": reflexive and symmetric and transitive,
+            "partial_order": reflexive and antisymmetric and transitive,
+            "pair_count": len(relation),
+        }
+
+    @staticmethod
+    def analyze_binary_tree(nodes, max_nodes: int = 100000, max_depth: int = 512):
+        if len(nodes) > max_nodes:
+            raise DomainFormatError("binary tree node budget exceeded")
+        if not nodes:
+            return {"node_count": 0, "height": 0, "preorder": [], "inorder": [], "postorder": [], "is_bst": True}
+        children = []
+        indegree = [0] * len(nodes)
+        for i, node in enumerate(nodes):
+            left, right = node.get("left"), node.get("right")
+            for child in (left, right):
+                if child is not None:
+                    if not isinstance(child, int) or child < 0 or child >= len(nodes) or child == i:
+                        raise DomainFormatError("binary tree child index is invalid")
+                    indegree[child] += 1
+                    if indegree[child] > 1:
+                        raise DomainFormatError("binary tree node has multiple parents")
+            children.append((left, right))
+        roots = [i for i, degree in enumerate(indegree) if degree == 0]
+        if len(roots) != 1:
+            raise DomainFormatError("binary tree must have exactly one root")
+        preorder, inorder, postorder, active, visited = [], [], [], set(), set()
+        bst = True
+        def visit(index, depth, low, high):
+            nonlocal bst
+            if index is None:
+                return 0
+            if depth > max_depth:
+                raise DomainFormatError("binary tree depth budget exceeded")
+            if index in active:
+                raise DomainFormatError("binary tree contains a cycle")
+            if index in visited:
+                raise DomainFormatError("binary tree node is multiply reachable")
+            active.add(index)
+            visited.add(index)
+            value = nodes[index].get("value")
+            if low is not None and not value > low: bst = False
+            if high is not None and not value < high: bst = False
+            preorder.append(value)
+            left, right = children[index]
+            lh = visit(left, depth + 1, low, value)
+            inorder.append(value)
+            rh = visit(right, depth + 1, value, high)
+            postorder.append(value)
+            active.remove(index)
+            return 1 + max(lh, rh)
+        height = visit(roots[0], 1, None, None)
+        if len(visited) != len(nodes):
+            raise DomainFormatError("binary tree contains unreachable nodes")
+        return {"node_count": len(nodes), "height": height, "preorder": preorder,
+                "inorder": inorder, "postorder": postorder, "is_bst": bst}
+
+    @staticmethod
+    def binary_option_payoff(spot: float, strike: float, direction: str,
+                             payout: float, premium: float, inclusive: bool = False):
+        import math
+        values = (spot, strike, payout, premium)
+        if any(not isinstance(v, (int, float)) or not math.isfinite(v) for v in values):
+            raise DomainFormatError("option inputs must be finite numbers")
+        if payout < 0 or premium < 0:
+            raise DomainFormatError("payout and premium must be non-negative")
+        direction = direction.upper()
+        if direction not in {"CALL", "PUT"}:
+            raise DomainFormatError("direction must be CALL or PUT")
+        in_money = (spot >= strike if inclusive else spot > strike) if direction == "CALL" else (spot <= strike if inclusive else spot < strike)
+        gross = float(payout) if in_money else 0.0
+        return {"in_the_money": in_money, "gross_payout": gross,
+                "net_pnl": gross - float(premium), "direction": direction,
+                "settlement": "cash_or_nothing"}
+
+    @staticmethod
+    def parse_binary_formula(formula: str):
+        import re
+        if not isinstance(formula, str) or not formula:
+            raise DomainFormatError("formula must be a non-empty string")
+        tokens = re.findall(r"([A-Z][a-z]?)([0-9]*)", formula)
+        if "".join(element + count for element, count in tokens) != formula:
+            raise DomainFormatError("formula contains unsupported syntax")
+        composition = {}
+        for element, count in tokens:
+            composition[element] = composition.get(element, 0) + (int(count) if count else 1)
+        if len(composition) != 2:
+            raise DomainFormatError("binary material formula must contain exactly two elements")
+        return composition
+
+    @staticmethod
+    def validate_binary_orbit(period_days: float, eccentricity: float):
+        import math
+        if not math.isfinite(period_days) or period_days <= 0:
+            raise DomainFormatError("orbital period must be finite and positive")
+        if not math.isfinite(eccentricity) or not 0 <= eccentricity < 1:
+            raise DomainFormatError("bound Keplerian orbit requires eccentricity in [0, 1)")
+        return {"period_days": period_days, "eccentricity": eccentricity, "bound_orbit": True}
+
+    @staticmethod
     def parse_intel_hex(text: str, max_address: int = 0xFFFFFFFF) -> AddressImage:
         memory, upper, start, count, eof = {}, 0, None, 0, False
         for lineno, raw in enumerate(text.splitlines(), 1):
