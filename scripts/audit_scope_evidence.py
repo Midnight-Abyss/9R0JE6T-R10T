@@ -15,7 +15,7 @@ def parse_time(value: object) -> bool:
     try: datetime.fromisoformat(value.replace("Z", "+00:00")); return True
     except ValueError: return False
 
-def audit(path: Path) -> dict:
+def audit(path: Path, expected_commit: str) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
     errors, warnings, summaries = [], [], []
     seen_domains, seen_ids = set(), set()
@@ -60,7 +60,8 @@ def audit(path: Path) -> dict:
             valid_real.add(digest)
             runs = item.get("analysis_runs", [])
             if any(isinstance(run, dict) and run.get("outcome") == "completed"
-                   and run.get("morrow_commit") and run.get("engine") and run.get("engine_version")
+                   and run.get("morrow_commit") == expected_commit
+                   and run.get("engine") and run.get("engine_version")
                    and parse_time(run.get("completed_at")) for run in runs):
                 analyzed.add(digest)
             if any(isinstance(check, dict) and check.get("outcome") in {"agree", "disagree"}
@@ -71,7 +72,7 @@ def audit(path: Path) -> dict:
         if not ready:
             warnings.append(f"readiness_gate_not_met:{cid}")
         summaries.append({"capability_id":cid,"evidence_class_counts":dict(class_counts),
-                          "distinct_eligible_real_world":len(valid_real),"analyzed_by_morrow":len(analyzed),
+                          "distinct_eligible_real_world":len(valid_real),"analyzed_by_expected_commit":len(analyzed),
                           "oracle_checked":len(oracle_checked),"ready":ready,"evidence_warnings":reasons})
     if len(seen_domains) != 45:
         errors.append(f"expected_45_domains_got:{len(seen_domains)}")
@@ -82,8 +83,9 @@ def audit(path: Path) -> dict:
 def main() -> None:
     p=argparse.ArgumentParser()
     p.add_argument("manifest",nargs="?",type=Path,default=Path("training_data/manifests/scope_evidence_v2.json"))
+    p.add_argument("--morrow-commit",required=True,help="Exact Morrow commit whose completed analysis runs count toward readiness")
     args=p.parse_args()
-    result=audit(args.manifest)
+    result=audit(args.manifest, args.morrow_commit)
     print(json.dumps(result,indent=2,sort_keys=True))
     raise SystemExit(0 if result["ok"] else 1)
 
