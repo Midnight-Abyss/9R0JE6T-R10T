@@ -114,6 +114,22 @@ No format may be called fully supported merely because its magic bytes are recog
 - Require per-domain benchmarks, independent references, ground truth, and domain-specific acceptance gates before promoting a capability to qualified.
 - Add extensible adapters for scientific catalog/data analysis and formal bit-vector/relation reasoning without routing those inputs through native executable parsers.
 
+### FR-12 — Specialized static and non-executable domain engines
+- Route COFF objects, ar archives, JVM classfiles/JAR containers, eBPF ELF objects, firmware records/images, and structured data to format-specific parsers rather than treating every input as a native executable.
+- Enforce input, member, section, instruction, recursion, and decompression budgets. Reject malformed offsets, integer overflows, invalid checksums, inconsistent block maps, and unsupported archive modes explicitly.
+- Support bounded static parsing of Intel HEX, Motorola S-record, UF2, DTB/FDT, COFF, System V/GNU ar, JVM constant pools/Code attributes, and eBPF instruction streams.
+- Keep headerless formats such as DOS COM as low-confidence candidates unless a trusted source or explicit format hint is available; never claim magic-based certainty where none exists.
+- Provide separate typed APIs for binary encodings, formal relations/trees, astronomy, materials, and financial payoff models. These engines must not route non-executable data through native disassemblers.
+- State whether results are format recognition, structural parsing, decoding, semantic analysis, or security qualification. These are distinct maturity stages.
+
+### FR-13 — Corpus acquisition, provenance, and training governance
+- Every acquired record must retain source URL/identifier, retrieval timestamp, SHA-256, artifact or record type, license status, acquisition method, tool versions, and validation evidence.
+- Mark every record as observational, synthetic, generated fixture, or third-party artifact. Never mix synthetic vectors with live observations without an explicit field.
+- Ten samples per family are a smoke-test baseline only; they do not qualify a format, architecture, ABI, version, or security-analysis capability.
+- Keep third-party raw binaries and data outside Git unless redistribution rights are verified. Commit provenance manifests and reproducible acquisition tooling instead.
+- Keep security labels separate from domain facts. Scientific catalog rows, format-valid binaries, and synthetic payoff vectors are not vulnerability-positive or verified-negative security labels.
+- Do not enable model training or fine-tuning until source rights, deduplication, family-aware split integrity, label adjudication, independent ground truth, and held-out evaluation gates pass.
+
 ## 4. Non-functional requirements
 - **Correctness:** malformed input never becomes trusted structure; bounds and integer arithmetic are checked.
 - **Soundness transparency:** every analysis states assumptions and unsupported semantics.
