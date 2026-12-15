@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "collected_at_utc": "2026-12-15",
+  "source_repository": "https://github.com/Deterous/ParseXboxMetadata",
+  "source_path": "examples/xex/",
+  "upstream_readme": "https://github.com/Deterous/ParseXboxMetadata/blob/main/examples/README.md",
+  "acquisition_note": "All ten upstream SHA-1 values were verified. Binary samples remain on the EC2 research volume and are not redistributed in this repository.",
+  "license_status": "Binary redistribution rights not independently verified; local research copy only.",
+  "samples": [
+    {
+      "name": "BackCompat_01-2007.xex",
+      "size": 10997760,
+      "sha1": "e34bcb3f814c5a140dfd30e1b57b7851e4579b29",
+      "sha256": "4d73ef86894c01e805cdee97efc1ff5f5a0a5741f65d613ca4048a000085ba05"
+    },
+    {
+      "name": "BackCompat_04-2007.xex",
+      "size": 12435456,
+      "sha1": "61d3e0d19a434de23e4a6dd953fe2cee5052978a",
+      "sha256": "4b7918ac536d28d95be4c2dcfbc95ca5493a7c0f255c7622679cef0a5480cb7d"
+    },
+    {
+      "name": "BackCompat_06-2006.xex",
+      "size": 6066176,
+      "sha1": "614b5272373826f32cd51e2b08ff2da0c77f50fb",
+      "sha256": "de617ef6976eb183de82c33736a9fa466965d53abeb512d545ebb8f1bd3f4c10"
+    },
+    {
+      "name": "BackCompat_07-2007.xex",
+      "size": 13258752,
+      "sha1": "5e0ed7fc64bbdf6090b08d174ac53c0125c45ffa",
+      "sha256": "ae6eaaf5caa3fbcff4f34799acea5cc5fc5e96e958d9341c5ab66eb68c1828cd"
+    },
+    {
+      "name": "BackCompat_08-2006.xex",
+      "size": 6070272,
+      "sha1": "420a671e95a5016da5b68a2b0f0d847c583362eb",
+      "sha256": "eecf5adc79b85fe2e989cd757d18b3eec0c0854acd077f215f78bca21437b0d3"
+    },
+    {
+      "name": "BackCompat_11-2005.xex",
+      "size": 2473984,
+      "sha1": "f84a9a7927f4fce51cc56f62cbc8c6d64fc58f4f",
+      "sha256": "4280c673a223bc91a100ee24234404b6354e01a4708b4f041fa1258fa63199b7"
+    },
+    {
+      "name": "BackCompat_11-2007.xex",
+      "size": 13271040,
+      "sha1": "e65a8cc0341430829964d71711eee0236df0d856",
+      "sha256": "165bbff467db2daaef26767d0cc5a109dd4944053d3d6253c5ddca3b1ba1f1ce"
+    },
+    {
+      "name": "BackCompat_12-2005.xex",
+      "size": 3866624,
+      "sha1": "678dba4daf724b7e864030086e62ebfcb2fcccf2",
+      "sha256": "c58fee0c5126bec0f170609ce384ce66f771b06908d3464a88d8f7eba56e714f"
+    },
+    {
+      "name": "BackCompat_12-2006.xex",
+      "size": 10993664,
+      "sha1": "684ed71363d3a305dc8280aa697b3dce3a700fcc",
+      "sha256": "61e3975059af8820fa2c23d2dbd60f4aaa517be8510bc0144840c9fb692dbc09"
+    },
+    {
+      "name": "HD_DVD_10-2006.xex",
+      "size": 7049216,
+      "sha1": "aafcdf9b8b063bee017f1fd73196f92190ef5fac",
+      "sha256": "57d993af066076850702cbb7b740783ad1f132c8c21677333408dfaf5095c038"
+    }
+  ]
+}
