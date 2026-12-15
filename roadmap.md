@@ -314,6 +314,7 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Ten COFF objects and ten static archives were generated and parsed by Morrow. Each COFF fixture parsed as x86_64 with six sections and sixteen symbols; each archive parsed with one COFF member. Independent deep differential qualification remains pending.
 - Ten universal Mach-O object containers were generated with x86_64 and arm64 slices; Morrow identifies two slices (ARM64 and x86_64) in all ten, and file(1) independently confirms universal containers. Per-slice offset/size differential review remains pending.
 - Ten real Xbox 360 XEX2 samples were downloaded from the ParseXboxMetadata example corpus. Their SHA-1 hashes match the upstream README; Morrow parsed all ten fixed headers, optional-header tables, and security-info extents. Decryption, decompression, signature verification, and wrapped-PE extraction are not implemented.
+- An Original Xbox XBE parser now validates fixed-header fields, certificate bounds, section tables, raw/virtual ranges, and debug/retail XOR entry-point candidates. Seventeen synthetic regression cases pass; a real XBE sample corpus is still missing.
 - Ten DOS COM-style raw images and ten PIC code fragments were generated. COM remains an extension-hinted, low-confidence candidate because the format has no identifying magic; raw PIC fragments still require an explicit architecture/mode and a dedicated analyzer.
 - Third-party binaries and generated artifacts remain outside Git. Repository changes contain analyzers, tests, and capability evidence rather than bulk executable files.
 
@@ -323,6 +324,8 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added ebpf_engine.py for static eBPF instruction decoding, branch-bound checks, register checks, and helper-call inventory. It never loads a program into the kernel.
 - Added jar_engine.py for bounded ZIP/JAR/APK container inspection, CRC checks, member limits, and path-anomaly reporting without extraction.
 - Added jvm_class_engine.py for JVM constant-pool, hierarchy, field, method, Code-attribute, and source-file parsing.
+- Added xex_engine.py for bounded XEX2 fixed-header, optional-header, and security-info extent parsing; no decryption or decompression is performed.
+- Added xbe_engine.py for Original Xbox header, certificate, section, and encoded-entry-point metadata parsing; signature verification is not implemented.
 - Wired the new analyzers into CorrelationEngine; firmware, eBPF, object, archive, JVM, and ZIP container paths use format-specific static analysis and skip native executable tooling where no native image mapping is supplied.
 - Added a low-confidence COM candidate path based only on an explicit .com filename hint. It is not a definitive file-type detector.
 
@@ -338,7 +341,7 @@ The catalog validator and regression tests pass; each capability has an explicit
 2. Validate the ten real COFF objects and ten ar archives against Morrow and an independent object/archive reader; add real-object fixtures to the differential report.
 3. Validate all ten universal Mach-O samples through Morrow's slice parser and compare per-slice CPU types, offsets, sizes, and alignment with file(1) or another independent parser.
 4. Add JVM classfile validation against javap across multiple classfile versions and extend JAR analysis to bounded per-class parsing and signature metadata.
-5. Add real-world, redistributable legacy samples for a.out, NE, LE/LX, XBE and XEX. Do not synthesize proprietary console headers and treat them as real samples.
+5. Acquire real, rights-cleared XBE samples; then add real-world, redistributable legacy samples for a.out, NE, and LE/LX. XEX2 now has ten real samples. Do not synthesize proprietary console headers and treat them as real samples.
 6. Add architecture-explicit raw PIC analysis and investigate core-dump and kernel-module fixtures without loading or executing them.
 7. Complete license review and record source-specific attribution/redistribution terms. Keep all third-party samples out of Git until rights are established.
 8. Build the per-capability scorecard and independent ground-truth sets. Keep fine-tuning disabled until source-family split and label-quality gates pass.
