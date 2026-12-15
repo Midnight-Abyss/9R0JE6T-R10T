@@ -10,6 +10,7 @@ from dataclasses import asdict
 from reverse_forge.macho_analyzer import MachOAnalyzer
 from reverse_forge.coff_archive_engine import COFFArchiveEngine, ContainerFormatError
 from reverse_forge.ebpf_engine import EBPFAnalyzer
+from reverse_forge.domain_data_engine import BinaryDomainEngine, DomainFormatError
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -136,6 +137,22 @@ class CorrelationEngine:
             format_info = ELFAnalyzer(data).analyze()
         elif fmt == "eBPF ELF":
             format_info = EBPFAnalyzer.analyze_elf(data)
+        elif fmt == "UF2 Firmware":
+            image = BinaryDomainEngine.parse_uf2(data)
+            addresses = sorted(image.data)
+            format_info = {"format":fmt,"family_id":hex(image.family_id) if image.family_id is not None else None,
+                           "block_count":image.blocks,"byte_count":image.byte_count,
+                           "address_range":[addresses[0],addresses[-1]+1] if addresses else None}
+        elif fmt in {"Intel HEX Firmware","Motorola S-Record Firmware"}:
+            text_data = data.decode("ascii",errors="strict")
+            image = (BinaryDomainEngine.parse_intel_hex(text_data) if fmt == "Intel HEX Firmware"
+                     else BinaryDomainEngine.parse_srec(text_data))
+            format_info = {"format":fmt,"byte_count":image.byte_count,"record_count":image.record_count,
+                           "start_address":image.start_address,"address_range":image.address_range}
+        elif fmt == "Flattened Device Tree (DTB/FIT)":
+            header = BinaryDomainEngine.parse_dtb_header(data)
+            validation = BinaryDomainEngine.validate_dtb_structure(data)
+            format_info = {"format":fmt,"header":asdict(header),"structure_validation":validation}
         elif fmt == "Mach-O":
             format_info = MachOAnalyzer(data).analyze()
         elif fmt == "JVM Class":
@@ -156,7 +173,9 @@ class CorrelationEngine:
                 "entropy": PEAnalyzer.calculate_entropy(data)
             }
 
-        if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump"}:
+        if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump",
+                   "UF2 Firmware", "Intel HEX Firmware", "Motorola S-Record Firmware",
+                   "Flattened Device Tree (DTB/FIT)"}:
             r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
