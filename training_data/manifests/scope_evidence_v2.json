@@ -319,7 +319,10 @@
             "name": "BurntSushi/ripgrep@16.0.0",
             "size_bytes": 4074496,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe"
           },
           "source": {
             "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
@@ -379,7 +382,10 @@
             "name": "sharkdp/fd@v10.5.2",
             "size_bytes": 3618816,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-gnu.zip",
+            "archive_name": "fd-v10.5.2-x86_64-pc-windows-gnu.zip",
+            "archive_member": "fd-v10.5.2-x86_64-pc-windows-gnu/fd.exe"
           },
           "source": {
             "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-gnu.zip",
@@ -439,7 +445,10 @@
             "name": "sharkdp/bat@v0.27.0",
             "size_bytes": 8411136,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "bat-v0.27.0-x86_64-pc-windows-msvc/bat.exe"
           },
           "source": {
             "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip",
@@ -499,7 +508,10 @@
             "name": "sharkdp/hexyl@v0.17.0",
             "size_bytes": 1069056,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "hexyl-v0.17.0-x86_64-pc-windows-msvc/hexyl.exe"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-pc-windows-msvc.zip",
@@ -559,7 +571,10 @@
             "name": "sharkdp/hyperfine@v2.0.0",
             "size_bytes": 1441792,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "hyperfine-v2.0.0-x86_64-pc-windows-msvc/hyperfine.exe"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-pc-windows-msvc.zip",
@@ -619,7 +634,10 @@
             "name": "ajeetdsouza/zoxide@v0.11.0",
             "size_bytes": 1395712,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "zoxide.exe"
           },
           "source": {
             "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-pc-windows-msvc.zip",
@@ -679,7 +697,10 @@
             "name": "starship/starship@v1.28.0",
             "size_bytes": 13941024,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
+            "archive_name": "starship-x86_64-pc-windows-msvc.zip",
+            "archive_member": "starship.exe"
           },
           "source": {
             "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-pc-windows-msvc.zip",
@@ -739,7 +760,10 @@
             "name": "junegunn/fzf@v0.76.0",
             "size_bytes": 6393344,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
+            "archive_name": "fzf-0.76.0-windows_amd64.zip",
+            "archive_member": "fzf.exe"
           },
           "source": {
             "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-windows_amd64.zip",
@@ -799,7 +823,10 @@
             "name": "casey/just@1.59.0",
             "size_bytes": 5922304,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
+            "archive_name": "just-1.59.0-x86_64-pc-windows-msvc.zip",
+            "archive_member": "just.exe"
           },
           "source": {
             "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-pc-windows-msvc.zip",
@@ -859,7 +886,10 @@
             "name": "cli/cli@v2.107.0",
             "size_bytes": 42402104,
             "format": "PE",
-            "architecture": "x64 (64-bit AMD64)"
+            "architecture": "x64 (64-bit AMD64)",
+            "download_url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.zip",
+            "archive_name": "gh_2.107.0_windows_amd64.zip",
+            "archive_member": "bin/gh.exe"
           },
           "source": {
             "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.zip",
@@ -1196,7 +1226,8 @@
             "name": "https://github.com/0Albiere/LSM_Tree_Storage_Engine@3aa71c69557b",
             "size_bytes": 5584896,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0Albiere/LSM_Tree_Storage_Engine@3aa71c69557b"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1264,7 +1295,8 @@
             "name": "https://github.com/09Catho/Sieve@11e70ec50adc",
             "size_bytes": 6126224,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/09Catho/Sieve@11e70ec50adc"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1332,7 +1364,8 @@
             "name": "https://github.com/0010200303/bioctl@2ec00bac0738",
             "size_bytes": 28338000,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0010200303/bioctl@2ec00bac0738"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1400,7 +1433,8 @@
             "name": "https://github.com/007gzs/hash_benchmark@4988745d830e",
             "size_bytes": 8311096,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/007gzs/hash_benchmark@4988745d830e"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1468,7 +1502,8 @@
             "name": "https://github.com/098orin/imdb_nn@6c4448c63070",
             "size_bytes": 7331128,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/098orin/imdb_nn@6c4448c63070"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1536,7 +1571,8 @@
             "name": "https://github.com/0x4D44/mdscreensnap@ed29c4118c12",
             "size_bytes": 14386936,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0x4D44/mdscreensnap@ed29c4118c12"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1604,7 +1640,8 @@
             "name": "https://github.com/0bVdnt/obv_lexer@1632b2f4fa52",
             "size_bytes": 19897504,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0bVdnt/obv_lexer@1632b2f4fa52"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1672,7 +1709,8 @@
             "name": "https://github.com/0x6b/pv@c4876246bc6a",
             "size_bytes": 11351456,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0x6b/pv@c4876246bc6a"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1740,7 +1778,8 @@
             "name": "https://github.com/0x48piraj/tune-my-hole@f2336a41c421",
             "size_bytes": 19280352,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0x48piraj/tune-my-hole@f2336a41c421"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -1808,7 +1847,8 @@
             "name": "https://github.com/0x68616F4C/zkb-tree@451991cc0a3a",
             "size_bytes": 5102656,
             "format": "ELF",
-            "architecture": "x86-64 (AMD64)"
+            "architecture": "x86-64 (AMD64)",
+            "dataset_record_id": "https://github.com/0x68616F4C/zkb-tree@451991cc0a3a"
           },
           "source": {
             "uri": "https://huggingface.co/datasets/changliu8541/assemblage-rust",
@@ -2412,7 +2452,10 @@
             "name": "BurntSushi/ripgrep@16.0.0",
             "size_bytes": 4223912,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "ripgrep-16.0.0-x86_64-apple-darwin/rg"
           },
           "source": {
             "uri": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
@@ -2458,7 +2501,10 @@
             "name": "sharkdp/fd@v10.5.2",
             "size_bytes": 3252896,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-apple-darwin.tar.gz",
+            "archive_name": "fd-v10.5.2-x86_64-apple-darwin.tar.gz",
+            "archive_member": "fd-v10.5.2-x86_64-apple-darwin/fd"
           },
           "source": {
             "uri": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-apple-darwin.tar.gz",
@@ -2504,7 +2550,10 @@
             "name": "sharkdp/bat@v0.27.0",
             "size_bytes": 7267936,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "bat-v0.27.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "bat-v0.27.0-x86_64-apple-darwin/bat"
           },
           "source": {
             "uri": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz",
@@ -2550,7 +2599,10 @@
             "name": "sharkdp/hexyl@v0.17.0",
             "size_bytes": 1200112,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "hexyl-v0.17.0-x86_64-apple-darwin/hexyl"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hexyl/releases/download/v0.17.0/hexyl-v0.17.0-x86_64-apple-darwin.tar.gz",
@@ -2596,7 +2648,10 @@
             "name": "sharkdp/hyperfine@v2.0.0",
             "size_bytes": 1292856,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "hyperfine-v2.0.0-x86_64-apple-darwin/hyperfine"
           },
           "source": {
             "uri": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-apple-darwin.tar.gz",
@@ -2642,7 +2697,10 @@
             "name": "ajeetdsouza/zoxide@v0.11.0",
             "size_bytes": 1091824,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "zoxide"
           },
           "source": {
             "uri": "https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-apple-darwin.tar.gz",
@@ -2688,7 +2746,10 @@
             "name": "starship/starship@v1.28.0",
             "size_bytes": 10609184,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-apple-darwin.tar.gz",
+            "archive_name": "starship-x86_64-apple-darwin.tar.gz",
+            "archive_member": "starship"
           },
           "source": {
             "uri": "https://github.com/starship/starship/releases/download/v1.28.0/starship-x86_64-apple-darwin.tar.gz",
@@ -2734,7 +2795,10 @@
             "name": "junegunn/fzf@v0.76.0",
             "size_bytes": 5830302,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_amd64.tar.gz",
+            "archive_name": "fzf-0.76.0-darwin_amd64.tar.gz",
+            "archive_member": "fzf"
           },
           "source": {
             "uri": "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_amd64.tar.gz",
@@ -2780,7 +2844,10 @@
             "name": "casey/just@1.59.0",
             "size_bytes": 5727912,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz",
+            "archive_name": "just-1.59.0-x86_64-apple-darwin.tar.gz",
+            "archive_member": "just"
           },
           "source": {
             "uri": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz",
@@ -2826,7 +2893,10 @@
             "name": "cli/cli@v2.107.0",
             "size_bytes": 42753472,
             "format": "Mach-O",
-            "architecture": "x86_64"
+            "architecture": "x86_64",
+            "download_url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_macOS_amd64.zip",
+            "archive_name": "gh_2.107.0_macOS_amd64.zip",
+            "archive_member": "gh_2.107.0_macOS_amd64/bin/gh"
           },
           "source": {
             "uri": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_macOS_amd64.zip",
@@ -2985,7 +3055,8 @@
             "name": "hello",
             "size_bytes": 110592,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/hello/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/hello/",
@@ -3024,7 +3095,8 @@
             "name": "hello++",
             "size_bytes": 147456,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/hello++/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/hello++/",
@@ -3063,7 +3135,8 @@
             "name": "triangle",
             "size_bytes": 163840,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/triangle/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/triangle/",
@@ -3102,7 +3175,8 @@
             "name": "led",
             "size_bytes": 110592,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/led/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/led/",
@@ -3141,7 +3215,8 @@
             "name": "gamma",
             "size_bytes": 118784,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/gamma/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/gamma/",
@@ -3180,7 +3255,8 @@
             "name": "gamma-fade",
             "size_bytes": 122880,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/gamma-fade/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/gamma-fade/",
@@ -3219,7 +3295,8 @@
             "name": "usb",
             "size_bytes": 147456,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/usb/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/usb/",
@@ -3258,7 +3335,8 @@
             "name": "httpd",
             "size_bytes": 434176,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/httpd/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/httpd/",
@@ -3297,7 +3375,8 @@
             "name": "httpd_bsd",
             "size_bytes": 483328,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/httpd_bsd/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/httpd_bsd/",
@@ -3336,7 +3415,8 @@
             "name": "winapi_drivelist",
             "size_bytes": 114688,
             "format": "XBE",
-            "architecture": "Xbox x86"
+            "architecture": "Xbox x86",
+            "source_path": "samples/winapi_drivelist/"
           },
           "source": {
             "uri": "https://github.com/XboxDev/nxdk/tree/848bc0e9b4cfbc07905b95acd63d7a08f82f89dc/samples/winapi_drivelist/",
@@ -3472,7 +3552,12 @@
             "name": "newtonsoft.json@13.0.4",
             "size_bytes": 717736,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/13.0.4/newtonsoft.json.13.0.4.nupkg",
+            "package_sha256": "f09081d457405baf35a973fa0c50d6bf272ed683f2568c5a620a49da952f6529",
+            "package_id": "newtonsoft.json",
+            "package_version": "13.0.4",
+            "member_path": "lib/netstandard2.0/Newtonsoft.Json.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/13.0.4/newtonsoft.json.13.0.4.nupkg",
@@ -3525,7 +3610,12 @@
             "name": "serilog@4.4.2",
             "size_bytes": 168960,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/serilog/4.4.2/serilog.4.4.2.nupkg",
+            "package_sha256": "3d1245e02b3e0708ee3431820135c55dc9c5bf90e4d9f061f04faad9e43fe25d",
+            "package_id": "serilog",
+            "package_version": "4.4.2",
+            "member_path": "lib/netstandard2.0/Serilog.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/serilog/4.4.2/serilog.4.4.2.nupkg",
@@ -3578,7 +3668,12 @@
             "name": "spectre.console@0.57.2",
             "size_bytes": 1340928,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/spectre.console/0.57.2/spectre.console.0.57.2.nupkg",
+            "package_sha256": "3912dae8d5646ac922d1760fe0c83e06dc4eee4b8864d38e1851b5b891ebc30c",
+            "package_id": "spectre.console",
+            "package_version": "0.57.2",
+            "member_path": "lib/netstandard2.0/Spectre.Console.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/spectre.console/0.57.2/spectre.console.0.57.2.nupkg",
@@ -3631,7 +3726,12 @@
             "name": "polly@8.9.1",
             "size_bytes": 287648,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/polly/8.9.1/polly.8.9.1.nupkg",
+            "package_sha256": "d9458d2bc3926467399780685d0562fa14b84a591bb3a1949e01517944a3f25f",
+            "package_id": "polly",
+            "package_version": "8.9.1",
+            "member_path": "lib/netstandard2.0/Polly.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/polly/8.9.1/polly.8.9.1.nupkg",
@@ -3684,7 +3784,12 @@
             "name": "dapper@2.1.100",
             "size_bytes": 236544,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.2.1.100.nupkg",
+            "package_sha256": "62232347d2e19a60162c7231ba2888cce594b8574b6cfb5121336e1a38f432d3",
+            "package_id": "dapper",
+            "package_version": "2.1.100",
+            "member_path": "lib/netstandard2.0/Dapper.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/dapper/2.1.100/dapper.2.1.100.nupkg",
@@ -3737,7 +3842,12 @@
             "name": "nunit@5.0.0",
             "size_bytes": 638976,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/nunit/5.0.0/nunit.5.0.0.nupkg",
+            "package_sha256": "3ce258aa450162d55559f60335525238f03ae40b6775f605c285ba834fc28ec3",
+            "package_id": "nunit",
+            "package_version": "5.0.0",
+            "member_path": "lib/net8.0/nunit.framework.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/nunit/5.0.0/nunit.5.0.0.nupkg",
@@ -3790,7 +3900,12 @@
             "name": "fluentvalidation@12.2.0",
             "size_bytes": 549888,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg",
+            "package_sha256": "872b42a2181f565e2d1beadfdf20b6ccb06b5b473980ad1200f44e4dbeeec6a5",
+            "package_id": "fluentvalidation",
+            "package_version": "12.2.0",
+            "member_path": "lib/net8.0/FluentValidation.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg",
@@ -3843,7 +3958,12 @@
             "name": "system.commandline@3.0.1",
             "size_bytes": 157496,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.1/system.commandline.3.0.1.nupkg",
+            "package_sha256": "3bf0cd979824002af03c9b81786cb67f1cb0d26360994e0db155910fd9438f62",
+            "package_id": "system.commandline",
+            "package_version": "3.0.1",
+            "member_path": "lib/netstandard2.0/System.CommandLine.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.1/system.commandline.3.0.1.nupkg",
@@ -3896,7 +4016,12 @@
             "name": "microsoft.extensions.logging.abstractions@11.0.1",
             "size_bytes": 72488,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/microsoft.extensions.logging.abstractions/11.0.1/microsoft.extensions.logging.abstractions.11.0.1.nupkg",
+            "package_sha256": "c0fa111388834a1bdd5c1b38293e7ba18aee948648cae44eb7794a685c56aa56",
+            "package_id": "microsoft.extensions.logging.abstractions",
+            "package_version": "11.0.1",
+            "member_path": "lib/netstandard2.0/Microsoft.Extensions.Logging.Abstractions.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/microsoft.extensions.logging.abstractions/11.0.1/microsoft.extensions.logging.abstractions.11.0.1.nupkg",
@@ -3949,7 +4074,12 @@
             "name": "moq@4.21.0",
             "size_bytes": 312320,
             "format": "DOTNET_CLR",
-            "architecture": "managed/unknown"
+            "architecture": "managed/unknown",
+            "download_url": "https://api.nuget.org/v3-flatcontainer/moq/4.21.0/moq.4.21.0.nupkg",
+            "package_sha256": "266d99204031191b849685facaa6bfaad28cb9a483f79e9b999f7a18855b9a6b",
+            "package_id": "moq",
+            "package_version": "4.21.0",
+            "member_path": "lib/netstandard2.0/Moq.dll"
           },
           "source": {
             "uri": "https://api.nuget.org/v3-flatcontainer/moq/4.21.0/moq.4.21.0.nupkg",
@@ -4019,7 +4149,8 @@
             "name": "WebAssembly/binaryen@main:test/br_to_exit.wasm",
             "size_bytes": 26,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_exit.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_exit.wasm",
@@ -4072,7 +4203,8 @@
             "name": "WebAssembly/binaryen@main:test/br_to_try.wasm",
             "size_bytes": 41,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_try.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/br_to_try.wasm",
@@ -4125,7 +4257,8 @@
             "name": "WebAssembly/binaryen@main:test/break-to-return.wasm",
             "size_bytes": 51,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-to-return.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-to-return.wasm",
@@ -4178,7 +4311,8 @@
             "name": "WebAssembly/binaryen@main:test/break-within-catch.wasm",
             "size_bytes": 42,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-within-catch.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/break-within-catch.wasm",
@@ -4231,7 +4365,8 @@
             "name": "WebAssembly/binaryen@main:test/complexBinaryNames.wasm",
             "size_bytes": 73,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/complexBinaryNames.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/test/complexBinaryNames.wasm",
@@ -4284,7 +4419,8 @@
             "name": "WebAssembly/wabt@main:docs/demo/libwabt.wasm",
             "size_bytes": 628731,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/wabt/main/docs/demo/libwabt.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/docs/demo/libwabt.wasm",
@@ -4337,7 +4473,8 @@
             "name": "WebAssembly/wabt@main:wasm2c/benchmarks/dhrystone/dhrystone.wasm",
             "size_bytes": 33999,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/wabt/main/wasm2c/benchmarks/dhrystone/dhrystone.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/wasm2c/benchmarks/dhrystone/dhrystone.wasm",
@@ -4390,7 +4527,8 @@
             "name": "WebAssembly/wabt@main:fuzz-in/wasm/stuff.wasm",
             "size_bytes": 112,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/WebAssembly/wabt/main/fuzz-in/wasm/stuff.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/WebAssembly/wabt/main/fuzz-in/wasm/stuff.wasm",
@@ -4443,7 +4581,8 @@
             "name": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm-imports/src/native_add.wasm",
             "size_bytes": 76,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm-imports/src/native_add.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm-imports/src/native_add.wasm",
@@ -4496,7 +4635,8 @@
             "name": "rustwasm/wasm-bindgen@main:examples/wasm-in-wasm/src/add.wasm",
             "size_bytes": 62,
             "format": "WASM",
-            "architecture": "wasm32"
+            "architecture": "wasm32",
+            "download_url": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm/src/add.wasm"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/rustwasm/wasm-bindgen/main/examples/wasm-in-wasm/src/add.wasm",
@@ -4566,7 +4706,11 @@
             "name": "org.schabi.newpipe@0.29.3",
             "size_bytes": 16980865,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.schabi.newpipe_1017.apk",
+            "package_id": "org.schabi.newpipe",
+            "package_version": "0.29.3",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.schabi.newpipe_1017.apk",
@@ -4619,7 +4763,11 @@
             "name": "org.fdroid.fdroid@2.0.3",
             "size_bytes": 12774751,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk",
+            "package_id": "org.fdroid.fdroid",
+            "package_version": "2.0.3",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk",
@@ -4672,7 +4820,11 @@
             "name": "com.termux@0.119.0-beta.3",
             "size_bytes": 114920926,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/com.termux_1022.apk",
+            "package_id": "com.termux",
+            "package_version": "0.119.0-beta.3",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/com.termux_1022.apk",
@@ -4725,7 +4877,11 @@
             "name": "org.mozilla.fennec_fdroid@161.0.0",
             "size_bytes": 131716555,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.mozilla.fennec_fdroid_1610020.apk",
+            "package_id": "org.mozilla.fennec_fdroid",
+            "package_version": "161.0.0",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.mozilla.fennec_fdroid_1610020.apk",
@@ -4778,7 +4934,11 @@
             "name": "org.kde.kdeconnect_tp@1.37.6",
             "size_bytes": 7352414,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.kde.kdeconnect_tp_13706.apk",
+            "package_id": "org.kde.kdeconnect_tp",
+            "package_version": "1.37.6",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.kde.kdeconnect_tp_13706.apk",
@@ -4831,7 +4991,11 @@
             "name": "org.videolan.vlc@3.7.2",
             "size_bytes": 51460280,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.videolan.vlc_13070208.apk",
+            "package_id": "org.videolan.vlc",
+            "package_version": "3.7.2",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.videolan.vlc_13070208.apk",
@@ -4884,7 +5048,11 @@
             "name": "com.ichi2.anki@2.25.3",
             "size_bytes": 43962488,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/com.ichi2.anki_225033004.apk",
+            "package_id": "com.ichi2.anki",
+            "package_version": "2.25.3",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/com.ichi2.anki_225033004.apk",
@@ -4937,7 +5105,11 @@
             "name": "org.tasks@15.14.2",
             "size_bytes": 25790505,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.tasks_151414.apk",
+            "package_id": "org.tasks",
+            "package_version": "15.14.2",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.tasks_151414.apk",
@@ -4990,7 +5162,11 @@
             "name": "org.sufficientlysecure.keychain@6.0.4",
             "size_bytes": 12043256,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.sufficientlysecure.keychain_60400.apk",
+            "package_id": "org.sufficientlysecure.keychain",
+            "package_version": "6.0.4",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.sufficientlysecure.keychain_60400.apk",
@@ -5043,7 +5219,11 @@
             "name": "org.openhab.habdroid@3.21.1",
             "size_bytes": 8301732,
             "format": "ANDROID_APK",
-            "architecture": "multi-ABI/unknown"
+            "architecture": "multi-ABI/unknown",
+            "download_url": "https://f-droid.org/repo/org.openhab.habdroid_599.apk",
+            "package_id": "org.openhab.habdroid",
+            "package_version": "3.21.1",
+            "index_sha256": null
           },
           "source": {
             "uri": "https://f-droid.org/repo/org.openhab.habdroid_599.apk",
@@ -5161,7 +5341,8 @@
             "name": "markqvist__MicroModem__Modem.s19",
             "size_bytes": 64604,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/markqvist/MicroModem/8d66322629f8957fd90d7aeeb16fc065f71c8304/images/Modem.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/markqvist/MicroModem/8d66322629f8957fd90d7aeeb16fc065f71c8304/images/Modem.s19",
@@ -5192,7 +5373,8 @@
             "name": "semerad__gt3b__gt3b-0.6.1.s19",
             "size_bytes": 63540,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/semerad/gt3b/6977fb77031392c8e370d090e2630a632c9a2409/Releases/gt3b-0.6.1.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/semerad/gt3b/6977fb77031392c8e370d090e2630a632c9a2409/Releases/gt3b-0.6.1.s19",
@@ -5223,7 +5405,8 @@
             "name": "ZiB__STM8S-USB__target.s19",
             "size_bytes": 5522,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/ZiB/STM8S-USB/1844b1bc4d40433e264c68cd51c8f76a3d349eb6/target/target.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/ZiB/STM8S-USB/1844b1bc4d40433e264c68cd51c8f76a3d349eb6/target/target.s19",
@@ -5254,7 +5437,8 @@
             "name": "turbo9team__turbo9__sim_boot.s19",
             "size_bytes": 1496,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/sim_boot.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/sim_boot.s19",
@@ -5285,7 +5469,8 @@
             "name": "turbo9team__turbo9__turbo_boot.s19",
             "size_bytes": 1502,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/turbo_boot.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/turbo_boot.s19",
@@ -5316,7 +5501,8 @@
             "name": "turbo9team__turbo9__byte_sieve_6809.s19",
             "size_bytes": 1504,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/byte_sieve_6809.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/turbo9team/turbo9/158cd1b68e43cdecac037939c7f50c7b77ebbdbc/asm/byte_sieve_6809.s19",
@@ -5347,7 +5533,8 @@
             "name": "74hc595__Ultim809__rom.s19",
             "size_bytes": 7454,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/74hc595/Ultim809/9c81cb300499b9c02ee9fd717130826c3c4ab7ad/code/rom/rom.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/74hc595/Ultim809/9c81cb300499b9c02ee9fd717130826c3c4ab7ad/code/rom/rom.s19",
@@ -5378,7 +5565,8 @@
             "name": "douggilliland__Retro-Computers__ex1.s19",
             "size_bytes": 68,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex1.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex1.s19",
@@ -5409,7 +5597,8 @@
             "name": "douggilliland__Retro-Computers__ex2.s19",
             "size_bytes": 186,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex2.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex2.s19",
@@ -5440,7 +5629,8 @@
             "name": "douggilliland__Retro-Computers__ex8.s19",
             "size_bytes": 143,
             "format": "Motorola S-record",
-            "architecture": "unknown"
+            "architecture": "unknown",
+            "download_url": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex8.s19"
           },
           "source": {
             "uri": "https://raw.githubusercontent.com/douggilliland/Retro-Computers/39f0de2bdf5cb93888f7bc90ad69e3cfeeba5adf/6809/examples/ex8.s19",
