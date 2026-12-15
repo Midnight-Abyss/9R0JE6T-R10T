@@ -9,6 +9,7 @@ from reverse_forge.elf_analyzer import ELFAnalyzer
 from dataclasses import asdict
 from reverse_forge.macho_analyzer import MachOAnalyzer
 from reverse_forge.coff_archive_engine import COFFArchiveEngine, ContainerFormatError
+from reverse_forge.ebpf_engine import EBPFAnalyzer
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -52,6 +53,13 @@ class CorrelationEngine:
                         return "LE/LX (VxD/OS2)"
             return "PE"
         if len(data) >= 4 and data[:4] == b"\x7fELF":
+            if len(data) >= 20 and data[5] in (1, 2):
+                endian = "<" if data[5] == 1 else ">"
+                elf_type, machine = struct.unpack_from(endian + "HH", data, 16)
+                if machine == 0x00F7:
+                    return "eBPF ELF"
+                if elf_type == 4:
+                    return "ELF Core Dump"
             return "ELF"
         if len(data) >= 4 and data[:4] == b"\x00asm":
             return "WASM"
@@ -124,8 +132,10 @@ class CorrelationEngine:
 
         if fmt == "PE":
             format_info = PEAnalyzer(data).analyze()
-        elif fmt == "ELF":
+        elif fmt in {"ELF", "ELF Core Dump"}:
             format_info = ELFAnalyzer(data).analyze()
+        elif fmt == "eBPF ELF":
+            format_info = EBPFAnalyzer.analyze_elf(data)
         elif fmt == "Mach-O":
             format_info = MachOAnalyzer(data).analyze()
         elif fmt == "JVM Class":
@@ -146,10 +156,10 @@ class CorrelationEngine:
                 "entropy": PEAnalyzer.calculate_entropy(data)
             }
 
-        if fmt in {"COFF Object", "AR Static Archive (.a/.lib)"}:
-            r2_info = {"status": "skipped", "reason": "Object/container metadata pass; no executable target"}
-            ghidra_info = {"status": "skipped", "reason": "Object/container metadata pass; no executable target"}
-            capstone_info = {"status": "skipped", "reason": "No executable image mapping supplied"}
+        if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump"}:
+            r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
+            ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
+            capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
         else:
             r2_info = self._run_r2_analysis(filepath)
             ghidra_info = self.ghidra.analyze(filepath) if run_ghidra else {"status": "skipped", "reason": "Disabled by caller"}
