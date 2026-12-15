@@ -104,9 +104,10 @@
       "name": "XBE",
       "platform": "xbox",
       "engine": "proprietary_format",
-      "status": "planned_research",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Xbox executable metadata and lawful public-format research"
+      "scope": "Xbox executable metadata and lawful public-format research",
+      "evidence": "Bounds-checked XBE header, certificate and section-table parser added, including debug/retail XOR entry-point candidates. Seventeen synthetic regression cases pass; no real XBE sample corpus is acquired yet, and the digital signature is not verified."
     },
     {
       "id": "xex",
