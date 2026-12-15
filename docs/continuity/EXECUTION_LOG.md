@@ -1,3 +1,15 @@
+## 2026-12-16 — Gaia acquisition orchestration defect isolated
+
+- **PR #55:** merged at `c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a`. Its VizieR parser regression tests passed in live run `49660751807`.
+- **Live run failure:** after tests passed, `scripts/acquire_live_domain_data.py` failed at line 114 with `NameError: gaia_sources is not defined`. The acquisition script contained the original Gaia mirror-fetch block followed by a duplicate appended loop that referenced an undefined variable. The workflow did not acquire a new batch.
+- **Partial artifact:** run `49660751807` uploaded artifact `16935947501`, SHA-256 `4530f0de4332944d942c4f2188462876201128319bf34da0959cf4f425e7f472`; it contains only partial checkpoint output and is not a valid dataset batch.
+- **PR #56:** draft PR `https://github.com/Midnight-Abyss/Morrow/pull/56`, branch `research/gaia-acquisition-fix-20261216`, initial head `0e751ab50552eb8bf89a69d47434651ecd272071`.
+- **Code correction:** added `collect_gaia_records()` in `reverse_forge/live_domain_data.py`. It uses the existing mirror-aware bounded fetch helper, strict VizieR TSV parser, requires at least ten rows, and propagates the snapshot URL into each evidence record. Replaced the duplicated top-level Gaia logic with one helper invocation.
+- **Regression tests:** added offline tests for ten-row acquisition, source snapshot provenance, and insufficient-row rejection. Corrected CR stripping in the TSV parser.
+- **Validation state:** PR #56 workflow runs were not yet visible at initial checkpoint. Do not claim live acquisition success until the full workflow returns 40 rows and artifacts verify.
+- **No data mutation:** no live rows imported; no license states changed; no vulnerability labels added; no target binaries executed.
+- **Next:** inspect PR #56 Actions, fix any test failures, verify Gaia/ATNF/Zenodo/PubChem acquisition and oracle outputs, then inspect the preview under the three-source-family policy.
+
 ## 2026-12-16 — Live-domain preview qualified; 4/45
 
 - **Active PR:** #51, draft, branch `research/continuity-20261216`. Refresh exact head and checks before relying on this snapshot.
