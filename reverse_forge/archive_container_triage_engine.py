@@ -97,6 +97,7 @@ class ContainerTriageReport:
     suspicious_indicators: List[str] = field(default_factory=list)
     members: List[ContainerMemberTriage] = field(default_factory=list)
     android_manifest_analysis: Optional[Dict[str, Any]] = None
+    android_resource_analysis: Optional[Dict[str, Any]] = None
 
 
 class ArchiveContainerTriageEngine:
@@ -171,6 +172,58 @@ class ArchiveContainerTriageEngine:
             return parsed
         except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
             return {"available": True, "valid_axml": False, "error": f"native_axml_bridge_error:{type(exc).__name__}"}
+        finally:
+            if path is not None:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+
+    @staticmethod
+    def _analyze_android_resources_native(apk_bytes: bytes) -> Dict[str, Any]:
+        # Resolve APK manifest resource references using the bounded Rust ARSC/AXML pipeline.
+        if len(apk_bytes) > ArchiveContainerTriageEngine.MAX_CONTAINER_INPUT_BYTES:
+            return {"available": False, "reason": "apk_exceeds_container_input_limit"}
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        candidates = (
+            os.path.join(root, "rust_core", "target", "release", "morrow-rs"),
+            os.path.join(root, "rust_core", "bin", "morrow-native"),
+        )
+        binary = next((p for p in candidates if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+        if binary is None:
+            return {"available": False, "reason": "native_apk_security_cli_unavailable"}
+        path = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix="morrow-apk-security-", suffix=".apk", delete=False) as handle:
+                path = handle.name
+                handle.write(apk_bytes)
+            result = subprocess.run(
+                [binary, "apk-security", path],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+            if result.returncode != 0:
+                return {
+                    "available": True,
+                    "resource_table_valid": False,
+                    "error": (result.stderr or "native_apk_security_analysis_failed")[:1000],
+                }
+            if len(result.stdout) > 8 * 1024 * 1024:
+                return {"available": True, "resource_table_valid": False, "error": "native_apk_security_output_limit_exceeded"}
+            parsed = json.loads(result.stdout)
+            if (
+                not isinstance(parsed, dict)
+                or not isinstance(parsed.get("manifest_valid"), bool)
+                or not isinstance(parsed.get("resource_table_valid"), bool)
+                or not isinstance(parsed.get("resolved_resource_xml"), list)
+            ):
+                return {"available": True, "resource_table_valid": False, "error": "native_apk_security_output_schema_invalid"}
+            parsed["available"] = True
+            return parsed
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+            return {"available": True, "resource_table_valid": False, "error": f"native_apk_security_bridge_error:{type(exc).__name__}"}
         finally:
             if path is not None:
                 try:
@@ -592,6 +645,11 @@ class ArchiveContainerTriageEngine:
             if manifest_payload is not None
             else None
         )
+        resource_analysis = (
+            self._analyze_android_resources_native(data)
+            if is_apk and manifest_payload is not None
+            else None
+        )
         return ContainerTriageReport(
             container_type=c_type,
             is_container=True,
@@ -602,6 +660,13 @@ class ArchiveContainerTriageEngine:
                 "has_android_manifest": has_manifest,
                 "android_manifest_valid_axml": (
                     manifest_analysis.get("valid_axml") if manifest_analysis is not None else None
+                ),
+                "android_resource_table_valid": (
+                    resource_analysis.get("resource_table_valid") if resource_analysis is not None else None
+                ),
+                "android_resource_xml_files_resolved": (
+                    sum(1 for item in resource_analysis.get("resolved_resource_xml", []) if item.get("status") == "decoded")
+                    if resource_analysis is not None else 0
                 ),
                 "dex_files_count": dex_count,
                 "native_jni_libraries": jni_libs,
@@ -624,6 +689,7 @@ class ArchiveContainerTriageEngine:
             suspicious_indicators=indicators,
             members=members_out,
             android_manifest_analysis=manifest_analysis,
+            android_resource_analysis=resource_analysis,
         )
 
     def _triage_pyinstaller(self, data: bytes, cookie_offset: int) -> ContainerTriageReport:

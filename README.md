@@ -366,3 +366,24 @@ The standalone Rust Web Studio remains a separate loopback-only, unauthenticated
 
 - [Rust-first engineering language policy](docs/ENGINEERING_LANGUAGE_POLICY.md)
 - [Execution reconstruction and proof status](docs/EXECUTION_RECONSTRUCTION_2026-12-14.md)
+
+## Native Android manifest and resource analysis
+
+The Rust CLI provides bounded Android binary XML and resource-table inspection:
+
+~~~bash
+cargo build --release --manifest-path rust_core/Cargo.toml --bin morrow-rs
+
+# Decode a raw AndroidManifest.xml or extract it from an APK
+rust_core/target/release/morrow-rs axml-decode app.apk
+
+# Inspect resources.arsc or extract it from an APK
+rust_core/target/release/morrow-rs arsc-decode app.apk
+
+# Resolve manifest resource IDs and decode referenced XML policy files
+rust_core/target/release/morrow-rs apk-security app.apk
+~~~
+
+The APK security command links the manifest, resources.arsc, and referenced compiled XML resources. It reports network-security domains, cleartext policy, trust-anchor declarations, backup and device-transfer rules, plus unresolved resource IDs. The Python ArchiveContainerTriageEngine exposes this output as android_resource_analysis and records resource-table validity and resolved XML counts in bundler_metadata.
+
+The resource-table parser currently resolves simple values in the default configuration. Non-default configurations and complex/bag entries are counted and skipped explicitly; duplicate central-directory names are rejected. ZIP64 and multi-disk archives are currently rejected by this safety check. A structurally valid table is not proof that every resource was resolved. This is static configuration analysis, not Android runtime testing or a vulnerability verdict. See docs/REAL_BINARY_ACCEPTANCE_2026-12-14.md for official F-Droid and supplementary APK validation evidence and limitations.

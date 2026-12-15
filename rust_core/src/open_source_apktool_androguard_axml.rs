@@ -33,6 +33,8 @@ pub struct AxmlElement {
     pub name: String,
     pub namespace: Option<String>,
     pub attributes: Vec<AxmlAttribute>,
+    pub parent: Option<usize>,
+    pub text: Option<String>,
     pub component_ancestor: Option<usize>,
     pub in_intent_filter: bool,
 }
@@ -75,10 +77,10 @@ pub struct DecodedAxmlManifest {
     pub uses_cleartext_traffic: Option<String>,
     pub network_security_config: Option<String>,
 }
-fn u16at(d: &[u8], o: usize) -> Option<u16> {
+pub(crate) fn u16at(d: &[u8], o: usize) -> Option<u16> {
     Some(u16::from_le_bytes([*d.get(o)?, *d.get(o + 1)?]))
 }
-fn u32at(d: &[u8], o: usize) -> Option<u32> {
+pub(crate) fn u32at(d: &[u8], o: usize) -> Option<u32> {
     Some(u32::from_le_bytes([
         *d.get(o)?,
         *d.get(o + 1)?,
@@ -127,7 +129,50 @@ fn utf16_len(d: &[u8], p: &mut usize) -> Option<usize> {
         Some(a)
     }
 }
-fn parse_pool(d: &[u8], base: usize, size: usize) -> Result<Vec<String>, String> {
+pub(crate) fn decode_android_utf8(bytes: &[u8]) -> Result<String, &'static str> {
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        // Android's UTF-8 string pools can encode supplementary Unicode as
+        // CESU-8 surrogate pairs (two three-byte sequences).
+        if i + 6 <= bytes.len()
+            && bytes[i] == 0xed
+            && (0xa0..=0xaf).contains(&bytes[i + 1])
+            && (0x80..=0xbf).contains(&bytes[i + 2])
+            && bytes[i + 3] == 0xed
+            && (0xb0..=0xbf).contains(&bytes[i + 4])
+            && (0x80..=0xbf).contains(&bytes[i + 5])
+        {
+            let high = (((bytes[i] & 0x0f) as u16) << 12)
+                | (((bytes[i + 1] & 0x3f) as u16) << 6)
+                | ((bytes[i + 2] & 0x3f) as u16);
+            let low = (((bytes[i + 3] & 0x0f) as u16) << 12)
+                | (((bytes[i + 4] & 0x3f) as u16) << 6)
+                | ((bytes[i + 5] & 0x3f) as u16);
+            if (0xd800..=0xdbff).contains(&high) && (0xdc00..=0xdfff).contains(&low) {
+                let scalar = 0x10000 + (((high as u32 - 0xd800) << 10) | (low as u32 - 0xdc00));
+                out.push(char::from_u32(scalar).ok_or("invalid_cesu8_scalar")?);
+                i += 6;
+                continue;
+            }
+            return Err("invalid_cesu8_surrogate_pair");
+        }
+        let width = match bytes[i] {
+            0x00..=0x7f => 1,
+            0xc2..=0xdf => 2,
+            0xe0..=0xef => 3,
+            0xf0..=0xf4 => 4,
+            _ => return Err("invalid_utf8_lead_byte"),
+        };
+        let end = i.checked_add(width).ok_or("utf8_width_overflow")?;
+        let part = bytes.get(i..end).ok_or("truncated_utf8_sequence")?;
+        out.push_str(std::str::from_utf8(part).map_err(|_| "invalid_utf8_sequence")?);
+        i = end;
+    }
+    Ok(out)
+}
+
+pub(crate) fn parse_pool(d: &[u8], base: usize, size: usize) -> Result<Vec<String>, String> {
     if size < 28 {
         return Err("string_pool_header_too_small".into());
     }
@@ -164,9 +209,8 @@ fn parse_pool(d: &[u8], base: usize, size: usize) -> Result<Vec<String>, String>
             if end >= base + size || d[end] != 0 {
                 return Err("utf8_string_out_of_bounds_or_unterminated".into());
             }
-            let decoded =
-                String::from_utf8(d[p..end].to_vec()).map_err(|_| "invalid_utf8_string")?;
-            if decoded.chars().count() != chars {
+            let decoded = decode_android_utf8(&d[p..end])?;
+            if decoded.encode_utf16().count() != chars {
                 return Err("utf8_character_length_mismatch".into());
             }
             decoded
@@ -494,6 +538,8 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
                         name: name.clone(),
                         namespace: ns,
                         attributes: attrs.clone(),
+                        parent: element_stack.last().copied(),
+                        text: None,
                         component_ancestor,
                         in_intent_filter,
                     });
@@ -534,6 +580,28 @@ pub fn decode_android_axml_manifest(data: &[u8]) -> DecodedAxmlManifest {
             RES_XML_CDATA_TYPE => {
                 if sz < 28 {
                     errors.push(format!("cdata_chunk_too_small_at_{pos}"));
+                } else {
+                    let text_index = u32at(data, pos + 16).unwrap_or(u32::MAX);
+                    if let Some(value) = getstr(&pool, text_index) {
+                        if let Some(open_index) = element_stack.last().copied() {
+                            if let Some(element) = elements.get_mut(open_index) {
+                                let current_len =
+                                    element.text.as_ref().map(String::len).unwrap_or(0);
+                                if current_len.saturating_add(value.len()) <= 65_536 {
+                                    element
+                                        .text
+                                        .get_or_insert_with(String::new)
+                                        .push_str(&value);
+                                } else {
+                                    errors.push("element_text_size_limit".into());
+                                }
+                            }
+                        } else {
+                            errors.push(format!("cdata_without_open_element_at_{pos}"));
+                        }
+                    } else {
+                        errors.push(format!("cdata_string_index_invalid_at_{pos}"));
+                    }
                 }
             }
             _ => {}
@@ -1189,6 +1257,43 @@ mod tests {
         let result = decode_android_axml_manifest(&bytes);
         assert!(!result.valid_axml);
         assert!(result.errors.iter().any(|e| e == "invalid_typed_value"));
+    }
+
+    #[test]
+    fn captures_cdata_text_and_parent_relationships() {
+        let mut body = pool_chunk(&["root", "domain", "example.org"]);
+        body.extend(start_element(0, &[]));
+        body.extend(start_element(1, &[]));
+        let mut cdata = Vec::new();
+        cdata.extend(1u32.to_le_bytes());
+        cdata.extend(u32::MAX.to_le_bytes());
+        cdata.extend(2u32.to_le_bytes());
+        cdata.extend(8u16.to_le_bytes());
+        cdata.extend([0u8, 3u8]);
+        cdata.extend(2u32.to_le_bytes());
+        body.extend(chunk(RES_XML_CDATA_TYPE, &cdata));
+        body.extend(end_element(1));
+        body.extend(end_element(0));
+        let mut document = chunk(RES_XML_TYPE, &body);
+        let size = document.len() as u32;
+        document[4..8].copy_from_slice(&size.to_le_bytes());
+
+        let decoded = decode_android_axml_manifest(&document);
+        assert!(decoded.valid_axml, "{:?}", decoded.errors);
+        let domain = decoded
+            .elements
+            .iter()
+            .find(|element| element.name == "domain")
+            .unwrap();
+        assert_eq!(domain.parent, Some(0));
+        assert_eq!(domain.text.as_deref(), Some("example.org"));
+    }
+
+    #[test]
+    fn decodes_android_cesu8_surrogate_pairs() {
+        let decoded = decode_android_utf8(b"hi\xed\xa0\xbd\xed\xb8\x80").unwrap();
+        assert_eq!(decoded, "hi😀");
+        assert_eq!(decoded.encode_utf16().count(), 4);
     }
 
     #[test]
