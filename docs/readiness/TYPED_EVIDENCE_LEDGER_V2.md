@@ -1,0 +1,45 @@
+# Typed Evidence Ledger v2 — implementation note
+
+## Objective
+
+Replace aggregate per-domain evidence totals with an auditable ledger that separates evidence classes and computes readiness from immutable provenance, verified licensing, analyzer execution and independent-oracle observations.
+
+## Implemented artifacts
+
+- `training_data/schemas/scope-evidence-v2.schema.json`: JSON Schema 2020-12 contract for the typed ledger.
+- `training_data/manifests/scope_evidence_v2.json`: 45-domain migration scaffold derived from `capabilities/catalog.json`.
+- `scripts/audit_scope_evidence.py`: standard-library auditor. It counts only policy-accepted classes, distinct SHA-256 identities, complete source/release provenance, verified licensing, completed analysis at an explicitly supplied Morrow commit, and separately tracked oracle checks.
+- `tests/test_audit_scope_evidence.py`: tests that fixtures do not satisfy real-world gates, duplicate hashes do not inflate counts, unverified licensing blocks readiness, and analysis from a different commit is excluded.
+
+## Counting semantics
+
+| Evidence class | Counts toward domain's real-evidence floor? |
+|---|---|
+| Upstream binary | Yes, for binary artifact domains |
+| Reproducible build | Yes, only with repository, immutable revision, build recipe and toolchain |
+| Live dataset | Yes, for data/science/materials/finance policies |
+| Formal vector | Yes, for formal mathematics and encoding policies |
+| Generated fixture | No |
+| Malformed/adversarial fixture | No |
+
+Oracle checks are an independent quality dimension; they do not create additional samples. A completed analyzer run is tied to the exact commit passed through `--morrow-commit`; a result from another revision cannot satisfy the current-revision analysis gate.
+
+## Migration status
+
+The v2 ledger intentionally contains 45 empty evidence arrays. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending. This is a truthful migration state, not a regression in analyzer capability.
+
+Example:
+
+```bash
+python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json --morrow-commit "$(git rev-parse HEAD)"
+```
+
+The schema is provided as a separate contract. The auditor uses Python's standard library and performs the critical readiness checks directly; CI should additionally validate the manifest against the JSON Schema using a pinned JSON Schema 2020-12 validator.
+
+## Known reconciliation issue
+
+The older scope manifest and `capabilities/catalog.json` contain conflicting claims for some domains. For example, the scope manifest classifies COFF and static-archive evidence as generated fixtures, while catalog prose claims real artifacts were parsed. Those claims cannot be reconciled from prose alone. They remain unverified until artifact-level records, hashes, source revisions, licenses and analysis runs are imported into v2. Do not count catalog narrative as evidence.
+
+## Safety and data quality
+
+The ledger is metadata-only. It does not execute acquired binaries, infer vulnerability labels, or mark a parser result as a security verdict. Raw artifact execution remains outside the auditor's scope. Training readiness remains blocked until labels are independently adjudicated and leakage-resistant split lineage is demonstrated.
