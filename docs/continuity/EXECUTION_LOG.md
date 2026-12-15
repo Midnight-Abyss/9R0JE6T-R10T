@@ -1,3 +1,21 @@
+## 2026-12-16 — Live-domain preview qualified; 4/45
+
+- **Active PR:** #51, draft, branch `research/continuity-20261216`. Refresh exact head and checks before relying on this snapshot.
+- **Checked-in manifest:** 202 evidence rows; root analyzer revision `85e9a48e83dedf60c448eb2cf2f036573060813e`. Four live domains have per-domain revision `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`.
+- **Checked-in audit:** run `49657601880` passed schema and auditor on the 202-row manifest; 3/45 qualified (PE, Mach-O, .NET CLR).
+- **Live refresh:** run `49657601973`, artifact `16933709590`, digest `4e91295d6f14a56d5fee81daad78cb71d84c499f9dc8f2605d9e41d9d390c263`. Acquired 40 records (10 each Gaia DR3 SB1, ATNF PSRCAT, Zenodo alloy, PubChem). All 40 independent parser comparisons agreed. Snapshot hashes/byte counts and all 40 canonical record hashes were verified.
+- **Live merge preview:** idempotent merger verified source URL, snapshot, payload hash, collection timestamp, license basis, analysis revision and unreviewed label state. It added 40 rows to a 242-row preview. Preview audit reported 4/45 qualified (PE, Mach-O, .NET CLR, binary_alloys); 41 pending. Ten alloy rows are license-verified under CC-BY-4.0; the other 30 remain license-unknown.
+- **Important qualification limitation:** the ten licensed alloy records originate from one Zenodo source family. The current domain policy permits qualification on ten distinct rows; cross-source diversity remains a separate robustness gap. The 242-row preview has not been imported into the checked-in 202-row manifest.
+- **Workflow hardening:** bounded HTTPS retries, rejection of HTTP-200 VizieR error VOTables/empty tables, CDS/NAO mirror fallback, valid partial JSON checkpoint, and per-domain analyzer revision overrides are implemented. Focused live tests passed in run `49657601973`.
+- **Final gate:** a stricter acceptance-gate step was added after run `49657601973`; rerun the live workflow to validate that exact final workflow revision. It remains preview-only and has read-only repository permissions.
+- **Real-world corpus:** run `49657602067`, artifact `16935091442`, 30/30 completed with 50 independent oracle agreements at root revision `85e9...`.
+- **XEX2:** run `49657602188`, artifact `16933814412`, 10/10 static parses, no target execution, upstream SHA-1 checks all agree; licenses remain unknown.
+- **Assemblage ELF:** run `49657601907` failed HTTP 404 retrieving the pinned Hugging Face index; `HF_TOKEN` was blank.
+- **Full CI:** run `49657601888` was cancelled while branch commits were still being added. `zstandard>=0.23.0` is installed by CI now; a final full matrix run is pending.
+- **Fine-tuning:** remains blocked; no vulnerability labels or training-eligible live records were created.
+- **Cloud:** no cloud instance restart, new provisioning, corpus rehash or benchmark was performed.
+- **Next:** rerun the final live acceptance gate, then full CI with no further code changes; continue ELF source access and source-family/license review.
+
 ## 2026-12-16 — Follow-up PR #51 opened
 
 - **PR:** [#51 — Follow-up: stabilize live-data oracle and execution continuity](https://github.com/Midnight-Abyss/Morrow/pull/51), open draft, base `main`.
