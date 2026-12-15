@@ -28,6 +28,8 @@ def fixture():
         "collected_at_utc": "2026-12-16T00:00:00+00:00",
         "source_url": "https://zenodo.org/records/7540840",
         "license_status": "CC-BY-4.0",
+        "training_eligible": False,
+        "security_label_status": "unreviewed",
     }
     evidence = {
         "evidence_id": f"live-binary_alloys-{digest[:16]}",
@@ -87,7 +89,11 @@ def fixture():
             "evidence": [],
         }],
     }
-    live_manifest = {"snapshots": {"alloys.csv": {"bytes": len(snapshot), "sha256": snapshot_hash}}}
+    live_manifest = {
+        "record_count": 1,
+        "domain_counts": {"binary_alloys": 1},
+        "snapshots": {"alloys.csv": {"bytes": len(snapshot), "sha256": snapshot_hash}},
+    }
     evidence_document = {
         "analysis_revision": revision,
         "record_count": 1,
