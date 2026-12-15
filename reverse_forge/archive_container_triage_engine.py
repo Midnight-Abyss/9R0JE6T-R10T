@@ -98,6 +98,7 @@ class ContainerTriageReport:
     members: List[ContainerMemberTriage] = field(default_factory=list)
     android_manifest_analysis: Optional[Dict[str, Any]] = None
     android_resource_analysis: Optional[Dict[str, Any]] = None
+    android_dex_analysis: Optional[List[Dict[str, Any]]] = None
 
 
 class ArchiveContainerTriageEngine:
@@ -218,6 +219,7 @@ class ArchiveContainerTriageEngine:
                 or not isinstance(parsed.get("manifest_valid"), bool)
                 or not isinstance(parsed.get("resource_table_valid"), bool)
                 or not isinstance(parsed.get("resolved_resource_xml"), list)
+                or not isinstance(parsed.get("dex_analysis", []), list)
             ):
                 return {"available": True, "resource_table_valid": False, "error": "native_apk_security_output_schema_invalid"}
             parsed["available"] = True
@@ -650,6 +652,12 @@ class ArchiveContainerTriageEngine:
             if is_apk and manifest_payload is not None
             else None
         )
+        dex_analysis = (
+            resource_analysis.get("dex_analysis", [])
+            if isinstance(resource_analysis, dict) and isinstance(resource_analysis.get("dex_analysis", []), list)
+            else []
+        )
+        valid_dex_analysis = [item for item in dex_analysis if isinstance(item, dict) and item.get("valid") is True]
         return ContainerTriageReport(
             container_type=c_type,
             is_container=True,
@@ -669,6 +677,13 @@ class ArchiveContainerTriageEngine:
                     if resource_analysis is not None else 0
                 ),
                 "dex_files_count": dex_count,
+                "dex_files_analyzed": len(dex_analysis),
+                "dex_files_valid": len(valid_dex_analysis),
+                "dex_defined_methods": sum(int(item.get("defined_methods", 0) or 0) for item in valid_dex_analysis),
+                "dex_code_items": sum(int(item.get("code_items", 0) or 0) for item in valid_dex_analysis),
+                "dex_decoded_instructions": sum(int(item.get("decoded_instructions", 0) or 0) for item in valid_dex_analysis),
+                "dex_basic_blocks": sum(int(item.get("basic_blocks", 0) or 0) for item in valid_dex_analysis),
+                "dex_cfg_edges": sum(int(item.get("cfg_edges", 0) or 0) for item in valid_dex_analysis),
                 "native_jni_libraries": jni_libs,
                 "archive_entries_declared": self._declared_zip_entry_count(data),
                 "archive_entries_inspected": len(members_out),
@@ -690,6 +705,7 @@ class ArchiveContainerTriageEngine:
             members=members_out,
             android_manifest_analysis=manifest_analysis,
             android_resource_analysis=resource_analysis,
+            android_dex_analysis=dex_analysis,
         )
 
     def _triage_pyinstaller(self, data: bytes, cookie_offset: int) -> ContainerTriageReport:

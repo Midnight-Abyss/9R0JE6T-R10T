@@ -18,6 +18,7 @@ use std::io::Read;
 use std::process;
 use std::time::Instant;
 
+use reverse_forge_core::android_dex::analyze_dex;
 use reverse_forge_core::bytecode_jvm_dex_clr_wasm::analyze_managed_bytecode;
 use reverse_forge_core::checksec_cfi_audit::audit_binary_checksec_and_cfi;
 use reverse_forge_core::deobfuscation_floss_mba::deobfuscate_strings_and_crypto;
@@ -126,7 +127,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
         eprintln!("MORROW // Native Analysis Suite (v0.0.1)");
-        eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff|axml-decode|arsc-decode|apk-security> <target> [target2_or_pattern]", args[0]);
+        eprintln!("Usage: {} <all|triage|decompile|visor|bytecode|firmware|pcap|checksec|memory|imhex|diff|axml-decode|arsc-decode|apk-security|dex-analyze> <target> [target2_or_pattern]", args[0]);
         process::exit(1);
     }
 
@@ -168,6 +169,33 @@ fn main() {
     let bc = analyze_managed_bytecode(&data);
 
     match cmd {
+        "dex-analyze" => {
+            let dex = analyze_dex(&data);
+            println!(
+                "{}",
+                serde_json::json!({
+                    "format": "DEX",
+                    "valid": dex.valid,
+                    "version": dex.version,
+                    "file_size": dex.file_size,
+                    "strings": dex.string_count,
+                    "types": dex.type_count,
+                    "methods": dex.method_count,
+                    "classes": dex.class_count,
+                    "defined_methods": dex.defined_methods,
+                    "code_items": dex.code_items,
+                    "decoded_instructions": dex.decoded_instructions,
+                    "basic_blocks": dex.basic_blocks,
+                    "cfg_edges": dex.cfg_edges,
+                    "method_samples": dex.methods,
+                    "errors": dex.errors
+                })
+            );
+            if !dex.valid {
+                process::exit(2);
+            }
+            return;
+        }
         "arsc-decode" => {
             let arsc_data = if data.starts_with(b"PK\x03\x04") {
                 let cursor = std::io::Cursor::new(&data);
@@ -427,6 +455,42 @@ fn main() {
                     "valid_axml":xml.valid_axml,"elements":elements,"policy_summary":policy_summary,"errors":xml.errors
                 }));
             }
+            let mut dex_reports = Vec::new();
+            let mut dex_total_bytes = 0u64;
+            for index in 1..=16 {
+                let dex_name = if index == 1 {
+                    "classes.dex".to_string()
+                } else {
+                    format!("classes{index}.dex")
+                };
+                let dex_bytes = match read_entry(&dex_name, 64 * 1024 * 1024) {
+                    Ok(bytes) => bytes,
+                    Err(error) if error.contains("expected exactly one archive entry, found 0") => {
+                        break
+                    }
+                    Err(error) => {
+                        dex_reports.push(
+                            serde_json::json!({"entry":dex_name,"valid":false,"error":error}),
+                        );
+                        break;
+                    }
+                };
+                dex_total_bytes = dex_total_bytes.saturating_add(dex_bytes.len() as u64);
+                if dex_total_bytes > 128 * 1024 * 1024 {
+                    dex_reports.push(serde_json::json!({"entry":dex_name,"valid":false,"error":"aggregate_dex_size_limit"}));
+                    break;
+                }
+                let dex = reverse_forge_core::android_dex::analyze_dex(&dex_bytes);
+                dex_reports.push(serde_json::json!({
+                    "entry":dex_name,"valid":dex.valid,"version":dex.version,
+                    "file_size":dex.file_size,"string_count":dex.string_count,
+                    "type_count":dex.type_count,"method_count":dex.method_count,
+                    "class_count":dex.class_count,"defined_methods":dex.defined_methods,
+                    "code_items":dex.code_items,"decoded_instructions":dex.decoded_instructions,
+                    "basic_blocks":dex.basic_blocks,"cfg_edges":dex.cfg_edges,
+                    "method_samples":dex.methods,"errors":dex.errors
+                }));
+            }
             println!(
                 "{}",
                 serde_json::json!({
@@ -438,7 +502,8 @@ fn main() {
                     "resource_table_errors":resources.errors,
                     "skipped_non_default_configs":resources.skipped_non_default_configs,
                     "skipped_complex_entries":resources.skipped_complex_entries,
-                    "resolved_resource_xml":resolved
+                    "resolved_resource_xml":resolved,
+                    "dex_analysis":dex_reports
                 })
             );
         }

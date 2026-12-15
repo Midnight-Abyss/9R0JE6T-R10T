@@ -387,3 +387,14 @@ rust_core/target/release/morrow-rs apk-security app.apk
 The APK security command links the manifest, resources.arsc, and referenced compiled XML resources. It reports network-security domains, cleartext policy, trust-anchor declarations, backup and device-transfer rules, plus unresolved resource IDs. The Python ArchiveContainerTriageEngine exposes this output as android_resource_analysis and records resource-table validity and resolved XML counts in bundler_metadata.
 
 The resource-table parser currently resolves simple values in the default configuration. Non-default configurations and complex/bag entries are counted and skipped explicitly; duplicate central-directory names are rejected. ZIP64 and multi-disk archives are currently rejected by this safety check. A structurally valid table is not proof that every resource was resolved. This is static configuration analysis, not Android runtime testing or a vulnerability verdict. See docs/REAL_BINARY_ACCEPTANCE_2026-12-14.md for official F-Droid and supplementary APK validation evidence and limitations.
+
+### Android DEX analysis
+
+The DEX analyzer validates bounded DEX structures and checksums, resolves class/method metadata, and reports conservative Dalvik control-flow statistics. It is not yet a Java/Kotlin decompiler.
+
+~~~bash
+rust_core/target/release/morrow-rs dex-analyze classes.dex
+rust_core/target/release/morrow-rs apk-security app.apk
+~~~
+
+APK analysis inspects up to 16 conventional multidex entries (64 MiB each, 128 MiB aggregate). The Python ArchiveContainerTriageEngine exposes per-DEX results as android_dex_analysis and aggregate DEX counts in bundler_metadata. See [the DEX phase evidence and limitations](docs/ANDROID_DEX_ANALYSIS_2026-12-15.md).

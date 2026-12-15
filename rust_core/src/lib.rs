@@ -13,6 +13,7 @@
 //!   - Cat 15: `memory_volatility_pesieve` (Volatility 3/PE-sieve Minidump, Hollowing & In-Memory PE Unmapper)
 //!   - Cat 16: `imhex_patcher` (ImHex `.hexpat` Struct Pattern Evaluator & Keystone/LIEF Micro-Patcher)
 
+pub mod android_dex;
 pub mod android_resource_table;
 pub mod natural_language_compiler;
 pub mod open_source_angr_vex_claripy;
