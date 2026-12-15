@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 
 from reverse_forge.live_source_fetch import fetch_with_fallback
+from reverse_forge.live_domain_data import parse_vizier_tsv
 
 DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
 ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
