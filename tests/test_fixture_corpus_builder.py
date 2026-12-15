@@ -35,6 +35,7 @@ def test_fixture_corpus_is_deterministic_and_provenance_complete(tmp_path: Path)
     assert summary["artifacts"] * 2 == len(rows)
     assert summary["formats"].get("ELF", 0) >= 1
 
+    assert len({row["split_group"] for row in rows}) == 1
     for row in rows:
         assert row["schema_version"] == "1.0"
         assert len(row["artifact"]["sha256"]) == 64
