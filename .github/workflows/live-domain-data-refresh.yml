@@ -57,9 +57,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e . "pandas==2.2.3"
       - name: Test live-record hashing and independent parser oracle
-        run: python -m unittest discover -s tests -p "test_qualify_live_domain_records.py" -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p "test_qualify_live_domain_records.py" -v 2>&1 | tee "$RUNNER_TEMP/live-domain-tests.log"
       - name: Test independent binary-alloy source acquisition
-        run: python -m unittest discover -s tests -p "test_alloy_source_acquisition.py" -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p "test_alloy_source_acquisition.py" -v 2>&1 | tee -a "$RUNNER_TEMP/live-domain-tests.log"
       - name: Test upstream fetch validation and mirror fallback
         run: python -m unittest discover -s tests -p "test_live_source_fetch.py" -v
       - name: Test live evidence merge guards
@@ -133,6 +137,7 @@ jobs:
           name: morrow-live-domain-refresh-${{ github.sha }}
           path: |
             ${{ runner.temp }}/morrow-live-domain/**
+            ${{ runner.temp }}/live-domain-tests.log
             ${{ runner.temp }}/live-domain-evidence.json
             ${{ runner.temp }}/live-domain-merge-summary.json
             ${{ runner.temp }}/live-domain-preview-audit.json
