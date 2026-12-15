@@ -55,8 +55,15 @@ def merge_live_evidence(
     evidence_document: dict,
     snapshot_dir: Path,
 ) -> tuple[dict, dict]:
-    expected_revision = manifest["analysis_revision"]
-    if evidence_document.get("analysis_revision") != expected_revision:
+    live_revisions = {
+        domain.get("analysis_revision", manifest["analysis_revision"])
+        for domain in manifest["domains"]
+        if "live_dataset" in domain.get("evidence_policy", {}).get("required_classes", [])
+    }
+    if len(live_revisions) != 1:
+        raise ValueError("live_domain_revision_pins_must_be_identical")
+    expected_live_revision = next(iter(live_revisions))
+    if evidence_document.get("analysis_revision") != expected_live_revision:
         raise ValueError("live_evidence_analysis_revision_mismatch")
 
     snapshots = live_manifest.get("snapshots", {})
@@ -149,9 +156,10 @@ def merge_live_evidence(
         if not evidence_license or evidence_license not in sample_license:
             raise ValueError(f"record_license_basis_mismatch:{sample_key}")
 
+        domain_expected_revision = domain.get("analysis_revision", manifest["analysis_revision"])
         runs = evidence.get("analysis_runs", [])
         if not any(
-            run.get("morrow_commit") == expected_revision and run.get("outcome") == "completed"
+            run.get("morrow_commit") == domain_expected_revision and run.get("outcome") == "completed"
             for run in runs
         ):
             raise ValueError(f"analysis_run_not_at_pinned_revision:{sample_key}")
@@ -185,7 +193,7 @@ def merge_live_evidence(
         domain["evidence"].sort(key=lambda item: item["evidence_id"])
 
     summary = {
-        "analysis_revision": expected_revision,
+        "analysis_revision": expected_live_revision,
         "source_records": len(records),
         "added": len(added),
         "skipped_identical": len(skipped),
