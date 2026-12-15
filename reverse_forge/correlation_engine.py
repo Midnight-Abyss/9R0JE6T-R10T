@@ -6,7 +6,9 @@ from typing import Dict, Any, List, Optional
 
 from reverse_forge.pe_analyzer import PEAnalyzer
 from reverse_forge.elf_analyzer import ELFAnalyzer
+from dataclasses import asdict
 from reverse_forge.macho_analyzer import MachOAnalyzer
+from reverse_forge.coff_archive_engine import COFFArchiveEngine, ContainerFormatError
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -94,6 +96,16 @@ class CorrelationEngine:
         for sig, name in prefix_map:
             if data.startswith(sig):
                 return name
+        # COFF object recognition is structural, not a two-byte machine-ID guess.
+        if len(data) >= 20 and logical_size == len(data):
+            machine, section_count = struct.unpack_from("<HH", data, 0)
+            if machine in COFFArchiveEngine.MACHINES and section_count <= 4096:
+                try:
+                    COFFArchiveEngine.parse_coff(data)
+                except ContainerFormatError:
+                    pass
+                else:
+                    return "COFF Object"
         if len(data) >= 11 and data[0:1] == b":" and all(chr(b) in "0123456789abcdefABCDEF:" for b in data[:11]):
             return "Intel HEX Firmware"
         if len(data) >= 10 and data[0:1] == b"S" and chr(data[1]) in "0123" and all(chr(b) in "0123456789abcdefABCDEF" for b in data[2:10]):
@@ -124,15 +136,24 @@ class CorrelationEngine:
                 "class_version": f"{major_ver}.{minor_ver}",
                 "entropy": PEAnalyzer.calculate_entropy(data),
             }
+        elif fmt == "COFF Object":
+            format_info = {"format": "COFF Object", **asdict(COFFArchiveEngine.parse_coff(data))}
+        elif fmt == "AR Static Archive (.a/.lib)":
+            format_info = {"format": "AR Static Archive", **asdict(COFFArchiveEngine.parse_archive(data))}
         else:
             format_info = {
                 "format": "Unknown/Raw Binary",
                 "entropy": PEAnalyzer.calculate_entropy(data)
             }
 
-        r2_info = self._run_r2_analysis(filepath)
-        ghidra_info = self.ghidra.analyze(filepath) if run_ghidra else {"status": "skipped", "reason": "Disabled by caller"}
-        capstone_info = self._run_capstone_disassembly(data, format_info)
+        if fmt in {"COFF Object", "AR Static Archive (.a/.lib)"}:
+            r2_info = {"status": "skipped", "reason": "Object/container metadata pass; no executable target"}
+            ghidra_info = {"status": "skipped", "reason": "Object/container metadata pass; no executable target"}
+            capstone_info = {"status": "skipped", "reason": "No executable image mapping supplied"}
+        else:
+            r2_info = self._run_r2_analysis(filepath)
+            ghidra_info = self.ghidra.analyze(filepath) if run_ghidra else {"status": "skipped", "reason": "Disabled by caller"}
+            capstone_info = self._run_capstone_disassembly(data, format_info)
         correlation = self._correlate_results(format_info, r2_info, ghidra_info, capstone_info)
 
         return {
