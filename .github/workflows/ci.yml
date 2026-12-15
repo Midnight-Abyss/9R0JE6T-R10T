@@ -3,8 +3,24 @@ name: Morrow CI — Phase 4.1 Hardened Pipeline
 on:
   push:
     branches: ["main", "master", "research/continuity-20261216"]
+    paths:
+      - "reverse_forge/**"
+      - "scripts/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "setup.cfg"
+      - "requirements*.txt"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: ["main", "master"]
+    paths:
+      - "reverse_forge/**"
+      - "scripts/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "setup.cfg"
+      - "requirements*.txt"
+      - ".github/workflows/ci.yml"
 
 permissions:
   contents: read
