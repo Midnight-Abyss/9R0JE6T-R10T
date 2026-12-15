@@ -210,7 +210,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot updated after PR #56 merged at ba626d78c5276038023fe6157387d115dd453931. Latest main at branch creation was 2af822590376ff118b517ab1d641ed356e2f3f6e. Refresh current main and branch/PR state before acting.",
+  "source_of_truth_note": "Snapshot updated after PR #56 merged at ba626d78c5276038023fe6157387d115dd453931. Main at branch creation was 2af822590376ff118b517ab1d641ed356e2f3f6e. Refresh current main and branch/PR state before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -249,6 +249,11 @@
       "number": 55,
       "merge_commit_sha": "c43ad6963df0f248fec5a0bb8a76d1dc3ceac73a",
       "topic": "VizieR regression test fixture correction"
+    },
+    {
+      "number": 56,
+      "merge_commit_sha": "ba626d78c5276038023fe6157387d115dd453931",
+      "topic": "Gaia acquisition helper and pandas oracle normalization"
     },
     {
       "number": 56,
