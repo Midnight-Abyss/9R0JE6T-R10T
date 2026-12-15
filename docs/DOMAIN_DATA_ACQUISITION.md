@@ -139,3 +139,10 @@ The manifest is training_data/manifests/secondary_samples.json. The S-record sou
 The new commit-pinned batch contains 11 unique upstream S-record files across seven repositories. Ten pass Morrow's parser, with record counts from 2 to 1,469, data payloads from 23 to 26,722 bytes, and one to three reconstructed address segments. One UDSDemo image is retained as a negative case because it mixes S1 and S2 data record types, which the current parser rejects conservatively. All 11 hashes match the manifest; no file was executed. Combined with the six earlier candidates, the S-record inventory is 17 upstream files, 12 accepted and five negative cases. Repository license metadata is recorded but does not establish binary redistribution rights; retain local research copies pending review.
 
 The parser's S5/S6 count-record handling was also corrected: count-record width is independent of the data-record address width. Regression tests now cover S5 with S2 data and S6 with S1 data.
+
+
+## XBE locally compiled source corpus
+
+Ten distinct XBE samples were built from XboxDev/nxdk at commit 848bc0e9b4cfbc07905b95acd63d7a08f82f89dc: hello, hello++, triangle, led, gamma, gamma-fade, usb, httpd, httpd_bsd and winapi_drivelist. All ten outputs have unique SHA-256 values, are identified by file(1) as unsigned Microsoft Xbox executables, and parse through Morrow with four sections and no warnings. They were not executed. This is compiled-source coverage, not ten downloaded retail binaries. The NXDK repository contains multiple third-party components and licenses; individual sample licensing and binary redistribution rights are not assumed. Keep outputs local-only pending review.
+
+Reproduction script: scripts/build_nxdk_xbe_samples.sh. Manifest: training_data/manifests/xbe_build_samples.json.

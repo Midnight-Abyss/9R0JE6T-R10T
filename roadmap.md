@@ -399,3 +399,11 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Corrected S5/S6 count-record handling so the count-record address width is not coupled to S1/S2/S3 data-record width; added regression tests.
 - Updated the 45×10 ledger to 473 evidence units. This is a heterogeneous evidence count, not a count of 473 valid executable binaries or vulnerability labels.
 - Next: XBE remains below ten real upstream binaries; prioritize acquiring and validating genuine Xbox XBE artifacts, then close a.out/NE/LE-LX and kernel-module/core-dump shortfalls.
+
+
+### XBE compiled-source corpus checkpoint (2026-12-15)
+
+- Built ten unique XBE files from XboxDev/nxdk commit 848bc0e9b4cfbc07905b95acd63d7a08f82f89dc; all ten are recognized by file(1) and parsed by Morrow with four sections and no warnings.
+- These are locally compiled binaries from upstream sample source, not ten downloaded retail/game executables. No binary was executed.
+- Added a pinned rebuild script and SHA-256/parser manifest. License and redistribution review remains open.
+- Updated evidence ledger to 483 units; the XBE domain now has three downloaded upstream candidates, ten compiled-source binaries and ten generated fixtures, all evidence classes kept separate.

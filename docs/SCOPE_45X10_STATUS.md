@@ -1,57 +1,56 @@
 # Morrow 45-capability / 10-evidence-unit coverage
 
-Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 473 evidence units; five capabilities remain below ten.
+Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; five capabilities remain below ten.
 
 Evidence units are intentionally separated: upstream binaries, generated binary fixtures, live observational/materials records, and synthetic formal vectors. A generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
-| Capability | Upstream binaries | Generated fixtures | Live records | Synthetic records | Current / target | Status |
-|---|---:|---:|---:|---:|---:|---|
-| pe | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| elf | 12 | 0 | 0 | 0 | 12/10 | target_met |
-| macho | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| macho_fat | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| coff | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| aout | 3 | 0 | 0 | 0 | 3/10 | shortfall |
-| com | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| ne | 2 | 0 | 0 | 0 | 2/10 | shortfall |
-| le_lx | 5 | 0 | 0 | 0 | 5/10 | shortfall |
-| xbe | 3 | 10 | 0 | 0 | 13/10 | target_met |
-| xex | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| static_archive | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| shared_library | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| jvm_class | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| jvm_jar | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| dotnet | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| wasm | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| apk_dex | 10 | 0 | 0 | 0 | 10/10 | target_met |
-| raw_firmware | 11 | 10 | 0 | 0 | 21/10 | target_met |
-| uf2 | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| intel_hex | 7 | 10 | 0 | 0 | 17/10 | target_met |
-| srec | 17 | 10 | 0 | 0 | 27/10 | target_met |
-| dtb | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| ebpf | 3 | 10 | 0 | 0 | 13/10 | target_met |
-| kernel_modules | 3 | 0 | 0 | 0 | 3/10 | shortfall |
-| core_dump | 7 | 0 | 0 | 0 | 7/10 | shortfall |
-| pic_shellcode | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| bcd | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| weighted_codes | 0 | 20 | 0 | 0 | 20/10 | target_met |
-| gray | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| excess3 | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| ascii | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| ebcdic | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| unicode | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| parity | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| hamming | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| binary_blob | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| binary_stars | 0 | 0 | 10 | 0 | 10/10 | target_met |
-| binary_pulsars | 0 | 0 | 10 | 0 | 10/10 | target_met |
-| binary_math | 0 | 0 | 0 | 10 | 10/10 | target_met |
-| binary_relations | 0 | 0 | 0 | 10 | 10/10 | target_met |
-| binary_trees | 0 | 0 | 0 | 10 | 10/10 | target_met |
-| binary_compounds | 0 | 0 | 10 | 0 | 10/10 | target_met |
-| binary_alloys | 0 | 0 | 10 | 0 | 10/10 | target_met |
-| binary_options | 0 | 0 | 0 | 10 | 10/10 | target_met |
-
+| Capability | Upstream binaries | Compiled binaries | Generated fixtures | Live records | Synthetic records | Current / target | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| pe | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| elf | 12 | 0 | 0 | 0 | 0 | 12/10 | target_met |
+| macho | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| macho_fat | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| coff | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| aout | 3 | 0 | 0 | 0 | 0 | 3/10 | shortfall |
+| com | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| ne | 2 | 0 | 0 | 0 | 0 | 2/10 | shortfall |
+| le_lx | 5 | 0 | 0 | 0 | 0 | 5/10 | shortfall |
+| xbe | 3 | 10 | 10 | 0 | 0 | 23/10 | target_met |
+| xex | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| static_archive | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| shared_library | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| jvm_class | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| jvm_jar | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| dotnet | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| wasm | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| apk_dex | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
+| raw_firmware | 11 | 0 | 10 | 0 | 0 | 21/10 | target_met |
+| uf2 | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| intel_hex | 7 | 0 | 10 | 0 | 0 | 17/10 | target_met |
+| srec | 17 | 0 | 10 | 0 | 0 | 27/10 | target_met |
+| dtb | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| ebpf | 3 | 0 | 10 | 0 | 0 | 13/10 | target_met |
+| kernel_modules | 3 | 0 | 0 | 0 | 0 | 3/10 | shortfall |
+| core_dump | 7 | 0 | 0 | 0 | 0 | 7/10 | shortfall |
+| pic_shellcode | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| bcd | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| weighted_codes | 0 | 0 | 20 | 0 | 0 | 20/10 | target_met |
+| gray | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| excess3 | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| ascii | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| ebcdic | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| unicode | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| parity | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| hamming | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| binary_blob | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| binary_stars | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
+| binary_pulsars | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
+| binary_math | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
+| binary_relations | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
+| binary_trees | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
+| binary_compounds | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
+| binary_alloys | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
+| binary_options | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
 ## Remaining below-target capabilities
 
 | Capability | Verified upstream units | Next action |
@@ -64,7 +63,7 @@ Evidence units are intentionally separated: upstream binaries, generated binary 
 
 ## Quality gaps despite reaching ten
 
-- XBE has three real upstream samples (two structurally parsed; one malformed/negative); ten generated fixtures remain separate. S-record has 17 pinned upstream candidates across nine repositories; 12 parse successfully and five are retained as negative cases.
+- XBE has three downloaded upstream candidates (two parsed; one malformed) plus ten locally compiled binaries from pinned NXDK source; all ten compiled outputs parse successfully. Ten generated fixtures remain separate. S-record has 17 pinned upstream candidates across nine repositories; 12 parse successfully and five are retained as negative cases.
 - Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
 - Live stars, pulsars, alloys and compounds are ten-record source refreshes; earlier snapshots are not added to the count until record-level deduplication is performed.
 - Binary options, binary arithmetic, relations and trees are synthetic vectors, not live market or observational feeds.
@@ -94,3 +93,8 @@ Machine-readable source: training_data/manifests/scope_45x10.json.
 ## S-record expanded upstream corpus (2026-12-15)
 
 A diverse batch of 11 unique S-record files was acquired from seven repositories at pinned commits. Morrow accepts 10 and rejects one mixed-address-width stream under the current conservative policy. Combined with the six previously indexed S-record candidates, the ledger now records 17 upstream files: 12 accepted and five negative cases. The accepted set includes 16-, 24- and 32-bit record layouts, sparse segments and varying data sizes. All files were hash-verified against their acquisition manifest and were not executed. See training_data/manifests/srec_diverse_samples.json.
+
+
+## XBE compiled-source corpus (2026-12-15)
+
+Built ten distinct Xbox XBE samples from XboxDev/nxdk commit 848bc0e9b4cfbc07905b95acd63d7a08f82f89dc: hello, hello++, triangle, led, gamma, gamma-fade, usb, httpd, httpd_bsd and winapi_drivelist. Each output is a unique SHA-256, identified by file(1) as an unsigned Microsoft Xbox executable, and parsed by Morrow as a four-section XBE with no warnings. No binary was executed. These are locally compiled outputs from upstream source, not ten downloaded retail/game binaries. Individual source-file licensing and binary redistribution rights remain under review; binaries are retained in the local research corpus. Rebuild instructions are in scripts/build_nxdk_xbe_samples.sh; hashes and parser results are in training_data/manifests/xbe_build_samples.json.

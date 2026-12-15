@@ -11,7 +11,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "elf",
@@ -24,7 +25,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 12
+      "upstream_binary_samples": 12,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "macho",
@@ -37,7 +39,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "macho_fat",
@@ -50,7 +53,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "coff",
@@ -63,7 +67,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "aout",
@@ -76,7 +81,8 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3
+      "upstream_binary_samples": 3,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "com",
@@ -89,7 +95,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "ne",
@@ -102,7 +109,8 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 2
+      "upstream_binary_samples": 2,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "le_lx",
@@ -115,20 +123,22 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 5
+      "upstream_binary_samples": 5,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "xbe",
-      "current_evidence_units": 13,
-      "evidence_class": "upstream_binary+generated_fixture",
-      "evidence_note": "Three upstream XBE samples; triangle and test parse, crash is malformed negative.",
+      "current_evidence_units": 23,
+      "evidence_class": "upstream_binary+compiled_upstream_source+generated_fixture",
+      "evidence_note": "Three downloaded upstream XBE candidates (two parsed, one malformed) plus ten distinct locally compiled XBE binaries from pinned XboxDev/nxdk sample source; all ten compile outputs parsed with four sections and no warnings. Ten generated parser fixtures remain separate.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
       "next_action": "Acquire eight more real XBE binaries; keep synthetic fixtures separate.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3
+      "upstream_binary_samples": 3,
+      "compiled_binary_samples": 10
     },
     {
       "capability_id": "xex",
@@ -141,7 +151,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "static_archive",
@@ -154,7 +165,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "shared_library",
@@ -167,7 +179,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "jvm_class",
@@ -180,7 +193,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "jvm_jar",
@@ -193,7 +207,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "dotnet",
@@ -206,7 +221,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "wasm",
@@ -219,7 +235,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "apk_dex",
@@ -232,7 +249,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10
+      "upstream_binary_samples": 10,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "raw_firmware",
@@ -245,7 +263,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 11
+      "upstream_binary_samples": 11,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "uf2",
@@ -258,7 +277,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "intel_hex",
@@ -271,7 +291,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 7
+      "upstream_binary_samples": 7,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "srec",
@@ -284,7 +305,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 17
+      "upstream_binary_samples": 17,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "dtb",
@@ -297,7 +319,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "ebpf",
@@ -310,7 +333,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3
+      "upstream_binary_samples": 3,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "kernel_modules",
@@ -323,7 +347,8 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3
+      "upstream_binary_samples": 3,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "core_dump",
@@ -336,7 +361,8 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 7
+      "upstream_binary_samples": 7,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "pic_shellcode",
@@ -349,7 +375,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "bcd",
@@ -362,7 +389,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "weighted_codes",
@@ -375,7 +403,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "gray",
@@ -388,7 +417,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "excess3",
@@ -401,7 +431,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "ascii",
@@ -414,7 +445,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "ebcdic",
@@ -427,7 +459,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "unicode",
@@ -440,7 +473,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "parity",
@@ -453,7 +487,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "hamming",
@@ -466,7 +501,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_blob",
@@ -479,7 +515,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_stars",
@@ -492,7 +529,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_pulsars",
@@ -505,7 +543,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_math",
@@ -518,7 +557,8 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_relations",
@@ -531,7 +571,8 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_trees",
@@ -544,7 +585,8 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_compounds",
@@ -557,7 +599,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_alloys",
@@ -570,7 +613,8 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     },
     {
       "capability_id": "binary_options",
@@ -583,12 +627,13 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0
+      "upstream_binary_samples": 0,
+      "compiled_binary_samples": 0
     }
   ],
   "counting_policy": "Upstream binaries, generated byte fixtures, live observational/materials records, and synthetic formal vectors are counted separately. They are not interchangeable and do not imply vulnerability labels or training eligibility.",
   "created_at_utc": "2026-12-15",
-  "evidence_units": 473,
+  "evidence_units": 483,
   "known_shortfalls": [
     "aout",
     "ne",
@@ -605,6 +650,7 @@
     "training_data/manifests/radare2_testbins.json",
     "training_data/manifests/xbe_samples.json",
     "training_data/manifests/secondary_samples.json",
-    "training_data/manifests/srec_diverse_samples.json"
+    "training_data/manifests/srec_diverse_samples.json",
+    "training_data/manifests/xbe_build_samples.json"
   ]
 }

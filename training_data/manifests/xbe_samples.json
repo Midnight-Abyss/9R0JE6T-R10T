@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "collected_at_utc": "2026-12-15",
-  "sample_count": 3,
+  "sample_count": 13,
   "source_repository": "multiple",
   "source_path": "tests/xbefiles/triangle.xbe",
   "upstream_note": "triangle.xbe.readme attributes the binary to the XboxDev/nxdk samples/triangle example and identifies the source commit f998bdca9e7a7d2360ab3d464c91ff45745b111a.",
@@ -60,6 +60,199 @@
       },
       "signature_verified": false,
       "execution_performed": false
+    },
+    {
+      "name": "hello",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 110592,
+      "sha256": "ef9676320926edfbea1988e499f6eb325d4392c60fed40cb35ffd5d7167088e4",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/hello/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/hello/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - hello; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "hello++",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 147456,
+      "sha256": "c0efd5f3f785642d81da3e6ed0c5d16d020524d18a7df976be606c069a772787",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/hello++/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/hello++/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - hello++; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "triangle",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 163840,
+      "sha256": "38ec2857e26b6f2a56c70306032d54f3e1d3a42b0a2ed0061f5b6dc85a368c36",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/triangle/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/triangle/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - triangle; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "led",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 110592,
+      "sha256": "32f6241f068e6e81e20542d85b5efd5f7358a02231b65459648afdacf7dac9da",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/led/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/led/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - led; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "gamma",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 118784,
+      "sha256": "5700fcef04d1c1d96634737cbee76017d942b7d659c6d727b1e916beca9a353d",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/gamma/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/gamma/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - gamma; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "gamma-fade",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 122880,
+      "sha256": "188a7b2de3cc70aa8ebbf9adf94e6952c5ca4d8cbf97f27c800a18a0005e2463",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/gamma-fade/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/gamma-fade/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - gamma-fade; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "usb",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 147456,
+      "sha256": "59c4411ad2f64e017051a650f6ad9ea5876b1ad0f6bbaed67d899bffbe222205",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/usb/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/usb/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - usb; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "httpd",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 434176,
+      "sha256": "36f0a7c23094b6329802455a9c59fc4fba63f9ee95833c64e997d9728d091d58",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/httpd/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/httpd/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - httpd; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "httpd_bsd",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 483328,
+      "sha256": "e28764da94a6b62c50a9d0729e3f09431b33e9e2ce876cf5f6c16cefd61056bb",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/httpd_bsd/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/httpd_bsd/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - httpd_bsd; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "winapi_drivelist",
+      "artifact_kind": "locally_compiled_from_upstream_source",
+      "bytes": 114688,
+      "sha256": "5c4cd37e107eb5fd5bdd59ee813d97c8b589c5e15729cf3c0df4fe5338cc86e3",
+      "source_repository": "XboxDev/nxdk",
+      "source_commit": "848bc0e9b4cfbc07905b95acd63d7a08f82f89dc",
+      "source_path": "samples/winapi_drivelist/",
+      "output_path": "/home/reforge/morrow-external/nxdk/samples/winapi_drivelist/bin/default.xbe",
+      "file_identification": "Microsoft Xbox executable: nxdk sample - winapi_drivelist; unsigned",
+      "morrow_result": {
+        "accepted": true,
+        "section_count": 4,
+        "warnings": [],
+        "title_name": null
+      },
+      "signature_verified": false,
+      "execution_performed": false
     }
-  ]
+  ],
+  "upstream_sample_count": 3,
+  "compiled_sample_count": 10,
+  "compiled_source_manifest": "training_data/manifests/xbe_build_samples.json"
 }

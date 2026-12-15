@@ -110,7 +110,7 @@
       "status": "existing_partial",
       "priority": "P3",
       "scope": "Xbox executable metadata and lawful public-format research",
-      "evidence": "Three unique upstream XBE samples: triangle.xbe and test.xbe parse structurally; crash.xbe is rejected as malformed. Ten generated fixtures remain separate."
+      "evidence": "Three downloaded upstream XBE candidates (two parsed, one malformed) plus ten distinct locally compiled XBE binaries from pinned XboxDev/nxdk sample source. All ten compiled outputs are independently identified as unsigned Xbox executables and parse with four sections and no warnings; no binary was executed. Signature verification remains unimplemented."
     },
     {
       "id": "xex",
