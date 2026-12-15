@@ -6,6 +6,8 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
+import subprocess
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,6 +39,24 @@ def download_sample(url: str) -> bytes:
                 raise ValueError(f"sample_exceeds_limit:{MAX_SAMPLE_BYTES}")
             chunks.append(chunk)
     return b"".join(chunks)
+
+
+def resolve_analysis_revision(explicit: str | None = None) -> str:
+    if explicit:
+        return explicit
+    github_sha = os.environ.get("GITHUB_SHA")
+    if github_sha:
+        return github_sha
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    revision = result.stdout.strip()
+    if not revision:
+        raise RuntimeError("unable_to_resolve_checked_out_analysis_revision")
+    return revision
 
 
 def analyze_one(evidence: dict, analyzer_commit: str) -> dict:
@@ -110,10 +130,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=Path("training_data/manifests/scope_evidence_v2.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--analysis-commit", help="Exact commit of the checked-out Morrow analyzer")
     args = parser.parse_args()
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = doc["analysis_revision"]
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit)
     domain = next(item for item in doc["domains"] if item["capability_id"] == "xex")
     targets = [item for item in domain["evidence"] if item["evidence_class"] == "upstream_binary"]
     args.output.mkdir(parents=True, exist_ok=True)
