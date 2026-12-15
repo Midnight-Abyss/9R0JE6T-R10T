@@ -22,6 +22,11 @@ def make_xex():
 
 
 class XEXReanalysisTests(unittest.TestCase):
+    def test_analysis_revision_uses_actual_checkout_not_manifest_snapshot(self):
+        with patch.dict(MODULE.os.environ, {"GITHUB_SHA": "a" * 40}):
+            self.assertEqual(MODULE.resolve_analysis_revision(), "a" * 40)
+        self.assertEqual(MODULE.resolve_analysis_revision("b" * 40), "b" * 40)
+
     def test_non_https_source_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "non_https_download_url_rejected"):
             MODULE.download_sample("http://example.invalid/sample.xex")
