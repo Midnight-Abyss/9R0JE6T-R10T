@@ -1,5 +1,6 @@
 """Validation for provenance-preserving live domain datasets."""
 from __future__ import annotations
+import csv
 import hashlib
 import json
 from collections import Counter
@@ -60,3 +61,36 @@ def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Pa
     if readiness.get("security_labels") != "none":
         errors.append("security_labels must remain none until adjudication")
     return errors
+
+
+def parse_vizier_tsv(text: str, required_columns: tuple[str, ...] = ("Source", "NSSmodel")) -> tuple[list[str], list[dict[str, str]]]:
+    """Parse VizieR ASU TSV while ignoring comments, units and separator rows."""
+    lines = [line.rstrip("\\r") for line in text.splitlines() if line.strip()]
+    header_index = None
+    header: list[str] = []
+    for index, line in enumerate(lines):
+        if line.lstrip().startswith("#"):
+            continue
+        columns = next(csv.reader([line], delimiter="\\t"))
+        if all(column in columns for column in required_columns):
+            header_index = index
+            header = [column.strip() for column in columns]
+            break
+    if header_index is None:
+        preview = " | ".join(lines[:6])[:600]
+        raise ValueError(f"vizier_expected_header_not_found:{preview}")
+    rows: list[dict[str, str]] = []
+    for line in lines[header_index + 1:]:
+        if line.lstrip().startswith("#"):
+            continue
+        columns = next(csv.reader([line], delimiter="\\t"))
+        if len(columns) != len(header):
+            continue
+        record = {name: value.strip() for name, value in zip(header, columns)}
+        source_id = record.get("Source", "")
+        if source_id.isdigit():
+            rows.append(record)
+    if not rows:
+        preview = " | ".join(lines[header_index:header_index + 5])[:600]
+        raise ValueError(f"vizier_header_found_but_no_data_rows:{preview}")
+    return header, rows
