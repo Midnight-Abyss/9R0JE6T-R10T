@@ -64,6 +64,14 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         self.assertEqual(result["domains"][0]["fixtures_analyzed_by_expected_commit"], 1)
         self.assertEqual(result["domains"][0]["fixtures_with_oracle_checks"], 1)
 
+    def test_environment_sample_is_tracked_but_never_counts_as_real_world(self):
+        self.doc["domains"][0]["evidence"] = [sample("environment_sample")]
+        result = self.audit_doc()
+        domain = result["domains"][0]
+        self.assertEqual(domain["distinct_eligible_real_world"], 0)
+        self.assertEqual(domain["environment_sample_hashes"], 1)
+        self.assertEqual(domain["environment_samples_analyzed_by_expected_commit"], 1)
+
     def test_real_evidence_requires_analysis_and_oracle(self):
         self.doc["domains"][0]["evidence"] = [sample()]
         result = self.audit_doc()
