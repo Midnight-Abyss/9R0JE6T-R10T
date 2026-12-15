@@ -1,3 +1,12 @@
+## 2026-12-16 — Follow-up PR #51 opened
+
+- **PR:** [#51 — Follow-up: stabilize live-data oracle and execution continuity](https://github.com/Midnight-Abyss/Morrow/pull/51), open draft, base `main`.
+- **Branch:** `research/continuity-20261216`; head at PR creation `1934ea8af9e555e9e14cfa70feb49bdb12c9e5fa`; 18 commits ahead, 0 behind; 14 changed files.
+- **Scope:** blank CSV header normalization, regression test, CI zstandard dependency, updated readiness and persistent continuity records.
+- **Mergeability:** GitHub reports mergeable at PR creation. No workflow runs were visible immediately after opening; refresh Actions state.
+- **Do not merge:** focused live-data test, live refresh, full CI and Assemblage blocker remain unresolved.
+- **Next:** inspect PR #51 Actions, fix any remaining failures, update the execution log and state, and keep PR draft until acceptance criteria are met.
+
 ## 2026-12-16 — PR #50 merged; follow-up branch and continuity refresh
 
 - **Repository:** `Midnight-Abyss/Morrow`.
