@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - research/trl-baseline-20261216
+      - research/live-corpus-20261216
     paths:
       - "training_data/**"
       - "scripts/audit_scope_evidence.py"
@@ -52,4 +53,4 @@ jobs:
       - name: Run evidence auditor unit tests
         run: python -m unittest discover -s tests -p "test_audit_scope_evidence.py" -v
       - name: Run evidence readiness auditor
-        run: python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json
+        run: python scripts/audit_scope_evidence.py training_data/manifests/scope_evidence_v2.json --morrow-commit "$(git rev-parse HEAD)"
