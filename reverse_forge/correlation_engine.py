@@ -25,7 +25,8 @@ class CorrelationEngine:
         self.ghidra = GhidraHeadlessAnalyzer()
 
     def identify_format(
-        self, data: bytes, *, read_range=None, target_size: Optional[int] = None
+        self, data: bytes, *, read_range=None, target_size: Optional[int] = None,
+        filename: Optional[str] = None
     ) -> str:
         """Identify from a bounded prefix; optional range reads resolve out-of-prefix headers."""
         logical_size = len(data) if target_size is None else target_size
@@ -123,6 +124,8 @@ class CorrelationEngine:
             return "Intel HEX Firmware"
         if len(data) >= 10 and data[0:1] == b"S" and chr(data[1]) in "0123" and all(chr(b) in "0123456789abcdefABCDEF" for b in data[2:10]):
             return "Motorola S-Record Firmware"
+        if filename and filename.lower().endswith(".com") and 0 < logical_size <= 0xFF00:
+            return "DOS COM Candidate"
         return "Unknown"
 
     def analyze_artifact(self, filepath: str, run_ghidra: bool = True) -> Dict[str, Any]:
@@ -132,7 +135,7 @@ class CorrelationEngine:
         with open(filepath, "rb") as f:
             data = f.read()
 
-        fmt = self.identify_format(data)
+        fmt = self.identify_format(data, filename=filepath)
         format_info: Dict[str, Any] = {}
 
         if fmt == "PE":
@@ -163,6 +166,10 @@ class CorrelationEngine:
             format_info = MachOAnalyzer(data).analyze()
         elif fmt == "JVM Class":
             format_info = JVMClassAnalyzer.analyze_bytes(data)
+        elif fmt == "DOS COM Candidate":
+            format_info = {"format":fmt,"load_address":0x100,"image_size":len(data),
+                           "format_evidence":"filename_extension_only","confidence":"low",
+                           "execution_performed":False}
         elif fmt == "COFF Object":
             format_info = {"format": "COFF Object", **asdict(COFFArchiveEngine.parse_coff(data))}
         elif fmt == "AR Static Archive (.a/.lib)":
@@ -175,7 +182,7 @@ class CorrelationEngine:
 
         if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump",
                    "UF2 Firmware", "Intel HEX Firmware", "Motorola S-Record Firmware",
-                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive", "JVM Class"}:
+                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive", "JVM Class", "DOS COM Candidate"}:
             r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
