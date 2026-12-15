@@ -78,3 +78,11 @@ A first-party C function was compiled to AArch64, ARMv7, RISC-V64, and wasm32 ou
 ## Cross-version split-leakage audit
 
 A global SHA-256 audit found nine artifacts represented under inconsistent split-group identifiers across corpus versions. The split normalizer merged connected groups transitively so duplicate artifact bytes cannot be assigned to different data partitions. It rewrote 297 records; a second check-only pass reported zero changes and zero remaining artifact-hash/group conflicts. The current corpus has 184 unique artifacts but only four connected split groups. That is too few independent groups for a defensible train/validation/test evaluation, so the dataset is not ML-split-ready and must not be fine-tuned on yet.
+
+## v0.9 real-world ELF corpus expansion
+
+Ten x86-64 ELF executables from ten independent Rust projects were downloaded from the Assemblage Rust dataset. The selected source projects declare MIT or Apache-2.0 licenses; exact source repository, commit, and license are retained per artifact. The raw binaries and source tar archives remain in the cloud lab and are not committed to Git.
+
+Morrow's ELFAnalyzer processed all ten artifacts in parallel using four workers. GNU readelf -h, GNU objdump -f, and file(1) supplied independent format/header observations. Results: 10/10 Morrow ELF identifications, 10/10 successful readelf invocations, 10/10 successful objdump invocations, 10/10 class matches, and 10/10 entry-point matches. This is a limited header/format differential check; it does not validate all ELF semantics, establish runtime behavior, or prove absence of vulnerabilities.
+
+The corpus now has 335 records, 194 unique artifact hashes, and 14 connected split groups after the v0.9 addition. Ten new independent project groups improve source diversity, but 14 groups remain insufficient for reliable ML evaluation. All labels remain unreviewed; fine-tuning remains blocked.

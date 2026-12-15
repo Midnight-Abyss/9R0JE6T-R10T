@@ -101,3 +101,12 @@ The member budget is bounded by the engine's maximum archive-entry limit. The to
 ## Dataset split integrity
 
 Run scripts/normalize_dataset_split_groups.py after rebuilding any corpus versions. It unions split groups whenever the same SHA-256 artifact appears in multiple versions, then rewrites all records to one canonical group. Run with --check in CI to fail if normalization would change records. Current snapshot: 184 unique artifacts, 4 connected split groups, zero artifact-hash/group conflicts. Four groups are not enough for a meaningful generalization split; the dataset is explicitly not ML-split-ready and remains not fine-tuning-ready.
+
+## v0.9 real-world ELF corpus
+
+- seed/v0.9-real-elf-corpus/records.jsonl indexes ten real-world x86-64 ELF executables from ten independent Rust projects in the Assemblage Rust dataset. The corresponding source commit and per-project MIT/Apache-2.0 license are recorded per artifact.
+- Raw binaries and downloaded repository tar archives remain outside the Git repository at /home/reforge/morrow-external/assemblage-rust; only hashes, provenance, analysis observations, and oracle evidence are committed.
+- Each artifact was analyzed independently with reverse_forge.elf_analyzer.ELFAnalyzer and compared with GNU readelf -h, GNU objdump -f, and file(1). Four workers were used for the ten independent analysis jobs.
+- Results: 10/10 identified by Morrow as ELF; 10/10 readelf and objdump invocations succeeded; all 10 ELF class and entry-point comparisons matched. This is header/format agreement only, not a security verdict.
+- Each source project has a separate split group. All records remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.
+- Raw binaries are not committed.

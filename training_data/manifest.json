@@ -73,18 +73,27 @@
       "artifact_count": 4,
       "purpose": "Independent GNU readelf and Morrow bytecode checks across AArch64, ARMv7, RISC-V64, and WASM32",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.9-real-elf-corpus",
+      "records": "training_data/seed/v0.9-real-elf-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.9-real-elf-corpus/manifest.json",
+      "record_count": 10,
+      "artifact_count": 10,
+      "purpose": "Ten real-world ELF x86-64 executables from ten independent permissively licensed Rust projects; Morrow ELFAnalyzer compared against GNU readelf, objdump, and file",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 325,
-  "total_artifacts": 184,
+  "total_records": 335,
+  "total_artifacts": 194,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Expanded cross-format and architecture-controlled parser evidence. All labels remain unreviewed; corpus is not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 325,
-  "unique_artifacts": 184,
+  "note": "Expanded corpus with ten real-world ELF x86-64 executables from independent projects. All labels remain unreviewed; no vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 335,
+  "unique_artifacts": 194,
   "quality_report": "training_data/quality_report.md",
-  "split_group_count": 4,
+  "split_group_count": 14,
   "split_integrity_verified": true,
   "split_ready_for_ml": false
 }
