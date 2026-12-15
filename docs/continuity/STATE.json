@@ -2,23 +2,24 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/live-corpus-20261216",
+  "active_branch": "research/continuity-20261216",
   "pull_request": {
     "number": 50,
     "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
-    "state": "open",
-    "draft": true,
-    "base": "main",
-    "head_sha": "fa6dacd0b9d09c827da710f44ec2f523642afea0",
-    "commit_count": 43
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-12-15T21:32:28Z",
+    "merge_commit_sha": "b191497b6732b98d03cb5212b889c424f4cbaddb",
+    "merged_head_sha": "c8b00e1366ffc979ed95dd4536eef52025a1803d"
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "head": "research/live-corpus-20261216",
-    "ahead_by": 43,
+    "head": "research/continuity-20261216",
+    "ahead_by": 12,
     "behind_by": 0,
-    "refresh_before_use": true,
-    "changed_files": 22
+    "changed_files": 9,
+    "last_observed_head_sha": "e7a718d8b749430f9a374696a705f1483af4906c",
+    "refresh_before_use": true
   },
   "manifest": {
     "path": "training_data/manifests/scope_evidence_v2.json",
@@ -30,19 +31,22 @@
       "generated_fixture": 49,
       "environment_sample": 3
     },
-    "analysis_revision": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
-    "counts_are_ledger_rows_not_qualification": true
+    "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+    "counts_are_ledger_rows_not_qualification": true,
+    "live_rows_imported": 0
   },
   "qualification": {
-    "last_successful_audit_rows": 162,
+    "last_successful_audit_rows": 202,
     "last_successful_qualified_domains": 3,
     "total_domains": 45,
     "last_result_domains": [
       "pe",
-      "mach_o",
+      "macho",
       "dotnet_clr"
     ],
-    "current_202_row_audit": "schema_validation_failed_at_prior_head_due_to_10_generated_fixture_rows_missing_collected_at_and_completed_at; timestamps_fixed_in_commit_197baa47505cffccabc4f624e4a53cf38abaac74; rerun required"
+    "audit_run_id": 49652594204,
+    "run_result": "success",
+    "remaining_domains": 42
   },
   "fine_tuning": {
     "ready": false,
@@ -55,57 +59,102 @@
   "workflows": {
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
-      "status": "workflow-level_failure_without_job_details_exposed; job-level runner.temp context removed; rerun/inspect required",
-      "sources": [
-        "Gaia DR3 SB1",
-        "ATNF PSRCAT",
-        "Zenodo alloy",
-        "PubChem"
-      ],
-      "license_note": "Zenodo alloy records have recorded CC-BY-4.0 basis; other source terms need review",
       "last_run": {
-        "run_id": 49650911390,
-        "head_sha": "97548af516d0c6f0866df5cd44e2cb58c4a29be9",
-        "result": "failure",
-        "jobs_returned": 0,
-        "corrective_commit": "fa6dacd0b9d09c827da710f44ec2f523642afea0"
-      }
+        "run_id": 49652593768,
+        "result": "success",
+        "artifact_id": 16931114838,
+        "artifact_sha256": "fcc308af6b870a3adfbcc60b8fb86330c019a4d9463f13eb332ff5ee416ee38c",
+        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+        "records": 40,
+        "domain_counts": {
+          "binary_stars": 10,
+          "binary_pulsars": 10,
+          "binary_alloys": 10,
+          "binary_compounds": 10
+        },
+        "oracle_agreements": 20,
+        "oracle_disagreements": 10,
+        "records_without_independent_oracle": 10,
+        "license_verified_records": 10
+      },
+      "status": "acquisition_success_but_qualification_blocked_by_10_zenodo_csv_oracle_disagreements_and_10_atnf_records_without_independent_oracle",
+      "correction_branch": "research/continuity-20261216",
+      "correction_commits": [
+        "2bd9782a91f75df2f611a5f374e71ade35b3251c",
+        "110dc4ee340b92946815a170a74a7adc1c56baf6",
+        "80bac4ab1757d0b23a9122f4d4569fca5460c7b6",
+        "923c40e03e52423523e643897d77d0b17e460ea7"
+      ],
+      "rerun_status": "pending_after_test_fixture_fix"
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
-      "status": "initial_run_succeeded_10_of_10_but_analysis_revision_provenance_was_wrong; script_fixed_to_use_actual_checkout_sha; rerun required",
-      "scope": "10 pinned XEX2 samples; HTTPS/size/SHA-256/upstream SHA-1 checks; static parser only",
+      "status": "success",
       "last_run": {
-        "run_id": 49650535024,
-        "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948",
-        "result": "success",
+        "run_id": 49652593746,
+        "artifact_id": 16932711573,
+        "artifact_sha256": "8894f466aee994538bc89e3e3a1e235eeb28c6655cba24dd4185ce6cc0a3eed3",
         "requested": 10,
         "completed": 10,
         "failed": 0,
-        "artifact_id": 16930684163,
-        "artifact_sha256": "054fbfe0bd434ab7ca8399b039b35e64a55d6252b01e45b370adbf7206b6dcc4",
-        "invalid_metadata_reason": "summary reported manifest analysis_revision e6a7ed187b13ec8b007bf713b6db50d06f40cd48 while checkout was PR merge commit d639aeeff648ffd0927ec7f9d17cba1e43868ce4; not accepted as current-revision evidence"
+        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+        "all_execution_performed_false": true,
+        "upstream_sha1_checks": "all_agree"
+      },
+      "license_note": "All ten samples remain license-unknown and excluded from eligible corpus counts."
+    },
+    "real_world_corpus_reanalysis": {
+      "path": ".github/workflows/real-world-corpus-reanalysis.yml",
+      "status": "success",
+      "last_run": {
+        "run_id": 49652593742,
+        "artifact_id": 16933990293,
+        "artifact_sha256": "c132829fd236c9d9e24117930a8b9a7874b3d814da1cb1ade76656d30d2e7e7d",
+        "requested": 30,
+        "completed": 30,
+        "failed": 0,
+        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
+        "oracle_agreements": 50,
+        "oracle_disagreements": 0
       }
     },
     "assemblage_elf_reanalysis": {
       "path": ".github/workflows/assemblage-elf-reanalysis.yml",
-      "status": "blocked_last_observation",
-      "blocker": "pinned 2026 dataset index HTTP 404; optional HF_TOKEN path",
-      "last_observed_run": {
-        "run_id": 49650534904,
-        "status": "in_progress",
-        "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+      "status": "blocked",
+      "last_run": {
+        "run_id": 49652593730,
+        "result": "failure",
+        "artifact_id": 16931872404,
+        "reason": "Hugging Face index.jsonl HTTP 404 at pinned revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; HF_TOKEN was blank"
+      },
+      "dataset_revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
+      "expected_index_sha256": "d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6"
+    },
+    "scope_evidence_audit": {
+      "path": ".github/workflows/scope-evidence-audit.yml",
+      "last_run": {
+        "run_id": 49652594204,
+        "result": "success",
+        "rows": 202,
+        "qualified": 3,
+        "total_domains": 45,
+        "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e"
       }
     },
-    "real_world_corpus_reanalysis_last_run": {
-      "run_id": 49650534834,
-      "status": "in_progress",
-      "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
-    },
-    "full_ci_last_run": {
-      "run_id": 49650534886,
-      "status": "pending",
-      "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+    "full_ci": {
+      "path": ".github/workflows/ci.yml",
+      "last_run": {
+        "run_id": 49652593821,
+        "result": "failure",
+        "failed_jobs": [
+          "Security & Regression — Python 3.10",
+          "Security & Regression — Python 3.11",
+          "Security & Regression — Python 3.12"
+        ],
+        "failure": "pytest collection failed because zstandard was not installed"
+      },
+      "correction": "zstandard>=0.23.0 added to CI test dependency install on follow-up branch",
+      "rerun_status": "pending"
     }
   },
   "cloud": {
@@ -140,8 +189,10 @@
       "docs/continuity/STATE.json",
       "docs/continuity/NEXT_ACTIONS.md",
       "docs/continuity/DECISIONS.md",
-      "docs/continuity/EXECUTION_LOG.md"
+      "docs/continuity/EXECUTION_LOG.md",
+      "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "latest_handoff_commit": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
-  }
+    "source_of_truth_note": "Dated snapshot; refresh GitHub PR, branch, manifest and Actions state before relying on mutable values."
+  },
+  "follow_up_pull_request": null
 }
