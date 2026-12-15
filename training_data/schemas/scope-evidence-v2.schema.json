@@ -397,6 +397,68 @@
             "architecture": {
               "type": "string",
               "minLength": 1
+            },
+            "download_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archive_member": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "package_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "member_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "index_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "dataset_record_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source_path": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "additionalProperties": false
