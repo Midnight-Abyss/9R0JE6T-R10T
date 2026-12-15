@@ -22,7 +22,12 @@ import urllib.parse
 import urllib.request
 
 from reverse_forge.live_source_fetch import fetch_with_fallback
-from reverse_forge.live_domain_data import collect_gaia_records
+from reverse_forge.live_domain_data import (
+    collect_gaia_records,
+    collect_jarvis_binary_records,
+    collect_oqmd_binary_records,
+    parse_binary_metal_pair,
+)
 
 DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
 ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
@@ -76,15 +81,25 @@ def fetch(
     return body
 
 def add(domain: str, record_id: str, data_class: str, source: str,
-        snapshot: str, license_status: str, payload: dict) -> None:
-    records.append({
+        snapshot: str, license_status: str, payload: dict, *,
+        source_name: str | None = None,
+        source_revision_or_release: str | None = None,
+        source_family_id: str | None = None) -> None:
+    row = {
         "schema_version": "1.0", "domain": domain, "record_id": record_id,
         "data_class": data_class, "source_url": source,
         "source_snapshot": snapshot, "source_snapshot_sha256": snapshots[snapshot]["sha256"],
         "collected_at_utc": NOW, "license_status": license_status,
         "security_label_status": "unreviewed",
         "training_eligible": False, "payload": payload,
-    })
+    }
+    if source_name:
+        row["source_name"] = source_name
+    if source_revision_or_release:
+        row["source_revision_or_release"] = source_revision_or_release
+    if source_family_id:
+        row["source_family_id"] = source_family_id
+    records.append(row)
 
 # Gaia DR3 non-single-star SB1 rows: bounded query with official mirrors.
 gaia_requested_url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100"
@@ -153,13 +168,30 @@ alloy_url = binary_file.get("links", {}).get("self")
 alloy_bytes = fetch(alloy_url, "zenodo_7540840_binary_alloy.csv")
 alloy_text = alloy_bytes.decode("utf-8-sig", "replace")
 alloy_rows = list(csv.DictReader(io.StringIO(alloy_text)))
+used_alloy_pairs = set()
 for index, row in enumerate(alloy_rows[:10]):
     compact = {k: v for k, v in list(row.items())[:24] if v not in (None, "")}
+    record_formula = str(row.get("") or "").split("-")[0]
+    pair = parse_binary_metal_pair(record_formula)
+    if pair:
+        used_alloy_pairs.add(pair)
     add("binary_alloys", f"zenodo-7540840-row-{index+1:04d}",
         "third_party_materials_dataset_record", alloy_url,
         "zenodo_7540840_binary_alloy.csv",
         f"Zenodo record license: {zenodo_license}; attribution required",
-        compact)
+        compact,
+        source_name="Zenodo record 7540840",
+        source_revision_or_release="10.5281/zenodo.7540840",
+        source_family_id="zenodo:7540840:v1")
+
+# Add two independent computational sources. Select disjoint metallic element pairs
+# so identical chemical systems do not inflate cross-source family diversity.
+jarvis_pairs = collect_jarvis_binary_records(fetch, add, snapshots, used_alloy_pairs)
+used_alloy_pairs.update(jarvis_pairs)
+oqmd_pairs = collect_oqmd_binary_records(fetch, add, snapshots, used_alloy_pairs)
+used_alloy_pairs.update(oqmd_pairs)
+if len(used_alloy_pairs) < 30:
+    raise RuntimeError(f"alloy_source_pair_diversity_incomplete:{len(used_alloy_pairs)}")
 
 # PubChem PUG REST: ten named two-element compounds; retain exact returned formula and CID.
 compound_names = [
@@ -190,7 +222,7 @@ counts = {}
 for row in records:
     counts[row["domain"]] = counts.get(row["domain"], 0) + 1
 expected = {"binary_stars": 10, "binary_pulsars": 10,
-            "binary_alloys": 10, "binary_compounds": 10}
+            "binary_alloys": 30, "binary_compounds": 10}
 for domain, count in expected.items():
     if counts.get(domain) != count:
         raise RuntimeError(f"{domain}: expected {count}, acquired {counts.get(domain, 0)}")
@@ -203,6 +235,8 @@ manifest = {
     "domain_counts": counts, "snapshots": snapshots,
     "source_license_metadata": {
         "zenodo_7540840": zenodo_license,
+        "jarvis_dft_3d_v10": "CC-BY-4.0",
+        "oqmd_rest_api": "CC-BY-4.0",
         "gaia_dr3": "ESA/DPAC source terms require review",
         "atnf_psrcat": "No machine-readable license found in package; local research pending terms review",
         "pubchem": "Contributor-specific source terms may apply",
