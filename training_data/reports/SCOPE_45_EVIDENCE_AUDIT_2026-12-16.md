@@ -69,19 +69,19 @@ This report audits the declared evidence counters in the catalog and scope manif
 
 ### Priority A — real-world coverage absent
 
-Universal Mach-O, COFF, COM, static archives, shared libraries, JVM class, JAR, UF2, DTB and PIC/code-fragment corpora have no upstream or upstream-source compiled artifacts recorded in the current scope manifest.
+Universal Mach-O, COFF, COM, static archives, shared libraries, JVM class, JAR, UF2, DTB and PIC/code-fragment corpora have no upstream or upstream-source compiled artifacts recorded in the current scope manifest. Their ten-unit totals are generated-fixture coverage, not upstream acquisition coverage.
 
 ### Priority B — expand incomplete real-world sets
 
 a.out (3), NE (2), LE/LX (5), Intel HEX (7), eBPF (3), kernel modules (3), and core dumps (7) are below ten recorded upstream/compiled artifacts. Preserve existing generated fixtures separately.
 
-### Priority C — diversify existing batches
+### Priority C — diversify and requalify existing batches
 
-PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record meet or exceed ten recorded upstream/compiled artifacts, but still require architecture/vendor/compiler/version diversity, independent hash verification and deeper semantic-oracle coverage.
+The legacy manifest records ten or more upstream/compiled candidates for PE, ELF, Mach-O, XBE, XEX, .NET, WASM, APK/DEX, raw firmware and S-record. The typed v2 ledger has now qualified 40 permissively licensed, immutable upstream artifacts across PE, ELF, Mach-O and .NET (ten each). WASM remains blocked by mutable `main` source refs; APK/DEX is retained but blocked by copyleft/restricted license status; XBE compiled outputs lack per-sample license confirmation and exact toolchain pins; S-record candidates have unknown or copyleft/restricted license status. XEX and raw firmware still need artifact-level migration into v2.
 
 ## Manifest defects and corrective work
 
-1. Replace aggregate `current_evidence_units` with typed counters and per-domain policies.
+1. **Implemented in v2:** replace aggregate `current_evidence_units` with typed evidence classes and per-domain policies.
 2. Recompute status from the policy; do not trust manually assigned `target_met`.
 3. Add `verified_sha256_count`, `provenance_complete_count`, `analyzed_by_current_revision_count`, `oracle_checked_count`, `oracle_agreement_count`, `unresolved_disagreement_count`, and `valid_sample_count`.
 4. Record per-artifact immutable source URL, repository, commit/release, license evidence, acquisition timestamp, SHA-256, size, architecture/variant, analyzer revision and oracle results.
@@ -99,11 +99,13 @@ A domain reaches its initial evidence floor only when ten distinct, provenance-c
 - `training_data/manifest.json`
 - `training_data/quality_report.md`
 
-## Cross-source reconciliation caveat
+## Cross-source reconciliation and typed migration
 
-A subsequent comparison of `capabilities/catalog.json` against `scope_45x10.json` found conflicting claims. The scope manifest classifies COFF and static-archive counts as generated fixtures, while catalog prose says ten real objects/archives were parsed. Other catalog entries describe JDK-generated JVM classes and independently decompiled DTB fixtures without corresponding typed evidence rows. Therefore the earlier fixture-only and shortfall totals are **manifest-declared classifications**, not a reconciled ground-truth inventory of every artifact currently available in the repository or cloud corpus.
+The legacy scope manifest and capability catalog use different levels of evidence detail. The scope manifest classifies COFF and static archives as generated fixtures; acquisition documentation likewise describes locally compiled COFF objects and generated archives. Catalog prose that says these domains were parsed does not establish upstream provenance. JDK-generated JVM classes and independently decompiled DTB fixtures are also generated/build-derived evidence, not upstream binaries.
 
-Do not resolve these conflicts by choosing the larger count or by treating prose as proof. The typed v2 ledger now contains 45 domain policies and 19 generated-fixture records, but no eligible real-world evidence rows. Populate it only from artifact-level evidence with hashes, immutable source/release identity, license basis, analyzer commit and independent oracle details. Until then, the 10 / 7 / 10 binary-domain split remains a statement about the legacy scope manifest only.
+The typed v2 ledger now contains 102 distinct evidence rows: 40 eligible upstream binaries across PE, ELF, Mach-O and .NET CLR; 10 WASM upstream candidates blocked by mutable `main` refs; 10 APK/DEX candidates blocked by restricted/copyleft license status; 10 compiled XBE outputs blocked by unverified per-sample licensing and unpinned toolchain versions; 10 accepted S-record candidates blocked by unknown/restricted licenses; 19 generated fixtures; and 3 environment samples with unknown license/provenance. The 40 eligible artifacts have ten independent oracle agreements per domain, but their historical Morrow analysis records are not pinned to the current v2 `analysis_revision`. Consequently, the auditor correctly reports 0/45 ready until those artifacts are reanalyzed at the pinned revision and the remaining blocked classes are resolved.
+
+The 10 / 7 / 10 split remains a statement about the legacy scope manifest's upstream/compiled, incomplete and fixture-only categories; it is not the v2 readiness result. Do not promote catalog prose or aggregate counts into artifact-level proof.
 
 See `docs/readiness/TYPED_EVIDENCE_LEDGER_V2.md` for the implementation contract and migration procedure.
 
