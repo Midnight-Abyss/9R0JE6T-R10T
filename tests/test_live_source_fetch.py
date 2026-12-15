@@ -36,7 +36,7 @@ class LiveSourceFetchTests(unittest.TestCase):
                 ["https://primary.example.test/data", "https://mirror.example.test/data"],
                 "Morrow-test",
                 retries_per_url=1,
-                reject_markers=("QUERY_STATUS=ERROR", "database is not currently reachable", "#RESOURCE=\\n#Name:\\n#Title:"),
+                reject_markers=("QUERY_STATUS=ERROR", "database is not currently reachable", "#RESOURCE=\n#Name:\n#Title:"),
                 reject_content_types=("application/x-votable+xml",),
                 opener=opener,
                 sleeper=lambda _: None,
@@ -47,8 +47,8 @@ class LiveSourceFetchTests(unittest.TestCase):
         self.assertEqual(opener.call_count, 2)
 
     def test_empty_vizier_table_falls_back_to_next_mirror(self):
-        empty = b"#RESOURCE=\\n#Name:\\n#Title:\\n"
-        valid = b"Source\\tPeriod\\n123\\t2.5\\n"
+        empty = b"#RESOURCE=\n#Name:\n#Title:\n"
+        valid = b"Source\tPeriod\n123\t2.5\n"
         responses = [
             FakeResponse(empty, "text/tab-separated-values"),
             FakeResponse(valid, "text/tab-separated-values", final_url="https://mirror.example.test/data"),
@@ -58,7 +58,7 @@ class LiveSourceFetchTests(unittest.TestCase):
                 ["https://primary.example.test/data", "https://mirror.example.test/data"],
                 "Morrow-test",
                 retries_per_url=1,
-                reject_markers=("#RESOURCE=\\n#Name:\\n#Title:",),
+                reject_markers=("#RESOURCE=\n#Name:\n#Title:",),
                 opener=opener,
                 sleeper=lambda _: None,
             )
