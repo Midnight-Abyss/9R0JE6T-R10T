@@ -5,7 +5,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** current handoff branch `research/live-refresh-continuity-2-20261216`; PRs #50, #51, #53, #54, #55 and #56 are merged. No active implementation PR at this checkpoint. Refresh main and all workflow runs before acting.
+- **Status:** PRs #50, #51, #53, #54, #55, #56 and #60 are merged. Active draft PR #61 is on `research/alloy-source-validation-20261216`; refresh its exact head and checks.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
@@ -14,9 +14,9 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Complete live-domain acquisition and preview
-- **Status:** successful preview — run `49662433564` acquired 40 records: 10 each Gaia DR3 SB1, ATNF PSRCAT, Zenodo alloy and PubChem. All 40/40 independent parser oracles agreed.
+- **Status:** previous preview successful — run `49662433564` acquired 40 records and all 40/40 independent parser oracles agreed. PR #61 extends the batch to 60 records with JARVIS/OQMD; live run `49665349336` is queued.
 - **Artifact:** `16937755948`, SHA-256 `a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6`. Independent inspection verified all 15 source snapshot SHA-256 hashes and all 40 canonical record payload hashes.
-- **Preview:** 242 rows; 3/45 qualified, 42 pending. The ten CC-BY-4.0 alloy rows all share one Zenodo family (1/3 required), so binary_alloys remains pending. Thirty Gaia/ATNF/PubChem records remain license-unknown.
+- **Preview:** previous 242 rows; 3/45 qualified, 42 pending. The ten CC-BY-4.0 alloy rows all share one Zenodo family (1/3 required), so binary_alloys remains pending. PR #61 aims to add ten JARVIS and ten OQMD records with disjoint metallic element pairs, yielding 3 source families; acceptance is not yet verified.
 - **Acceptance:** preserve preview-only status until source-family and licensing requirements pass. No live rows imported into checked-in manifest.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
@@ -24,7 +24,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** rerun required — PR #56 run `49662433548` was cancelled when PR #56 merged. Run a complete main-branch CI matrix; do not treat partial matrix success as final.
+- **Status:** rerun required — PR #56 run `49662433548` was cancelled when PR #56 merged. PR #61's live refresh run `49665349336` and ground-truth run `49665349220` are queued. Full CI matrix still required; do not treat partial success as final.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
 - **Acceptance:** every required job reaches a final conclusion.
 
@@ -37,11 +37,11 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Do not:** change the immutable revision or accept an unverified index.
 
 ### NQ-007 — Add two independent alloy source families
-- **Status:** candidate discovery complete; acquisition pending.
-- **Candidates:** JARVIS-DFT 3D Figshare v10 (DOI `10.6084/m9.figshare.6815699.v10`, CC BY 4.0) and OQMD (CC BY 4.0, public REST/OPTiMaDe API).
-- **Actions:** acquire bounded, immutable/hash-pinned snapshots; select ten metallic binary compounds per source; preserve source IDs, chemistry, structure/property fields, license attribution and retrieval timestamps; independently parse and validate each sample.
-- **Quality gates:** reject non-metal binary compounds; deduplicate by normalized composition and structure identity; verify no overlap with Zenodo or between candidate sources; keep separate source_family_id values only when upstream provenance is truly independent.
-- **Goal:** raise binary_alloys from one to at least three independent eligible source families without misrepresenting compounds as alloys.
+- **Status:** implementation in PR #60; tests and end-to-end workflow gate in PR #61; acquisition pending.
+- **Candidates:** JARVIS-DFT 3D Figshare v10 (DOI `10.6084/m9.figshare.6815699.v10`, CC BY 4.0) and OQMD REST API (CC BY 4.0).
+- **Actions:** acquire pinned snapshots; select ten stable metallic binary records per source; preserve source IDs, formula, properties, license attribution and timestamps; independently parse and validate each record.
+- **Quality gates:** JARVIS MD5/size, OQMD response SHA-256, distinct element pairs across Zenodo/JARVIS/OQMD, three distinct source_family_id values, 60/60 oracle agreements, and 4/45 preview audit. Structure-level deduplication remains a follow-up requirement; disjoint element pairs are a first-line guard, not proof of unique crystal structures.
+- **Goal:** qualify binary_alloys on three independently sourced families without misrepresenting computational materials data as experimental alloy measurements.
 
 ## P2 — Strengthen evidence quality and model readiness
 
@@ -75,3 +75,8 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - [ ] Acquire and verify JARVIS and OQMD binary-alloy samples; prove source independence and de-duplicate structures.
 - [ ] Do not import live rows without license, lineage and three-family checks.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
+
+### NQ-024 — Validate three-family alloy acquisition
+- **Status:** PR #61 open draft. It adds unit tests for JARVIS/OQMD selection and pandas oracle paths, and updates the live workflow acceptance gate to 60 records / 60 agreements / 30 license-verified / 3 source families / 4 qualified domains.
+- **Live run:** 49665349336 queued at last check.
+- **Acceptance:** both upstream downloads succeed; 10 eligible distinct metallic pairs per source; no overlap with Zenodo or each other; snapshot hashes match; all pandas oracles agree; preview audit reports 4/45; no rows are imported automatically.
