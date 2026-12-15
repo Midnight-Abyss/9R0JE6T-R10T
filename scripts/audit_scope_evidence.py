@@ -12,6 +12,8 @@ from pathlib import Path
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 REAL_CLASSES = {"upstream_binary", "reproducible_build", "live_dataset", "formal_vector"}
 FIXTURE_CLASSES = {"generated_fixture", "malformed_adversarial"}
+ENVIRONMENT_CLASSES = {"environment_sample"}
+NON_READINESS_CLASSES = FIXTURE_CLASSES | ENVIRONMENT_CLASSES
 
 
 def parse_time(value: object) -> bool:
@@ -55,6 +57,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
         evidence = domain.get("evidence", [])
         valid_real, analyzed_real, oracle_agreed_real, oracle_disagreed_real = set(), set(), set(), set()
         fixture_hashes, fixture_analyzed, fixture_oracle_checked = set(), set(), set()
+        environment_hashes, environment_analyzed, environment_oracle_checked = set(), set(), set()
         class_counts, reasons = Counter(), []
 
         for item in evidence:
@@ -86,7 +89,7 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             if is_real_candidate and policy.get("license_required", True) and license_info.get("status") != "verified":
                 reasons.append(f"license_not_verified:{eid}")
                 continue
-            if cls not in REAL_CLASSES and cls not in FIXTURE_CLASSES:
+            if cls not in REAL_CLASSES and cls not in NON_READINESS_CLASSES:
                 errors.append(f"unknown_evidence_class:{cid}:{eid}:{cls}")
                 continue
 
@@ -116,6 +119,12 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
                     fixture_analyzed.add(digest)
                 if checks:
                     fixture_oracle_checked.add(digest)
+            elif cls in ENVIRONMENT_CLASSES:
+                environment_hashes.add(digest)
+                if has_current_analysis:
+                    environment_analyzed.add(digest)
+                if checks:
+                    environment_oracle_checked.add(digest)
 
             if is_real_candidate:
                 valid_real.add(digest)
@@ -144,6 +153,9 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             "generated_or_adversarial_hashes": len(fixture_hashes),
             "fixtures_analyzed_by_expected_commit": len(fixture_analyzed),
             "fixtures_with_oracle_checks": len(fixture_oracle_checked),
+            "environment_sample_hashes": len(environment_hashes),
+            "environment_samples_analyzed_by_expected_commit": len(environment_analyzed),
+            "environment_samples_with_oracle_checks": len(environment_oracle_checked),
             "ready": ready,
             "evidence_warnings": reasons,
         })
