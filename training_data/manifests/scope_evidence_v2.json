@@ -25,7 +25,254 @@
         "license_required": true,
         "maximum_oracle_disagreements": 0
       },
-      "evidence": []
+      "evidence": [
+        {
+          "evidence_id": "ci-pe-debug-phase-r-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "7133e4076640f12e6a030235c026df58212bf3bfa1c54ac8dd78b48d54cf30a0",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-R build; cl /nologo /LD /TC; /Od /Zi /D_DEBUG /link /DEBUG",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-R analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-debug-phase-r-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-pe-optimized-phase-r-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "0b579b5d5b648b125601770065469557adec5abac7e79c9ec12dccb3201f9dc0",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-R build; cl /nologo /LD /TC; /O2 /DNDEBUG /link /DEBUG:NONE",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-R analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-optimized-phase-r-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-pe-stripped-phase-r-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "88bd98884c1e14552851b505f51c6e594a95d41c5e8b037f9dae40fece52dc12",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-R build; cl /nologo /LD /TC; /O2 /DNDEBUG /link /DEBUG:NONE",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-R analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-stripped-phase-r-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-pe-debug-phase-s-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "837782a436465235fe40237f92682174a5de7a5edb77ae8479458d8c42391964",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-S build; cl /nologo /LD /TC; /Od /Zi /D_DEBUG /link /DEBUG",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-S analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "dumpbin (Visual Studio)",
+              "oracle_version": "Visual Studio 18 Enterprise; exact dumpbin version not emitted",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-debug-phase-s-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-pe-optimized-phase-s-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "287d2cafa41c18c9f25338f4658df6393f5cf0358929a32778319b7f30e3c3e0",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-S build; cl /nologo /LD /TC; /O2 /DNDEBUG /link /DEBUG:NONE",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-S analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "dumpbin (Visual Studio)",
+              "oracle_version": "Visual Studio 18 Enterprise; exact dumpbin version not emitted",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-optimized-phase-s-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-pe-stripped-phase-s-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "1e150e22c825902085d2649466b5a5ba7ad19c6f3804308448c04611b2d02cad",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-S build; cl /nologo /LD /TC; /O2 /DNDEBUG /link /DEBUG:NONE",
+            "toolchain": "Microsoft Visual Studio 18 Enterprise x64 environment (compiler version not emitted)"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:35:05Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-S analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:35:05Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "dumpbin (Visual Studio)",
+              "oracle_version": "Visual Studio 18 Enterprise; exact dumpbin version not emitted",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:35:05Z",
+              "details": "Five expected exported symbols matched; precision and recall 1.0. This does not establish semantic correctness."
+            }
+          ],
+          "lineage": {
+            "source_family_id": "0b62798d76152792783db3214fcc720db4a7da03243367b5cbe35024ae2b1216",
+            "build_family_id": "pe-stripped-phase-s-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        }
+      ]
     },
     {
       "capability_id": "elf",
@@ -333,8 +580,8 @@
           "evidence_class": "generated_fixture",
           "sha256": "081a4e7ae7f28d1c6437b4d466b9bd6613e2894d8587b6da54ca8589eed9677b",
           "source": {
-            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
-            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
             "repository": "Midnight-Abyss/Morrow",
             "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O2 -g0 -fno-inline -fvisibility=hidden",
             "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
@@ -358,6 +605,13 @@
               "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
               "outcome": "completed",
               "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase R ground-truth analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
             }
           ],
           "oracle_checks": [
@@ -367,6 +621,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T20:31:21Z",
               "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            },
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five expected exports; precision/recall 1.0"
             }
           ],
           "lineage": {
@@ -477,8 +738,8 @@
           "evidence_class": "generated_fixture",
           "sha256": "3f74a76a7760f0dae84c7f43c784009873b5f9cd90e01a6296c0f23f8195ea59",
           "source": {
-            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/c8bf019bf519ce4e7708cc47c8537a4edf99492d/tests/fixtures/ground_truth/ground_truth_fixture.c",
-            "revision_or_release": "c8bf019bf519ce4e7708cc47c8537a4edf99492d",
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
             "repository": "Midnight-Abyss/Morrow",
             "build_recipe": "GitHub Actions ground-truth build; -dynamiclib -O2 -g0 -fno-inline -fvisibility=hidden",
             "toolchain": "Apple clang version 17.0.0 (clang-1700.0.13.5)"
@@ -502,6 +763,13 @@
               "engine_version": "CI run 49640302272; c8bf019bf519ce4e7708cc47c8537a4edf99492d",
               "outcome": "completed",
               "completed_at": "2026-12-15T20:31:21Z"
+            },
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase S differential analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
             }
           ],
           "oracle_checks": [
@@ -511,6 +779,13 @@
               "outcome": "agree",
               "checked_at": "2026-12-15T20:31:21Z",
               "details": "All five expected exported symbols matched; recorded precision and recall were 1.0. This is structural/export ground truth only, not semantic correctness."
+            },
+            {
+              "oracle": "/usr/bin/nm",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five exports matched; precision/recall 1.0"
             }
           ],
           "lineage": {
@@ -564,6 +839,170 @@
           "lineage": {
             "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
             "build_family_id": "mach-o-stripped-phase-s",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-debug-phase-r-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "54286aeb65390f031b2cc1f7a135932ce3be4f4cc4ca8aa623169644404b2191",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-R build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang 17.0.0"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:34:37Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-R analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five expected exports; precision/recall 1.0"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-debug-phase-r-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-stripped-phase-r-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "c0e385d6d0170e80ecef458199a5f48260b0b4df2a4a51060eae30d939c7c4d6",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-R build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden; strip -S -x",
+            "toolchain": "Apple clang 17.0.0"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:34:37Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-R analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "Morrow source-level export oracle",
+              "oracle_version": "ground-truth schema 1",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five expected exports; precision/recall 1.0"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-stripped-phase-r-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-debug-phase-s-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "becf189bbab874c2d9f3399112a383e4e5eaca5ee241e9d08d41c02ed9f98479",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-S build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden",
+            "toolchain": "Apple clang 17.0.0"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:34:37Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-S analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "/usr/bin/nm",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five exports matched; precision/recall 1.0"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-debug-phase-s-e6a7ed18",
+            "package_release_id": null,
+            "parent_evidence_ids": []
+          }
+        },
+        {
+          "evidence_id": "ci-mach-o-stripped-phase-s-e6a7ed18",
+          "evidence_class": "generated_fixture",
+          "sha256": "d0f276c7d70ecb54a0ff89a56a3a76f6da923b4cbb064680a03ae3a5fc5d1f80",
+          "source": {
+            "uri": "https://github.com/Midnight-Abyss/Morrow/blob/e6a7ed187b13ec8b007bf713b6db50d06f40cd48/tests/fixtures/ground_truth/ground_truth_fixture.c",
+            "revision_or_release": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+            "repository": "Midnight-Abyss/Morrow",
+            "build_recipe": "GitHub Actions Phase PHASE-S build; -dynamiclib -O0 -g -fno-inline -fvisibility=hidden; strip -S -x",
+            "toolchain": "Apple clang 17.0.0"
+          },
+          "license": {
+            "status": "not_applicable",
+            "identifier_or_basis": "First-party Morrow ground-truth fixture compiled in CI; not a third-party raw-binary redistribution claim."
+          },
+          "collected_at": "2026-12-15T20:34:37Z",
+          "analysis_runs": [
+            {
+              "morrow_commit": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "engine": "Morrow phase PHASE-S analyzer",
+              "engine_version": "CI run 49640949725; e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+              "outcome": "completed",
+              "completed_at": "2026-12-15T20:34:37Z"
+            }
+          ],
+          "oracle_checks": [
+            {
+              "oracle": "/usr/bin/nm",
+              "oracle_version": "macOS 15.8.3 ARM64; /usr/bin/nm (tool version not emitted)",
+              "outcome": "agree",
+              "checked_at": "2026-12-15T20:34:37Z",
+              "details": "five exports matched; precision/recall 1.0"
+            }
+          ],
+          "lineage": {
+            "source_family_id": "15671759a988aa4fec29c86eba25ecc1d4e3fc79cf74dd68d7d4a25bd05807bb",
+            "build_family_id": "mach-o-stripped-phase-s-e6a7ed18",
             "package_release_id": null,
             "parent_evidence_ids": []
           }
