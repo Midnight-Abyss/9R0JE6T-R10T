@@ -1,0 +1,147 @@
+{
+  "snapshot_date": "2026-12-16",
+  "repository": "Midnight-Abyss/Morrow",
+  "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
+  "active_branch": "research/live-corpus-20261216",
+  "pull_request": {
+    "number": 50,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
+    "state": "open",
+    "draft": true,
+    "base": "main",
+    "head_sha": "fa6dacd0b9d09c827da710f44ec2f523642afea0",
+    "commit_count": 43
+  },
+  "comparison_at_snapshot": {
+    "base": "main",
+    "head": "research/live-corpus-20261216",
+    "ahead_by": 43,
+    "behind_by": 0,
+    "refresh_before_use": true,
+    "changed_files": 22
+  },
+  "manifest": {
+    "path": "training_data/manifests/scope_evidence_v2.json",
+    "domains": 45,
+    "evidence_rows": 202,
+    "evidence_classes": {
+      "upstream_binary": 140,
+      "compiled_upstream_source": 10,
+      "generated_fixture": 49,
+      "environment_sample": 3
+    },
+    "analysis_revision": "e6a7ed187b13ec8b007bf713b6db50d06f40cd48",
+    "counts_are_ledger_rows_not_qualification": true
+  },
+  "qualification": {
+    "last_successful_audit_rows": 162,
+    "last_successful_qualified_domains": 3,
+    "total_domains": 45,
+    "last_result_domains": [
+      "pe",
+      "mach_o",
+      "dotnet_clr"
+    ],
+    "current_202_row_audit": "schema_validation_failed_at_prior_head_due_to_10_generated_fixture_rows_missing_collected_at_and_completed_at; timestamps_fixed_in_commit_197baa47505cffccabc4f624e4a53cf38abaac74; rerun required"
+  },
+  "fine_tuning": {
+    "ready": false,
+    "reason": [
+      "labels not adjudicated",
+      "no vulnerability-positive or verified-negative ground truth",
+      "split lineage/leakage controls need further validation"
+    ]
+  },
+  "workflows": {
+    "live_domain_data_refresh": {
+      "path": ".github/workflows/live-domain-data-refresh.yml",
+      "status": "workflow-level_failure_without_job_details_exposed; job-level runner.temp context removed; rerun/inspect required",
+      "sources": [
+        "Gaia DR3 SB1",
+        "ATNF PSRCAT",
+        "Zenodo alloy",
+        "PubChem"
+      ],
+      "license_note": "Zenodo alloy records have recorded CC-BY-4.0 basis; other source terms need review",
+      "last_run": {
+        "run_id": 49650911390,
+        "head_sha": "97548af516d0c6f0866df5cd44e2cb58c4a29be9",
+        "result": "failure",
+        "jobs_returned": 0,
+        "corrective_commit": "fa6dacd0b9d09c827da710f44ec2f523642afea0"
+      }
+    },
+    "xex_corpus_reanalysis": {
+      "path": ".github/workflows/xex-corpus-reanalysis.yml",
+      "status": "initial_run_succeeded_10_of_10_but_analysis_revision_provenance_was_wrong; script_fixed_to_use_actual_checkout_sha; rerun required",
+      "scope": "10 pinned XEX2 samples; HTTPS/size/SHA-256/upstream SHA-1 checks; static parser only",
+      "last_run": {
+        "run_id": 49650535024,
+        "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948",
+        "result": "success",
+        "requested": 10,
+        "completed": 10,
+        "failed": 0,
+        "artifact_id": 16930684163,
+        "artifact_sha256": "054fbfe0bd434ab7ca8399b039b35e64a55d6252b01e45b370adbf7206b6dcc4",
+        "invalid_metadata_reason": "summary reported manifest analysis_revision e6a7ed187b13ec8b007bf713b6db50d06f40cd48 while checkout was PR merge commit d639aeeff648ffd0927ec7f9d17cba1e43868ce4; not accepted as current-revision evidence"
+      }
+    },
+    "assemblage_elf_reanalysis": {
+      "path": ".github/workflows/assemblage-elf-reanalysis.yml",
+      "status": "blocked_last_observation",
+      "blocker": "pinned 2026 dataset index HTTP 404; optional HF_TOKEN path",
+      "last_observed_run": {
+        "run_id": 49650534904,
+        "status": "in_progress",
+        "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+      }
+    },
+    "real_world_corpus_reanalysis_last_run": {
+      "run_id": 49650534834,
+      "status": "in_progress",
+      "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+    },
+    "full_ci_last_run": {
+      "run_id": 49650534886,
+      "status": "pending",
+      "head_sha": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+    }
+  },
+  "cloud": {
+    "instance_id": "i-022093c0306a1e251",
+    "region": "ap-south-1",
+    "last_observed_state": "stopping",
+    "stopped_confirmed": false,
+    "corpus_rehash": "not_performed",
+    "benchmarks": "not_performed",
+    "restart_authorized": "do not restart without explicit need and cost review"
+  },
+  "readiness": {
+    "formal_trl": null,
+    "interpretation": "early integrated-development stage; no formal TRL assigned"
+  },
+  "hard_constraints": [
+    "Do not confuse Morrow with Reverse Forge",
+    "Do not execute target binaries",
+    "Do not count fixtures as real-world samples",
+    "Unknown-license samples excluded from eligible corpus and training",
+    "Do not merge/deploy/force-push/delete/start billable cloud infrastructure without explicit authorization",
+    "Refresh mutable GitHub state before acting"
+  ],
+  "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
+  "decision_file": "docs/continuity/DECISIONS.md",
+  "execution_log": "docs/continuity/EXECUTION_LOG.md",
+  "source_of_truth_note": "Dated snapshot. Exact current PR head is fa6dacd0b9d09c827da710f44ec2f523642afea0. Refresh PR, compare and Actions before acting; the prior XEX artifact is not current-revision evidence due incorrect revision attribution.",
+  "continuity": {
+    "entry_point": "CONTINUE_HERE.md",
+    "docs": [
+      "docs/continuity/CONTINUE_HERE.md",
+      "docs/continuity/STATE.json",
+      "docs/continuity/NEXT_ACTIONS.md",
+      "docs/continuity/DECISIONS.md",
+      "docs/continuity/EXECUTION_LOG.md"
+    ],
+    "latest_handoff_commit": "a4cb15520764f0f31ecb2914a5c65995f8e47948"
+  }
+}

@@ -2,6 +2,15 @@ name: Morrow Assemblage ELF Reanalysis
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - research/live-corpus-20261216
+    paths:
+      - "scripts/reanalyze_assemblage_elf.py"
+      - "tests/test_reanalyze_assemblage_elf.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - ".github/workflows/assemblage-elf-reanalysis.yml"
   pull_request:
     paths:
       - "scripts/reanalyze_assemblage_elf.py"

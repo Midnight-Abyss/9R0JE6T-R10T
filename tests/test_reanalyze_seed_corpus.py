@@ -11,6 +11,12 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 class ReanalysisExtractionTests(unittest.TestCase):
+    def test_analysis_revision_uses_actual_checkout(self):
+        from unittest.mock import patch
+        with patch.dict(MODULE.os.environ, {"GITHUB_SHA": "a" * 40}):
+            self.assertEqual(MODULE.resolve_analysis_revision(), "a" * 40)
+        self.assertEqual(MODULE.resolve_analysis_revision("b" * 40), "b" * 40)
+
     def test_zip_member_is_extracted_without_filesystem_unpack(self):
         payload = b"MZ\x90\x00test-pe"
         buffer = io.BytesIO()

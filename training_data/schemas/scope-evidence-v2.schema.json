@@ -497,6 +497,13 @@
                 "null"
               ],
               "pattern": "^[a-f0-9]{64}$"
+            },
+            "source_snapshot_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-f0-9]{64}$"
             }
           },
           "additionalProperties": false

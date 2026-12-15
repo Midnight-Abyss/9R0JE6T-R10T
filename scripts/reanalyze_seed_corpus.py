@@ -10,6 +10,7 @@ import concurrent.futures
 import hashlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import tarfile
@@ -107,6 +108,19 @@ def file_identification(data: bytes) -> tuple[str, str]:
             check=False,
         )
     return result.stdout.strip(), version.stdout.strip().splitlines()[0] if version.stdout else "unknown"
+
+
+def resolve_analysis_revision(explicit: str | None = None) -> str:
+    if explicit:
+        return explicit
+    github_sha = os.environ.get("GITHUB_SHA")
+    if github_sha:
+        return github_sha
+    result = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True)
+    revision = result.stdout.strip()
+    if not revision:
+        raise RuntimeError("unable_to_resolve_checked_out_analysis_revision")
+    return revision
 
 
 def analyze_artifact(domain: str, evidence: dict, analyzer_commit: str) -> dict:
@@ -245,10 +259,11 @@ def main() -> None:
     parser.add_argument("--domains", default="pe,macho,dotnet")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--analysis-commit", help="Exact commit of the checked-out Morrow analyzer")
     args = parser.parse_args()
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = doc["analysis_revision"]
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit or doc.get("analysis_revision"))
     selected = {item.strip() for item in args.domains.split(",") if item.strip()}
     if not selected or not selected <= ALLOWED_DOMAINS:
         raise SystemExit(f"domains_must_be_subset_of:{sorted(ALLOWED_DOMAINS)}")

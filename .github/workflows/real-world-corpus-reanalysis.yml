@@ -13,6 +13,7 @@ on:
     branches:
       - main
       - research/trl-baseline-20261216
+      - research/live-corpus-20261216
     paths:
       - "scripts/reanalyze_seed_corpus.py"
       - "tests/test_reanalyze_seed_corpus.py"

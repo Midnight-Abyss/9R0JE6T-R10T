@@ -30,7 +30,7 @@ Oracle checks are an independent quality dimension; they do not create additiona
 
 Each domain currently requires ten distinct eligible records, ten completed analyses at the manifest-pinned analyzer revision, ten independent oracle agreements, and zero unresolved oracle disagreements.
 
-The v2 ledger now contains 102 distinct evidence rows:
+The v2 ledger now contains 202 distinct evidence rows:
 - 40 eligible upstream binaries across PE, ELF, Mach-O and .NET CLR (ten each). All ten in each domain have independent oracle agreements. PE, Mach-O and .NET have now been re-downloaded, hash-verified and re-analyzed at the pinned analyzer revision: 30/30 succeeded with 50 independent oracle agreements, and these three domains now pass the v2 readiness gate. ELF's ten records still have only historical analysis at a different Morrow revision and require the same current-revision reanalysis.
 - 10 WASM upstream candidates, blocked because their source references are mutable `main` branches rather than immutable commits/releases. Two records also retain Wasmtime validation inconclusives.
 - 10 APK/DEX upstream candidates, retained but excluded from the real-evidence floor because their recorded licenses are copyleft/restricted under the current policy.
@@ -39,7 +39,7 @@ The v2 ledger now contains 102 distinct evidence rows:
 - 19 CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten). These remain `generated_fixture` and never count toward real-world floors.
 - 3 Phase Q environment samples (Windows PE, Linux ELF and universal macOS Mach-O host Python executables). Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness.
 
-The auditor now reports **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. This is evidence-domain qualification, not an overall TRL score. The remaining 42 domains are pending because of missing current-revision analysis, insufficient eligible samples, mutable source refs, unverified licensing, or fixture-only coverage. No legacy aggregate count is silently promoted into verified evidence.
+The last successful auditor run, at the 162-row checkpoint, reported **3/45 domains ready (6.7%)**: PE, Mach-O and .NET CLR. The current 202-row ledger requires a fresh audit. The 70 added upstream candidates remain license-unknown and the 30 added generated fixtures are non-real-world evidence, so neither group increases the eligible floor. This is evidence-domain qualification, not an overall TRL score.
 
 Example:
 

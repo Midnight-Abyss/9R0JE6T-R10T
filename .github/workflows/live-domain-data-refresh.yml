@@ -1,0 +1,71 @@
+name: Morrow Live Domain Data Refresh
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - research/live-corpus-20261216
+    paths:
+      - "scripts/acquire_live_domain_data.py"
+      - "scripts/validate_live_domain_manifest.py"
+      - "scripts/qualify_live_domain_records.py"
+      - "tests/test_qualify_live_domain_records.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/schemas/scope-evidence-v2.schema.json"
+      - ".github/workflows/live-domain-data-refresh.yml"
+  pull_request:
+    paths:
+      - "scripts/acquire_live_domain_data.py"
+      - "scripts/validate_live_domain_manifest.py"
+      - "scripts/qualify_live_domain_records.py"
+      - "tests/test_qualify_live_domain_records.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/schemas/scope-evidence-v2.schema.json"
+      - ".github/workflows/live-domain-data-refresh.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-and-qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Morrow and pinned tabular parser
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pandas==2.2.3"
+      - name: Test live-record hashing and independent parser oracle
+        run: python -m unittest discover -s tests -p "test_qualify_live_domain_records.py" -v
+      - name: Acquire fresh observational and materials records
+        env:
+          MORROW_DOMAIN_DATA_DIR: ${{ runner.temp }}/morrow-live-domain
+        run: python scripts/acquire_live_domain_data.py
+      - name: Verify source snapshots, record counts and label guardrails
+        run: |
+          python scripts/validate_live_domain_manifest.py \
+            --manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
+            --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl"
+      - name: Create typed per-record evidence and independent parser comparisons
+        run: |
+          ANALYSIS_REVISION="$(python -c 'import json; print(json.load(open("training_data/manifests/scope_evidence_v2.json"))["analysis_revision"])')"
+          python scripts/qualify_live_domain_records.py \
+            --manifest "$RUNNER_TEMP/morrow-live-domain/live_domain_manifest.json" \
+            --jsonl "$RUNNER_TEMP/morrow-live-domain/live_domain_samples.jsonl" \
+            --analysis-revision "$ANALYSIS_REVISION" \
+            --output "$RUNNER_TEMP/live-domain-evidence.json"
+      - name: Upload raw snapshots and qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: morrow-live-domain-refresh-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/morrow-live-domain/**
+            ${{ runner.temp }}/live-domain-evidence.json
+          if-no-files-found: warn
+          retention-days: 14

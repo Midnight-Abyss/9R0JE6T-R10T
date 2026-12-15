@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 
 DATASET_REPO = "changliu8541/assemblage-rust"
-DATASET_REVISION = "13ffbc509c81c5580b6a7020e3fca2022f9070a2"
+DATASET_REVISION = "75927b9d8627ec485e5a74022a0d41bfedcc05e7"
+EXPECTED_INDEX_SHA256 = "d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6"
 MAX_BINARY_BYTES = 128 * 1024 * 1024
 
 
@@ -96,6 +97,26 @@ def readelf_oracle(data: bytes) -> tuple[str, str, str]:
     return header.stdout, sections.stdout, version_text
 
 
+def verify_index_snapshot(index_path: Path) -> str:
+    actual = sha256(index_path.read_bytes())
+    if actual != EXPECTED_INDEX_SHA256:
+        raise ValueError(f"dataset_index_sha256_mismatch:{actual}")
+    return actual
+
+
+def resolve_analysis_revision(explicit: str | None = None) -> str:
+    if explicit:
+        return explicit
+    github_sha = os.environ.get("GITHUB_SHA")
+    if github_sha:
+        return github_sha
+    result = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True)
+    revision = result.stdout.strip()
+    if not revision:
+        raise RuntimeError("unable_to_resolve_checked_out_analysis_revision")
+    return revision
+
+
 def analyze_elf(evidence: dict, raw: bytes, dataset_info: dict, analyzer_commit: str) -> dict:
     from reverse_forge.elf_analyzer import ELFAnalyzer
 
@@ -162,6 +183,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=Path("training_data/manifests/scope_evidence_v2.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--analysis-commit", help="Exact commit of the checked-out Morrow analyzer")
     args = parser.parse_args()
 
     try:
@@ -170,7 +192,7 @@ def main() -> None:
         raise SystemExit("huggingface_hub_required") from exc
 
     doc = json.loads(args.manifest.read_text(encoding="utf-8"))
-    analyzer_commit = doc["analysis_revision"]
+    analyzer_commit = resolve_analysis_revision(args.analysis_commit or doc.get("analysis_revision"))
     elf_domain = next(item for item in doc["domains"] if item["capability_id"] == "elf")
     targets = [
         item for item in elf_domain["evidence"]
@@ -183,18 +205,16 @@ def main() -> None:
     token = os.environ.get("HF_TOKEN") or None
     index_path = None
     index_errors = []
-    for revision in (DATASET_REVISION, DATASET_REVISION[:7]):
-        try:
-            index_path = Path(hf_hub_download(
-                repo_id=DATASET_REPO,
-                filename="index.jsonl",
-                repo_type="dataset",
-                revision=revision,
-                token=token,
-            ))
-            break
-        except Exception as exc:
-            index_errors.append(f"{revision}:{type(exc).__name__}:{exc}")
+    try:
+        index_path = Path(hf_hub_download(
+            repo_id=DATASET_REPO,
+            filename="index.jsonl",
+            repo_type="dataset",
+            revision=DATASET_REVISION,
+            token=token,
+        ))
+    except Exception as exc:
+        index_errors.append(f"{DATASET_REVISION}:{type(exc).__name__}:{exc}")
     if index_path is None:
         failures = [
             {"evidence_id": item["evidence_id"], "error": "dataset_index_unavailable"}
@@ -215,7 +235,7 @@ def main() -> None:
         print(json.dumps({k: summary[k] for k in ("dataset_revision", "requested", "completed", "failed", "index_errors")}, indent=2))
         raise SystemExit(1)
 
-    index_sha = sha256(index_path.read_bytes())
+    index_sha = verify_index_snapshot(index_path)
     index_rows = load_index(index_path)
 
     grouped: dict[tuple[str, str], list[dict]] = {}

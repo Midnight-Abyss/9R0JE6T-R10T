@@ -15,15 +15,14 @@ import os
 import pathlib
 import re
 import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-ROOT = pathlib.Path(os.environ.get(
-    "MORROW_DOMAIN_DATA_DIR",
-    "/home/reforge/morrow-external/domain-data/live-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d"),
-))
+DEFAULT_DATA_ROOT = pathlib.Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "morrow-live-domain"
+ROOT = pathlib.Path(os.environ.get("MORROW_DOMAIN_DATA_DIR", str(DEFAULT_DATA_ROOT)))
 ROOT.mkdir(parents=True, exist_ok=True)
 NOW = dt.datetime.now(dt.timezone.utc).isoformat()
 UA = "Morrow-Research-Corpus/1.0 (reproducible public-domain data acquisition)"

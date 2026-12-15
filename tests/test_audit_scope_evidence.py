@@ -75,6 +75,15 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         self.assertIn("compiled_source_toolchain_not_pinned:sample-1",
                       result["domains"][0]["evidence_warnings"])
 
+    def test_content_addressed_and_doi_dataset_revisions_are_immutable(self):
+        item = sample()
+        item["source"]["revision_or_release"] = "sha256:" + ("a" * 64)
+        self.doc["domains"][0]["evidence"] = [item]
+        self.assertEqual(self.audit_doc()["ready_domains"], 1)
+
+        item["source"]["revision_or_release"] = "10.5281/zenodo.7540840"
+        self.assertEqual(self.audit_doc()["ready_domains"], 1)
+
     def test_mutable_branch_reference_does_not_count_as_real_world(self):
         item = sample()
         item["source"]["revision_or_release"] = "main"

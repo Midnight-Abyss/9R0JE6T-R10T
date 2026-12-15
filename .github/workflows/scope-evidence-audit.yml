@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - research/trl-baseline-20261216
+      - research/live-corpus-20261216
     paths:
       - "training_data/**"
       - "scripts/audit_scope_evidence.py"
