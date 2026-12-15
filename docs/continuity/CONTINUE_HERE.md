@@ -143,3 +143,13 @@ Never use vague progress percentages without a measurable denominator and accept
 ## 9. Where to resume
 
 Follow `NEXT_ACTIONS.md` in priority order. First rerun the final live workflow with its explicit 40-row/4-of-45 acceptance gate; then rerun full CI after the zstandard correction. Keep the 40 live rows in preview-only status until source-family policy and license review are complete. Continue the Assemblage ELF access investigation; do not count the failed retrieval as analysis.
+
+## 11. Latest Gaia oracle checkpoint — 2026-12-16
+
+- **PR #56:** still open draft at https://github.com/Midnight-Abyss/Morrow/pull/56. Latest observed code head before continuity updates: a9e2833afb302573088734b7c66d56044455ad21.
+- **Run 49661800712:** 40 records acquired; 30 independent parser agreements, 10 Gaia disagreements. Artifact 16936529130, SHA-256 e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd. Not accepted.
+- **Root cause:** Gaia Source IDs in VizieR TSV contain leading whitespace. The custom parser stripped it; pandas oracle did not, so ten valid records were incorrectly marked disagree.
+- **Fix in PR #56:** pandas oracle now strips the Source Series before comparing; a regression test uses a padded Gaia TSV row. The Gaia acquisition helper is now single-path and testable.
+- **Fresh run:** 49662433564 live refresh in progress; 49662433548 CI pending; 49662433300 ground-truth in progress. Refresh before relying on status.
+- **Current evidence status:** checked-in manifest 202 rows, 3/45 qualified under the three-source-family policy. No live records imported; no vulnerability labels; fine-tuning disabled.
+- **Next:** verify PR #56 focused tests and full live refresh. Require 40/40 oracle agreements and inspect the new artifact. Only then evaluate whether to update the preview; do not import rows automatically.
