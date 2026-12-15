@@ -14,6 +14,7 @@ on:
       - main
       - research/trl-baseline-20261216
       - research/live-corpus-20261216
+      - research/evidence-audit-20261216
     paths:
       - "scripts/reanalyze_seed_corpus.py"
       - "tests/test_reanalyze_seed_corpus.py"
@@ -49,6 +50,7 @@ jobs:
             --manifest training_data/manifests/scope_evidence_v2.json \
             --domains pe,macho,dotnet \
             --workers 4 \
+            --analysis-commit "$GITHUB_SHA" \\
             --output "$RUNNER_TEMP/morrow-reanalysis"
       - name: Upload per-artifact reanalysis evidence
         if: always()
