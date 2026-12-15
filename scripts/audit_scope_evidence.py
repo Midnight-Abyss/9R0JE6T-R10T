@@ -78,10 +78,12 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
         min_total = policy.get("minimum_distinct_evidence", 10)
         min_analyzed = policy.get("minimum_analyzed_evidence", min_total)
         min_oracle = policy.get("minimum_oracle_checked", min_analyzed)
+        min_source_families = policy.get("minimum_distinct_source_families", 3)
         max_disagreements = policy.get("maximum_oracle_disagreements", 0)
 
         evidence = domain.get("evidence", [])
         valid_real, analyzed_real, oracle_agreed_real, oracle_disagreed_real = set(), set(), set(), set()
+        eligible_source_families = set()
         fixture_hashes, fixture_analyzed, fixture_oracle_checked = set(), set(), set()
         environment_hashes, environment_analyzed, environment_oracle_checked = set(), set(), set()
         class_counts, reasons = Counter(), []
@@ -167,7 +169,13 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
                     environment_oracle_checked.add(digest)
 
             if is_real_candidate:
+                lineage = item.get("lineage", {})
+                source_family_id = lineage.get("source_family_id") if isinstance(lineage, dict) else None
+                if not isinstance(source_family_id, str) or not source_family_id.strip():
+                    reasons.append(f"missing_source_family_id:{eid}")
+                    continue
                 valid_real.add(digest)
+                eligible_source_families.add(source_family_id)
                 if has_current_analysis:
                     analyzed_real.add(digest)
                 if has_oracle_agreement:
@@ -179,14 +187,22 @@ def audit(path: Path, expected_commit: str | None = None) -> dict:
             len(valid_real) >= min_total
             and len(analyzed_real) >= min_analyzed
             and len(oracle_agreed_real) >= min_oracle
+            and len(eligible_source_families) >= min_source_families
             and len(oracle_disagreed_real) <= max_disagreements
         )
+        if len(eligible_source_families) < min_source_families:
+            warnings.append(
+                f"source_family_diversity_below_minimum:{cid}:"
+                f"{len(eligible_source_families)}<{min_source_families}"
+            )
         if not ready:
             warnings.append(f"readiness_gate_not_met:{cid}")
         summaries.append({
             "capability_id": cid,
             "evidence_class_counts": dict(class_counts),
             "distinct_eligible_real_world": len(valid_real),
+            "distinct_eligible_source_families": len(eligible_source_families),
+            "minimum_distinct_source_families": min_source_families,
             "expected_morrow_commit": domain_expected_commit,
             "analyzed_by_expected_commit": len(analyzed_real),
             "oracle_agreed_real_world": len(oracle_agreed_real),
