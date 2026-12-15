@@ -28,7 +28,9 @@ on:
     paths:
       - "scripts/acquire_live_domain_data.py"
       - "reverse_forge/live_source_fetch.py"
+      - "reverse_forge/live_domain_data.py"
       - "tests/test_live_source_fetch.py"
+      - "tests/test_alloy_source_acquisition.py"
       - "scripts/merge_live_domain_evidence.py"
       - "tests/test_merge_live_domain_evidence.py"
       - "scripts/validate_live_domain_manifest.py"
