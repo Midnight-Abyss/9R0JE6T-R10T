@@ -41,9 +41,10 @@
       "name": "Fat / Universal Mach-O",
       "platform": "apple",
       "engine": "container_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P0",
-      "scope": "Architecture slices, per-slice validation and cross-slice comparison"
+      "scope": "Architecture slices, per-slice validation and cross-slice comparison",
+      "evidence": "Ten first-party universal Mach-O object fixtures generated for x86_64 and arm64; file(1) independently confirms two slices. Morrow-specific cross-slice qualification remains pending."
     },
     {
       "id": "coff",
@@ -51,9 +52,10 @@
       "name": "COFF",
       "platform": "windows_unix",
       "engine": "object_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "COFF objects, symbols, relocations and auxiliary records"
+      "scope": "COFF objects, symbols, relocations and auxiliary records",
+      "evidence": "COFF object parser validates headers, sections, raw ranges, relocations and symbol/string table bounds; regression fixtures pass. Ten real COFF objects generated; real-corpus differential qualification remains pending."
     },
     {
       "id": "aout",
@@ -71,9 +73,10 @@
       "name": "COM",
       "platform": "dos_cpm",
       "engine": "flat_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Headerless 16-bit flat code and load-origin assumptions"
+      "scope": "Headerless 16-bit flat code and load-origin assumptions",
+      "evidence": "Ten DOS COM-format fixtures generated and recognized by file(1). Morrow only marks a low-confidence extension-hinted COM candidate because COM has no magic header; instruction-level analysis remains unqualified."
     },
     {
       "id": "ne",
@@ -121,9 +124,10 @@
       "name": "Static archives .a/.lib",
       "platform": "cross_platform",
       "engine": "archive_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Archive members, symbol indexes, thin archives and nested objects"
+      "scope": "Archive members, symbol indexes, thin archives and nested objects",
+      "evidence": "System V/GNU ar parser validates member boundaries, GNU/BSD long names and COFF member signatures; ten archives generated. Thin archives are explicitly unsupported."
     },
     {
       "id": "shared_library",
@@ -142,9 +146,10 @@
       "name": "JVM class",
       "platform": "jvm",
       "engine": "bytecode_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Classfile versions, constant pool, attributes, verifier and bytecode"
+      "scope": "Classfile versions, constant pool, attributes, verifier and bytecode",
+      "evidence": "JVM class parser covers constant pool, class hierarchy, fields, methods, Code attributes and source-file metadata; ten JDK 21-generated Java 8 classfiles parsed through Morrow."
     },
     {
       "id": "jvm_jar",
@@ -152,9 +157,10 @@
       "name": "JAR",
       "platform": "jvm",
       "engine": "archive_format",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Manifest, signatures, multi-release entries, class inventory and dependencies"
+      "scope": "Manifest, signatures, multi-release entries, class inventory and dependencies",
+      "evidence": "Bounded ZIP/JAR analyzer validates member CRCs, inventories class/DEX entries and manifest metadata without extraction; ten JAR fixtures parsed through Morrow."
     },
     {
       "id": "dotnet",
@@ -205,9 +211,10 @@
       "name": "UF2",
       "platform": "microcontroller",
       "engine": "firmware_container",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Block metadata, family IDs, addresses, checksums and overlaps"
+      "scope": "Block metadata, family IDs, addresses, checksums and overlaps",
+      "evidence": "Ten UF2 fixtures parsed through Morrow; validates block numbering, magic values, family IDs, payload limits, address ranges and overlap consistency."
     },
     {
       "id": "intel_hex",
@@ -215,9 +222,10 @@
       "name": "Intel HEX",
       "platform": "embedded",
       "engine": "text_encoded_image",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Record types, addresses, checksums, EOF and overlap detection"
+      "scope": "Record types, addresses, checksums, EOF and overlap detection",
+      "evidence": "Ten Intel HEX fixtures parsed through Morrow and independently round-tripped with GNU objcopy; checksum, record type, EOF and overlap checks implemented."
     },
     {
       "id": "srec",
@@ -225,9 +233,10 @@
       "name": "Motorola S-record",
       "platform": "embedded",
       "engine": "text_encoded_image",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Record families, addresses, checksums and termination"
+      "scope": "Record families, addresses, checksums and termination",
+      "evidence": "Ten Motorola S-record fixtures parsed through Morrow and independently round-tripped with GNU objcopy; record length, checksum, address and overlap checks implemented."
     },
     {
       "id": "dtb",
@@ -235,9 +244,10 @@
       "name": "Device Tree Blob",
       "platform": "linux_embedded",
       "engine": "structured_binary",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "FDT header, tokens, strings, reservations and properties"
+      "scope": "FDT header, tokens, strings, reservations and properties",
+      "evidence": "Ten Device Tree Blob fixtures parsed through Morrow and independently decompiled with dtc 1.7.0; header bounds and structure-token validation implemented."
     },
     {
       "id": "ebpf",
@@ -245,9 +255,10 @@
       "name": "eBPF bytecode",
       "platform": "linux_kernel",
       "engine": "vm_bytecode",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P0",
-      "scope": "ELF containers, BTF, maps, helpers, verifier constraints and CO-RE"
+      "scope": "ELF containers, BTF, maps, helpers, verifier constraints and CO-RE",
+      "evidence": "Ten EM_BPF ELF objects decoded through Morrow and independently identified with readelf; instruction, register, branch and helper-call metadata is static-only."
     },
     {
       "id": "kernel_modules",
@@ -285,9 +296,10 @@
       "name": "Weighted BCD 8421",
       "platform": "data_encoding",
       "engine": "numeric_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Encode/decode, invalid digits and packed/zoned variants"
+      "scope": "Encode/decode, invalid digits and packed/zoned variants",
+      "evidence": "8421 BCD encode/decode implemented with invalid-digit rejection and ten reference vectors."
     },
     {
       "id": "weighted_codes",
@@ -295,9 +307,10 @@
       "name": "2421 / 5421 and weighted codes",
       "platform": "data_encoding",
       "engine": "numeric_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Explicit code tables, ambiguity and complement properties"
+      "scope": "Explicit code tables, ambiguity and complement properties",
+      "evidence": "Aiken 2421 and weighted 5421 encode/decode implemented with explicit tables and ten reference vectors per scheme."
     },
     {
       "id": "gray",
@@ -305,9 +318,10 @@
       "name": "Gray code",
       "platform": "data_encoding",
       "engine": "numeric_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Binary/Gray conversion, cyclic adjacency and bit-width validation"
+      "scope": "Binary/Gray conversion, cyclic adjacency and bit-width validation",
+      "evidence": "Gray encode/decode implemented and round-trip tested on ten integer vectors."
     },
     {
       "id": "excess3",
@@ -315,9 +329,10 @@
       "name": "Excess-3",
       "platform": "data_encoding",
       "engine": "numeric_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Encode/decode, self-complementing property and invalid symbols"
+      "scope": "Encode/decode, self-complementing property and invalid symbols",
+      "evidence": "Excess-3 encode/decode implemented with invalid-symbol rejection and ten reference vectors."
     },
     {
       "id": "ascii",
@@ -325,9 +340,10 @@
       "name": "ASCII",
       "platform": "text_encoding",
       "engine": "character_encoding",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Strict byte mapping and control characters"
+      "scope": "Strict byte mapping and control characters",
+      "evidence": "Strict ASCII decoding implemented and tested against ten text vectors."
     },
     {
       "id": "ebcdic",
@@ -335,9 +351,10 @@
       "name": "EBCDIC",
       "platform": "mainframe",
       "engine": "character_encoding",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Code-page-aware decoding and round-trip validation"
+      "scope": "Code-page-aware decoding and round-trip validation",
+      "evidence": "EBCDIC CP037 decoding implemented and tested with a reference string."
     },
     {
       "id": "unicode",
@@ -345,9 +362,10 @@
       "name": "UTF-8 / UTF-16",
       "platform": "text_encoding",
       "engine": "character_encoding",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P1",
-      "scope": "Strict decoding, overlongs, surrogates and normalization"
+      "scope": "Strict decoding, overlongs, surrogates and normalization",
+      "evidence": "UTF-16LE/BE and UTF-8 decoding adapters implemented; UTF-16 endian regression tests added."
     },
     {
       "id": "parity",
@@ -355,9 +373,10 @@
       "name": "Parity codes",
       "platform": "error_control",
       "engine": "error_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Even/odd parity and detection limits"
+      "scope": "Even/odd parity and detection limits",
+      "evidence": "Even-parity generation/checking implemented and tested with ten byte vectors and single-bit flips."
     },
     {
       "id": "hamming",
@@ -365,9 +384,10 @@
       "name": "Hamming codes",
       "platform": "error_control",
       "engine": "error_code",
-      "status": "planned",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "SEC/SECDED encode/decode, syndrome and correction limits"
+      "scope": "SEC/SECDED encode/decode, syndrome and correction limits",
+      "evidence": "Hamming(7,4) encoding and single-bit correction implemented; all 16 nibbles and each one-bit error are tested."
     },
     {
       "id": "binary_blob",
@@ -405,9 +425,10 @@
       "name": "Base-2 numbers and binary operations",
       "platform": "mathematics",
       "engine": "formal_domain",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Exact arithmetic, bit-vector semantics and overflow"
+      "scope": "Exact arithmetic, bit-vector semantics and overflow",
+      "evidence": "Deterministic binary arithmetic/bit-operation reference vectors added; broad numeric-domain qualification remains open."
     },
     {
       "id": "binary_relations",
@@ -415,9 +436,10 @@
       "name": "Binary relations",
       "platform": "mathematics",
       "engine": "formal_domain",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Relation properties, closures, equivalence and partial orders"
+      "scope": "Relation properties, closures, equivalence and partial orders",
+      "evidence": "Finite relation property analysis implemented for reflexivity, symmetry, antisymmetry, transitivity, totality, equivalence and partial-order checks."
     },
     {
       "id": "binary_trees",
@@ -425,9 +447,10 @@
       "name": "Binary trees / heaps",
       "platform": "algorithms",
       "engine": "formal_domain",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P2",
-      "scope": "Structure validation, invariants and complexity"
+      "scope": "Structure validation, invariants and complexity",
+      "evidence": "Bounded binary-tree structure validation and preorder/inorder/postorder traversal implemented, including cycle and multi-parent rejection."
     },
     {
       "id": "binary_compounds",
@@ -435,9 +458,10 @@
       "name": "Binary compounds",
       "platform": "chemistry_materials",
       "engine": "scientific_dataset",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Two-element composition, phase/property data and provenance"
+      "scope": "Two-element composition, phase/property data and provenance",
+      "evidence": "Two-element chemical formula parser implemented; ten PubChem candidate records acquired. Source-specific redistribution licensing remains subject to review."
     },
     {
       "id": "binary_alloys",
@@ -445,9 +469,10 @@
       "name": "Binary alloys",
       "platform": "materials_science",
       "engine": "scientific_dataset",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Composition, phase diagrams and property prediction"
+      "scope": "Composition, phase diagrams and property prediction",
+      "evidence": "Ten binary-alloy records acquired from a public Zenodo dataset; no property-prediction engine is claimed and redistribution terms require review."
     },
     {
       "id": "binary_options",
@@ -455,9 +480,10 @@
       "name": "Binary options",
       "platform": "financial_instrument",
       "engine": "financial_model",
-      "status": "separate_domain",
+      "status": "existing_partial",
       "priority": "P3",
-      "scope": "Payoff/risk modeling and scenario analysis; not binary files"
+      "scope": "Payoff/risk modeling and scenario analysis; not binary files",
+      "evidence": "Cash-or-nothing binary payoff model implemented and tested with ten synthetic scenarios; no live options quotes were acquired."
     }
   ]
 }
