@@ -1,0 +1,463 @@
+{
+  "schema_version": "1.0",
+  "description": "Capability taxonomy and maturity inventory. Catalog membership does not imply implementation or qualification.",
+  "capabilities": [
+    {
+      "id": "pe",
+      "kind": "executable",
+      "name": "PE / PE32+",
+      "platform": "windows",
+      "engine": "native_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "Executables, DLLs, drivers, imports, relocations and signatures",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "elf",
+      "kind": "executable",
+      "name": "ELF",
+      "platform": "unix_android",
+      "engine": "native_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "Executables, shared objects, relocatables, core files and dynamic metadata",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "macho",
+      "kind": "executable",
+      "name": "Mach-O",
+      "platform": "apple",
+      "engine": "native_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "Thin Mach-O, load commands, segments, sections, dyld metadata and signatures",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "macho_fat",
+      "kind": "executable",
+      "name": "Fat / Universal Mach-O",
+      "platform": "apple",
+      "engine": "container_format",
+      "status": "planned",
+      "priority": "P0",
+      "scope": "Architecture slices, per-slice validation and cross-slice comparison"
+    },
+    {
+      "id": "coff",
+      "kind": "object",
+      "name": "COFF",
+      "platform": "windows_unix",
+      "engine": "object_format",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "COFF objects, symbols, relocations and auxiliary records"
+    },
+    {
+      "id": "aout",
+      "kind": "legacy_executable",
+      "name": "a.out",
+      "platform": "unix_legacy",
+      "engine": "legacy_format",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Header variants, relocation, symbols and endianness"
+    },
+    {
+      "id": "com",
+      "kind": "legacy_executable",
+      "name": "COM",
+      "platform": "dos_cpm",
+      "engine": "flat_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Headerless 16-bit flat code and load-origin assumptions"
+    },
+    {
+      "id": "ne",
+      "kind": "legacy_executable",
+      "name": "NE",
+      "platform": "windows_legacy",
+      "engine": "legacy_format",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "New Executable segments, resources and entry metadata"
+    },
+    {
+      "id": "le_lx",
+      "kind": "legacy_executable",
+      "name": "LE/LX",
+      "platform": "os2_dos_extender",
+      "engine": "legacy_format",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Linear Executable objects, pages and fixups"
+    },
+    {
+      "id": "xbe",
+      "kind": "console_executable",
+      "name": "XBE",
+      "platform": "xbox",
+      "engine": "proprietary_format",
+      "status": "planned_research",
+      "priority": "P3",
+      "scope": "Xbox executable metadata and lawful public-format research"
+    },
+    {
+      "id": "xex",
+      "kind": "console_executable",
+      "name": "XEX",
+      "platform": "xbox360",
+      "engine": "proprietary_format",
+      "status": "planned_research",
+      "priority": "P3",
+      "scope": "Xbox 360 containers and encryption/signing boundaries"
+    },
+    {
+      "id": "static_archive",
+      "kind": "library",
+      "name": "Static archives .a/.lib",
+      "platform": "cross_platform",
+      "engine": "archive_format",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Archive members, symbol indexes, thin archives and nested objects"
+    },
+    {
+      "id": "shared_library",
+      "kind": "library",
+      "name": "Shared libraries .so/.dll/.dylib",
+      "platform": "cross_platform",
+      "engine": "native_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "Dynamic linking, exports, imports, loader search and symbol versions",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "jvm_class",
+      "kind": "runtime",
+      "name": "JVM class",
+      "platform": "jvm",
+      "engine": "bytecode_format",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Classfile versions, constant pool, attributes, verifier and bytecode"
+    },
+    {
+      "id": "jvm_jar",
+      "kind": "runtime",
+      "name": "JAR",
+      "platform": "jvm",
+      "engine": "archive_format",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Manifest, signatures, multi-release entries, class inventory and dependencies"
+    },
+    {
+      "id": "dotnet",
+      "kind": "runtime",
+      "name": ".NET CIL / PE CLI",
+      "platform": "dotnet",
+      "engine": "bytecode_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "CLR metadata, CIL, signatures, generics and runtime semantics",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "wasm",
+      "kind": "runtime",
+      "name": "WebAssembly",
+      "platform": "wasm",
+      "engine": "bytecode_format",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "Core modules, sections, validation, imports/exports and proposals",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "apk_dex",
+      "kind": "runtime",
+      "name": "Android APK / DEX / ART",
+      "platform": "android",
+      "engine": "mobile_container",
+      "status": "existing_partial",
+      "priority": "P0",
+      "scope": "APK, DEX, resources, manifests, signatures and multidex",
+      "evidence": "Prior real-artifact or regression work exists; exact support must be verified in the capability scorecard."
+    },
+    {
+      "id": "raw_firmware",
+      "kind": "firmware",
+      "name": "Raw firmware / flash / ROM / IMG",
+      "platform": "embedded",
+      "engine": "raw_image",
+      "status": "planned",
+      "priority": "P0",
+      "scope": "Address inference, entropy, partitions, boot stages and code/data classification"
+    },
+    {
+      "id": "uf2",
+      "kind": "firmware",
+      "name": "UF2",
+      "platform": "microcontroller",
+      "engine": "firmware_container",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Block metadata, family IDs, addresses, checksums and overlaps"
+    },
+    {
+      "id": "intel_hex",
+      "kind": "firmware",
+      "name": "Intel HEX",
+      "platform": "embedded",
+      "engine": "text_encoded_image",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Record types, addresses, checksums, EOF and overlap detection"
+    },
+    {
+      "id": "srec",
+      "kind": "firmware",
+      "name": "Motorola S-record",
+      "platform": "embedded",
+      "engine": "text_encoded_image",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Record families, addresses, checksums and termination"
+    },
+    {
+      "id": "dtb",
+      "kind": "firmware",
+      "name": "Device Tree Blob",
+      "platform": "linux_embedded",
+      "engine": "structured_binary",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "FDT header, tokens, strings, reservations and properties"
+    },
+    {
+      "id": "ebpf",
+      "kind": "kernel",
+      "name": "eBPF bytecode",
+      "platform": "linux_kernel",
+      "engine": "vm_bytecode",
+      "status": "planned",
+      "priority": "P0",
+      "scope": "ELF containers, BTF, maps, helpers, verifier constraints and CO-RE"
+    },
+    {
+      "id": "kernel_modules",
+      "kind": "kernel",
+      "name": "Kernel modules .ko/.kext",
+      "platform": "linux_apple",
+      "engine": "native_format",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Relocations, symbols, signing, imports and kernel ABI"
+    },
+    {
+      "id": "core_dump",
+      "kind": "memory",
+      "name": "Core dumps .core/.dmp",
+      "platform": "cross_platform",
+      "engine": "memory_snapshot",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Threads, registers, mappings, notes, minidumps and memory regions"
+    },
+    {
+      "id": "pic_shellcode",
+      "kind": "code_fragment",
+      "name": "PIC / shellcode",
+      "platform": "cross_arch",
+      "engine": "raw_code",
+      "status": "planned_research",
+      "priority": "P2",
+      "scope": "Architecture/mode inference and relocation assumptions; no implicit execution"
+    },
+    {
+      "id": "bcd",
+      "kind": "encoding",
+      "name": "Weighted BCD 8421",
+      "platform": "data_encoding",
+      "engine": "numeric_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Encode/decode, invalid digits and packed/zoned variants"
+    },
+    {
+      "id": "weighted_codes",
+      "kind": "encoding",
+      "name": "2421 / 5421 and weighted codes",
+      "platform": "data_encoding",
+      "engine": "numeric_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Explicit code tables, ambiguity and complement properties"
+    },
+    {
+      "id": "gray",
+      "kind": "encoding",
+      "name": "Gray code",
+      "platform": "data_encoding",
+      "engine": "numeric_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Binary/Gray conversion, cyclic adjacency and bit-width validation"
+    },
+    {
+      "id": "excess3",
+      "kind": "encoding",
+      "name": "Excess-3",
+      "platform": "data_encoding",
+      "engine": "numeric_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Encode/decode, self-complementing property and invalid symbols"
+    },
+    {
+      "id": "ascii",
+      "kind": "encoding",
+      "name": "ASCII",
+      "platform": "text_encoding",
+      "engine": "character_encoding",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Strict byte mapping and control characters"
+    },
+    {
+      "id": "ebcdic",
+      "kind": "encoding",
+      "name": "EBCDIC",
+      "platform": "mainframe",
+      "engine": "character_encoding",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Code-page-aware decoding and round-trip validation"
+    },
+    {
+      "id": "unicode",
+      "kind": "encoding",
+      "name": "UTF-8 / UTF-16",
+      "platform": "text_encoding",
+      "engine": "character_encoding",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Strict decoding, overlongs, surrogates and normalization"
+    },
+    {
+      "id": "parity",
+      "kind": "encoding",
+      "name": "Parity codes",
+      "platform": "error_control",
+      "engine": "error_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "Even/odd parity and detection limits"
+    },
+    {
+      "id": "hamming",
+      "kind": "encoding",
+      "name": "Hamming codes",
+      "platform": "error_control",
+      "engine": "error_code",
+      "status": "planned",
+      "priority": "P2",
+      "scope": "SEC/SECDED encode/decode, syndrome and correction limits"
+    },
+    {
+      "id": "binary_blob",
+      "kind": "data",
+      "name": "BINARY / VARBINARY / BLOB",
+      "platform": "storage",
+      "engine": "opaque_data",
+      "status": "planned",
+      "priority": "P1",
+      "scope": "Schema-aware opaque bytes, hashes and serialization"
+    },
+    {
+      "id": "binary_stars",
+      "kind": "scientific",
+      "name": "Binary star systems",
+      "platform": "astronomy",
+      "engine": "scientific_dataset",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Catalog, orbital, photometric and spectroscopic analysis"
+    },
+    {
+      "id": "binary_pulsars",
+      "kind": "scientific",
+      "name": "Binary pulsars / compact binaries",
+      "platform": "astronomy",
+      "engine": "scientific_dataset",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Timing/orbit analysis, signal processing and model fitting"
+    },
+    {
+      "id": "binary_math",
+      "kind": "mathematics",
+      "name": "Base-2 numbers and binary operations",
+      "platform": "mathematics",
+      "engine": "formal_domain",
+      "status": "separate_domain",
+      "priority": "P2",
+      "scope": "Exact arithmetic, bit-vector semantics and overflow"
+    },
+    {
+      "id": "binary_relations",
+      "kind": "mathematics",
+      "name": "Binary relations",
+      "platform": "mathematics",
+      "engine": "formal_domain",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Relation properties, closures, equivalence and partial orders"
+    },
+    {
+      "id": "binary_trees",
+      "kind": "mathematics",
+      "name": "Binary trees / heaps",
+      "platform": "algorithms",
+      "engine": "formal_domain",
+      "status": "separate_domain",
+      "priority": "P2",
+      "scope": "Structure validation, invariants and complexity"
+    },
+    {
+      "id": "binary_compounds",
+      "kind": "materials",
+      "name": "Binary compounds",
+      "platform": "chemistry_materials",
+      "engine": "scientific_dataset",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Two-element composition, phase/property data and provenance"
+    },
+    {
+      "id": "binary_alloys",
+      "kind": "materials",
+      "name": "Binary alloys",
+      "platform": "materials_science",
+      "engine": "scientific_dataset",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Composition, phase diagrams and property prediction"
+    },
+    {
+      "id": "binary_options",
+      "kind": "finance",
+      "name": "Binary options",
+      "platform": "financial_instrument",
+      "engine": "financial_model",
+      "status": "separate_domain",
+      "priority": "P3",
+      "scope": "Payoff/risk modeling and scenario analysis; not binary files"
+    }
+  ]
+}

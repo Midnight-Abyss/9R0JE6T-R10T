@@ -104,6 +104,16 @@ No format may be called fully supported merely because its magic bytes are recog
 - Treat oracle disagreement as an unresolved differential case until independently triaged. Never convert successful parsing, a clean scanner result, or format agreement into a verified-negative security label.
 - Default to static analysis. Installation, loading, or execution requires an explicitly authorized and isolated target environment.
 
+### FR-11 — Multi-domain capability taxonomy
+- Maintain a machine-readable capability catalog covering executable/object formats, libraries, runtime bytecode, legacy formats, firmware, kernel artifacts, memory snapshots, raw code fragments, binary encodings, opaque binary data, and explicitly separate scientific/formal/financial domains.
+- Catalog membership is a scope declaration, not an implementation claim. Each capability records its domain, adapter/engine type, target platform, priority, maturity state, evidence, and qualification gaps.
+- Keep executable reverse engineering separate from scientific datasets and mathematical/financial models. Share ingestion, provenance, validation, reproducibility, evidence, and reporting infrastructure only where semantics are compatible.
+- Model wrappers, archives, slices, members, and embedded payloads as parent-child artifact relationships with independent hashes and bounded recursion.
+- Support static inspection by default. Raw code fragments, kernel artifacts, firmware, dumps, and proprietary console formats must never be executed or modified implicitly.
+- Expose capability status at format × version × architecture × ABI × platform × analysis stage; unsupported constructs remain explicit gaps.
+- Require per-domain benchmarks, independent references, ground truth, and domain-specific acceptance gates before promoting a capability to qualified.
+- Add extensible adapters for scientific catalog/data analysis and formal bit-vector/relation reasoning without routing those inputs through native executable parsers.
+
 ## 4. Non-functional requirements
 - **Correctness:** malformed input never becomes trusted structure; bounds and integer arithmetic are checked.
 - **Soundness transparency:** every analysis states assumptions and unsupported semantics.

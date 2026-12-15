@@ -261,3 +261,39 @@ Report progress separately for implementation, tests, independent-oracle validat
 7. Publish per-format/per-architecture parser and semantic scorecards before considering model training.
 
 **Decision:** keep fine-tuning disabled. The next bottleneck is independent semantic validation and ground-truth adjudication, not raw sample count.
+
+
+## Scope expansion checkpoint — multi-domain capability taxonomy
+
+### Objective
+Expand the product scope to cover the complete requested taxonomy while preserving engineering correctness: executable reverse engineering, binary representation/encoding analysis, and separate scientific/formal/financial analysis domains.
+
+### Implemented in this checkpoint
+- Added capabilities/catalog.json with 45 capability entries spanning native/legacy formats, libraries, runtimes, firmware, kernel and memory artifacts, raw code fragments, numeric/character/error-control encodings, opaque blobs, astronomy, mathematics, materials science, and finance.
+- Added scripts/validate_capability_catalog.py and regression tests for catalog schema, duplicate identifiers, and evidence requirements.
+- Added FR-11 to requirements.md to establish domain separation, evidence-backed maturity, parent-child artifact modeling, and per-capability qualification.
+- Added capabilities/README.md documenting the boundary between binary-security analysis and non-executable domain engines.
+
+### Maturity rules
+- existing_partial is not equivalent to qualified. It requires evidence and exact capability scorecards.
+- planned and planned_research are not represented as implemented.
+- separate_domain identifies work requiring a domain-specific engine and benchmark rather than a native executable parser.
+- No universal-support or zero-day-detection claim is implied by taxonomy size.
+
+### Next execution sequence
+1. Inventory actual code, tests, and corpus evidence against every existing_partial entry; downgrade unsupported claims.
+2. Build a versioned capability scorecard schema with stages: recognized, parsed, decoded, analyzed, correlated, qualified.
+3. Prioritize P0 gaps: universal/thin Mach-O slices, COFF objects and static archives, eBPF, firmware image families, JVM class/JAR, and complete Android/DEX coverage.
+4. Implement raw-image and address-map analysis with explicit base-address uncertainty; add UF2, Intel HEX, S-record, and DTB parsers with independent fixtures.
+5. Add bit-vector/encoding adapters (BCD, 2421/5421, Gray, Excess-3, ASCII/EBCDIC/Unicode, parity, Hamming) as a separately tested package.
+6. Establish domain-specific data engines for astronomy, formal mathematics/logic, materials science, and financial payoff modeling only after input schemas and benchmark sources are defined.
+7. Continue ground-truth adjudication and dataset split integrity. Fine-tuning remains blocked until independent source-family and label-quality exit gates pass.
+
+### Exit gate
+The catalog validator and regression tests pass; each capability has an explicit maturity state; no planned or separate-domain entry is described as implemented; and each promoted capability has reproducible fixtures, provenance, independent validation, and documented limitations.
+
+### Validation result — scope taxonomy checkpoint
+- Capability catalog: 45 entries, unique IDs, schema validation passed.
+- Focused catalog and corpus-integrity regression: 7 passed.
+- Full Python regression after taxonomy additions: 1,327 passed, 8 skipped, 129 subtests passed, one expected duplicate-ZIP warning, 191.22 seconds.
+- No production parser or analyzer implementation was added in this taxonomy-only checkpoint; planned entries remain explicitly planned.
