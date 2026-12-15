@@ -369,6 +369,7 @@ class BinaryDomainEngine:
         if not data or len(data)%512:
             raise DomainFormatError("UF2 length must be a non-zero multiple of 512")
         blocks, expected, family = {}, None, None
+        payload_total = 0
         for off in range(0,len(data),512):
             b=data[off:off+512]
             m0,m1,flags,addr,n,no,total=struct.unpack_from("<7I",b,0)
@@ -388,8 +389,11 @@ class BinaryDomainEngine:
                 if family is not None and family!=fam:
                     raise DomainFormatError("inconsistent UF2 family IDs")
                 family=fam
-            if addr+n>max_image_bytes:
-                raise DomainFormatError("UF2 target address exceeds image limit")
+            if addr + n > 0x100000000:
+                raise DomainFormatError("UF2 target address range overflows 32-bit address space")
+            payload_total += n
+            if payload_total > max_image_bytes:
+                raise DomainFormatError("UF2 aggregate payload exceeds configured image limit")
             blocks[no]=(addr,b[32:32+n])
         if len(blocks)!=expected or set(blocks)!=set(range(expected)):
             raise DomainFormatError("UF2 block set is incomplete")
