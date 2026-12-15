@@ -8,14 +8,15 @@ Replace aggregate per-domain evidence totals with an auditable ledger that separ
 
 - `training_data/schemas/scope-evidence-v2.schema.json`: JSON Schema 2020-12 contract for the typed ledger.
 - `training_data/manifests/scope_evidence_v2.json`: 45-domain migration scaffold derived from `capabilities/catalog.json`.
-- `scripts/audit_scope_evidence.py`: standard-library auditor. It counts only policy-accepted classes, distinct SHA-256 identities, complete source/release provenance, verified licensing, completed analysis at an explicitly supplied Morrow commit, and separately tracked oracle checks.
-- `tests/test_audit_scope_evidence.py`: tests that fixtures do not satisfy real-world gates, duplicate hashes do not inflate counts, unverified licensing blocks readiness, and analysis from a different commit is excluded.
+- `scripts/audit_scope_evidence.py`: standard-library auditor. It counts only policy-accepted classes, distinct SHA-256 identities, immutable source/release provenance, verified licensing, completed analysis at the manifest-pinned analyzer revision, and separately tracked oracle checks.
+- `tests/test_audit_scope_evidence.py`: tests that fixtures do not satisfy real-world gates, duplicate hashes do not inflate counts, unverified licensing blocks readiness, analysis from a different commit is excluded, and mutable branch references are rejected.
 
 ## Counting semantics
 
 | Evidence class | Counts toward domain's real-evidence floor? |
 |---|---|
 | Upstream binary | Yes, for binary artifact domains |
+| Compiled upstream source | Yes, with a pinned source commit, repository, build recipe and toolchain; license must also be verified |
 | Reproducible build | Yes, only with repository, immutable revision, build recipe and toolchain |
 | Live dataset | Yes, for data/science/materials/finance policies |
 | Formal vector | Yes, for formal mathematics and encoding policies |
@@ -27,7 +28,18 @@ Oracle checks are an independent quality dimension; they do not create additiona
 
 ## Migration status
 
-Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger imports 19 distinct CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten), with build, source-family and oracle metadata. The ledger also imports three Phase Q environment-sample hashes: Windows PE, Linux ELF and universal macOS Mach-O host Python executables. Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness until provenance is independently verified. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
+Each domain currently requires ten distinct eligible records, ten completed analyses at the manifest-pinned analyzer revision, ten independent oracle agreements, and zero unresolved oracle disagreements.
+
+The v2 ledger now contains 102 distinct evidence rows:
+- 40 eligible upstream binaries across PE, ELF, Mach-O and .NET CLR (ten each). All ten in each domain have independent oracle agreements, but the legacy analysis records are not pinned to the current analyzer revision; they must be re-run before any of these domains can pass readiness.
+- 10 WASM upstream candidates, blocked because their source references are mutable `main` branches rather than immutable commits/releases. Two records also retain Wasmtime validation inconclusives.
+- 10 APK/DEX upstream candidates, retained but excluded from the real-evidence floor because their recorded licenses are copyleft/restricted under the current policy.
+- 10 XBE compiled-upstream-source outputs, blocked pending per-sample license verification and a fully pinned toolchain.
+- 10 accepted S-record upstream samples, blocked because the recorded repository license status is unknown or copyleft/restricted.
+- 19 CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten). These remain `generated_fixture` and never count toward real-world floors.
+- 3 Phase Q environment samples (Windows PE, Linux ELF and universal macOS Mach-O host Python executables). Their SHA-256, size, format, architecture and runner release are retained, but license status remains `unknown`; they remain `environment_sample` and do not count toward real-world readiness.
+
+The auditor currently reports **0/45 domains ready**. This does not mean the repository contains no real-world corpus: it means the current-revision analysis gate has not been satisfied, and other candidates remain blocked by mutable source refs or licensing. No legacy aggregate count is silently promoted into verified evidence.
 
 Example:
 
@@ -41,7 +53,7 @@ The schema is provided as a separate contract. The auditor uses Python's standar
 
 ## Known reconciliation issue
 
-The older scope manifest and `capabilities/catalog.json` contain conflicting claims for some domains. For example, the scope manifest classifies COFF and static-archive evidence as generated fixtures, while catalog prose claims real artifacts were parsed. Those claims cannot be reconciled from prose alone. They remain unverified until artifact-level records, hashes, source revisions, licenses and analysis runs are imported into v2. Do not count catalog narrative as evidence.
+The legacy scope manifest, capability catalog and per-seed manifests use different levels of provenance detail. The typed v2 ledger therefore migrates only artifact-level records with hashes, source/release identity, licensing and oracle observations. Catalog prose and aggregate evidence-unit totals are not counted as artifacts. COFF, static archives, shared libraries, JVM classes, JARs, UF2, DTB and PIC/shellcode remain fixture-only until distinct upstream artifacts are acquired and recorded.
 
 ## Safety and data quality
 
