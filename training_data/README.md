@@ -59,3 +59,12 @@ Run the determinism and provenance regression:
     .venv/bin/pytest -q tests/test_fixture_corpus_builder.py
 
 The member budget is bounded by the engine's maximum archive-entry limit. The tool writes normalized metadata and a manifest; it never copies the input binary into the dataset folder.
+
+## Parser regression corpus v0.4
+
+- seed/v0.4-fuzz-corpus/records.jsonl indexes all 179 Git-tracked files in tests/fuzz_corpus; 176 SHA-256 values are unique within this source set. Raw artifacts were not copied or duplicated by the builder.
+- Signature-level observations: 106 ELF, 20 PE, 7 Mach-O, 24 ZIP, 2 OLE2, 2 PDF, 15 ambiguous Mach-O-fat/JVM-class magic values, and 3 unclassified inputs. These are not complete format validation.
+- Bounded replay: 161 inputs reached supported parser targets and returned without an uncaught exception; 18 had no supported parser dispatch. This is not a parser-correctness verdict.
+- Every record remains unreviewed with a null label; none is a vulnerability-positive or verified-negative example. All records share one split group to prevent correlated fuzz inputs leaking across partitions.
+- Reproduce with python scripts/build_fuzz_corpus_dataset.py; collection time is derived from the source commit for deterministic provenance.
+- artifact.raw_artifact_committed is a boolean: true for tracked first-party fixtures and false for metadata-only records whose source binary is not in the repository.

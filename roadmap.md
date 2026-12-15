@@ -183,3 +183,10 @@ These are implementation claims, not blanket qualification. Current gaps:
 
 ## Progress reporting contract
 Report progress separately for implementation, tests, independent-oracle validation, real-artifact validation, platform qualification, dataset quality, and security confirmation. Do not average these into one misleading completion percentage. A feature is complete only when its defined exit gate passes.
+
+## Execution checkpoint — parser corpus v0.4
+
+- Indexed all 179 Git-tracked parser fuzz regression inputs with SHA-256, size, signature-level format, parser target, bounded replay outcome, provenance, limitations, and source-family split grouping.
+- Corrected the evidence schema so artifact.raw_artifact_committed is a boolean rather than an invalid constant-false restriction.
+- All new labels remain unreviewed; replay completion is not treated as successful parsing or a security verdict.
+- Remaining Phase 1 gates: independent format oracles, architecture diversity, adjudicated positive examples, bounded negative controls, and leakage-resistant project-family splits.

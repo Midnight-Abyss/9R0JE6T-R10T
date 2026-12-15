@@ -49,3 +49,9 @@ The three related ELF build variants share one split group. The APK records shar
 6. Benchmark deterministic analyzers before considering retrieval or fine-tuning.
 
 **Decision:** retain the seed for pipeline regression and evidence-format development. Do not fine-tune on it.
+
+## v0.4 parser-regression expansion
+
+The corpus indexes 179 tracked parser-fuzz regression inputs (176 unique SHA-256 values within this source family). Signature-level observations cover ELF, PE, Mach-O, ZIP, OLE2, PDF, ambiguous Mach-O-fat/JVM-class signatures, and unclassified data. Bounded replay reached supported parser targets for 161 inputs without an uncaught exception; 18 inputs had no supported dispatch. This does not establish successful semantic parsing, vulnerability status, or a verified-negative result. All 179 records remain unreviewed and share one source-family split group.
+
+The schema contract for artifact.raw_artifact_committed was corrected from a contradictory constant-false constraint to a boolean, matching both metadata-only third-party records and tracked first-party fixture records.

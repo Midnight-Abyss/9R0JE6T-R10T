@@ -2,40 +2,182 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Morrow Evidence Training Record",
   "type": "object",
-  "required": ["schema_version", "record_id", "record_type", "artifact", "provenance", "analysis", "label"],
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "artifact",
+    "provenance",
+    "analysis",
+    "label"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
-    "record_id": {"type": "string", "minLength": 8},
-    "record_type": {"enum": ["artifact_summary", "format_summary", "analysis_observation", "candidate_finding", "adjudicated_finding", "negative_control", "differential_case", "execution_trace", "parser_case"]},
-    "artifact": {"type": "object", "required": ["sha256", "size_bytes", "format"], "properties": {
-      "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-      "size_bytes": {"type": "integer", "minimum": 0},
-      "format": {"type": "string"},
-      "architecture": {"type": ["string", "null"]},
-      "source_id": {"type": "string"},
-      "raw_artifact_committed": {"const": false}
-    }, "additionalProperties": true},
-    "provenance": {"type": "object", "required": ["source_type", "license_status", "tool", "tool_version", "collected_at"], "properties": {
-      "source_type": {"type": "string"},
-      "source_url": {"type": ["string", "null"]},
-      "license_status": {"type": "string"},
-      "tool": {"type": "string"},
-      "tool_version": {"type": "string"},
-      "builder_revision": {"type": ["string", "null"]},
-      "collected_at": {"type": "string", "format": "date-time"}
-    }, "additionalProperties": true},
-    "analysis": {"type": "object"},
-    "evidence": {"type": "array", "items": {"type": "object"}},
-    "label": {"type": "object", "required": ["status", "value", "basis"], "properties": {
-      "status": {"enum": ["unreviewed", "candidate", "adjudicated", "verified_negative", "unsupported", "ambiguous"]},
-      "value": {"type": ["string", "null"]},
-      "basis": {"type": "string"},
-      "reviewer_or_oracle": {"type": ["string", "null"]},
-      "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
-      "scope": {"type": ["string", "null"]}
-    }, "additionalProperties": true},
-    "limitations": {"type": "array", "items": {"type": "string"}},
-    "split_group": {"type": ["string", "null"]}
+    "schema_version": {
+      "const": "1.0"
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "record_type": {
+      "enum": [
+        "artifact_summary",
+        "format_summary",
+        "analysis_observation",
+        "candidate_finding",
+        "adjudicated_finding",
+        "negative_control",
+        "differential_case",
+        "execution_trace",
+        "parser_case"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "size_bytes",
+        "format"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "format": {
+          "type": "string"
+        },
+        "architecture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "raw_artifact_committed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_type",
+        "license_status",
+        "tool",
+        "tool_version",
+        "collected_at"
+      ],
+      "properties": {
+        "source_type": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license_status": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "builder_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": true
+    },
+    "analysis": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "label": {
+      "type": "object",
+      "required": [
+        "status",
+        "value",
+        "basis"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "unreviewed",
+            "candidate",
+            "adjudicated",
+            "verified_negative",
+            "unsupported",
+            "ambiguous"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": "string"
+        },
+        "reviewer_or_oracle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "scope": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "split_group": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
   },
   "additionalProperties": true
 }

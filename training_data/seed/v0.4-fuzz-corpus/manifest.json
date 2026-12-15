@@ -1,0 +1,27 @@
+{
+  "artifact_count": 179,
+  "bounded_replay_status": {
+    "completed_without_uncaught_exception": 161,
+    "no_supported_parser_dispatch": 18
+  },
+  "collected_at": "2026-12-15T08:45:05+00:00",
+  "dataset_version": "0.4-fuzz-corpus",
+  "formats": {
+    "ELF": 106,
+    "Mach-O": 7,
+    "OLE2": 2,
+    "PDF": 2,
+    "PE": 20,
+    "ZIP": 24,
+    "ambiguous:Mach-O-fat-or-JVM-class": 15,
+    "unknown-or-unclassified": 3
+  },
+  "raw_artifacts_copied": false,
+  "record_count": 179,
+  "records_file": "training_data/seed/v0.4-fuzz-corpus/records.jsonl",
+  "schema": "training_data/schema.json",
+  "security_labels": "none; all records unreviewed",
+  "source": "Git-tracked tests/fuzz_corpus only",
+  "source_revision": "3bd6bf31bf9ca1d1da50c3e2f999e9097176c32e",
+  "unique_artifact_count": 176
+}

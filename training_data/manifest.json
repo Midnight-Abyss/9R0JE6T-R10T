@@ -1,6 +1,6 @@
 {
   "dataset_name": "Morrow Binary Security Evidence Corpus",
-  "dataset_version": "0.3",
+  "dataset_version": "0.4",
   "schema": "training_data/schema.json",
   "versions": [
     {
@@ -28,15 +28,24 @@
       "artifact_count": 3,
       "purpose": "First-party x86_64 ELF fixture identity observations for no-frame-pointer, stripped, and unstripped samples",
       "security_labels": "unreviewed only"
+    },
+    {
+      "version": "0.4-fuzz-corpus",
+      "records": "training_data/seed/v0.4-fuzz-corpus/records.jsonl",
+      "manifest": "training_data/seed/v0.4-fuzz-corpus/manifest.json",
+      "record_count": 179,
+      "artifact_count": 179,
+      "purpose": "Tracked first-party parser fuzz regression inputs with bounded replay observations and no security verdicts",
+      "security_labels": "unreviewed only"
     }
   ],
-  "total_records": 16,
-  "total_artifacts": 5,
+  "total_records": 195,
+  "total_artifacts": 178,
   "first_party_fixture_binaries_in_repository": true,
   "third_party_raw_binaries_in_repository": false,
   "fine_tuning_ready": false,
-  "note": "Small research seed only; not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
-  "artifact_references_across_versions": 6,
-  "unique_artifacts": 5,
+  "note": "Expanded parser regression seed; all new records are unreviewed parser observations. Not representative or balanced. No vulnerability-positive or verified-negative labels are asserted.",
+  "artifact_references_across_versions": 195,
+  "unique_artifacts": 178,
   "quality_report": "training_data/quality_report.md"
 }
