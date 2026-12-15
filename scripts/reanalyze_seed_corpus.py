@@ -15,6 +15,7 @@ import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import warnings
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -179,16 +180,20 @@ def analyze_artifact(domain: str, evidence: dict, analyzer_commit: str) -> dict:
         import dnfile
 
         report = BytecodeManagedEngine().analyze_binary(raw)
-        dn = dnfile.dnPE(data=raw)
+        with warnings.catch_warnings(record=True) as captured_warnings:
+            warnings.simplefilter("always")
+            dn = dnfile.dnPE(data=raw)
+        warning_text = [str(item.message) for item in captured_warnings]
         net = getattr(dn, "net", None)
         assembly_table = getattr(getattr(net, "mdtables", None), "Assembly", None) if net else None
         assembly_rows = len(getattr(assembly_table, "rows", [])) if assembly_table else 0
         recognized = getattr(report, "runtime_format", None) == "DOTNET_CLR"
         dn_agrees = net is not None and assembly_rows >= 1
+        dn_outcome = "agree" if dn_agrees and not warning_text else ("inconclusive" if dn_agrees else "disagree")
         oracle_checks.extend([
             {"oracle": "dnfile", "oracle_version": getattr(dnfile, "__version__", "0.18.0"),
-             "outcome": "agree" if dn_agrees else "disagree",
-             "details": f"CLR metadata present={net is not None}; Assembly rows={assembly_rows}"},
+             "outcome": dn_outcome,
+             "details": f"CLR metadata present={net is not None}; Assembly rows={assembly_rows}; warnings={warning_text}"},
             {"oracle": "file(1)", "oracle_version": file_version,
              "outcome": "agree" if "Mono/.Net assembly" in file_output else "inconclusive",
              "details": file_output},
@@ -198,6 +203,7 @@ def analyze_artifact(domain: str, evidence: dict, analyzer_commit: str) -> dict:
             "morrow_format_version": getattr(report, "format_version", None),
             "dnfile_clr_metadata": net is not None,
             "dnfile_assembly_rows": assembly_rows,
+            "dnfile_warnings": warning_text,
         })
     else:
         raise ValueError(f"unsupported_domain:{domain}")
