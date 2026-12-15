@@ -91,13 +91,23 @@ gaia_fallback_url = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I%2F3
 gaia = fetch(
     gaia_requested_url,
     "gaia_dr3_sb1.tsv",
-    alternate_urls=(gaia_fallback_url,),
-    reject_markers=("QUERY_STATUS=ERROR", "database is not currently reachable", "no connection"),
+    alternate_urls=(
+        gaia_fallback_url,
+        "https://vizier.nao.ac.jp/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=100",
+    ),
+    reject_markers=(
+        "QUERY_STATUS=ERROR",
+        "database is not currently reachable",
+        "no connection",
+        "#RESOURCE=\n#Name:\n#Title:",
+    ),
     reject_content_types=("application/x-votable+xml",),
 ).decode("utf-8", "replace")
 gaia_url = snapshots["gaia_dr3_sb1.tsv"]["url"]
 gaia_lines = [line for line in gaia.splitlines() if line and not line.startswith("#")]
 gaia_rows = list(csv.reader(gaia_lines, delimiter="\t"))
+if len(gaia_rows) < 2:
+    raise RuntimeError("gaia_source_returned_no_table_rows_after_all_mirrors")
 gaia_header = gaia_rows[0]
 gaia_data = []
 for row in gaia_rows[1:]:
