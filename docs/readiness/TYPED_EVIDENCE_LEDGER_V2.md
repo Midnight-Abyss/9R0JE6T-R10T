@@ -26,7 +26,7 @@ Oracle checks are an independent quality dimension; they do not create additiona
 
 ## Migration status
 
-Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger intentionally imports only nine verified CI-generated fixture hashes across ELF and Mach-O, with their build and oracle metadata. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
+Each domain currently requires ten distinct eligible records, ten completed analyses at the exact current commit, and ten independently oracle-checked records. The v2 ledger imports 19 distinct CI-generated fixture hashes across PE (six), ELF (three) and Mach-O (ten), with build, source-family and oracle metadata. They remain explicitly `generated_fixture` and do not count toward real-world floors. The other domain evidence arrays remain empty. No legacy aggregate count is silently imported as a verified per-artifact record. The first run should therefore report 0/45 domains ready and 45/45 pending, while separately reporting fixture analysis and oracle-check counts. This is a truthful migration state, not a regression in analyzer capability.
 
 Example:
 
