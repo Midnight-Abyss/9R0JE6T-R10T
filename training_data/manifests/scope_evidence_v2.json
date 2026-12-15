@@ -1,0 +1,672 @@
+{
+  "schema_version": "2.0",
+  "title": "Morrow typed 45-domain evidence ledger",
+  "created_at_utc": "2026-12-16",
+  "status": "migration_pending",
+  "counting_rules": {
+    "readiness_requires_distinct_hash_verified_provenance_complete_licensed_evidence_analyzed_by_current_revision": true,
+    "generated_fixtures_count_toward_real_world_floor": false,
+    "malformed_adversarial_count_toward_real_world_floor": false,
+    "oracle_validation_is_a_separate_quality_dimension": true,
+    "labels_do_not_imply_vulnerability_ground_truth": true
+  },
+  "domains": [
+    {
+      "capability_id": "pe",
+      "domain_kind": "executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "elf",
+      "domain_kind": "executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "macho",
+      "domain_kind": "executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "macho_fat",
+      "domain_kind": "executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "coff",
+      "domain_kind": "object",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "aout",
+      "domain_kind": "legacy_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "com",
+      "domain_kind": "legacy_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "ne",
+      "domain_kind": "legacy_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "le_lx",
+      "domain_kind": "legacy_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "xbe",
+      "domain_kind": "console_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "xex",
+      "domain_kind": "console_executable",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "static_archive",
+      "domain_kind": "library",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "shared_library",
+      "domain_kind": "library",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "jvm_class",
+      "domain_kind": "runtime",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "jvm_jar",
+      "domain_kind": "runtime",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "dotnet",
+      "domain_kind": "runtime",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "wasm",
+      "domain_kind": "runtime",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "apk_dex",
+      "domain_kind": "runtime",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "raw_firmware",
+      "domain_kind": "firmware",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "uf2",
+      "domain_kind": "firmware",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "intel_hex",
+      "domain_kind": "firmware",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "srec",
+      "domain_kind": "firmware",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "dtb",
+      "domain_kind": "firmware",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "ebpf",
+      "domain_kind": "kernel",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "kernel_modules",
+      "domain_kind": "kernel",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "core_dump",
+      "domain_kind": "memory",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "pic_shellcode",
+      "domain_kind": "code_fragment",
+      "evidence_policy": {
+        "required_classes": [
+          "upstream_binary",
+          "reproducible_build"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "bcd",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "weighted_codes",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "gray",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "excess3",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "ascii",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "ebcdic",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "unicode",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "parity",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "hamming",
+      "domain_kind": "encoding",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_blob",
+      "domain_kind": "data",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_stars",
+      "domain_kind": "scientific",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_pulsars",
+      "domain_kind": "scientific",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_math",
+      "domain_kind": "mathematics",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_relations",
+      "domain_kind": "mathematics",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_trees",
+      "domain_kind": "mathematics",
+      "evidence_policy": {
+        "required_classes": [
+          "formal_vector"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_compounds",
+      "domain_kind": "materials",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_alloys",
+      "domain_kind": "materials",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    },
+    {
+      "capability_id": "binary_options",
+      "domain_kind": "finance",
+      "evidence_policy": {
+        "required_classes": [
+          "live_dataset"
+        ],
+        "minimum_distinct_evidence": 10,
+        "minimum_analyzed_evidence": 10,
+        "minimum_oracle_checked": 0,
+        "license_required": true
+      },
+      "evidence": []
+    }
+  ]
+}
