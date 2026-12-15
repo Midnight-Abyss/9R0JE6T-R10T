@@ -382,3 +382,11 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added a second unique XBE artifact; one sample parses and one is a malformed negative.
 - The pinned upstream corpus contains 53 artifacts with unknown redistribution license; binaries remain local-only.
 - Full suite before this parser batch: 1,941 passed, 8 skipped, 129 subtests passed. Re-run full suite after this batch is the release gate.
+
+
+### Secondary S-record and XBE acquisition checkpoint (2026-12-15)
+
+- Added five pinned upstream S-record samples from jack-mil/srec; lab11 and lab12 parse successfully (65 and 75 data bytes), while three checksum-invalid records remain negative evidence.
+- Added a third unique XBE sample from xboxrecomp; Morrow parses one section without warnings. Two XBE samples now parse; one remains malformed.
+- Updated the 45×10 evidence ledger to 462 units. S-record upstream corpus is 6/10; XBE upstream corpus is 3/10. Generated fixtures remain a separate evidence class.
+- S-record source licensing remains unknown; XBE repository is MIT but binary-level reuse still needs review.

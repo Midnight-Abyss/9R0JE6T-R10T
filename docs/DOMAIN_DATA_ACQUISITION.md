@@ -125,3 +125,10 @@ Morrow now includes:
 Real corpus checks: PDP-11 hello2 parsed as OMAGIC (2,320-byte text, 322-byte data); anim8.exe parsed as NE; five LE/LX candidates parsed structurally; two Intel HEX images parsed to 32,768 bytes each; three EM_BPF ELF samples each yielded one executable section; one MDMP and one ELF ET_CORE sample parsed. XBE triangle.xbe parsed; crash.xbe was rejected as a malformed negative. Incomplete and malformed samples are not counted as successful decodes.
 
 The pinned radare2-testbins corpus contains 53 artifacts and remains local-only because its repository license declaration was not found. See training_data/manifests/radare2_testbins.json. Do not redistribute or train on these samples pending rights review.
+
+
+## Secondary pinned S-record / XBE sample batch
+
+Five additional S-records were acquired from jack-mil/srec at commit ea2c397d488c25c284667b3943bbaa7fd38e239f. Two pass Morrow's S-record parser (lab11: 65 bytes; lab12: 75 bytes); three are retained as checksum-negative cases. Together with the earlier seq.srec incomplete sample, six upstream S-record candidates are indexed. A second upstream source sample, test.xbe, was acquired from sp00nznet/xboxrecomp at commit e71693bb389e604cefd2f39dc35cc18b1a8ff5c2; Morrow parsed one section without warnings. The XBE sample is not signed according to file(1); no signature verification or execution was performed.
+
+The manifest is training_data/manifests/secondary_samples.json. The S-record source repository has no LICENSE file surfaced in its tree; keep the binaries local-only pending rights review. The XBE source repository declares MIT, but binary-level provenance still requires review.

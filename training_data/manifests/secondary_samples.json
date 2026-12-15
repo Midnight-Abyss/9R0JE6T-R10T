@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "collected_at_utc": "2026-12-15",
+  "policy": "Pinned upstream samples; static parsing only; malformed records are retained as negative parser evidence; no target execution.",
+  "record_count": 7,
+  "domain_counts": {
+    "srec": 6,
+    "xbe": 1
+  },
+  "records": [
+    {
+      "name": "seq.srec",
+      "bytes": 9684,
+      "sha256": "e97578a5bc093985e3db7a5a31c5da494b50698a6031d3a349ad123aa87753dd",
+      "source_repo": "radareorg/radare2-testbins",
+      "source_commit": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
+      "source_path": "srec/seq.srec",
+      "parse_result": "rejected: missing_srec_termination",
+      "source_url": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/srec/seq.srec",
+      "license_status": "unknown; no repository license declaration found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "hello.s19",
+      "bytes": 40,
+      "sha256": "9ef4d0a72dfd8cc80edbf80a6bffc46180c690e892c6c146aa403f40bd375b62",
+      "source_repo": "jack-mil/srec",
+      "source_commit": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+      "source_path": "hello.s19",
+      "parse_result": "rejected: checksum_mismatch at record 1",
+      "source_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/hello.s19",
+      "license_status": "unknown; no LICENSE file found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "lab9.s19",
+      "bytes": 152,
+      "sha256": "2382608471ee1602c1242ade5d1937e4fd0f34aaa008849d42fbb424a1cba634",
+      "source_repo": "jack-mil/srec",
+      "source_commit": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+      "source_path": "lab9.s19",
+      "parse_result": "rejected: checksum_mismatch at record 3",
+      "source_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab9.s19",
+      "license_status": "unknown; no LICENSE file found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "lab10.s19",
+      "bytes": 140,
+      "sha256": "35ffa67068e08ce06b48d3a819da3f5899549c440cd5a7b55a739570f9b6ec10",
+      "source_repo": "jack-mil/srec",
+      "source_commit": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+      "source_path": "lab10.s19",
+      "parse_result": "rejected: checksum_mismatch at record 2",
+      "source_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab10.s19",
+      "license_status": "unknown; no LICENSE file found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "lab11.s19",
+      "bytes": 214,
+      "sha256": "7bf64bde0c954ca0577350cab9ba35b1378ad1a8df1d83fcf6d20ae4ff0b5938",
+      "source_repo": "jack-mil/srec",
+      "source_commit": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+      "source_path": "lab11.s19",
+      "parse_result": "parsed: 7 records, 65 data bytes, 2 address segments, start address 0",
+      "source_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab11.s19",
+      "license_status": "unknown; no LICENSE file found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "lab12.s19",
+      "bytes": 246,
+      "sha256": "bbdaccb1067639f44c8cd93014275a44feb1496bfc77f8d280f0fdcaea4a1ed2",
+      "source_repo": "jack-mil/srec",
+      "source_commit": "ea2c397d488c25c284667b3943bbaa7fd38e239f",
+      "source_path": "lab12.s19",
+      "parse_result": "parsed: 8 records, 75 data bytes, 4 address segments, start address 0",
+      "source_url": "https://raw.githubusercontent.com/jack-mil/srec/ea2c397d488c25c284667b3943bbaa7fd38e239f/lab12.s19",
+      "license_status": "unknown; no LICENSE file found; local research only",
+      "execution_status": "not_executed"
+    },
+    {
+      "name": "test.xbe",
+      "bytes": 4176,
+      "sha256": "07289d2aa163c828d306f8a72f472245c2eb7b654daf8f0765a9b1c4bc16b0f0",
+      "source_repo": "sp00nznet/xboxrecomp",
+      "source_commit": "e71693bb389e604cefd2f39dc35cc18b1a8ff5c2",
+      "source_path": "tools/conformance/test.xbe",
+      "source_url": "https://raw.githubusercontent.com/sp00nznet/xboxrecomp/e71693bb389e604cefd2f39dc35cc18b1a8ff5c2/tools/conformance/test.xbe",
+      "license_status": "MIT repository license; binary-level provenance/reuse review still required",
+      "format_identification": "file(1): Microsoft Xbox executable \"SYNTH\", not signed",
+      "parse_result": "accepted: one section; no warnings; title_name unavailable",
+      "signature_verified": false,
+      "execution_status": "not_executed"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "collected_at_utc": "2026-12-15",
-  "sample_count": 2,
+  "sample_count": 3,
   "source_repository": "multiple",
   "source_path": "tests/xbefiles/triangle.xbe",
   "upstream_note": "triangle.xbe.readme attributes the binary to the XboxDev/nxdk samples/triangle example and identifies the source commit f998bdca9e7a7d2360ab3d464c91ff45745b111a.",
@@ -38,6 +38,25 @@
         "format": "Xbox XBE",
         "accepted": false,
         "error": "invalid XBE image base or image size"
+      },
+      "signature_verified": false,
+      "execution_performed": false
+    },
+    {
+      "name": "test.xbe",
+      "size": 4176,
+      "sha256": "07289d2aa163c828d306f8a72f472245c2eb7b654daf8f0765a9b1c4bc16b0f0",
+      "source_repository": "https://github.com/sp00nznet/xboxrecomp",
+      "source_path": "tools/conformance/test.xbe",
+      "source_commit": "e71693bb389e604cefd2f39dc35cc18b1a8ff5c2",
+      "source_license": "MIT repository license; binary-level provenance/reuse review still required",
+      "format_identification": "file(1): Microsoft Xbox executable \"SYNTH\", not signed",
+      "morrow_result": {
+        "format": "Xbox XBE",
+        "accepted": true,
+        "section_count": 1,
+        "warnings": [],
+        "title_name": null
       },
       "signature_verified": false,
       "execution_performed": false

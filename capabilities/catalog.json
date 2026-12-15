@@ -110,7 +110,7 @@
       "status": "existing_partial",
       "priority": "P3",
       "scope": "Xbox executable metadata and lawful public-format research",
-      "evidence": "Two unique upstream XBE samples: triangle.xbe parses; crash.xbe is rejected for invalid image base/size and retained as a malformed negative."
+      "evidence": "Three unique upstream XBE samples: triangle.xbe and test.xbe parse structurally; crash.xbe is rejected as malformed. Ten generated fixtures remain separate."
     },
     {
       "id": "xex",
@@ -242,7 +242,7 @@
       "status": "existing_partial",
       "priority": "P1",
       "scope": "Record families, addresses, checksums and termination",
-      "evidence": "One pinned Motorola S-record candidate is incomplete (missing termination record) and rejected as a negative parser case."
+      "evidence": "Six pinned upstream S-record candidates: lab11/lab12 parse (65/75 data bytes); four malformed/incomplete candidates are retained as negative parser evidence. Ten generated fixtures remain separate."
     },
     {
       "id": "dtb",
