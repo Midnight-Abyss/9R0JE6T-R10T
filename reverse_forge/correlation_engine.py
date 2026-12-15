@@ -12,6 +12,7 @@ from reverse_forge.coff_archive_engine import COFFArchiveEngine, ContainerFormat
 from reverse_forge.ebpf_engine import EBPFAnalyzer
 from reverse_forge.domain_data_engine import BinaryDomainEngine, DomainFormatError
 from reverse_forge.jar_engine import JARAnalyzer
+from reverse_forge.jvm_class_engine import JVMClassAnalyzer
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -161,13 +162,7 @@ class CorrelationEngine:
         elif fmt == "Mach-O":
             format_info = MachOAnalyzer(data).analyze()
         elif fmt == "JVM Class":
-            minor_ver, major_ver = struct.unpack_from(">HH", data, 4)
-            format_info = {
-                "format": "JVM Class Bytecode",
-                "architecture": "JVM",
-                "class_version": f"{major_ver}.{minor_ver}",
-                "entropy": PEAnalyzer.calculate_entropy(data),
-            }
+            format_info = JVMClassAnalyzer.analyze_bytes(data)
         elif fmt == "COFF Object":
             format_info = {"format": "COFF Object", **asdict(COFFArchiveEngine.parse_coff(data))}
         elif fmt == "AR Static Archive (.a/.lib)":
@@ -180,7 +175,7 @@ class CorrelationEngine:
 
         if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump",
                    "UF2 Firmware", "Intel HEX Firmware", "Motorola S-Record Firmware",
-                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive"}:
+                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive", "JVM Class"}:
             r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
