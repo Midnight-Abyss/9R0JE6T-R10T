@@ -1,0 +1,67 @@
+# Domain data acquisition record
+
+**Collection date:** 2026-12-15  
+**Execution host:** isolated Morrow EC2 research instance in ap-south-1  
+**Purpose:** exercise domain-specific ingestion, schema validation, provenance handling, and deterministic reference computations. This is not a security-labelled training set.
+
+## Normalized record inventory
+
+The cloud corpus contains 80 records, ten per domain:
+
+| Domain | Records | Data class | Source / method |
+|---|---:|---|---|
+| Binary stars | 10 | Observational catalogue sample | Gaia DR3 non-single-star SB1 table via VizieR |
+| Binary pulsars | 10 | Observational catalogue sample | ATNF PSRCAT database package |
+| Binary alloys | 10 | Third-party materials dataset sample | Zenodo record 7540840, binary_alloy.csv |
+| Binary compounds | 10 | Third-party compound-property records | NIH PubChem PUG REST |
+| Binary arithmetic | 10 | Synthetic reference vectors | Morrow-generated |
+| Binary relations | 10 | Synthetic reference vectors | Morrow-generated |
+| Binary trees | 10 | Synthetic reference vectors | Morrow-generated |
+| Binary options | 10 | Synthetic payoff scenarios | Morrow-generated; not market quotes |
+
+The normalized JSONL and acquisition manifest are retained on the EC2 research volume under the Morrow domain-data workspace. Third-party raw data is kept outside Git. Source hashes and acquisition metadata are recorded locally.
+
+## Source provenance and licensing
+
+- **Gaia DR3:** VizieR table I/357/tbosb1, queried through the Harvard VizieR mirror. Cite ESA/Gaia/DPAC and the relevant Gaia DR3 catalogue papers. Do not assume unrestricted commercial redistribution; review the exact Gaia table's applicable data terms before redistribution or training.
+- **ATNF PSRCAT:** downloaded from the official ATNF pulsar catalogue package endpoint. The package did not include a license statement in the acquisition record. Keep the extracted database and derived records local until the exact release terms are confirmed; cite the ATNF catalogue and Manchester et al. (2005) where appropriate.
+- **Binary alloy dataset:** downloaded from Zenodo record 7540840. Preserve the DOI and record metadata. The dataset's exact license expression must be checked against the record metadata before redistribution or commercial training.
+- **PubChem:** records were retrieved through PUG REST. PubChem states that it aggregates data from many contributors and that contributor-specific license information may apply. Review provenance and licensing at the source-record level; do not assume every PubChem field is uniformly licensed.
+- **Synthetic vectors:** first-party Morrow fixtures. They are deterministic tests, not observed science or market data.
+
+## Binary artifact fixtures generated on EC2
+
+These are generated test artifacts, not third-party downloads. They exercise format parsers and independent tooling:
+
+| Family | Generated samples | Validation status |
+|---|---:|---|
+| COFF object | 10 | Generated; file(1) recognition; Morrow real-corpus differential pass pending |
+| System V/GNU ar archive | 10 | Generated; file(1) recognition; Morrow real-corpus differential pass pending |
+| eBPF ELF | 10 | Morrow static decoder + readelf architecture validation |
+| Intel HEX | 10 | Morrow parser + GNU objcopy round-trip |
+| Motorola S-record | 10 | Morrow parser + GNU objcopy round-trip |
+| UF2 | 10 | Morrow parser and regression validation; independent oracle pending |
+| DTB/FDT | 10 | Morrow parser + dtc validation |
+| JVM classfile | 10 | Morrow classfile parser |
+| JAR | 10 | Morrow bounded archive parser and CRC validation |
+| ELF shared object | 10 | Morrow ELF analyzer + readelf ET_DYN validation |
+| Universal Mach-O | 10 | Generated; file(1) confirms x86_64 + arm64 slices; Morrow differential validation pending |
+| DOS COM candidate | 10 | Generated; file(1) recognition; Morrow detection remains extension-hinted and low confidence |
+| Raw PIC fragments | 10 | Generated; architecture-explicit analyzer still pending |
+| Raw firmware images | 10 | Generated; address-map and image-base analysis still pending |
+
+Generated samples are useful parser fixtures but do not replace representative third-party production binaries, adversarial samples, or independent semantic ground truth.
+
+## Training-readiness decision
+
+- No vulnerability-positive or verified-negative security labels were assigned.
+- Format recognition, successful parsing, scientific measurements, and synthetic payoff results are not security labels.
+- No model training or fine-tuning is authorized by this acquisition.
+- Training remains blocked on source-specific licensing, independent label adjudication, family-aware split integrity, verified negative controls, and held-out evaluation.
+
+## Reproduction endpoints
+
+- Gaia DR3 catalogue table: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F357%2Ftbosb1&-out.max=10
+- ATNF PSRCAT package: https://www.atnf.csiro.au/research/pulsar/psrcat/downloads/psrcat_pkg.tar.gz
+- Zenodo binary alloy record: https://zenodo.org/records/7540840
+- PubChem PUG REST: https://pubchem.ncbi.nlm.nih.gov/rest/pug/
