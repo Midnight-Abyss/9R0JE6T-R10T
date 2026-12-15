@@ -11,6 +11,7 @@ from reverse_forge.macho_analyzer import MachOAnalyzer
 from reverse_forge.coff_archive_engine import COFFArchiveEngine, ContainerFormatError
 from reverse_forge.ebpf_engine import EBPFAnalyzer
 from reverse_forge.domain_data_engine import BinaryDomainEngine, DomainFormatError
+from reverse_forge.jar_engine import JARAnalyzer
 from reverse_forge.ghidra_analyzer import GhidraHeadlessAnalyzer
 from reverse_forge.tool_installer import ToolchainInstaller
 
@@ -105,6 +106,8 @@ class CorrelationEngine:
         for sig, name in prefix_map:
             if data.startswith(sig):
                 return name
+        if data.startswith(b"PK"):
+            return JARAnalyzer.sniff(data)
         # COFF object recognition is structural, not a two-byte machine-ID guess.
         if len(data) >= 20 and logical_size == len(data):
             machine, section_count = struct.unpack_from("<HH", data, 0)
@@ -153,6 +156,8 @@ class CorrelationEngine:
             header = BinaryDomainEngine.parse_dtb_header(data)
             validation = BinaryDomainEngine.validate_dtb_structure(data)
             format_info = {"format":fmt,"header":asdict(header),"structure_validation":validation}
+        elif fmt in {"JAR Archive", "Android APK", "ZIP Archive"}:
+            format_info = asdict(JARAnalyzer.analyze(data))
         elif fmt == "Mach-O":
             format_info = MachOAnalyzer(data).analyze()
         elif fmt == "JVM Class":
@@ -175,7 +180,7 @@ class CorrelationEngine:
 
         if fmt in {"COFF Object", "AR Static Archive (.a/.lib)", "eBPF ELF", "ELF Core Dump",
                    "UF2 Firmware", "Intel HEX Firmware", "Motorola S-Record Firmware",
-                   "Flattened Device Tree (DTB/FIT)"}:
+                   "Flattened Device Tree (DTB/FIT)", "JAR Archive", "Android APK", "ZIP Archive"}:
             r2_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             ghidra_info = {"status": "skipped", "reason": "Static format-specific analysis; no execution requested"}
             capstone_info = {"status": "skipped", "reason": "No native executable image mapping supplied"}
