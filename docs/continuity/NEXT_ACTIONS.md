@@ -5,131 +5,110 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current branch state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** completed — PR #50 merged at b191497b6732b98d03cb5212b889c424f4cbaddb; follow-up draft PR #51 open; refresh exact current head before use; live preview and 4/45 audit artifact verified
-- **Entry:** fresh session has read `CONTINUE_HERE.md`.
-- **Actions:** fetch PR #50, exact head SHA, review threads, reviews, checks, changed files; compare branch to `main`; inspect full diff.
-- **Acceptance:** exact base/head SHAs and PR status recorded in `STATE.json` and appended to `EXECUTION_LOG.md`.
-- **Do not:** merge PR or assume it is still draft/open without checking.
+- **Status:** in progress — PRs #50, #51, #53, #54 and #55 are merged. PR #56 is open as a draft on `research/gaia-acquisition-fix-20261216`; its current head is `a9e2833afb302573088734b7c66d56044455ad21` before continuity updates. Refresh exact head and checks.
+- **Actions:** fetch PR #56, reviews, review threads, checks and changed files; compare against `main`.
+- **Acceptance:** exact base/head SHAs and PR status recorded in `STATE.json` and `EXECUTION_LOG.md`.
+- **Do not:** merge PR or assume it remains draft/open without checking.
 
 ### NQ-002 — Run current typed evidence audit
-- **Status:** completed — run 49657601880 passed schema/audit on the checked-in 202-row manifest; 3/45 qualified, 42 pending. The separate 242-row live preview audit reports 4/45, with binary_alloys newly qualified; preview is not committed.
-- **Inputs:** current branch `training_data/manifests/scope_evidence_v2.json`, schema, `scripts/audit_scope_evidence.py`.
-- **Actions:** run JSON schema validation and auditor against the exact current manifest; capture stdout, exit code, revision and manifest SHA-256. Reconcile per-domain class counts and eligibility reasons.
-- **Acceptance:** fresh report generated from current head; no stale 162-row result presented as current; discrepancies corrected in manifest/report/tests.
-- **Do not:** count `generated_fixture` or `environment_sample` toward real-world qualification; do not count unknown-license candidates as training-eligible.
+- **Status:** completed — run `49660573784` passed schema/audit on the checked-in 202-row manifest: **3/45 qualified** (PE, Mach-O, .NET CLR), 42 pending. The auditor honors per-domain analyzer pins and the minimum-three-source-family policy.
+- **Policy:** every domain requires at least three distinct eligible source families; real-world evidence must include `lineage.source_family_id`.
+- **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Inspect and execute live-domain refresh workflow
-- **Status:** completed for preview — run 49657601973, artifact 16933709590: 40 records, 40/40 oracle agreements, 10 verified CC-BY-4.0 alloy rows, 30 license-unknown rows; source snapshots and record hashes verified. Preview merge adds 40 rows (242 total) and audits 4/45. Final acceptance-gate workflow rerun pending; no rows imported into checked-in manifest.
-- **Workflow:** `.github/workflows/live-domain-data-refresh.yml`.
-- **Actions:** inspect workflow run on current PR head; if no run exists, use workflow dispatch only if supported/authorized and only after reviewing expected network/runner costs. Inspect job logs and artifact contents. Verify source snapshot hashes, record counts, per-record hashes, source revisions, license basis and independent parser agreement.
-- **Acceptance:** downloadable workflow artifact and machine-verifiable summary; qualify only records meeting every gate. Add evidence rows only after verification.
-- **Do not:** assume workflow presence means run success; do not upgrade Gaia/ATNF/PubChem licensing without evidence.
+- **Status:** in progress — run `49661800712` acquired 40 records but failed acceptance: 30 oracle agreements, 10 Gaia disagreements. All ten disagreements were Gaia source IDs with leading whitespace in the TSV; pandas comparison did not strip them. Artifact `16936529130`, SHA-256 `e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd`.
+- **Fix:** PR #56 adds a testable Gaia acquisition helper and normalizes pandas `Source` values with `.str.strip()`; regression test added. Rerun `49662433564` is in progress.
+- **Acceptance:** 40 records, 40/40 independent parser agreements, verified source snapshot hashes, correct preview audit (3/45 under source-family policy), and no import into the checked-in manifest.
+- **Do not:** treat the 30/40 agreeing batch as accepted or upgrade Gaia/ATNF/PubChem licenses without evidence.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
-- **Status:** completed — run 49657602188: 10/10 static parses, 0 failures, all execution_performed=false, upstream SHA-1 checks agree at root analysis revision 85e9a48e83dedf60c448eb2cf2f036573060813e. All ten remain license-unknown.
-- **Workflow:** `.github/workflows/xex-corpus-reanalysis.yml`; script `scripts/reanalyze_xex_corpus.py`.
-- **Actions:** inspect test and workflow run. Review the XEX analyzer API and script output contract. Confirm no target execution/decryption/decompression. Verify all ten source hashes/sizes/checksums and capture per-sample output.
-- **Acceptance:** 10/10 downloaded and verified, or explicit per-sample failures; no false success; output artifact retained and source-license state unchanged.
-- **Do not:** infer ten successful parses from ten manifest rows.
+- **Status:** completed — run `49660573886`: 10/10 static parses, no failures, `execution_performed=false`, upstream SHA-1 checks all agree. Analyzer revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`.
+- **Blocker:** all ten XEX2 samples remain license-unknown and are excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** in progress — latest full CI run 49657601888 was cancelled while branch commits were being added. zstandard>=0.23.0 is installed by the updated CI workflow; rerun the complete Python 3.10/3.11/3.12 matrix after the final code/workflow commit.
-- **Actions:** run full CI on exact PR head; inspect all failed/cancelled jobs; review workflow permissions, dependency pins, tests and data-handling. Run focused tests locally or in CI as appropriate. Do not cancel the matrix while branch commits are still being added.
-- **Acceptance:** all required checks have final conclusions; unresolved failures are documented and fixed or explicitly blocked.
+- **Status:** in progress — PR #56 run `49662433548` is pending. Earlier run `49661800698` had wheel/sdist, Linux/Windows native and PE/ELF jobs successful; macOS and Python 3.10/3.11/3.12 security-regression jobs were still running at last observation.
+- **Acceptance:** every required job reaches a final conclusion; investigate and fix failures rather than relying on partial success.
 
 ## P1 — Repair blocked evidence acquisition
 
 ### NQ-006 — Recover Assemblage ELF dataset snapshot
-- **Status:** blocked — latest run 49657601907 still failed to retrieve index.jsonl (HTTP 404) at pinned revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; HF_TOKEN was blank. Verify authentication or find an immutable alternative.
-- **Known issue:** pinned 2026 index URL returned HTTP 404.
-- **Actions:** inspect the exact dataset card/revision, available file tree and history; identify immutable snapshot or official API. If authentication is required, use the repository secret `HF_TOKEN` without exposing it. Record original failure and any replacement source.
-- **Acceptance:** exact upstream revision, downloaded byte hash, artifact count, Morrow analysis commit and parser/oracle outputs.
-- **Do not:** silently substitute a mutable latest snapshot.
+- **Status:** blocked — run `49660573995` received HTTP 404 from `hf_hub_download` for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. No ELF sample was analyzed.
+- **New evidence:** Hugging Face's file page confirms the 23.5 MB index exists at that exact revision and publishes SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. The dataset documentation says anonymous requests have a lower rate limit and recommends `HF_TOKEN`.
+- **Actions:** retry with a repository read token stored as the `HF_TOKEN` Actions secret, or test the official direct download URL with authentication; verify SHA-256 before parsing.
+- **Do not:** replace the pinned dataset revision with a mutable latest snapshot or accept an unverified index.
 
-### NQ-007 — License and provenance triage for 70 new upstream candidates
-- **Status:** pending
-- **Actions:** review upstream license at pinned source commit, binary/sample provenance, redistribution restrictions and any submodule/vendor notices. Treat source-repo license as insufficient if binary provenance is ambiguous.
-- **Acceptance:** per-record `license.status` and cited basis updated; unknowns remain excluded. Keep legal/policy uncertainty explicit.
+### NQ-007 — License and provenance triage for upstream candidates
+- **Status:** pending.
+- **Actions:** review each upstream license at pinned source commit, binary provenance, redistribution terms and submodule/vendor notices. Source-repository license alone is insufficient if binary provenance is ambiguous.
+- **Acceptance:** per-record license basis recorded; unknowns remain excluded.
 
 ## P2 — Strengthen evidence quality and data readiness
 
 ### NQ-008 — Domain-specific eligibility and lineage
-- **Status:** pending
-- **Actions:** ensure every domain policy has independent evidence-class minima; construct lineage groups from source repository, upstream revision, binary family, release/package, build recipe/toolchain and parent artifacts. Add tests for duplicate/repackaged/fork-derived leakage.
-- **Acceptance:** deterministic audit prevents fixtures, repeated builds or same-family variants from satisfying independent real-world diversity thresholds.
+- **Status:** partially implemented — PR #53 enforces three source families and mandatory `source_family_id` for real evidence. Remaining: lineage graph across source repository, upstream revision, package/release, build recipe/toolchain, parent artifacts, forks, repackaging and duplicate builds.
+- **Acceptance:** deterministic audit prevents same-family variants, forks and repackaged binaries from inflating coverage.
 
 ### NQ-009 — Adjudicated vulnerability labels and oracle suite
-- **Status:** blocked
-- **Actions:** define label taxonomy and adjudication protocol; collect only legally usable samples; require reproducible findings, independent confirmation and negative-control samples; preserve uncertainty and disagreement.
-- **Acceptance:** documented inter-rater/adjudication record, provenance, vulnerability evidence, false-positive/false-negative accounting and dataset leakage checks.
-- **Do not:** fine-tune on parser outputs or heuristic alerts as if they were vulnerability ground truth.
+- **Status:** blocked.
+- **Actions:** define label taxonomy and adjudication protocol; collect legally usable samples; require reproducible findings, independent confirmation and negative controls; preserve uncertainty and disagreement.
+- **Do not:** treat parser output or heuristic alerts as vulnerability ground truth.
 
 ### NQ-010 — Benchmarks and runtime hardening
-- **Status:** pending
-- **Actions:** run reproducible baseline and worker scaling 1/2/4; cold/warm; representative normal, malformed and worst-case corpus. Measure p50/p95 latency, throughput, RSS, CPU, queue wait, failures and analysis completeness. Verify correctness/oracle coverage does not regress.
-- **Acceptance:** benchmark artifacts tied to exact commit, host, OS, runtime, corpus hashes and config. Cloud corpus rehash only after approved safe access and identity confirmation.
-- **Do not:** restart the historical EC2 instance without cost review and explicit need.
-
-## P3 — Expand coverage after reconciliation
+- **Status:** pending.
+- **Actions:** baseline and worker scaling 1/2/4; cold/warm; representative normal, malformed and worst-case corpus. Measure p50/p95 latency, throughput, RSS, CPU, queue wait, failures and completeness.
+- **Acceptance:** artifacts tied to exact commit, host, OS, runtime, corpus hashes and config. Cloud corpus rehash only after safe identity verification.
 
 ### NQ-011 — Acquire remaining real-world samples
-- **Status:** pending
-- **Actions:** prioritize domains with zero upstream artifacts or fewer than ten independent eligible artifacts. Pin immutable sources, review licenses before download/redistribution, deduplicate by SHA-256 and lineage, and analyze using bounded static pipelines.
-- **Acceptance:** no domain count advances until its domain-specific evidence policy and analysis/oracle gates pass.
+- **Status:** pending.
+- **Actions:** prioritize domains with zero upstream artifacts or fewer than ten eligible samples. Pin immutable sources, review licenses, deduplicate by hash and lineage, then analyze through bounded static pipelines.
 
-## Session completion checklist
+## P3 — Parser, provenance and workflow follow-ups
 
-- [ ] PR head/base and CI state refreshed.
-- [ ] Current manifest counts recomputed.
-- [ ] No unsupported status claims added.
-- [ ] All meaningful changes have focused tests.
-- [ ] Exact validation output and commit recorded.
-- [ ] `STATE.json` updated.
-- [ ] Queue statuses updated.
-- [ ] Execution log appended.
-- [ ] Fresh-session handoff remains accurate.
+### NQ-012 — Independent ATNF PSRCAT parser oracle
+- **Status:** implemented and validated in prior preview — ten ATNF records produced ten agreeing independent line-state/regex comparisons. Fresh live refresh still pending.
 
-## Additional follow-up tasks
+### NQ-013 — Zenodo CSV parser normalization
+- **Status:** implemented and validated in prior preview — blank-header normalization; ten Zenodo records agreed. Fresh live refresh still pending.
 
-### NQ-012 — Add independent ATNF PSRCAT parser oracle
-- **Status:** implemented and validated — independent line-state/regex parser added; ten ATNF records produced ten agreeing oracle comparisons in live refresh run 49657601973.
-- **Actions:** inspect the ATNF PSRCAT text/database format and the existing acquisition parser. Implement a genuinely independent parser path (not a wrapper around the same parser) and compare normalized record IDs/selected fields for the ten acquired records. Keep source-license status unknown until terms are reviewed.
-- **Acceptance:** ten deterministic record comparisons with explicit agree/disagree/inconclusive states and regression fixtures.
+### NQ-014 — Full CI dependency and matrix
+- **Status:** zstandard pinned in CI; PR #56 matrix run `49662433548` pending.
 
-### NQ-013 — Verify live Zenodo CSV parser correction
-- **Status:** implemented and validated — blank-header normalization passed; ten Zenodo records agree in live refresh run 49657601973.
-- **Branch:** `research/continuity-20261216`
-- **Changes:** normalize pandas `Unnamed: N` labels to empty header names before comparing with stdlib `csv.DictReader`; add a regression test for a blank first header; correct the test fixture to contain actual newline-delimited rows.
-- **Acceptance:** focused unit test and live refresh workflow pass; all ten Zenodo row comparisons agree against the same pinned source snapshot; artifact confirms snapshot hash unchanged.
-- **Do not:** import the previous ten disagreeing rows as qualified evidence.
-
-### NQ-014 — Re-run full CI with zstandard
-- **Status:** pending — run 49657601888 was cancelled; rerun after the branch stabilizes.
-- **Change:** `.github/workflows/ci.yml` installs `zstandard>=0.23.0` for the Python regression matrix.
-- **Acceptance:** all Python 3.10/3.11/3.12 full regression jobs pass collection and execution; investigate any new failures.
-
-### NQ-015 — Persist or explicitly retain the validated live-data preview
-- **Status:** preview validated; checked-in manifest intentionally unchanged
-- **Evidence:** run `49657601973`, artifact `16933709590`; 40 records, 40 oracle agreements, 10 license-verified and 30 unknown; 242-row preview, 4/45 qualified.
-- **Actions:** retain the preview artifact and its source snapshots. Before importing into the checked-in manifest, decide whether one Zenodo source family is sufficient for the current `binary_alloys` qualification policy or require independent source-family diversity.
-- **Acceptance:** any eventual import is a reviewed commit with the exact artifact/manifest digest and a fresh checked-in-manifest audit.
-- **Do not:** treat 30 unknown-license records as training-eligible or silently claim cross-source coverage from the ten alloy rows.
+### NQ-015 — Persist or import live-data preview
+- **Status:** preview-only; checked-in manifest unchanged. Previous 40-record batch was accepted under old 4/45 policy but is superseded by three-family gate; latest batch failed 10 Gaia oracle checks. No import.
 
 ### NQ-016 — Per-domain analyzer revision governance
-- **Status:** implemented; schema/auditor validation passed
-- **Change:** optional `domains[].analysis_revision` override; root revision remains the default. Four live-data domains pin to `03e1a84fd83b4c5b68ab4e16c464927163f4cb10`; binary analysis retains root pin `85e9a48e83dedf60c448eb2cf2f036573060813e`.
-- **Acceptance:** every evidence run must match its domain's resolved pin; metadata-only manifest changes must not invalidate unrelated domains.
+- **Status:** implemented. Scope workflow must honor domain pins, then root manifest pin; it must not globally override with the current workflow SHA.
 
 ### NQ-017 — Harden VizieR source acquisition
-- **Status:** implemented and unit-tested
-- **Change:** reject HTTP-200 error VOTables and empty VizieR tables; retry with bounded backoff and official CDS/NAO mirrors; write valid newline-terminated partial JSON.
-- **Evidence:** fetch-helper tests passed in live workflow run `49657601973`; that successful acquisition used the primary VizieR URL.
-- **Acceptance:** retain the error-body and empty-table fallback tests; do not count empty/metadata-only responses as acquired data.
+- **Status:** implemented; parser tests pass. Fetch helper has bounded retries, official mirrors and response validation.
 
+### NQ-018 — Preserve per-domain analyzer pins in scope audit
+- **Status:** implemented and validated — PR #54; run `49660573784` reports 3/45 and 42 pending.
+
+### NQ-019 — Enforce independent source-family diversity
+- **Status:** implemented and merged in PR #53. All 45 domains require at least three distinct eligible source families; real evidence requires `lineage.source_family_id`.
+- **Effect:** ten licensed alloy records from one Zenodo family do not qualify; old 4/45 preview is superseded.
+
+### NQ-020 — Repair analyzer workflow shell continuations
+- **Status:** implemented and validated — PR #54. PE/Mach-O/.NET 30/30 with 50 oracle agreements; XEX2 10/10 static parses.
+
+### NQ-021 — Correct VizieR parser test fixture escapes
+- **Status:** implemented and merged in PR #55. The parser tests passed before the acquisition-stage failure.
 
 ### NQ-022 — Make Gaia acquisition a testable, single-path operation
-- **Status:** implemented in PR #56; validation pending.
-- **Root cause:** the live script retained the original Gaia mirror-fetch block and appended a second loop over an undefined `gaia_sources` variable. VizieR tests passed, but acquisition failed with `NameError`.
-- **Change:** move fetch/parse/record-add logic into `collect_gaia_records()`; use the existing bounded mirror-aware fetch helper and preserve source snapshot URL/hash metadata.
-- **Tests:** ten-row success, provenance propagation and fewer-than-ten rejection are covered without network access.
-- **Acceptance:** focused tests and the full live refresh workflow pass; inspect the artifact and require 40 rows, source hashes, parser agreements, and the three-family preview gate.
+- **Status:** implemented in PR #56; validation pending. `collect_gaia_records()` uses the existing bounded mirror-aware fetch helper, strict TSV parser, ten-row minimum and source snapshot provenance.
+- **Root cause addressed:** duplicate top-level Gaia code referenced undefined `gaia_sources`.
+
+### NQ-023 — Normalize padded Gaia source IDs in independent oracle
+- **Status:** implemented in PR #56; rerun `49662433564` in progress.
+- **Root cause:** VizieR pads `Source` values with leading spaces; pandas retained them while the acquisition parser stripped them, producing ten false disagreements.
+- **Fix:** compare `frame['Source'].astype(str).str.strip()` against the normalized record ID; add a regression test using a padded VizieR TSV row.
+- **Acceptance:** 40/40 independent parser agreements, all source hashes verified, preview audit 3/45, no checked-in import.
+
+## Session completion checklist
+- [ ] Refresh PR #56 head/base and Actions state.
+- [ ] Confirm live refresh rerun and inspect artifact contents.
+- [ ] Confirm full CI and ground-truth workflows have final conclusions.
+- [ ] Recompute current manifest counts and audit output.
+- [ ] No unsupported status claims added.
+- [ ] `STATE.json`, queue, execution log and fresh-session handoff updated.
