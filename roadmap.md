@@ -311,8 +311,8 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Ten Intel HEX, ten Motorola S-record, ten UF2, and ten DTB fixtures were generated. All 40 were routed through Morrow's static firmware parsers. GNU objcopy independently round-tripped the 20 Intel HEX/S-record fixtures; dtc independently parsed/decompiled all ten DTB fixtures. UF2 currently has parser/regression validation but no second independent oracle in this batch.
 - Ten JVM classfiles and ten JARs were generated with JDK 21. Morrow parsed all ten classfiles and all ten JARs; JAR inspection is bounded, validates CRCs, and does not extract or execute members.
 - Ten ELF shared libraries were generated and analyzed by Morrow; readelf independently confirmed the ELF ET_DYN type.
-- Ten COFF objects and ten static archives were generated. Dedicated parsers and regression tests are present; actual-corpus differential qualification remains pending.
-- Ten universal Mach-O object containers were generated with x86_64 and arm64 slices; file(1) confirms two-architecture universal containers. Morrow's per-slice differential validation remains pending.
+- Ten COFF objects and ten static archives were generated and parsed by Morrow. Each COFF fixture parsed as x86_64 with six sections and sixteen symbols; each archive parsed with one COFF member. Independent deep differential qualification remains pending.
+- Ten universal Mach-O object containers were generated with x86_64 and arm64 slices; Morrow identifies two slices (ARM64 and x86_64) in all ten, and file(1) independently confirms universal containers. Per-slice offset/size differential review remains pending.
 - Ten DOS COM-style raw images and ten PIC code fragments were generated. COM remains an extension-hinted, low-confidence candidate because the format has no identifying magic; raw PIC fragments still require an explicit architecture/mode and a dedicated analyzer.
 - Third-party binaries and generated artifacts remain outside Git. Repository changes contain analyzers, tests, and capability evidence rather than bulk executable files.
 
@@ -326,9 +326,9 @@ The catalog validator and regression tests pass; each capability has an explicit
 - Added a low-confidence COM candidate path based only on an explicit .com filename hint. It is not a definitive file-type detector.
 
 ### Regression evidence
-- Focused test set before the latest COM-hint addition: **289 passed**, with one expected duplicate-ZIP fixture warning.
-- New COM candidate tests have been added after that run and still require a rerun.
-- The previous taxonomy checkpoint's full suite baseline was 1,327 passed, 8 skipped, and 129 subtests. A full post-implementation suite result is not yet recorded.
+- Full post-implementation suite: **1,618 passed, 8 skipped, 2 expected duplicate-ZIP warnings, and 129 subtests passed** in 192.06 seconds.
+- COM candidate tests were included in the full passing suite; the real ten-file COM corpus remains extension-hint-only and is not treated as definitively identified.
+- Previous taxonomy checkpoint baseline: 1,327 passed, 8 skipped, and 129 subtests. The current full-suite result supersedes that baseline.
 - Ten-sample batches are smoke-test evidence, not format qualification. No universal reverse-engineering or zero-day-detection claim is implied.
 
 ### Next execution order
