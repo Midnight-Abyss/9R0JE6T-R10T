@@ -13,10 +13,10 @@
   "comparison_at_snapshot": {
     "base": "main",
     "head": "research/alloy-source-validation-20261216",
-    "ahead_by": 15,
+    "ahead_by": 20,
     "behind_by": 1,
-    "changed_files": 10,
-    "last_observed_head_sha": "af4f2f0be5d080fca36a923b010581051be061dd",
+    "changed_files": 11,
+    "last_observed_head_sha": "f069be2d9a03ba131a361c50783c0abc12c68234",
     "refresh_before_use": true
   },
   "manifest": {
@@ -119,7 +119,8 @@
           "fetch_validation": "success",
           "merge_guards": "success"
         },
-        "acquisition": "in_progress",
+        "acquisition": "completed",
+        "current_step": "create typed per-record evidence and independent parser comparisons",
         "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
       }
     },
@@ -199,8 +200,13 @@
       "status": "Windows PE corpus job rerun required",
       "follow_up": {
         "pr": 61,
-        "run_id": 49665349220,
-        "status": "queued"
+        "run_id": 49667389372,
+        "status": "success",
+        "platforms": [
+          "windows-pe",
+          "linux-elf",
+          "macos-macho"
+        ]
       }
     },
     "windows_worker_broken_pipe": {
@@ -254,7 +260,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "PR #61 head af4f2f0be5d080fca36a923b010581051be061dd at last observation; branch is one commit behind main. Refresh head, compare and Actions before acting.",
+  "source_of_truth_note": "PR #61 current head f069be2d9a03ba131a361c50783c0abc12c68234. It is one commit behind main. Live run 49667389515 has completed acquisition and is generating per-record evidence; refresh before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -274,8 +280,8 @@
     "draft": true,
     "base": "main",
     "head_branch": "research/alloy-source-validation-20261216",
-    "head_sha": "af4f2f0be5d080fca36a923b010581051be061dd",
-    "checks": "offline tests passed; 60-row live acquisition in progress; ground-truth jobs in progress"
+    "head_sha": "f069be2d9a03ba131a361c50783c0abc12c68234",
+    "checks": "all offline tests passed; live evidence generation in progress; ground truth all three platforms passed"
   },
   "merged_pull_requests": [
     {
