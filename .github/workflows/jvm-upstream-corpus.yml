@@ -52,8 +52,9 @@ jobs:
       - name: Enforce artifact manifest acceptance
         run: |
           python - <<'PY'
-          import json, pathlib
-          manifest = json.loads(pathlib.Path("${RUNNER_TEMP}/morrow-jvm-upstream-corpus/manifest.json").read_text())
+          import json, os, pathlib
+          manifest_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "morrow-jvm-upstream-corpus" / "manifest.json"
+          manifest = json.loads(manifest_path.read_text())
           counts = manifest["counts"]
           assert counts["jvm_jar_upstream_binary"] == 10
           assert counts["jvm_class_upstream_binary"] == 10
