@@ -1,3 +1,13 @@
+## 2026-12-16 — Post-merge main verification and workflow gate reconciliation
+
+- **Main SHA:** `6dae01670192d4a9fb14d86d7b19522ee5963d10` (PR #66 merged; draft PR #67 carries the six-domain gate correction). Checked-in typed evidence audit run `49748909734` passed: 222 rows, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class and JVM JAR), 40 pending.
+- **Live-domain refresh:** run `49748909763` acquired 60 rows, produced 60/60 independent parser-oracle agreements and a 282-row preview. The preview audit passed at **6/45** (five checked-in domains plus preview-qualified `binary_alloys`); 30 records were CC-BY-4.0 verified and 30 remained unknown-license; 20 alloy records carried source structures from three families. Artifact `16974978785`, SHA-256 `a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f`. The workflow failed only because its final assertion still expected four domains. The pinned OQMD fallback was used and SHA-256 verified: `11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`. No live rows were imported.
+- **Gate correction:** live workflow acceptance is updated in this documentation branch to expect six qualified domains after the JVM import plus preview-qualified alloy domain. A fresh run is required before marking the workflow successful.
+- **Assemblage ELF:** run `49748909668` failed; `HF_TOKEN` was blank and the immutable `index.jsonl` fetch returned HTTP 404 for revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`. Ten fetch attempts failed; no ELF sample was analyzed. Read-scoped repository Actions secret remains required.
+- **iOS:** run `49748909764` built both device and Simulator ARM64 static libraries, but simulator boot was cancelled. XCFramework assembly and Swift API integration were skipped; iOS is not qualified.
+- **Ground truth:** run `49748909778` passed Windows PE, Linux ELF and macOS Mach-O compiled corpus qualification. Real-world corpus reanalysis `49748909768` and XEX2 reanalysis `49748909738` passed.
+- **Readiness:** no formal TRL; fine-tuning remains disabled. Next work: rerun the corrected six-domain live gate, resolve HF_TOKEN, complete iOS simulator integration, implement spglib-backed alloy matching, and acquire more licensed upstream samples for the remaining domains.
+
 ## 2026-12-16 — Alloy lineage, JVM upstream corpus and typed-ledger import merged
 
 - **Main checkpoint:** `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`. PR #63 merged at `e2c37f7222f3f71458e73cfc051a5350e9584320`; PR #64 at `434c10bd1a7d5f15de4394f7503008fb92eeb595`; PR #65 at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
