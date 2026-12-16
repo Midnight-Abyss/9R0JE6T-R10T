@@ -1001,8 +1001,9 @@ class EBPFAnalyzer:
             "has_btf_ext": btf_ext is not None,
             "has_core_relocations": bool(btf_ext and btf_ext.get("core_relocations")),
             "has_maps_section": ".maps" in section_blobs,
-            "has_btf_map_definitions": map_definitions.get("map_count", 0) > 0,
+            "has_btf_map_definitions": any(item.get("definition_type_id") is not None for item in map_definitions.get("maps", [])),
             "has_inner_map_candidates": any(item.get("inner_map_candidates") for item in map_definitions.get("maps", [])),
+            "map_metadata_status": map_definitions.get("status"),
             "has_license_section": bool(bpf_license),
             "has_rodata": ".rodata" in section_blobs,
             "has_data": ".data" in section_blobs,
@@ -1021,5 +1022,5 @@ class EBPFAnalyzer:
             "btf_ext": btf_ext,
             "map_definitions": map_definitions,
             "execution_performed": False,
-            "analysis_mode": "static_elf_instruction_btf_core_relocation_analysis",
+            "analysis_mode": "static_elf_instruction_btf_core_map_analysis",
         }
