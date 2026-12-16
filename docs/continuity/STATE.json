@@ -65,12 +65,12 @@
       "policy_minimum_source_families": 3
     },
     "live_preview": {
-      "rows": 262,
-      "current_policy_qualified": 4,
+      "rows": 282,
+      "current_policy_qualified": 6,
       "total_domains": 45,
-      "pending": 41,
-      "last_run_id": 49745469606,
-      "result": "success_preview_acceptance",
+      "pending": 39,
+      "last_run_id": 49748909763,
+      "result": "preview_audit_passed_but_final_workflow_gate_failed_on_stale_expected_count_4",
       "preview_only": true,
       "not_imported": true,
       "records_acquired": 60,
@@ -82,14 +82,19 @@
       },
       "structure_bearing_alloy_records": 20,
       "alloy_source_families": 3,
-      "artifact_id": 16973928886,
-      "artifact_sha256": "85855759e90a01fec0be207c09045a94a05dcd92970f35b6986b7100977df17e",
-      "analysis_revision": "b289f7eb4c3847fe4c22ebaedf21689a7969a472",
+      "artifact_id": 16974978785,
+      "artifact_sha256": "a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f",
+      "analysis_revision": "e69497bfd140d41ef67c3b71c3adcfa8dc4b718e",
       "coordinate_conventions": {
         "jarvis": "Cartesian",
         "oqmd": "fractional"
       },
-      "acceptance": "60/60 parser-oracle agreements; 20/20 structure-bearing JARVIS/OQMD records; 30 CC-BY-4.0 verified and 30 unknown-license records; 4/45 preview domains; no typed-ledger import; exact-source fingerprints are not symmetry-normalized."
+      "oqmd_fallback": {
+        "used": true,
+        "artifact_id": 16974105272,
+        "sha256": "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+      },
+      "acceptance": "Preview audit itself passed at 6/45 (five checked-in domains plus preview-qualified binary_alloys), 282 rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license records. Workflow failed only because a stale assertion expected four domains. No live rows imported. Workflow gate updated to expect six; rerun pending."
     }
   },
   "fine_tuning": {
@@ -105,24 +110,29 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49745469606,
-        "result": "success_preview_acceptance",
+        "run_id": 49748909763,
+        "result": "failure_stale_expected_qualified_domain_count",
+        "actual_preview_ready_domains": 6,
+        "expected_by_stale_gate": 4,
         "records_acquired": 60,
         "oracle_agreements": 60,
         "oracle_disagreements": 0,
+        "preview_rows": 282,
         "license_status": {
           "verified": 30,
           "unknown": 30
         },
-        "preview_rows": 262,
-        "preview_qualified_domains": 4,
-        "alloy_structure_records": 20,
+        "structure_records": 20,
         "alloy_source_families": 3,
-        "artifact_id": 16973928886,
-        "artifact_sha256": "85855759e90a01fec0be207c09045a94a05dcd92970f35b6986b7100977df17e",
-        "analysis_revision": "b289f7eb4c3847fe4c22ebaedf21689a7969a472"
+        "artifact_id": 16974978785,
+        "artifact_sha256": "a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f",
+        "oqmd_fallback": {
+          "used": true,
+          "artifact_id": 16974105272,
+          "sha256": "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+        }
       },
-      "status": "preview acceptance passed; no live rows imported into typed v2 ledger."
+      "status": "preview audit passed at 6/45; workflow failed only due stale expected-four assertion. Workflow updated to six-domain gate in docs branch; rerun required."
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -145,10 +155,13 @@
       "path": ".github/workflows/assemblage-elf-reanalysis.yml",
       "last_run": {
         "run_id": 49748909668,
-        "result": "in_progress",
-        "previous_blocker": "HF_TOKEN was blank in run 49660573995; current main reanalysis started after PR merges."
+        "result": "failure",
+        "hf_token_present": false,
+        "index_revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
+        "failed_samples": 10,
+        "error": "HTTP 404 EntryNotFoundError for index.jsonl; no ELF sample analyzed."
       },
-      "status": "post-merge reanalysis in progress; do not assume token access or sample qualification until final output is checked."
+      "status": "blocked; HF_TOKEN remains blank and pinned index retrieval failed; no sample qualification."
     },
     "scope_evidence_audit": {
       "path": ".github/workflows/scope-evidence-audit.yml",
@@ -191,14 +204,14 @@
     "ground_truth_corpus": {
       "last_run": {
         "run_id": 49748909778,
-        "result": "in_progress",
-        "platforms": [
-          "macos-macho",
-          "linux-elf",
-          "windows-pe"
-        ]
+        "result": "success",
+        "platforms": {
+          "linux_elf": "success",
+          "macos_macho": "success",
+          "windows_pe": "success"
+        }
       },
-      "status": "post-merge ground-truth corpus qualification in progress."
+      "status": "post-merge ground-truth corpus qualification passed on Linux ELF, macOS Mach-O and Windows PE."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -226,10 +239,14 @@
     "ios_native_qualification": {
       "last_run": {
         "run_id": 49748909764,
-        "result": "in_progress",
-        "platform": "iOS device and Simulator ARM64"
+        "result": "cancelled_at_simulator_boot",
+        "device_static_library": "success",
+        "simulator_static_library": "success",
+        "simulator_boot": "cancelled",
+        "xcframework": "skipped",
+        "swift_api_integration": "skipped"
       },
-      "status": "post-merge iOS native qualification in progress."
+      "status": "partial: device and simulator static libraries built; simulator boot cancelled, so XCFramework and Swift API integration were not qualified."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -285,7 +302,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Repository state after PRs #63/#64/#65: typed ledger has 222 rows and 5/45 qualified domains; 45x10 evidence total is 533; live alloy refresh remains preview-only; JVM upstream corpus is imported and qualified. Refresh Actions before relying on in-progress run statuses.",
+  "source_of_truth_note": "Main e69497bfd140d41ef67c3b71c3adcfa8dc4b718e: 222 typed evidence rows, 5/45 checked-in qualified domains, 533 domain-appropriate 45x10 evidence units. Latest live preview audit was 6/45 but workflow failed a stale expected-four assertion; no live rows imported. Workflow gate updated to six in docs branch; rerun pending. Assemblage ELF remains blocked by blank HF_TOKEN; iOS static libraries built but simulator boot cancelled.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
