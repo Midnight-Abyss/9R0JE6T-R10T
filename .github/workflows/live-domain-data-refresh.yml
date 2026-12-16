@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - research/live-corpus-20261216
+      - research/alloy-source-validation-20261216
       - research/continuity-20261216
     paths:
       - "scripts/acquire_live_domain_data.py"
