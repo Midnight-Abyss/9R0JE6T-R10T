@@ -459,7 +459,7 @@ def main() -> int:
     manifest = acquire(args.output_dir)
     print(json.dumps({
         "counts": manifest["counts"],
-        "source_families": sorted({item["source_family_id"] for item in manifest["evidence"]}),
+        "source_families": sorted({item["lineage"]["source_family_id"] for item in manifest["evidence"]}),
         "analysis_revision": manifest["analysis_revision"],
         "execution_performed": False,
         "manifest": str(args.output_dir / "manifest.json"),
