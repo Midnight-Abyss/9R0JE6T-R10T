@@ -817,7 +817,7 @@ class EBPFAnalyzer:
             if len(exact) > 1 or len(candidates) > 1:
                 return None, "ambiguous_target_type"
             if not candidates:
-                return None, "target_type_not_found"
+                return None, "target_type_graph_truncated" if target_graph.get("truncated") else "target_type_not_found"
             return candidates[0], None
 
         def reference_id(node, role):
@@ -882,6 +882,8 @@ class EBPFAnalyzer:
                 return matches[0], None
             if len(matches) > 1:
                 return None, "ambiguous_target_field"
+            if node.get("details", {}).get("members_truncated"):
+                return None, "target_member_list_truncated"
             return None, "target_field_not_found"
 
         def resolve_field_path(local_root, target_root, access):
@@ -968,6 +970,9 @@ class EBPFAnalyzer:
                     return None
                 target_names = {value.get("name") for value in target_values}
                 return all(value.get("name") in target_names for value in local_values)
+            if local_kind == "FWD":
+                expected = "STRUCT" if local_node.get("details", {}).get("forward_declaration_kind") == "struct" else "UNION"
+                return target_kind == expected
             if local_kind != target_kind:
                 return False
             local_name, target_name = local_node.get("name") or "", target_node.get("name") or ""
@@ -993,9 +998,9 @@ class EBPFAnalyzer:
                 right_members = target_node.get("details", {}).get("members") or []
                 if local_node.get("details", {}).get("members_truncated") or target_node.get("details", {}).get("members_truncated"):
                     return None
-                for left_member in left_members:
+                for member_index, left_member in enumerate(left_members):
                     right_member, error = member_by_name(
-                        target_node, left_member.get("name") or "", left_members.index(left_member)
+                        target_node, left_member.get("name") or "", member_index
                     )
                     if error:
                         return False
@@ -1035,6 +1040,8 @@ class EBPFAnalyzer:
         counts = Counter()
         diagnostics = []
         for relocation in relocations:
+            if not isinstance(relocation, dict):
+                raise TypeError("each CO-RE relocation must be a dictionary")
             kind = relocation.get("kind", "UNKNOWN")
             local_type_id = int(relocation.get("type_id", 0))
             local_node = local_nodes.get(local_type_id)
@@ -1095,9 +1102,7 @@ class EBPFAnalyzer:
                     elif kind == "FIELD_BYTE_OFFSET":
                         record.update({"status": "resolved", "value": path["offset_bits"] // 8})
                     elif kind == "FIELD_BYTE_SIZE":
-                        member = path.get("target_member") or {}
-                        bitfield_size = int(member.get("bitfield_size", 0))
-                        size = (bitfield_size + 7) // 8 if bitfield_size else type_size(
+                        size = type_size(
                             target_nodes, int((path.get("target_terminal") or {}).get("id", 0))
                         )
                         if size is None:
@@ -1145,12 +1150,16 @@ class EBPFAnalyzer:
                 diagnostics.append(f"{kind} at {record['section']}+{record['instruction_offset']}: {record['reason']}")
             results.append(record)
 
-        status = "complete" if counts["unresolved"] == 0 else "partial"
+        if local_graph.get("truncated"):
+            diagnostics.append("Local BTF type graph is truncated; unresolved local types or paths may be omitted.")
+        if target_graph.get("truncated"):
+            diagnostics.append("Target BTF type graph is truncated; missing candidates cannot be treated as definitively absent.")
+        status = "complete" if counts["unresolved"] == 0 and not local_graph.get("truncated") and not target_graph.get("truncated") else "partial"
         return {
             "status": status,
             "matching_mode": "conservative_structural_subset",
-            "local_type_count": local_graph.get("type_count"),
-            "target_type_count": target_graph.get("type_count"),
+            "local_type_count": local_btf.get("type_count"),
+            "target_type_count": target_btf.get("type_count"),
             "pointer_size": pointer_size,
             "relocation_count": len(results),
             "resolved_count": counts["resolved"],
