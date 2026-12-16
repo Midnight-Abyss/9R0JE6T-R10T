@@ -41,6 +41,7 @@ class AlloySourceSelectionTests(unittest.TestCase):
         self.assertEqual(payload["spacegroup"], "221")
         self.assertEqual(payload["structure_fingerprint_kind"], "exact_source_representation_not_symmetry_normalized")
         self.assertEqual(len(payload["structure_representation_sha256"]), 64)
+        self.assertTrue(payload["structure_representation"]["coordinates_are_fractional"])
         self.assertIsNone(MODULE.jarvis_binary_payload({**row, "ehull": 0.5}))
         self.assertIsNone(MODULE.jarvis_binary_payload({**row, "atoms": {"elements": ["Fe", "O"]}}))
 
