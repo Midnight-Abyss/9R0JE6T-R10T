@@ -106,6 +106,8 @@ jobs:
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"])
           evidence = json.loads((root / "live-domain-evidence.json").read_text())
+          live_records = [json.loads(line) for line in (root / "morrow-live-domain" / "live_domain_samples.jsonl").read_text().splitlines() if line.strip()]
+          alloy_structure_records = sum(1 for row in live_records if row.get("domain") == "binary_alloys" and row.get("payload", {}).get("structure_representation_sha256"))
           merge = json.loads((root / "live-domain-merge-summary.json").read_text())
           audit = json.loads((root / "live-domain-preview-audit.json").read_text())
           outcomes = collections.Counter(
@@ -127,10 +129,11 @@ jobs:
           assert merge["added"] + merge["skipped_identical"] == 60, "expected_60_live_rows"
           assert merge["preview_record_count"] == 262, "unexpected_preview_ledger_size"
           assert evidence["record_count"] == 60, "expected_60_live_evidence_rows"
+          assert alloy_structure_records == 20, f"expected_20_alloy_structure_records:{alloy_structure_records}"
           assert outcomes == {"agree": 60}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
           assert licenses == {"unknown": 30, "verified": 30}, f"unexpected_license_counts:{dict(licenses)}"
           assert merge["fine_tuning_allowed"] is False, "fine_tuning_must_remain_disabled"
-          print("Preview accepted: 60 records, 60 oracle agreements, 30 license-verified; binary_alloys has three independent source families. No repository mutation performed.")
+          print("Preview accepted: 60 records, 60 oracle agreements, 30 license-verified; binary_alloys has three independent source families and 20 source structure representations. No repository mutation performed.")
           PY
       - name: Upload raw snapshots and qualification evidence
         if: always()
