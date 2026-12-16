@@ -746,6 +746,7 @@ class EBPFAnalyzer:
         target_btf: Dict | None,
         relocations: List[Dict],
         pointer_size: int | None = None,
+        target_byteorder: str | None = None,
     ) -> Dict:
         if not isinstance(local_btf, dict):
             raise TypeError("local_btf must be a parsed BTF dictionary")
@@ -767,6 +768,8 @@ class EBPFAnalyzer:
             raise EBPFFormatError("CO-RE relocation result budget exceeded")
         if pointer_size is not None and pointer_size not in (4, 8):
             raise ValueError("pointer_size must be 4, 8 or None")
+        if target_byteorder not in (None, "little", "big"):
+            raise ValueError("target_byteorder must be little, big or None")
 
         def index_types(btf: Dict):
             graph = btf.get("type_graph") or {}
@@ -949,6 +952,46 @@ class EBPFAnalyzer:
                 "target_terminal": target_current,
                 "local_member": last_local_member,
                 "target_member": last_target_member,
+            }, None
+
+        def field_layout(path):
+            terminal = path.get("target_terminal") or {}
+            terminal_id = int(terminal.get("id", 0))
+            member = path.get("target_member") or {}
+            bitfield_size = int(member.get("bitfield_size", 0))
+            offset_bits = int(path.get("offset_bits", 0))
+            if bitfield_size <= 0:
+                size = type_size(target_nodes, terminal_id)
+                if size is None:
+                    return None, "target_field_size_unavailable"
+                return {
+                    "byte_offset": offset_bits // 8,
+                    "byte_size": size,
+                    "bitfield_size": 0,
+                    "lshift_u64": None,
+                    "rshift_u64": None,
+                }, None
+            byte_size = type_size(target_nodes, terminal_id)
+            if byte_size is None or byte_size <= 0:
+                return None, "target_bitfield_storage_size_unavailable"
+            byte_offset = (offset_bits // 8 // byte_size) * byte_size
+            while offset_bits + bitfield_size - byte_offset * 8 > byte_size * 8:
+                if byte_size >= 8:
+                    return None, "bitfield_exceeds_64_bit_storage"
+                byte_size *= 2
+                byte_offset = (offset_bits // 8 // byte_size) * byte_size
+            if target_byteorder == "little":
+                left_shift = 64 - (offset_bits + bitfield_size - byte_offset * 8)
+            elif target_byteorder == "big":
+                left_shift = (8 - byte_size) * 8 + (offset_bits - byte_offset * 8)
+            else:
+                left_shift = None
+            return {
+                "byte_offset": byte_offset,
+                "byte_size": byte_size,
+                "bitfield_size": bitfield_size,
+                "lshift_u64": left_shift,
+                "rshift_u64": 64 - bitfield_size,
             }, None
 
         def types_compatible(local_id: int, target_id: int, visited=None):
