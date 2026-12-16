@@ -87,3 +87,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Changes:** the auditor now recognizes versioned Figshare DOIs and api-snapshot-sha256:<digest> as immutable revisions. The live-data workflow records the actual checked-out commit. The preview merger may advance an affected domain's analysis pin only when its existing evidence list is empty; otherwise it fails closed and demands reanalysis.
 - **Tests:** added immutable-revision tests and preview pin-migration / no-invalidation tests. CSV oracle dispatch now has a filename-independent regression test.
 - **Acceptance:** latest workflow run must pass unit tests, acquisition, 60/60 independent oracles, source snapshot hashes, 30 eligible alloy records / three source families, and 4/45 preview audit. The checked-in 202-row manifest must remain unchanged.
+
+### NQ-025 — Review Windows worker pipe classification fix
+- **Status:** PR #62 remains open/draft. CI 49666452577, ground-truth 49666452591 and iOS qualification 49666452604 all passed.
+- **Acceptance:** inspect the complete PR #62 diff and keep it draft until the user explicitly authorizes merge. Main-branch CI rerun remains necessary after any eventual merge.
