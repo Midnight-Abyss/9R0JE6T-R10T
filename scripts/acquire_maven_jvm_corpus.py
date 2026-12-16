@@ -274,7 +274,7 @@ def make_evidence(
         "sha256": digest,
         "source": {
             "uri": source_uri,
-            "revision_or_release": coordinate,
+            "revision_or_release": coordinate.rsplit(":", 1)[-1],
             "repository": repository,
             "build_recipe": None,
             "toolchain": None,
