@@ -3,7 +3,7 @@
 **Snapshot:** 2026-12-16  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Current branch:** main  
-**Latest verified main SHA:** `ed496c8846965546ef10cca7db20c9455c17b9e2`  
+**Latest verified main SHA:** `4e341204e5bf4950cc020d5ca910875665be08ec`  
 **Latest merged PR:** #79 — BTF graph regression coverage and correct INT fixture encoding  
 **Open PRs at snapshot:** none  
 **Status:** active engineering; not production-ready; no formal TRL assigned.
@@ -22,13 +22,13 @@
 
 ## 2. Latest verified state
 
-- Main: `ed496c8846965546ef10cca7db20c9455c17b9e2`.
+- Main: `4e341204e5bf4950cc020d5ca910875665be08ec`.
 - PRs #67–#68 corrected live-preview gates and row-count assertions; #69–#70 added static eBPF instruction/BTF/CO-RE metadata analysis; #71–#73 repaired synthetic BTF fixtures; #74 fixed production NUL termination; #75–#77 refreshed continuity; #78 added bounded BTF type graph decoding; #79 added graph regression coverage and corrected signed-INT fixture encoding.
 - Typed evidence ledger: 222 rows across 45 domains; 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binaries, 10 compiled-upstream-source artifacts, 49 generated fixtures and 3 environment samples.
 - 45×10 ledger: 533 domain-appropriate units. This is not 533 upstream binaries.
 - Alloy live preview run `49751035226` passed: 60 records, 60/60 independent parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing alloy records, three source families, preview audit 6/45, 282 preview rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. **Preview-only; no live manifest import.**
-- Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. Fresh PR79/main rerun `49757636189` was still in progress at snapshot.
-- iOS run `49753452854` passed device and Simulator ARM64 builds, simulator boot, XCFramework assembly, Swift API integration and artifact upload. Fresh PR79 rerun `49757636023` was queued.
+- Ground-truth run `49757636189` passed Linux ELF, macOS Mach-O and Windows PE.
+- iOS run `49753452854` passed device and Simulator ARM64 builds, simulator boot, XCFramework assembly, Swift API integration and artifact upload. Fresh PR79 rerun `49757636023` was still in progress.
 - PR #74 repaired actual NUL-byte termination in BTF strings and eBPF license parsing. Post-merge main CI run `49755527159` passed Python 3.10/3.11/3.12 (2,033 passed, 19 skipped and 129 subtests per version), Rust/C, native builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance.
 - PR #78 added bounded BTF type graph decoding. Main run `49756893528` failed because the old synthetic signed-INT fixture encoded offset=32 and bit_size=1 for a four-byte integer. PR #79 corrected the fixture to signed=1, offset=0, bits=32 and added tests for recursive STRUCT/PTR edges, ARRAY references, bitfields, dangling IDs, signed ENUM64, full 24-bit vlen and graph detail bounds.
 - PR #79 CI run `49757606878` and post-merge main CI run `49757636249` were still running at this snapshot. All completed jobs were green; full Python regression suites and macOS x86_64 native build were not yet complete. Do not claim full CI success until both runs finish.
