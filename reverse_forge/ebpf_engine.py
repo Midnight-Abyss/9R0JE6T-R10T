@@ -185,8 +185,6 @@ class EBPFAnalyzer:
                 branch_count += 1
                 if branch_target < 0 or branch_target >= count:
                     warnings.append(f"branch target out of bounds at instruction slot {index}: {branch_target}")
-                elif branch_target in continuation_slots:
-                    warnings.append(f"branch target lands on LD_IMM64 continuation at instruction slot {branch_target}")
 
             if operation == "CALL":
                 if src == 0:
@@ -238,6 +236,10 @@ class EBPFAnalyzer:
                 call_kind=call_kind, pseudo_source=pseudo_source, atomic_operation=atomic_operation,
             ))
             index += 1
+
+        for item in decoded:
+            if item.branch_target is not None and item.branch_target in continuation_slots:
+                warnings.append(f"branch target lands on LD_IMM64 continuation at instruction slot {item.branch_target}")
 
         # Build a bounded control-flow edge list over actual instruction starts.
         starts = [item.index for item in decoded]
@@ -439,7 +441,8 @@ class EBPFAnalyzer:
         for section in report.get("sections", []):
             name = section.get("name", "")
             size = int(section.get("raw_size", 0))
-            offset = int(str(section.get("raw_offset", "0")), 16)
+            raw_offset = section.get("raw_offset", 0)
+            offset = int(raw_offset, 16) if isinstance(raw_offset, str) else int(raw_offset)
             if offset < 0 or size < 0 or offset > len(data) or size > len(data) - offset:
                 raise EBPFFormatError(f"ELF section exceeds file bounds: {name}")
             if name in {".BTF", ".BTF.ext", ".maps", ".license", ".rodata", ".data", ".bss"} and size:
