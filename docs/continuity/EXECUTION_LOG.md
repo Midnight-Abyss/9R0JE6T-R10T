@@ -1,3 +1,10 @@
+## 2026-12-16 — PR #93 iOS qualification passed
+
+- **iOS run:** `49848966514` completed successfully: device and Simulator ARM64 static libraries, simulator boot, archive/exported C ABI checks, XCFramework assembly, Swift API integration tests and artifact upload all passed.
+- **PR #93 status:** full CI `49848966703`, ground-truth `49848966568` and iOS `49848966514` all passed. PR #93 remains open; no merge was performed and no post-merge main CI is claimed.
+- **Docs:** refreshed state, next-action queue, both continuation handoffs, session-start prompt, eBPF gap and TRL baseline to record the iOS success. Documentation PR #94 remains open and its own iOS workflow is running.
+- **Next:** obtain explicit merge authorization for PR #93; after merge, verify main CI and update continuity. Continue with independent CO-RE differential oracles, bounded abstract-state analysis and licensed upstream eBPF acquisition.
+
 ## 2026-12-16 — PR #93 CI passed; iOS qualification still running
 
 - **PR #93:** run `49848966703` completed successfully. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped, 129 subtests. Clean wheel/sdist checks, Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O real-binary qualification and Windows worker containment passed. Release Evidence & Provenance was skipped for pull_request events by workflow design.
