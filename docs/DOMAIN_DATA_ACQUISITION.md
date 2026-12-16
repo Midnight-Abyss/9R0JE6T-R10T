@@ -119,6 +119,8 @@ The live alloy acquisition now retains the source structure representation along
 
 **Critical limitation:** these are exact source-representation hashes, not symmetry-normalized crystallographic fingerprints. They do not detect equivalent structures represented with different unit cells, origins, axis permutations, fractional-coordinate conventions or symmetry settings. The OQMD provider duplicate reference is useful within OQMD, but does not independently prove cross-provider equivalence. The OQMD structure fields are covered by the same immutable response snapshot SHA-256 as the associated metadata. Do not claim cross-source structural deduplication is complete. A later, separately tested crystallographic normalization/matching stage (e.g. spglib standardization with pinned tolerances and conservative inconclusive handling) is required.
 
+The OQMD endpoint returned HTTP 502 across repeated attempts in runs `49743241074` and `49744187419`. A prior successful run `49743125781` acquired the exact 1,000-row QMPY response with structure fields; its raw snapshot SHA-256 is `11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`. Draft PR #63 adds an optional fallback to that prior GitHub Actions artifact (`16974105272`, run `49743125781`), but only after an upstream fetch error and only after verifying this exact SHA-256. The fallback is time-limited by the artifact retention date (2026-12-30); it is not a substitute for a fresh upstream snapshot when OQMD is healthy.
+
 The acquisition change is under draft PR #63. It does not import live rows into the checked-in evidence manifest and does not enable fine-tuning.
 
 Provider references:
