@@ -172,10 +172,27 @@
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
-      "pr79_run": {
-        "run_id": 49757606878,
+      "pr83_run": {
+        "run_id": 49760430834,
         "result": "success",
-        "note": "All required PR jobs passed; Release Evidence & Provenance skipped for pull_request event."
+        "python_versions": {
+          "3.1": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "release_evidence_provenance": "skipped_for_pull_request_event"
       },
       "main_push_run": {
         "run_id": 49760594313,
@@ -225,7 +242,7 @@
     },
     "ios_native_qualification": {
       "last_success": {
-        "run_id": 49753452854,
+        "run_id": 49760593542,
         "result": "success",
         "device_static_library": "success",
         "simulator_static_library": "success",
