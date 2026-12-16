@@ -393,8 +393,10 @@ def test_btf_map_definitions_decode_hash_map_type_key_value_and_bounds():
     assert map_record["name"] == "my_map"
     assert map_record["map_type"] == {"id": 1, "name": "HASH"}
     assert map_record["max_entries"] == 1024
-    assert map_record["key_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved"}
-    assert map_record["value_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved"}
+    assert map_record["key_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved", "size_bytes": 4}
+    assert map_record["key_size"] == 4
+    assert map_record["value_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved", "size_bytes": 4}
+    assert map_record["value_size"] == 4
     assert map_record["section_bounds_valid"] is True
 
     truncated = E._extract_btf_map_definitions(btf, bytes(16))
