@@ -163,6 +163,7 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
             self.assertEqual(checks[0]["outcome"], "agree")
             self.assertTrue(record["payload"]["structure_representation_sha256"])
+            self.assertTrue(record["payload"]["structure_representation"]["coordinates_are_fractional"])
             self.assertEqual(record["payload"]["provider_duplicate_entry_id"], "122")
 
     def test_pandas_oracle_matches_zenodo_csv_record(self):
