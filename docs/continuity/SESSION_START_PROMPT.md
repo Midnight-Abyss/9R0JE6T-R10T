@@ -4,7 +4,7 @@ Continue engineering work in `Midnight-Abyss/Morrow`. The user expects implement
 
 ## Verified checkpoint — 2026-12-16
 
-- Main SHA: `5169f6d67ea1b11f0083b173478c6f3e8b4b5737`.
+- Main SHA: `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`.
 - PRs #67–#85 and #87 merged; PR #84 adds BTF map definition and map-in-map extraction.
 - PR #83 CI `49760430834` and post-merge main CI `49760594313` passed fully: 2,043 passed, 19 skipped and 129 subtests per Python version; native builds, PE/ELF/Mach-O, containment and Release Evidence & Provenance passed.
 - PR #84 previous run `49762338690` failed one assertion because the expected inner-map type descriptor omitted size_bytes=4; fixture corrected at `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` pending and main CI `49763384607` queued.
