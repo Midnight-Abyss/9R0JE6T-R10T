@@ -78,7 +78,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         return [
             {
                 "jid": f"JVASP-{index}", "formula": "".join(pair),
-                "atoms": {"elements": [pair[0], pair[1], pair[0]], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]]},
+                "atoms": {"elements": [pair[0], pair[1], pair[0]], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]], "cartesian": True},
                 "ehull": 0.01 + index / 1000,
                 "formation_energy_peratom": -0.2,
                 "optb88vdw_bandgap": 0.0, "spg": 225,
