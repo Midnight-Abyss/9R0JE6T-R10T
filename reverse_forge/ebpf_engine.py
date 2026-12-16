@@ -68,7 +68,8 @@ class EBPFAnalyzer:
         6: "ENUM", 7: "FWD", 8: "TYPEDEF", 9: "VOLATILE",
         10: "CONST", 11: "RESTRICT", 12: "FUNC", 13: "FUNC_PROTO",
         14: "VAR", 15: "DATASEC", 16: "FLOAT", 17: "DECL_TAG",
-        18: "TYPE_TAG", 19: "ENUM64",
+        18: "TYPE_TAG", 19: "ENUM64", 20: "LOC_PARAM",
+        21: "LOC_PROTO", 22: "LOCSEC",
     }
     CORE_RELO_KINDS = {
         0: "FIELD_BYTE_OFFSET", 1: "FIELD_BYTE_SIZE", 2: "FIELD_EXISTS",
@@ -325,6 +326,7 @@ class EBPFAnalyzer:
         cursor = type_start
         type_id = 1
         linkage_names = {0: "static", 1: "global", 2: "extern"}
+        location_flag_names = {1: "SIGNED", 2: "CONST", 4: "ADDR", 8: "REG", 16: "DEREF", 32: "OFFSET"}
 
         while cursor < type_end:
             if type_id > cls.MAX_BTF_TYPES or cursor + 12 > type_end:
@@ -338,6 +340,7 @@ class EBPFAnalyzer:
                 6: vlen * 8, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0,
                 12: 0, 13: vlen * 8, 14: 4, 15: vlen * 12,
                 16: 0, 17: 4, 18: 0, 19: vlen * 12,
+                20: 4 + vlen * 4, 21: vlen * 4, 22: vlen * 12,
             }
             if kind not in extra_sizes:
                 raise EBPFFormatError(f"unknown BTF type kind {kind} at type id {type_id}")
@@ -516,6 +519,54 @@ class EBPFAnalyzer:
                         details["values_truncated"] = True
                         graph_details_truncated = True
 
+            elif kind == 20:  # LOC_PARAM
+                location_flags = struct.unpack_from(prefix + "I", data, extra_cursor)[0]
+                values = []
+                for value_index in range(min(vlen, cls.MAX_BTF_GRAPH_ITEMS) if emit_node else 0):
+                    values.append(struct.unpack_from(prefix + "I", data, extra_cursor + 4 + value_index * 4)[0])
+                if emit_node:
+                    details["flags"] = location_flags
+                    details["flag_names"] = [name for bit, name in location_flag_names.items() if location_flags & bit]
+                    details["unknown_flag_bits"] = location_flags & ~sum(location_flag_names)
+                    details["values"] = values
+                    details["value_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["values_truncated"] = True
+                        graph_details_truncated = True
+            elif kind == 21:  # LOC_PROTO
+                location_param_ids = []
+                for parameter_index in range(vlen):
+                    parameter_type = struct.unpack_from(prefix + "I", data, extra_cursor + parameter_index * 4)[0]
+                    if emit_node and parameter_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        location_param_ids.append(parameter_type)
+                    add_reference(f"location_param[{parameter_index}]", parameter_type)
+                if emit_node:
+                    details["location_param_type_ids"] = location_param_ids
+                    details["location_param_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["location_params_truncated"] = True
+                        graph_details_truncated = True
+            elif kind == 22:  # LOCSEC
+                locations = []
+                for location_index in range(vlen):
+                    function_type, location_proto_type, offset = struct.unpack_from(
+                        prefix + "III", data, extra_cursor + location_index * 12
+                    )
+                    if emit_node and location_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        locations.append({
+                            "function_type_id": function_type,
+                            "location_proto_type_id": location_proto_type,
+                            "offset": offset,
+                        })
+                    add_reference(f"function[{location_index}]", function_type)
+                    add_reference(f"location_proto[{location_index}]", location_proto_type)
+                if emit_node:
+                    details["locations"] = locations
+                    details["location_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["locations_truncated"] = True
+                        graph_details_truncated = True
+
             if emit_node:
                 graph_nodes.append({
                     "id": type_id, "name": name, "name_offset": name_off,
@@ -534,6 +585,42 @@ class EBPFAnalyzer:
                 raise EBPFFormatError(
                     f"BTF type reference {referenced_type_id} exceeds type count {type_count}"
                 )
+
+        alias_kinds = {"TYPEDEF", "VOLATILE", "CONST", "RESTRICT", "TYPE_TAG"}
+        for node in graph_nodes:
+            if node["kind"] not in alias_kinds:
+                node["canonical_type"] = {
+                    "status": "self", "type_id": node["id"], "kind": node["kind"],
+                }
+                continue
+            current_id = node["id"]
+            visited = set()
+            resolution = None
+            while True:
+                if current_id in visited:
+                    resolution = {"status": "cycle", "type_id": current_id, "kind": None}
+                    break
+                visited.add(current_id)
+                current_node = graph_nodes[current_id - 1] if 0 < current_id <= len(graph_nodes) else None
+                if current_node is None:
+                    resolution = {"status": "target_not_emitted", "type_id": current_id, "kind": None}
+                    break
+                if current_node["kind"] not in alias_kinds:
+                    resolution = {"status": "resolved", "type_id": current_id, "kind": current_node["kind"]}
+                    break
+                next_reference = next(
+                    (item for item in current_node["references"] if item["role"] in ("qualified_type", "tagged_type")),
+                    None,
+                )
+                if next_reference is None:
+                    resolution = {"status": "missing_reference", "type_id": current_id, "kind": None}
+                    break
+                next_id = next_reference["type_id"]
+                if next_id == 0:
+                    resolution = {"status": "void", "type_id": 0, "kind": "VOID"}
+                    break
+                current_id = next_id
+            node["canonical_type"] = resolution
 
         emitted_edges = []
         for node in graph_nodes:
