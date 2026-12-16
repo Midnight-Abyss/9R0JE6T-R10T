@@ -114,6 +114,30 @@ class MergeLiveEvidenceTests(unittest.TestCase):
         self.assertEqual(summary["added"], 1)
         self.assertEqual(summary["added_by_license_status"], {"verified": 1})
 
+    def test_preview_updates_empty_domain_pin_to_actual_analysis_commit(self):
+        manifest, live_manifest, samples, evidence_doc, snapshot = fixture()
+        actual = "c" * 40
+        evidence_doc["analysis_revision"] = actual
+        evidence_doc["evidence"][0]["analysis_runs"][0]["morrow_commit"] = actual
+        evidence_doc["evidence"][0]["analysis_runs"][0]["engine_version"] = actual
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "alloys.csv").write_bytes(snapshot)
+            merged, _ = merge_live_evidence(manifest, live_manifest, samples, evidence_doc, root)
+        self.assertEqual(merged["domains"][0]["analysis_revision"], actual)
+
+    def test_revision_migration_refuses_to_invalidate_existing_domain_evidence(self):
+        manifest, live_manifest, samples, evidence_doc, snapshot = fixture()
+        manifest["domains"][0]["evidence"].append({"evidence_id": "preexisting-fixture"})
+        actual = "c" * 40
+        evidence_doc["analysis_revision"] = actual
+        evidence_doc["evidence"][0]["analysis_runs"][0]["morrow_commit"] = actual
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "alloys.csv").write_bytes(snapshot)
+            with self.assertRaisesRegex(ValueError, "analysis_revision_migration_requires_reanalysis"):
+                merge_live_evidence(manifest, live_manifest, samples, evidence_doc, root)
+
     def test_rejects_modified_snapshot(self):
         manifest, live_manifest, samples, evidence_doc, snapshot = fixture()
         with tempfile.TemporaryDirectory() as directory:
