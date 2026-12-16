@@ -34,9 +34,9 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** rerun required — PR #56 run `49662433548` was cancelled when PR #56 merged. PR #61's live refresh run `49665349336` and ground-truth run `49665349220` are queued. Full CI matrix still required; do not treat partial success as final.
+- **Status:** completed on main — run `49741179530` passed all required jobs, including Python 3.10/3.11/3.12, Rust/C, native builds, host-binary qualification, Windows containment and release evidence/provenance.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
-- **Acceptance:** every required job reaches a final conclusion.
+- **Acceptance:** all required CI jobs reached success on main. iOS qualification is tracked separately and remains incomplete.
 
 ## P1 — Recover blocked upstream datasets
 
@@ -82,7 +82,8 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - [x] Refresh main SHA and merge state for PRs #61/#62.
 - [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, 4/45 domains; keep preview-only.
 - [x] Pass Windows PE, Linux ELF and macOS Mach-O compiled corpus qualification.
-- [ ] Confirm final main CI release-evidence/provenance job and iOS Simulator integration run.
+- [x] Confirm main CI run `49741179530` fully passed, including Release Evidence & Provenance.
+- [ ] Resolve/retry iOS run `49741179540`; simulator boot cancelled, integration and artifact steps skipped.
 - [ ] Resolve HF_TOKEN access for Assemblage ELF; keep pinned revision/hash.
 - [ ] Deduplicate alloy structures beyond disjoint element-pair selection; retain source and license provenance.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
