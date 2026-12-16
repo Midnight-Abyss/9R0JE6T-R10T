@@ -4,7 +4,7 @@
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Current branch:** main  
 **Latest verified main SHA:** `4e341204e5bf4950cc020d5ca910875665be08ec`  
-**Latest merged PR:** #79 — BTF graph regression coverage and correct INT fixture encoding  
+**Latest merged PR:** #81 — state snapshot refresh after PR #80  
 **Open PRs at snapshot:** none  
 **Status:** active engineering; not production-ready; no formal TRL assigned.
 
