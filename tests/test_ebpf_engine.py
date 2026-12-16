@@ -463,6 +463,125 @@ def test_btf_map_in_map_definition_exposes_inner_map_candidate():
     }]
 
 
+def test_core_relocations_resolve_fields_types_and_enum_values_by_name():
+    def build_btf(target=False):
+        strings = bytearray(bytes([0]))
+        def add_name(value):
+            offset = len(strings)
+            strings.extend(value.encode("ascii") + bytes([0]))
+            return offset
+
+        int32_name = add_name("s32")
+        int64_name = add_name("s64")
+        struct_name = add_name("task_struct___v2" if target else "task_struct")
+        pid_name = add_name("pid")
+        state_name = add_name("state")
+        absent_name = add_name("absent")
+        enum_name = add_name("color___target" if target else "color")
+        red_name = add_name("RED")
+        green_name = add_name("GREEN")
+        blue_name = add_name("BLUE")
+
+        int32 = struct.pack("<III", int32_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+        int64 = struct.pack("<III", int64_name, 1 << 24, 8) + struct.pack("<I", (1 << 24) | 64)
+        if target:
+            members = struct.pack("<III", state_name, 2, 0) + struct.pack("<III", pid_name, 1, 64)
+            struct_type = struct.pack("<III", struct_name, (4 << 24) | 2, 12) + members
+            enum_values = struct.pack("<II", green_name, 20) + struct.pack("<II", red_name, 10)
+            enum_type = struct.pack("<III", enum_name, (1 << 31) | ((6 << 24) | 2), 4) + enum_values
+        else:
+            members = (
+                struct.pack("<III", pid_name, 1, 0)
+                + struct.pack("<III", state_name, 2, 64)
+                + struct.pack("<III", absent_name, 1, 128)
+            )
+            struct_type = struct.pack("<III", struct_name, (4 << 24) | 3, 20) + members
+            enum_values = (
+                struct.pack("<II", red_name, 1)
+                + struct.pack("<II", green_name, 2)
+                + struct.pack("<II", blue_name, 3)
+            )
+            enum_type = struct.pack("<III", enum_name, (1 << 31) | ((6 << 24) | 3), 4) + enum_values
+        return E.parse_btf(_make_btf(int32 + int64 + struct_type + enum_type, bytes(strings)))
+
+    local_btf = build_btf(False)
+    target_btf = build_btf(True)
+    relocations = [
+        {"section": ".text", "instruction_offset": 0, "type_id": 3, "access_string": "0:0", "kind": "FIELD_BYTE_OFFSET"},
+        {"section": ".text", "instruction_offset": 8, "type_id": 3, "access_string": "0:0", "kind": "FIELD_BYTE_SIZE"},
+        {"section": ".text", "instruction_offset": 16, "type_id": 3, "access_string": "0:0", "kind": "FIELD_SIGNED"},
+        {"section": ".text", "instruction_offset": 24, "type_id": 3, "access_string": "0:2", "kind": "FIELD_EXISTS"},
+        {"section": ".text", "instruction_offset": 32, "type_id": 3, "access_string": "0", "kind": "TYPE_ID_LOCAL"},
+        {"section": ".text", "instruction_offset": 40, "type_id": 3, "access_string": "0", "kind": "TYPE_ID_TARGET"},
+        {"section": ".text", "instruction_offset": 48, "type_id": 3, "access_string": "0", "kind": "TYPE_EXISTS"},
+        {"section": ".text", "instruction_offset": 56, "type_id": 3, "access_string": "0", "kind": "TYPE_SIZE"},
+        {"section": ".text", "instruction_offset": 64, "type_id": 1, "access_string": "0", "kind": "TYPE_MATCHES"},
+        {"section": ".text", "instruction_offset": 72, "type_id": 3, "access_string": "0", "kind": "TYPE_MATCHES"},
+        {"section": ".text", "instruction_offset": 80, "type_id": 4, "access_string": "0:2", "kind": "ENUMVAL_EXISTS"},
+        {"section": ".text", "instruction_offset": 88, "type_id": 4, "access_string": "0:0", "kind": "ENUMVAL_VALUE"},
+    ]
+
+    result = E.resolve_core_relocations(local_btf, target_btf, relocations, pointer_size=8)
+    assert result["status"] == "complete"
+    assert result["resolved_count"] == len(relocations)
+    values = [item["value"] for item in result["relocations"]]
+    assert values == [8, 4, True, False, 3, 3, True, 12, True, False, False, 10]
+
+
+def test_core_bitfield_relocations_use_target_storage_layout_and_endianness():
+    def build_bitfield_btf():
+        strings = bytearray(bytes([0]))
+        def add_name(value):
+            offset = len(strings)
+            strings.extend(value.encode("ascii") + bytes([0]))
+            return offset
+        int_name = add_name("u32")
+        struct_name = add_name("flags_struct")
+        field_name = add_name("flags")
+        int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", 32)
+        member = struct.pack("<III", field_name, 1, (3 << 24) | 13)
+        struct_type = struct.pack("<III", struct_name, (1 << 31) | ((4 << 24) | 1), 4) + member
+        return E.parse_btf(_make_btf(int_type + struct_type, bytes(strings)))
+
+    local_btf = build_bitfield_btf()
+    target_btf = build_bitfield_btf()
+    relos = [
+        {"type_id": 2, "access_string": "0:0", "kind": "FIELD_BYTE_OFFSET"},
+        {"type_id": 2, "access_string": "0:0", "kind": "FIELD_BYTE_SIZE"},
+        {"type_id": 2, "access_string": "0:0", "kind": "FIELD_LSHIFT_U64"},
+        {"type_id": 2, "access_string": "0:0", "kind": "FIELD_RSHIFT_U64"},
+    ]
+    little = E.resolve_core_relocations(local_btf, target_btf, relos, target_byteorder="little")
+    assert [item["value"] for item in little["relocations"]] == [0, 4, 48, 61]
+    big = E.resolve_core_relocations(local_btf, target_btf, relos, target_byteorder="big")
+    assert [item["value"] for item in big["relocations"]] == [0, 4, 45, 61]
+    unspecified = E.resolve_core_relocations(local_btf, target_btf, relos)
+    assert unspecified["relocations"][2]["status"] == "unresolved"
+    assert unspecified["relocations"][2]["reason"] == "target_byteorder_required_for_left_shift"
+
+
+def test_core_resolution_requires_target_btf_and_explicit_pointer_size():
+    strings = bytes([0]) + b"int" + bytes([0])
+    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", 32)
+    pointer_type = struct.pack("<III", 0, 2 << 24, 1)
+    local_btf = E.parse_btf(_make_btf(int_type + pointer_type, strings))
+    missing = E.resolve_core_relocations(local_btf, None, [
+        {"type_id": 2, "access_string": "0", "kind": "TYPE_SIZE"},
+    ])
+    assert missing["status"] == "target_btf_not_supplied"
+    assert missing["unresolved_count"] == 1
+
+    without_size = E.resolve_core_relocations(local_btf, local_btf, [
+        {"type_id": 2, "access_string": "0", "kind": "TYPE_SIZE"},
+    ])
+    assert without_size["relocations"][0]["status"] == "unresolved"
+    assert without_size["relocations"][0]["reason"] == "target_type_size_unavailable"
+    with_size = E.resolve_core_relocations(local_btf, local_btf, [
+        {"type_id": 2, "access_string": "0", "kind": "TYPE_SIZE"},
+    ], pointer_size=8)
+    assert with_size["relocations"][0]["value"] == 8
+
+
 def test_btf_rejects_invalid_magic_and_ranges():
     with pytest.raises(EBPFFormatError, match="invalid BTF magic"):
         E.parse_btf(b"\\x00" * 24)
