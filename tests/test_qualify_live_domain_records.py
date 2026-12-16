@@ -189,6 +189,21 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00+00:00")
             self.assertEqual(checks[0]["outcome"], "agree")
 
+    def test_pandas_oracle_dispatches_csv_by_format_not_filename(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "renamed_materials_snapshot.csv"
+            path.write_text("A,B,C\n1,steel,Fe\n", encoding="utf-8")
+            record = {
+                "domain": "binary_alloys",
+                "record_id": "jarvis-export-row-0001",
+                "source_snapshot": "renamed_materials_snapshot.csv",
+                "payload": {"A": "1", "B": "steel", "C": "Fe"},
+            }
+            manifest = {"snapshots": {"renamed_materials_snapshot.csv": {"path": str(path)}}}
+            checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00+00:00")
+            self.assertEqual(checks[0]["oracle"], "pandas.read_csv")
+            self.assertEqual(checks[0]["outcome"], "agree")
+
     def test_pandas_oracle_detects_row_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "zenodo_7540840_binary_alloy.csv"
