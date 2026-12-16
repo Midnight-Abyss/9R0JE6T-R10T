@@ -160,11 +160,83 @@ def test_btf_string_offsets_use_actual_nul_terminators():
 def test_btf_header_and_type_records_are_parsed():
     strings = bytes([0]) + b"int" + bytes([0])
     header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 16, 16, len(strings))
-    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (32 << 16) | 1)
+    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
     result = E.parse_btf(header + int_type + strings)
     assert result["type_count"] == 1
     assert result["kind_counts"] == {"INT": 1}
     assert result["named_types"][0]["name"] == "int"
+    assert result["type_graph"]["node_count"] == 1
+    assert result["type_graph"]["nodes"][0]["details"]["int_encoding"] == {
+        "encoding": 1, "bit_offset": 0, "bit_size": 32,
+    }
+
+
+def _make_btf(types, strings):
+    return (
+        struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, len(types), len(types), len(strings))
+        + types + strings
+    )
+
+
+def test_btf_type_graph_resolves_recursive_struct_pointer_and_array_edges():
+    strings = bytes([0]) + b"node" + bytes([0]) + b"next" + bytes([0])
+    int_type = struct.pack("<III", 0, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    struct_type = (
+        struct.pack("<III", 1, (4 << 24) | 1, 8)
+        + struct.pack("<III", 6, 3, 0)
+    )
+    pointer_type = struct.pack("<III", 0, 2 << 24, 2)
+    array_type = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 3, 1, 4)
+    result = E.parse_btf(_make_btf(int_type + struct_type + pointer_type + array_type, strings))
+    graph = result["type_graph"]
+
+    assert graph["node_count"] == 4
+    assert graph["edge_count"] == 4
+    assert graph["truncated"] is False
+    assert graph["nodes"][1]["details"]["members"] == [{
+        "name": "next", "name_offset": 6, "type_id": 3,
+        "bit_offset": 0, "bitfield_size": 0,
+    }]
+    assert graph["nodes"][2]["references"] == [{"role": "pointee_type", "type_id": 2}]
+    assert graph["nodes"][3]["details"]["array"] == {
+        "element_type_id": 3, "index_type_id": 1, "element_count": 4,
+    }
+    assert any(edge["source_type_id"] == 2 and edge["target_type_id"] == 3 for edge in graph["edges"])
+    assert any(edge["source_type_id"] == 3 and edge["target_type_id"] == 2 for edge in graph["edges"])
+
+
+def test_btf_rejects_dangling_type_references():
+    pointer_type = struct.pack("<III", 0, 2 << 24, 2)
+    with pytest.raises(EBPFFormatError, match="type reference 2 exceeds type count 1"):
+        E.parse_btf(_make_btf(pointer_type, bytes([0])))
+
+
+def test_btf_struct_bitfield_offsets_are_decoded():
+    strings = bytes([0]) + b"bits" + bytes([0]) + b"flag" + bytes([0])
+    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    struct_info = (4 << 24) | (1 << 31) | 1
+    struct_type = (
+        struct.pack("<III", 1, struct_info, 4)
+        + struct.pack("<III", 6, 1, (3 << 24) | 1)
+    )
+    result = E.parse_btf(_make_btf(int_type + struct_type, strings))
+    member = result["type_graph"]["nodes"][1]["details"]["members"][0]
+    assert member["name"] == "flag"
+    assert member["type_id"] == 1
+    assert member["bit_offset"] == 1
+    assert member["bitfield_size"] == 3
+
+
+def test_btf_vlen_uses_all_24_bits():
+    parameter_count = 65_536
+    parameters = bytes(parameter_count * 8)
+    info = (13 << 24) | parameter_count
+    function_proto = struct.pack("<III", 0, info, 0) + parameters
+    result = E.parse_btf(_make_btf(function_proto, bytes([0])))
+    node = result["type_graph"]["nodes"][0]
+    assert node["vlen"] == parameter_count
+    assert len(node["details"]["parameters"]) == parameter_count
+    assert result["type_graph"]["edge_count"] == parameter_count + 1
 
 
 def test_btf_rejects_invalid_magic_and_ranges():
