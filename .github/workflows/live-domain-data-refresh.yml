@@ -21,6 +21,7 @@ on:
       - "scripts/validate_live_domain_manifest.py"
       - "scripts/qualify_live_domain_records.py"
       - "tests/test_qualify_live_domain_records.py"
+      - "tests/test_live_domain_data.py"
       - "scripts/merge_live_domain_evidence.py"
       - "tests/test_merge_live_domain_evidence.py"
       - "training_data/manifests/scope_evidence_v2.json"
