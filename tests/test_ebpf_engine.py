@@ -294,7 +294,8 @@ def test_btf_location_metadata_kinds_are_parsed_and_linked():
     assert graph["node_count"] == 5
     assert graph["edge_count"] == 4
     assert graph["nodes"][0]["details"] == {
-        "flags": 2, "values": [0x11, 0x22], "value_count": 2,
+        "flags": 2, "flag_names": ["CONST"], "unknown_flag_bits": 0,
+        "values": [0x11, 0x22], "value_count": 2,
     }
     assert graph["nodes"][1]["details"]["location_param_type_ids"] == [1]
     assert graph["nodes"][4]["details"]["locations"] == [{
@@ -345,6 +346,7 @@ def test_btf_location_metadata_respects_big_endian_encoding():
     header = struct.pack(">HBBIIIII", 0xEB9F, 1, 0, 24, 0, len(location_param), len(location_param), len(strings))
     result = E.parse_btf(header + location_param + strings, byteorder="big")
     assert result["type_graph"]["nodes"][0]["details"]["flags"] == 2
+    assert result["type_graph"]["nodes"][0]["details"]["flag_names"] == ["CONST"]
     assert result["type_graph"]["nodes"][0]["details"]["values"] == [0x1234]
 
 
