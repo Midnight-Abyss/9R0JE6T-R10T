@@ -575,7 +575,7 @@ def test_core_resolution_requires_target_btf_and_explicit_pointer_size():
         {"type_id": 2, "access_string": "0", "kind": "TYPE_SIZE"},
     ])
     assert without_size["relocations"][0]["status"] == "unresolved"
-    assert without_size["relocations"][0]["reason"] == "target_type_size_unavailable"
+    assert without_size["relocations"][0]["reason"] == "target_pointer_size_required"
     with_size = E.resolve_core_relocations(local_btf, local_btf, [
         {"type_id": 2, "access_string": "0", "kind": "TYPE_SIZE"},
     ], pointer_size=8)
