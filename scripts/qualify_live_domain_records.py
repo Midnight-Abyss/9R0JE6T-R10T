@@ -139,6 +139,7 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
                         "elements": row.get("atoms.elements", []),
                         "lattice_mat": row.get("atoms.lattice_mat"),
                         "coords": row.get("atoms.coords"),
+                        "cartesian": row.get("atoms.cartesian"),
                     },
                     "ehull": row.get("ehull"),
                     "formation_energy_peratom": row.get("formation_energy_peratom"),
