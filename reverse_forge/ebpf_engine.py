@@ -328,7 +328,7 @@ class EBPFAnalyzer:
             if type_id > cls.MAX_BTF_TYPES or cursor + 12 > type_end:
                 raise EBPFFormatError("BTF type count/record exceeds supported bounds")
             name_off, info, size_or_type = struct.unpack_from(prefix + "III", data, cursor)
-            kind = (info >> 24) & 0x1F
+            kind = (info >> 24) & 0x7F
             vlen = info & 0x00FFFFFF
             kind_flag = bool(info & 0x80000000)
             extra_sizes = {
