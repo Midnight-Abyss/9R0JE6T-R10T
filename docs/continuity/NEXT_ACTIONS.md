@@ -1,19 +1,22 @@
+## Latest checkpoint — 2026-12-16, CO-RE ambiguity/truncation hardening
+
+- **Main:** `5232a162f86456e881eaee1afa8097498ddddb64`. PR #93 (pointer TYPE_SIZE test expectation correction) merged as `e4d362b243ce72d2402638c47ec4a0e51d7a58b7`.
+- **Post-merge hardened CI:** run `49856111341` passed. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Rust/C, clean packaging, Linux/Windows/macOS native builds, PE/ELF/Mach-O qualification, Windows worker containment and Release Evidence & Provenance passed.
+- **Ground truth:** runs `49856111390` and `49857324488` passed Linux ELF, macOS Mach-O and Windows PE. iOS native qualification run `49857324403` passed device and Simulator ARM64.
+- **PR #95:** open; head `91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19`. Fixes a resolver correctness issue: ambiguous target types and incomplete target type-node indexes must remain unresolved, not become a definitive false for TYPE_EXISTS/TYPE_MATCHES. Three regression tests cover ambiguity, truncation and definitive absence. CI run `49860447364`, ground-truth `49860447187` and iOS `49860447157` are in progress. Do not merge without explicit authorization.
+- **Evidence/readiness unchanged:** 222 typed rows, 45 domains, 5/45 qualified. eBPF remains unqualified: six unknown-license candidates from one source family; zero eligible real-world samples and zero compiled-upstream samples. No formal TRL. Fine-tuning remains disabled.
+
+## P0 — Validate PR #95
+- Inspect all Python-version test logs and complete CI, ground-truth and iOS workflows.
+- Review diff for fail-closed semantics and ensure detail-only truncation does not falsely imply node-index truncation.
+- If checks pass, update evidence and continuity; do not merge without explicit user authorization.
+
 # Morrow — Resumable Next-Action Queue
 
 Update statuses and evidence as work proceeds. Do not mark an item complete from code presence alone.
 
-## Latest checkpoint — 2026-12-16, CO-RE target-BTF resolution
 
-- **Main:** `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`. PR #84 (BTF map definitions), #91 (CO-RE target-BTF resolution), and #92 (CO-RE field/type/enum/bitfield regression coverage) merged.
-- **PR #83 CI:** run `49760430834` passed; Python 3.10/3.11/3.12 each reported 2,043 passed, 19 skipped and 129 subtests. Native builds, real-binary qualification, Windows containment and Rust/C passed. iOS run `49760431255` passed; ground-truth run `49760430872` passed PE/ELF/Mach-O.
-- **CO-RE main CI:** run `49765920281` failed in all three Python suites on one assertion in `test_core_resolution_requires_target_btf_and_explicit_pointer_size`. Actual resolver result `target_pointer_size_required` is correct for pointer TYPE_SIZE when no pointer width is supplied; test expected the less precise `target_type_size_unavailable`. No implementation failure was identified in the logs. Other native, Rust/C, packaging, PE/ELF/Mach-O and Windows containment jobs passed. iOS and ground-truth push workflows passed.
-- **PR #93:** test-only correction merged? No — PR #93 remains open at head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`; CI run `49848966703` passed all required jobs. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Ground-truth run `49848966568` passed PE/ELF/Mach-O. iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. Pull-request Release Evidence & Provenance was skipped by workflow design. Do not claim post-merge main validation.
-- **eBPF/BTF capability:** bounded BTF graph; LOC_PARAM/LOC_PROTO/LOCSEC; canonical alias/qualifier resolution; DATASEC .maps -> VAR -> STRUCT extraction; __uint map attributes; __type key/value metadata; __array inner-map candidates; section-bound checks; BTF.ext CO-RE relocation parsing; conservative local/target BTF resolution for field, type, enum and bitfield relocation classes.
-- **CO-RE limitations:** resolver declares `conservative_structural_subset`; it is not a drop-in kernel/libbpf implementation and does not prove verifier equivalence. Need independent bpftool/libbpf oracle comparisons, broad target-BTF fixtures and explicit handling of all relocation edge cases.
-- **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). eBPF remains unqualified: six typed candidates all unknown-license from one source family; zero eligible real-world and zero compiled-upstream samples. Three raw EM_BPF objects and ten generated fixtures remain distinct evidence classes.
-- **Readiness:** no formal TRL assigned. Fine-tuning remains disabled; no adjudicated vulnerability-positive/verified-negative ground truth exists.
-
-## P0 — Close PR #93 validation
+## Historical checkpoint — PR #93 pointer-size regression correction (closed)
 
 ### NQ-036 — Correct CO-RE pointer-size regression expectation
 - **Status:** PR #93 open; test-only assertion changed from `target_type_size_unavailable` to `target_pointer_size_required`. CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each 2,048 passed, 19 skipped, 129 subtests. Ground-truth passed; iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload.
