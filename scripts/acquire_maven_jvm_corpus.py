@@ -151,16 +151,20 @@ def resolve_pom_metadata(pom: bytes, group: str, artifact: str, version: str, po
     current_url = pom_url
     chain = []
     child_metadata = None
+    pom_dir = output_dir / "poms"
+    pom_dir.mkdir(parents=True, exist_ok=True)
     inherited_licenses = []
     for depth in range(6):
         metadata = pom_metadata(current_bytes, current_group, current_artifact, current_version, current_url)
         if child_metadata is None:
             child_metadata = metadata
+        pom_filename = f"{current_artifact}-{current_version}.pom" if depth == 0 else f"parent-{depth}-{current_artifact}-{current_version}.pom"
+        (pom_dir / pom_filename).write_bytes(current_bytes)
         chain.append({
             "coordinate": f"{current_group}:{current_artifact}:{current_version}",
             "url": current_url,
             "sha256": metadata["pom_sha256"],
-            "file": f"{current_artifact}-{current_version}.pom" if depth == 0 else f"parent-{depth}-{current_artifact}-{current_version}.pom",
+            "file": pom_filename,
         })
         if metadata["licenses"]:
             inherited_licenses.extend(metadata["licenses"])
@@ -328,15 +332,13 @@ def acquire(output_dir: pathlib.Path) -> dict:
         source_families.add(metadata["source_family_id"])
         coordinate = metadata["coordinate"]
         jar_digest = sha256(jar_bytes)
-        pom_digest = sha256(pom_bytes)
+        pom_digest = metadata["pom_sha256"]
         if jar_digest in seen_jar_hashes:
             raise RuntimeError(f"duplicate JAR SHA-256: {coordinate}")
         seen_jar_hashes.add(jar_digest)
 
         jar_path = jar_dir / filename
-        pom_path = pom_dir / f"{artifact}-{version}.pom"
         jar_path.write_bytes(jar_bytes)
-        pom_path.write_bytes(pom_bytes)
 
         with zipfile.ZipFile(jar_path) as archive:
             infos = archive.infolist()
@@ -364,11 +366,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
         class_filename = f"{artifact}-{version}-{class_digest[:12]}.class"
         (class_dir / class_filename).write_bytes(class_bytes)
 
-        license_basis = (
-            "Apache-2.0 declared in Maven Central POM "
-            + pom_url + "; POM SHA-256 " + pom_digest
-            + "; canonical license text SHA-256 " + license_digest
-        )
+        license_basis = metadata["license_basis"] + "; canonical Apache-2.0 license SHA-256 " + license_digest
         jar_id = f"maven-jvm-jar:{group}:{artifact}:{version}"
         class_id = f"maven-jvm-class:{group}:{artifact}:{version}:{member}"
         jar_evidence = make_evidence(
@@ -404,6 +402,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
         evidence.extend((jar_evidence, class_evidence))
         artifact_summaries.append({
             "coordinate": coordinate,
+            "pom_chain": metadata["pom_chain"],
             "source_family_id": metadata["source_family_id"],
             "license": "Apache-2.0",
             "jar_sha256": jar_digest,
