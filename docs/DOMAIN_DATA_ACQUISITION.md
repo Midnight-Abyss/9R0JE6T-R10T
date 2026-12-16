@@ -112,7 +112,7 @@ The validator checks record counts, per-domain counts, unique identities, snapsh
 
 The live alloy acquisition now retains the source structure representation alongside each selected record:
 
-- JARVIS-DFT: source `atoms.lattice_mat`, `atoms.coords` and `atoms.elements`.
+- JARVIS-DFT: source `atoms.lattice_mat`, `atoms.coords`, `atoms.elements` and the explicit `atoms.cartesian` coordinate-convention flag.
 - OQMD: retain the provider `duplicate_entry_id`, `unit_cell` and `sites` fields in the same pinned QMPY REST response. The observed `sites` representation is a list of strings such as `Element @ x y z`; preserve the exact source form rather than reinterpreting it.
 - Each retained structure representation receives a SHA-256 fingerprint over its exact canonical JSON representation. Non-finite or oversized (>1 MiB) representations are rejected for fingerprinting; candidates without a usable fingerprint are not selected into the alloy batch.
 - OQMD's `duplicate_entry_id` is preserved as a provider-supplied same-crystal-structure reference.
