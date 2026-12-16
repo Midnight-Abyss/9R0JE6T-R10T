@@ -264,6 +264,90 @@ def test_btf_rejects_unknown_full_width_kind_values():
         E.parse_btf(_make_btf(unknown_kind, bytes([0])))
 
 
+def test_btf_location_metadata_kinds_are_parsed_and_linked():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    loc_param_name = add_name("loc_param")
+    loc_proto_name = add_name("loc_proto")
+    function_name = add_name("function")
+    prototype_name = add_name("prototype")
+    section_name = add_name(".text")
+
+    loc_param = (
+        struct.pack("<III", loc_param_name, (20 << 24) | 2, 8)
+        + struct.pack("<III", 2, 0x11, 0x22)
+    )
+    loc_proto = struct.pack("<III", loc_proto_name, (21 << 24) | 1, 0) + struct.pack("<I", 1)
+    function = struct.pack("<III", function_name, (12 << 24) | 1, 4)
+    prototype = struct.pack("<III", prototype_name, 13 << 24, 0)
+    locsec = (
+        struct.pack("<III", section_name, (22 << 24) | 1, 0)
+        + struct.pack("<III", 3, 2, 16)
+    )
+
+    result = E.parse_btf(_make_btf(loc_param + loc_proto + function + prototype + locsec, bytes(strings)))
+    graph = result["type_graph"]
+    assert graph["node_count"] == 5
+    assert graph["edge_count"] == 4
+    assert graph["nodes"][0]["details"] == {
+        "flags": 2, "values": [0x11, 0x22], "value_count": 2,
+    }
+    assert graph["nodes"][1]["details"]["location_param_type_ids"] == [1]
+    assert graph["nodes"][4]["details"]["locations"] == [{
+        "function_type_id": 3, "location_proto_type_id": 2, "offset": 16,
+    }]
+    assert any(edge["source_type_id"] == 5 and edge["target_kind"] == "FUNC" for edge in graph["edges"])
+    assert any(edge["source_type_id"] == 5 and edge["target_kind"] == "LOC_PROTO" for edge in graph["edges"])
+
+
+def test_btf_location_metadata_rejects_dangling_references():
+    loc_proto = struct.pack("<III", 0, (21 << 24) | 1, 0) + struct.pack("<I", 9)
+    with pytest.raises(EBPFFormatError, match="type reference 9 exceeds type count 1"):
+        E.parse_btf(_make_btf(loc_proto, bytes([0])))
+
+
+def test_btf_alias_and_qualifier_chains_resolve_and_report_cycles():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    int_name = add_name("int")
+    alias_name = add_name("alias")
+    const_name = add_name("const_alias")
+    tag_name = add_name("tagged")
+    volatile_name = add_name("cycle_a")
+    restrict_name = add_name("cycle_b")
+    int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    typedef = struct.pack("<III", alias_name, 8 << 24, 1)
+    const = struct.pack("<III", const_name, 10 << 24, 2)
+    type_tag = struct.pack("<III", tag_name, 18 << 24, 3)
+    volatile = struct.pack("<III", volatile_name, 9 << 24, 7)
+    restrict = struct.pack("<III", restrict_name, 11 << 24, 6)
+
+    result = E.parse_btf(_make_btf(int_type + typedef + const + type_tag + volatile + restrict, bytes(strings)))
+    nodes = result["type_graph"]["nodes"]
+    assert nodes[1]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[2]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[3]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[4]["canonical_type"]["status"] == "cycle"
+    assert nodes[5]["canonical_type"]["status"] == "cycle"
+
+
+def test_btf_location_metadata_respects_big_endian_encoding():
+    strings = bytes([0]) + b"loc" + bytes([0])
+    location_param = struct.pack(">III", 1, (20 << 24) | 1, 4) + struct.pack(">II", 2, 0x1234)
+    header = struct.pack(">HBBIIIII", 0xEB9F, 1, 0, 24, 0, len(location_param), len(location_param), len(strings))
+    result = E.parse_btf(header + location_param + strings, byteorder="big")
+    assert result["type_graph"]["nodes"][0]["details"]["flags"] == 2
+    assert result["type_graph"]["nodes"][0]["details"]["values"] == [0x1234]
+
+
 def test_btf_rejects_invalid_magic_and_ranges():
     with pytest.raises(EBPFFormatError, match="invalid BTF magic"):
         E.parse_btf(b"\\x00" * 24)
