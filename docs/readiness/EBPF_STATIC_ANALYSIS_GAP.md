@@ -1,8 +1,8 @@
 # eBPF Static Analysis Coverage and Evidence Gap
 
-**Snapshot:** 2026-12-16, updated after PR #74  
+**Snapshot:** 2026-12-16, updated after PR #79  
 **Capability:** `ebpf`  
-**Status:** `existing_partial` — static implementation expanded and BTF string termination fixed; full CI confirmation and evidence qualification remain pending.
+**Status:** `existing_partial` — bounded BTF graph implementation passed full main CI; real-world evidence qualification remains blocked.
 
 ## Objective
 
