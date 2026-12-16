@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 84,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/84",
+    "number": 89,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/89",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
-    "note": "PR #84 merged BTF map definition extraction and map-in-map relationship decoding."
+    "merge_commit_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4",
+    "note": "PR #89 refreshed state and handoffs after PR #84 merge."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
-    "head": "docs/post-pr84-merge-20261216",
+    "base_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4",
+    "head": "docs/final-pr84-validation-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -198,7 +198,7 @@
         "run_id": 49760594313,
         "status": "in_progress"
       },
-      "status": "PR84 merged after correcting one test expectation; corrected PR CI pending and post-merge main CI queued. Do not claim full validation yet.",
+      "status": "PR84 merged; corrected PR and post-merge main CI in progress. Do not claim full validation yet.",
       "main83_run": {
         "run_id": 49760594313,
         "result": "success",
@@ -243,20 +243,22 @@
       "pr84_previous_run": {
         "run_id": 49762338690,
         "result": "failure",
-        "failure": "one test expected inner-map type descriptor without size_bytes=4; corrected in PR head 6e6f882190fd349bae2040ae85d7561d067a826b"
+        "failure": "inner-map expected metadata omitted size_bytes=4; corrected in commit 6e6f882190fd349bae2040ae85d7561d067a826b"
       },
       "pr84_corrected_pr_run": {
         "run_id": 49763344599,
-        "status": "pending"
+        "status": "in_progress",
+        "non_regression_jobs": "most passed; macOS x86_64/Mach-O queued; Python suites running"
       },
       "pr84_main_push_run": {
         "run_id": 49763384607,
-        "status": "queued"
+        "status": "in_progress",
+        "non_regression_jobs": "Linux/Windows/Rust passed; macOS ARM64 in progress; macOS x86_64/Mach-O queued; Python suites running"
       }
     },
     "ground_truth_corpus": {
-      "previous_pr84": {
-        "run_id": 49762338856,
+      "corrected_pr_run": {
+        "run_id": 49763344440,
         "result": "success",
         "platforms": {
           "linux_elf": "success",
@@ -264,15 +266,14 @@
           "windows_pe": "success"
         }
       },
-      "corrected_pr_run": {
-        "run_id": 49763344440,
-        "status": "in_progress"
-      },
       "main_push_run": {
         "run_id": 49763384886,
-        "status": "queued"
+        "result": "partial",
+        "linux_elf": "success",
+        "windows_pe": "success",
+        "macos_macho": "cancelled"
       },
-      "status": "PR84 previous ground-truth passed; corrected-head rerun in progress and main push queued."
+      "status": "Corrected PR ground-truth passed Linux ELF, macOS Mach-O and Windows PE; main push macOS job cancelled after newer workflow event."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -310,13 +311,14 @@
       },
       "corrected_pr_run": {
         "run_id": 49763344722,
-        "status": "pending"
+        "status": "in_progress",
+        "active_step": "Boot an available iOS Simulator"
       },
       "main_push_run": {
         "run_id": 49763384705,
-        "status": "pending"
+        "status": "cancelled"
       },
-      "status": "Post-PR83 main iOS qualification passed all stages; corrected PR84 rerun pending."
+      "status": "Previous main iOS qualification passed all stages; corrected PR84 iOS run in progress at Simulator boot."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -366,7 +368,7 @@
         "generated_fixtures_45x10": 10,
         "raw_em_bpf_objects_45x10": 3
       },
-      "status": "BTF graph/location and map-definition code merged; PR84 corrected CI and post-merge main CI pending.",
+      "status": "BTF graph, location metadata and map extraction merged; corrected PR/main CI in progress.",
       "known_gaps": [
         "CO-RE relocation resolution against pinned target BTF",
         "verifier-relevant pointer/scalar/stack/packet/reference analysis",
@@ -380,9 +382,9 @@
         "main83_run": 49760594313,
         "pr84_previous_run": 49762338690,
         "pr84_corrected_run": 49763344599,
-        "status": "pending",
+        "status": "in_progress",
         "main84_run": 49763384607,
-        "status_main": "queued"
+        "status_main": "in_progress"
       },
       "type_graph_pr": 78,
       "graph_regression_pr": 79,
@@ -426,7 +428,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed on PR83 main; eBPF BTF graph/location passed full CI and map-definition code merged but corrected PR84/main CI validation pending; real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed on prior main; eBPF BTF graph/location and map extraction merged, corrected CI still in progress, real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -450,7 +452,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 5169f6d67ea1b11f0083b173478c6f3e8b4b5737 includes PR #84 BTF map extraction; PR #87 refreshed continuity. PR83 CI 49760430834 and main83 CI 49760594313 passed fully. PR84 previous CI 49762338690 had one failure in map-in-map expected descriptor: implementation added size_bytes=4, fixture expectation corrected in commit 6e6f882190fd349bae2040ae85d7561d067a826b. Corrected PR84 CI 49763344599 pending; post-merge main CI 49763384607 queued. Corrected ground-truth 49763344440 in progress; main ground-truth 49763384886 queued. iOS corrected PR run 49763344722 pending; main 49763384705 pending. Previous iOS 49760593542 passed. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main 2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4 includes PR #84 and PR #89 continuity refresh. PR83 CI 49760430834 and main83 CI 49760594313 passed fully. PR84 initial CI 49762338690 failed one inner-map expected-size assertion; fixture corrected in 6e6f882190fd349bae2040ae85d7561d067a826b. Corrected PR CI 49763344599 in progress (Python suites in progress; macOS x86_64/Mach-O queued); main CI 49763384607 in progress (Python suites in progress; macOS ARM64 active, macOS x86_64/Mach-O queued). Corrected ground-truth 49763344440 passed PE/ELF/Mach-O; main run 49763384886 macOS job cancelled. Corrected iOS PR run 49763344722 in progress at Simulator boot; main iOS run 49763384705 cancelled. Previous iOS main run 49760593542 passed all stages. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -604,6 +606,11 @@
       "number": 87,
       "merge_commit_sha": "b0055b144f817d55f35764f6a020d262a6b3eee2",
       "topic": "continuity checkpoint after PR84 map extraction work"
+    },
+    {
+      "number": 89,
+      "merge_commit_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4",
+      "topic": "continuity update after PR84 merge"
     }
   ],
   "candidate_sources": {
@@ -631,5 +638,5 @@
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
   "active_pull_requests": [],
-  "latest_verified_main_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737"
+  "latest_verified_main_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4"
 }

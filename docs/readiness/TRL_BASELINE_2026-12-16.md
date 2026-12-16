@@ -169,3 +169,14 @@ At the latest checkpoint, PR #84 Morrow CI run `49762338690` had all non-regress
 PR #83 and its post-merge main pipeline are fully verified: Python 3.10/3.11/3.12 each 2,043 passed, 19 skipped, 129 subtests; main also passed Rust/C, native Linux/Windows/macOS builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. iOS main run `49760593542` passed all stages.
 
 **Readiness conclusion unchanged:** no formal TRL is assigned. BTF map parsing and full CI do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. eBPF real-world evidence remains unqualified; fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## PR #84 — BTF map definitions and corrected validation (2026-12-16)
+
+PR #84 merged static BTF map extraction through DATASEC .maps -> VAR -> STRUCT. It decodes __uint pointer-to-array configuration values, __type key/value types and sizes, __array values arrays containing pointers to inner-map structs, map type names, member offsets, variable linkage and DATASEC/ELF section bounds.
+
+The initial PR CI run `49762338690` failed one test because the expected inner-map descriptor omitted the correct BTF-derived STRUCT size of four bytes. The test expectation was corrected in commit `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` was in progress: Python suites running, macOS x86_64/Mach-O queued. Post-merge main CI `49763384607` was in progress: Python suites running, macOS ARM64 active and macOS x86_64/Mach-O queued. Corrected ground-truth run `49763344440` passed Linux ELF, macOS Mach-O and Windows PE. Corrected iOS run `49763344722` was in progress at Simulator boot. Do not claim PR #84 full validation until corrected PR and main CI complete.
+
+PR #83 and its post-merge main pipeline are fully verified: Python 3.10/3.11/3.12 each 2,043 passed, 19 skipped, 129 subtests; main also passed Rust/C, native Linux/Windows/macOS builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. Prior iOS main run `49760593542` passed all stages.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. BTF map parsing and full CI do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. eBPF real-world evidence remains unqualified; fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
