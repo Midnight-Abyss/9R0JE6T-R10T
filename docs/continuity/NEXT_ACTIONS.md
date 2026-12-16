@@ -4,7 +4,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 ## Latest checkpoint — 2026-12-16, refreshed after PR #74
 
-- **Main:** `91dd7728938b279acc60ae00d4f7f585683a41cb`. No open PRs at snapshot time.
+- **Main:** `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`. PR #75 merged the continuity refresh; no open PRs at latest refresh.
 - **Merged:** PR #67 live-preview gate correction; #68 live-preview row-count assertion correction; #69–#70 eBPF static decoding/BTF/CO-RE analysis; #71–#73 synthetic BTF fixture repairs; #74 production BTF and eBPF license NUL-termination fix.
 - **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. eBPF is not qualified.
 - **45×10 scope:** 533 domain-appropriate units. For eBPF, three raw EM_BPF ELF objects plus ten generated fixtures are tracked; do not call fixtures upstream evidence.
@@ -19,7 +19,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** PRs #67–#74 are merged. Current main is `91dd7728938b279acc60ae00d4f7f585683a41cb`; no open PRs were present at the latest refresh.
+- **Status:** PRs #67–#74 are merged. Current main is `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`; PR #75 merged the continuity refresh; no open PRs were present at the latest refresh.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
@@ -38,9 +38,9 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR CI `49755487805` and post-merge main CI `49755527159` are in progress; verify all jobs and Release Evidence & Provenance before completion.
+- **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR CI `49755487805` and post-merge main CI `49755527159` have all non-regression matrix jobs green; Python 3.10/3.11/3.12 full regression suites are still running. Await Release Evidence & Provenance before completion.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
-- **Acceptance:** all required CI jobs reached success on main. iOS qualification is tracked separately and remains incomplete.
+- **Acceptance:** all required CI jobs reach success on main, including Release Evidence & Provenance. iOS qualification is tracked separately.
 
 ## P1 — Recover blocked upstream datasets
 
@@ -103,7 +103,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 
 ### NQ-029 — Verify production BTF NUL-termination fix across full CI
-- **Status:** implementation merged in PR #74 at `91dd7728938b279acc60ae00d4f7f585683a41cb`. Root cause was literal backslash text in `strings.find()` and `.license` splitting instead of actual NUL-byte delimiters.
+- **Status:** implementation merged in PR #74 at `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`. Root cause was literal backslash text in `strings.find()` and `.license` splitting instead of actual NUL-byte delimiters.
 - **Regression:** added explicit BTF string offset test; existing BTF type-name and BTF.ext CO-RE assertions cover both failing behaviors.
 - **Verification pending:** PR CI run `49755487805` and post-merge main CI run `49755527159` are running. Require all Python 3.10/3.11/3.12 suites, Rust/C, native builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
 

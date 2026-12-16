@@ -1,43 +1,36 @@
-# Fresh ChatGPT Session Start Prompt — Morrow
+# Fresh Session Start Prompt — Morrow
 
-You are continuing engineering work on Morrow, repository `Midnight-Abyss/Morrow`. The user expects batched implementation, verification and durable continuity records.
+Continue engineering work in `Midnight-Abyss/Morrow`. The user expects implementation, verification, and durable continuation records—not status-only planning.
 
-## First actions — reconnaissance before edits
+## Verified checkpoint — 2026-12-16
 
-1. Read root `CONTINUE_HERE.md`, `AGENTS.md), and all files in `docs/continuity/`.
-2. Refresh current main SHA, open PRs, workflow runs, reviews and artifacts. The latest verified code merge is `e77e91a49c919b4371590272ae7e69895b2dbd18`; later commits may be continuity/documentation updates.
-3. Read the checked-in manifest and recompute evidence-class counts. The latest verified checked-in manifest remained 202 rows; the 60 live rows were preview-only and not imported.
-4. Inspect run logs/artifacts before updating any status. Workflow file presence or a started job is not proof of completion.
-
-## Latest verified checkpoint — 2026-12-16
-
-- PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`: three-family alloy acquisition validation.
-- PR #62 merged at `e77e91a49c919b4371590272ae7e69895b2dbd18`: Windows worker broken-pipe classification.
-- Live preview run `49741069650` passed: 60 records, 60/60 independent parser-oracle agreements, 30 verified CC-BY-4.0 alloy records, 30 unknown-license records, three alloy source families, 262 preview rows, 4/45 domains qualified. No manifest import.
-- Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
-- Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpus jobs.
-- Main CI run `49741179530` completed successfully: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary, Windows containment and Release Evidence & Provenance jobs passed.
-- Main iOS run `49741179540` is incomplete: device and simulator static libraries built, but simulator boot was cancelled; XCFramework/Swift integration/artifact upload were skipped. Job `153230075026` still appeared active and GitHub rejected rerun while its containing run remained active. Refresh status and retry once the run is no longer active.
-- Fine-tuning remains blocked. No adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL is assigned.
-- Checked-in manifest remains unchanged; unknown-license records are excluded from eligible corpus and training.
+- Main SHA: `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`.
+- PRs #67–#75 merged. No open PRs at the latest refresh.
+- Typed evidence: 222 rows, 5/45 qualified; 45×10 aggregate: 533 domain-appropriate units.
+- Live alloy preview run `49751035226` passed: 60 records, 60/60 oracles, 30 CC-BY-4.0 verified, 30 unknown-license, 20 structure records, three source families, 6/45 preview qualified. Artifact `16976743894`; no manifest import.
+- Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE.
+- iOS run `49753452854` passed device/Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload. Main rerun `49755527183` was still running.
+- Main CI run `49753452839` failed two BTF string tests on Python 3.10/3.11/3.12. Production root cause: escaped literal backslash text used instead of actual NUL byte in BTF string lookup and eBPF license parsing.
+- PR #74 merged at `91dd7728938b279acc60ae00d4f7f585683a41cb`; it fixes both parser sites and adds a BTF string-offset regression test. PR CI `49755487805` and main push CI `49755527159` had all non-regression jobs green; full Python suites were still running. Refresh before acting.
 
 ## Highest-priority next actions
 
-1. Resolve/retry iOS run `49741179540`; simulator boot was cancelled and remaining qualification steps skipped. Do not claim iOS qualification passed.
-2. Complete lineage-aware structural deduplication for the alloy records; disjoint element pairs are only a first-line guard.
-3. Resolve Assemblage ELF access. Previous pinned Hugging Face index retrieval returned HTTP 404 at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; expected index SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`; `HF_TOKEN` was blank. User must add a read-scoped Actions secret or authorize another authenticated route. Do not change the immutable revision or accept unverified bytes.
-4. Run performance benchmarks only after verifying a clean authoritative Morrow checkout and exact commit. The benchmark specification is `docs/readiness/EXECUTION_BENCHMARK_BASELINE_2026-12-16.md`; no benchmark has yet been measured. Historical EC2 `i-022093c0306a1e251` was last observed `stopping`, not confirmed stopped. Do not restart/provision without explicit cost review.
-5. Prioritize remaining domains with zero eligible source families; maintain source/license/provenance and parser-oracle gates.
-6. Define adjudicated vulnerability labels, independent positive/negative oracles, negative controls and lineage-aware splits before any fine-tuning.
+1. Poll PR #74 and post-merge main CI to completion. Require every platform, Python-version, native, containment, and Release Evidence & Provenance job.
+2. Expand BTF type graph semantics and map definitions with strict bounds and bpftool differential checks.
+3. Acquire at least ten licensed EM_BPF upstream binaries across three independent source families; verify source-file SPDX, immutable revisions, build recipe, binary hashes, and readelf/llvm-objdump/bpftool agreement.
+4. Resolve Assemblage ELF `HF_TOKEN` without changing the pinned source revision/hash.
+5. Implement spglib-backed alloy structural identity, not just provider-specific exact hashes.
+6. Build reproducible 1/2/4 worker performance baselines; no benchmark measured yet. Do not incur cloud costs without explicit review.
+7. Define adjudicated vulnerability labels, independent positive/negative oracles, negative controls, and lineage-aware splits before fine-tuning.
 
 ## Non-negotiable rules
 
-- Morrow is not the separate Reverse Forge project. Do not reuse old checkout paths without verification.
-- Do not modify excluded/forked/private projects.
-- Never execute acquired target binaries; static parsing and bounded analysis only.
-- Keep evidence classes distinct; do not count generated fixtures as real-world samples.
-- Unknown-license samples are not eligible for training/real-world qualification.
+- Morrow is not Reverse Forge. Do not reuse old checkout paths without verifying repository identity.
+- Do not modify excluded, forked or private projects.
+- Never execute acquired target binaries or load them as modules; static parsing only.
+- Keep evidence classes distinct; fixtures do not count as upstream samples.
+- Unknown-license samples are excluded from eligible real-world qualification and training.
 - Parser agreement is not vulnerability ground truth.
-- Do not assign formal TRL from feature counts, test totals or CI alone.
-- Do not merge, deploy, force-push, delete data, restart/provision billable cloud infrastructure or incur paid services without explicit authorization.
-- At every substantial checkpoint update `STATE.json`, `NEXT_ACTIONS.md`, `CONTINUE_HERE.md` and append exact evidence to `EXECUTION_LOG.md`. Update `DECISIONS.md` for durable policy changes.
+- Do not claim TRL 8 or production readiness from feature counts, sample totals or CI alone.
+- Do not merge, deploy, force-push, delete data, or start billable cloud resources without explicit authorization.
+- At every substantial checkpoint update `STATE.json`, `NEXT_ACTIONS.md`, both continuation handoffs and append `EXECUTION_LOG.md`; update `DECISIONS.md` only for durable policy changes.

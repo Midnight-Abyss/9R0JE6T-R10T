@@ -1,35 +1,33 @@
 # Morrow — Continue Here
 
-**This file is the mandatory entry point for every new ChatGPT/Codex/agent session.** Read it before making changes.
+**Mandatory entry point for every new ChatGPT/Codex/agent session.** Read this file before making changes.
 
 ## Canonical continuity records
 
-1. [Current handoff and startup protocol](docs/continuity/CONTINUE_HERE.md) — repository identity, active branch/PR, first actions, operating constraints.
-2. [Machine-readable state snapshot](docs/continuity/STATE.json) — dated counts, known refs, statuses and unresolved verification.
-3. [Next-action queue](docs/continuity/NEXT_ACTIONS.md) — ordered, resumable tasks with entry criteria and acceptance evidence.
-4. [Decision register](docs/continuity/DECISIONS.md) — durable decisions and reasons; do not silently reverse them.
-5. [Execution log](docs/continuity/EXECUTION_LOG.md) — append-only session checkpoints, exact commits, commands, outputs and blockers.
-6. [Fresh ChatGPT session prompt](docs/continuity/SESSION_START_PROMPT.md) — copy-paste bootstrap for a new conversation.
-
+1. [Current handoff and startup protocol](docs/continuity/CONTINUE_HERE.md)
+2. [Machine-readable state snapshot](docs/continuity/STATE.json)
+3. [Next-action queue](docs/continuity/NEXT_ACTIONS.md)
+4. [Decision register](docs/continuity/DECISIONS.md)
+5. [Append-only execution log](docs/continuity/EXECUTION_LOG.md)
+6. [Fresh ChatGPT session prompt](docs/continuity/SESSION_START_PROMPT.md)
 
 ## Latest verified checkpoint — 2026-12-16
 
-- Main SHA: `6dae01670192d4a9fb14d86d7b19522ee5963d10`.
-- PRs #63, #64, #65 and #66 are merged; draft PR #67 updates the live-preview gate to six domains.
+- Main SHA: `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`.
+- PRs #67–#75 are merged. PR #74 fixed production BTF and eBPF license NUL termination; PR #75 refreshed the machine state and queue.
 - Typed evidence ledger: 222 rows; 5/45 qualified (PE, Mach-O, .NET CLR, JVM class and JVM JAR).
 - 45×10 aggregate ledger: 533 domain-appropriate evidence units; do not call these 533 upstream binaries.
-- JVM corpus: ten Apache-2.0 upstream JARs and ten representative classfiles from ten source repositories; manifest `training_data/manifests/jvm_upstream_corpus.json`.
-- Alloy live refresh remains preview-only; latest main preview audit returned 6/45 (five checked-in domains plus preview-qualified binary_alloys), but the workflow failed a stale expected-four assertion. No live records imported into the typed ledger; gate corrected to six in draft PR #67.
-- Fine-tuning remains blocked; no formal TRL assigned. See `docs/continuity/CONTINUE_HERE.md` for run IDs and next actions.
+- Alloy live preview run `49751035226` passed at 6/45 with 60/60 parser-oracle agreements, 30 verified CC-BY-4.0 and 30 unknown-license records, 20 structure-bearing records and three source families. Artifact `16976743894`; preview-only, no manifest import.
+- Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE.
+- iOS run `49753452854` passed device/Simulator ARM64, simulator boot, XCFramework and Swift API integration; fresh main rerun `49755527183` was still in progress.
+- Main CI run `49753452839` exposed two BTF string parsing failures across Python 3.10/3.11/3.12. PR #74 fixed the production parser to use actual NUL bytes and added a regression test. PR CI `49755487805` and main push CI `49755527159` had all non-regression jobs green; full regression suites were still running.
+- eBPF remains partial/unqualified: six unknown-license typed candidates, one source family, zero eligible real-world samples. Fine-tuning remains disabled; no formal TRL.
 
-## Non-negotiable
+## Continue with
 
-- The project is **Morrow**, repository `Midnight-Abyss/Morrow`. Do not confuse it with the separate Reverse Forge project or its old checkout paths.
-- Do not modify **Morrow's excluded/forked/private projects** or unrelated repositories.
-- Do not execute acquired target binaries. Static parsing and bounded analysis only.
-- Never inflate counts: upstream, compiled-upstream, generated fixtures, malformed fixtures, live datasets and formal vectors are separate evidence classes.
-- Never claim a test, workflow, benchmark, cloud inventory or analysis passed unless its actual output is recorded.
-- Do not merge, deploy, force-push, delete data, or start billable cloud infrastructure without explicit authorization.
-- Keep handoff files updated in the same PR/branch as material work. Append an execution-log entry at every meaningful checkpoint.
+1. Verify PR #74 full CI and post-merge main CI, including Release Evidence & Provenance.
+2. Implement bounded BTF type graph resolution with bpftool differential checks.
+3. Acquire ten licensed upstream EM_BPF outputs across three independent source families.
+4. Resolve Assemblage ELF `HF_TOKEN`, symmetry-normalized alloy matching and reproducible performance baselines.
 
-If this file conflicts with an older chat summary, follow the current repository state and record the discrepancy in the execution log.
+Read every file in `docs/continuity/` before further work. Preserve static-only target handling, evidence-class separation, licensing and provenance. Do not claim tests or qualification without their actual output.
