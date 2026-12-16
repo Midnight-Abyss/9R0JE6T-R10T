@@ -41,6 +41,18 @@ APACHE_LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0.txt"
 USER_AGENT = "Morrow-Upstream-Corpus/1.0 (+https://github.com/Midnight-Abyss/Morrow)"
 MAX_JAR_BYTES = 64 * 1024 * 1024
 MAX_POM_BYTES = 2 * 1024 * 1024
+SOURCE_REPOSITORY_HINTS = {
+    ("org.apache.commons", "commons-lang3"): "https://github.com/apache/commons-lang",
+    ("commons-io", "commons-io"): "https://github.com/apache/commons-io",
+    ("org.apache.commons", "commons-collections4"): "https://github.com/apache/commons-collections",
+    ("com.google.guava", "guava"): "https://github.com/google/guava",
+    ("com.google.code.gson", "gson"): "https://github.com/google/gson",
+    ("com.fasterxml.jackson.core", "jackson-core"): "https://github.com/FasterXML/jackson-core",
+    ("com.fasterxml.jackson.core", "jackson-databind"): "https://github.com/FasterXML/jackson-databind",
+    ("org.yaml", "snakeyaml"): "https://bitbucket.org/snakeyaml/snakeyaml",
+    ("net.bytebuddy", "byte-buddy"): "https://github.com/raphw/byte-buddy",
+    ("org.apache.logging.log4j", "log4j-api"): "https://github.com/apache/logging-log4j2",
+}
 
 
 def utc_now() -> str:
@@ -128,8 +140,9 @@ def pom_metadata(pom: bytes, group: str, artifact: str, version: str, pom_url: s
             parent_coordinates = None
 
     scm_url = re.sub(r"^scm:git:", "", (scm_url or "").strip()) or None
-    repository = scm_url or project_url
-    source_family_id = repository or f"maven-project:{group}:{artifact}"
+    pom_repository = scm_url or project_url
+    repository = SOURCE_REPOSITORY_HINTS.get((group, artifact)) or pom_repository
+    source_family_id = SOURCE_REPOSITORY_HINTS.get((group, artifact)) or pom_repository or f"maven-project:{group}:{artifact}"
     return {
         "group_id": group,
         "artifact_id": artifact,
@@ -137,6 +150,7 @@ def pom_metadata(pom: bytes, group: str, artifact: str, version: str, pom_url: s
         "coordinate": f"{group}:{artifact}:{version}",
         "source_family_id": source_family_id.rstrip("/"),
         "repository": repository,
+        "pom_repository": pom_repository,
         "project_url": project_url,
         "licenses": licenses,
         "parent_coordinates": parent_coordinates,
@@ -404,6 +418,8 @@ def acquire(output_dir: pathlib.Path) -> dict:
             "coordinate": coordinate,
             "pom_chain": metadata["pom_chain"],
             "source_family_id": metadata["source_family_id"],
+            "repository": metadata["repository"],
+            "pom_repository": metadata["pom_repository"],
             "license": "Apache-2.0",
             "jar_sha256": jar_digest,
             "pom_sha256": pom_digest,
