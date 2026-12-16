@@ -14,8 +14,8 @@
     "base": "main",
     "base_sha": "5c622e043349a2822fa9fb78a9de179e7c89ee7f",
     "head": "research/alloy-source-validation-20261216",
-    "head_sha_before_state_update": "ed83823cd31161a1643d528b722fc71f919ee57e",
-    "ahead_by": 39,
+    "head_sha_before_state_update": "689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7",
+    "ahead_by": 42,
     "behind_by": 1,
     "changed_files": 16,
     "mergeable": false,
@@ -290,7 +290,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot captured before state-file update. Main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head ed83823cd31161a1643d528b722fc71f919ee57e, 39 commits ahead / 1 behind main, mergeable=false; no Actions runs attached to this exact head. PR #61 body and continuity files now document the failed 60-row preview and unverified corrective changes. Refresh before acting.",
+  "source_of_truth_note": "Snapshot captured before this state-file update. Main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head 689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7, 42 commits ahead / 1 behind main, mergeable=false; no Actions runs, reviews or review threads attached to this exact head. The 60-record live refresh run 49667389515 failed only at its 4/45 final audit gate; current fixes remain unverified. Refresh before acting.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -302,7 +302,7 @@
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values.",
-    "latest_handoff_commit": "ed83823cd31161a1643d528b722fc71f919ee57e"
+    "latest_handoff_commit": "689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7"
   },
   "follow_up_pull_request": {
     "number": 61,
@@ -387,10 +387,10 @@
       "branch": "research/alloy-source-validation-20261216",
       "state": "open",
       "draft": true,
-      "head_sha_before_state_update": "ed83823cd31161a1643d528b722fc71f919ee57e",
-      "commits": 39,
+      "head_sha_before_state_update": "689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7",
+      "commits": 42,
       "changed_files": 16,
-      "ahead_by": 39,
+      "ahead_by": 42,
       "behind_by": 1,
       "mergeable": false,
       "reviews": 0,
