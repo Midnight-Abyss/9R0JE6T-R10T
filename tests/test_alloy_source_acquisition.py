@@ -22,8 +22,22 @@ class AlloySourceSelectionTests(unittest.TestCase):
 
     def test_oqmd_query_requests_structure_and_provider_duplicate_fields(self):
         self.assertIn("duplicate_entry_id", MODULE.OQMD_QUERY_URL)
-        self.assertIn("unit_cell", MODULE.OQMD_QUERY_URL)
-        self.assertIn("sites", MODULE.OQMD_QUERY_URL)
+        self.assertIn("natoms", MODULE.OQMD_QUERY_URL)
+        self.assertIn("/optimade/structures/{entry_id}", MODULE.OQMD_STRUCTURE_URL_TEMPLATE)
+
+
+    def test_oqmd_optimade_structure_payload_preserves_geometry(self):
+        document = {"data": {"type": "structures", "id": "123", "attributes": {
+            "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
+            "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
+            "species": [{"name": "Fe", "chemical_symbols": ["Fe"], "concentration": [1.0]},
+                        {"name": "Ni", "chemical_symbols": ["Ni"], "concentration": [1.0]}],
+            "species_at_sites": ["Fe", "Ni"],
+        }}}
+        payload = MODULE.oqmd_optimade_structure_payload(document)
+        self.assertEqual(payload["structure_representation"]["source_format"], "oqmd_optimade_v1")
+        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
+        self.assertIsNone(MODULE.oqmd_optimade_structure_payload({"data": {"attributes": {}}}))
 
     def test_jarvis_payload_requires_stable_metallic_binary(self):
         row = {
@@ -53,7 +67,6 @@ class AlloySourceSelectionTests(unittest.TestCase):
         self.assertEqual(payload["source_record_id"], "123")
         self.assertEqual(payload["element_pair"], "Fe-Ni")
         self.assertEqual(payload["provider_duplicate_entry_id"], "122")
-        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "stability": 0.5}))
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "name": "FeO"}))
 
@@ -105,6 +118,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
             self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
             self.assertTrue(all(item[1]["source_family_id"] == "jarvis_dft_3d:figshare:6815699:v10" for item in added))
             self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
+        self.assertTrue(all(item[0][6]["structure_snapshot_sha256"] for item in added))
         finally:
             MODULE.JARVIS_FIGSHARE_BYTES, MODULE.JARVIS_FIGSHARE_MD5 = old_size, old_md5
 
@@ -139,8 +153,19 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         snapshots, added = {}, []
 
         def fake_fetch(url, filename, **kwargs):
-            snapshots[filename] = {"url": url, "sha256": hashlib.sha256(payload).hexdigest()}
-            return payload
+            if filename == "oqmd_binary_metallic.json":
+                raw = payload
+            else:
+                entry_id = int(filename.removeprefix("oqmd_structure_").removesuffix(".json"))
+                raw = json.dumps({"data": {"type": "structures", "id": str(entry_id), "attributes": {
+                    "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
+                    "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
+                    "species": [{"name": "Fe", "chemical_symbols": ["Fe"], "concentration": [1.0]},
+                                {"name": "Ni", "chemical_symbols": ["Ni"], "concentration": [1.0]}],
+                    "species_at_sites": ["Fe", "Ni"],
+                }}}).encode()
+            snapshots[filename] = {"url": url, "sha256": hashlib.sha256(raw).hexdigest()}
+            return raw
 
         pairs = MODULE.collect_oqmd_binary_records(
             fake_fetch, lambda *args, **kwargs: added.append((args, kwargs)),
