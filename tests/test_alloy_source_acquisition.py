@@ -22,22 +22,9 @@ class AlloySourceSelectionTests(unittest.TestCase):
 
     def test_oqmd_query_requests_structure_and_provider_duplicate_fields(self):
         self.assertIn("duplicate_entry_id", MODULE.OQMD_QUERY_URL)
-        self.assertIn("natoms", MODULE.OQMD_QUERY_URL)
-        self.assertIn("/optimade/structures/{entry_id}", MODULE.OQMD_STRUCTURE_URL_TEMPLATE)
+        self.assertIn("unit_cell", MODULE.OQMD_QUERY_URL)
+        self.assertIn("sites", MODULE.OQMD_QUERY_URL)
 
-
-    def test_oqmd_optimade_structure_payload_preserves_geometry(self):
-        document = {"data": {"type": "structures", "id": "123", "attributes": {
-            "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
-            "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
-            "species": [{"name": "Fe", "chemical_symbols": ["Fe"], "concentration": [1.0]},
-                        {"name": "Ni", "chemical_symbols": ["Ni"], "concentration": [1.0]}],
-            "species_at_sites": ["Fe", "Ni"],
-        }}}
-        payload = MODULE.oqmd_optimade_structure_payload(document)
-        self.assertEqual(payload["structure_representation"]["source_format"], "oqmd_optimade_v1")
-        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
-        self.assertIsNone(MODULE.oqmd_optimade_structure_payload({"data": {"attributes": {}}}))
 
     def test_jarvis_payload_requires_stable_metallic_binary(self):
         row = {
@@ -60,11 +47,14 @@ class AlloySourceSelectionTests(unittest.TestCase):
             "entry_id": 123, "name": "FeNi", "ntypes": 2, "stability": 0.01,
             "delta_e": -0.2, "band_gap": 0.0, "spacegroup": 225,
             "composition_generic": "AB", "duplicate_entry_id": 122,
+            "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+            "sites": ["Fe @ 0 0 0", "Ni @ 0.5 0.5 0.5"],
         }
         payload = MODULE.oqmd_binary_payload(row)
         self.assertEqual(payload["source_record_id"], "123")
         self.assertEqual(payload["element_pair"], "Fe-Ni")
         self.assertEqual(payload["provider_duplicate_entry_id"], "122")
+        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "stability": 0.5}))
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "name": "FeO"}))
 
@@ -143,25 +133,15 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
                 "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
                 "spacegroup": 225, "composition_generic": "AB",
                 "duplicate_entry_id": index,
+                "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+                "sites": [f"{pair[0]} @ 0 0 0", f"{pair[1]} @ 0.5 0.5 0.5"],
             })
         payload = json.dumps({"data": rows}).encode()
         snapshots, added = {}, []
 
         def fake_fetch(url, filename, **kwargs):
-            if filename == "oqmd_binary_metallic.json":
-                raw = payload
-            else:
-                entry_id = int(filename.removeprefix("oqmd_structure_").removesuffix(".json"))
-                source_row = next(item for item in rows if item["entry_id"] == entry_id)
-                pair = MODULE.parse_binary_metal_pair(source_row["name"])
-                raw = json.dumps({"data": {"type": "structures", "id": str(entry_id), "attributes": {
-                    "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
-                    "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
-                    "species": [{"name": element, "chemical_symbols": [element], "concentration": [1.0]} for element in pair],
-                    "species_at_sites": list(pair),
-                }}}).encode()
-            snapshots[filename] = {"url": url, "sha256": hashlib.sha256(raw).hexdigest()}
-            return raw
+            snapshots[filename] = {"url": url, "sha256": hashlib.sha256(payload).hexdigest()}
+            return payload
 
         pairs = MODULE.collect_oqmd_binary_records(
             fake_fetch, lambda *args, **kwargs: added.append((args, kwargs)),
@@ -173,7 +153,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         self.assertTrue(all(item[1]["source_family_id"] == "oqmd:rest-api:2026" for item in added))
         self.assertTrue(all(item[1]["source_revision_or_release"].startswith("api-snapshot-sha256:") for item in added))
         self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
-        self.assertTrue(all(item[0][6]["structure_snapshot_sha256"] for item in added))
+
 
 
 if __name__ == "__main__":
