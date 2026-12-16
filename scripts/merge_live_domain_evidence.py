@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -62,15 +63,28 @@ def merge_live_evidence(
     live_domain_ids = {evidence_domain(item["evidence_id"]) for item in records}
     if not live_domain_ids or not live_domain_ids <= set(domain_map):
         raise ValueError("live_evidence_contains_unknown_or_empty_domains")
-    live_revisions = {
-        domain_map[domain_id].get("analysis_revision", manifest["analysis_revision"])
-        for domain_id in live_domain_ids
-    }
-    if len(live_revisions) != 1:
-        raise ValueError("live_evidence_domain_revision_pins_must_be_identical")
-    expected_live_revision = next(iter(live_revisions))
-    if evidence_document.get("analysis_revision") != expected_live_revision:
-        raise ValueError("live_evidence_analysis_revision_mismatch")
+    expected_live_revision = evidence_document.get("analysis_revision")
+    if not isinstance(expected_live_revision, str) or not re.fullmatch(r"[a-f0-9]{40}", expected_live_revision):
+        raise ValueError("live_evidence_analysis_revision_must_be_full_commit_sha")
+    for evidence in records:
+        runs = evidence.get("analysis_runs", [])
+        if not any(
+            run.get("morrow_commit") == expected_live_revision
+            and run.get("outcome") == "completed"
+            and run.get("engine")
+            and run.get("engine_version")
+            for run in runs
+        ):
+            raise ValueError(f"live_evidence_analysis_revision_mismatch:{evidence.get('evidence_id')}")
+    # The preview is an analysis snapshot: update pins only for domains with no
+    # pre-existing evidence. Never silently invalidate earlier analysis records.
+    for domain_id in live_domain_ids:
+        domain = domain_map[domain_id]
+        current_revision = domain.get("analysis_revision", manifest["analysis_revision"])
+        if current_revision != expected_live_revision:
+            if domain.get("evidence"):
+                raise ValueError(f"analysis_revision_migration_requires_reanalysis:{domain_id}")
+            domain["analysis_revision"] = expected_live_revision
 
     snapshots = live_manifest.get("snapshots", {})
     if not snapshots:
