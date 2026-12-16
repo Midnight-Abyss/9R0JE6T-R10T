@@ -40,7 +40,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ### NQ-005 — Full CI and independent review
 - **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR CI `49755487805` and post-merge main CI `49755527159` have all non-regression matrix jobs green; Python 3.10/3.11/3.12 full regression suites are still running. Await Release Evidence & Provenance before completion.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
-- **Acceptance:** all required CI jobs reach success on main, including Release Evidence & Provenance. iOS qualification is tracked separately.
+- **Acceptance:** all required CI jobs reach success on main, including Release Evidence & Provenance. iOS full device/Simulator ARM64 qualification passed run `49753452854`; fresh main rerun `49755527183` was cancelled.
 
 ## P1 — Recover blocked upstream datasets
 
@@ -80,7 +80,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Status:** completed for the 40-row preview; no import performed. Continue license review and independent family expansion before any manifest merge.
 
 ### NQ-013 — Full CI rerun after PR #56
-- **Status:** pending. All jobs must finish successfully on a current main commit; include Python 3.10/3.11/3.12, native builds and platform containment.
+- **Status:** superseded by NQ-029; current PR #74 fix is being validated in CI runs `49755487805` and `49755527159`.
 
 
 ### NQ-025 — Acquire and qualify upstream JVM JAR/class corpus
@@ -103,7 +103,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 
 ### NQ-029 — Verify production BTF NUL-termination fix across full CI
-- **Status:** implementation merged in PR #74 at `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`. Root cause was literal backslash text in `strings.find()` and `.license` splitting instead of actual NUL-byte delimiters.
+- **Status:** implementation merged in PR #74 at `91dd7728938b279acc60ae00d4f7f585683a41cb`. Root cause was literal backslash text in `strings.find()` and `.license` splitting instead of actual NUL-byte delimiters.
 - **Regression:** added explicit BTF string offset test; existing BTF type-name and BTF.ext CO-RE assertions cover both failing behaviors.
 - **Verification pending:** PR CI run `49755487805` and post-merge main CI run `49755527159` are running. Require all Python 3.10/3.11/3.12 suites, Rust/C, native builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
 
