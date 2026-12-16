@@ -264,7 +264,7 @@
       "status": "existing_partial",
       "priority": "P0",
       "scope": "ELF containers, BTF, maps, helpers, verifier constraints and CO-RE",
-      "evidence": "Three real ELF EM_BPF objects parsed by ELFAnalyzer and EBPFAnalyzer; each yielded one executable section."
+      "evidence": "Endian-aware static instruction decoding; helper, BPF-to-BPF and kfunc call classification; branch/CFG reachability and frame-pointer stack-bound checks; BTF type-header/record metadata and BTF.ext CO-RE relocation records. No program is loaded or executed. Map schema resolution, verifier-state emulation and full CO-RE target matching remain incomplete. The current three EM_BPF upstream samples are not eligible evidence: their license status is unknown, they come from one source family, and they lack current-revision analysis/oracle records."
     },
     {
       "id": "kernel_modules",

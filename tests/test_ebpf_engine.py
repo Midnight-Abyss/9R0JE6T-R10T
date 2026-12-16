@@ -99,3 +99,95 @@ def test_correlation_dispatch_recognizes_ebpf_elf(tmp_path):
     assert result["detected_format"] == "eBPF ELF"
     assert result["structural_analysis"]["architecture"] == "eBPF"
     assert result["tool_radare2"]["status"] == "skipped"
+
+
+def test_big_endian_instruction_decoding():
+    code = struct.pack(">BBhi", 0xB7, 0, 0, 7) + struct.pack(">BBhi", 0x95, 0, 0, 0)
+    result = E.decode_program(code, byteorder="big")
+    assert result["endianness"] == "big"
+    assert result["op_histogram"]["MOV"] == 1
+    assert result["exit_count"] == 1
+
+
+def test_bpf_to_bpf_call_is_distinguished_from_helper_call():
+    code = insn(0x85, regs=0x10, immediate=1) + insn(0x95) + insn(0x95)
+    result = E.decode_program(code)
+    assert result["helper_calls"] == []
+    assert result["bpf_calls"] == [{"instruction": 0, "target": 2, "relative_immediate": 1}]
+    assert result["instructions"][0]["call_kind"] == "bpf_to_bpf"
+
+
+def test_kfunc_call_is_reported_as_btf_id():
+    result = E.decode_program(insn(0x85, regs=0x20, immediate=123) + insn(0x95))
+    assert result["kfunc_calls"] == [{"instruction": 0, "btf_id": 123}]
+    assert result["instructions"][0]["call_kind"] == "kfunc"
+
+
+def test_frame_pointer_stack_access_bounds_are_checked():
+    valid = E.decode_program(insn(0x79, regs=0xA0, offset=-8) + insn(0x95))
+    assert valid["stack_accesses"][0]["in_bounds"] is True
+    invalid = E.decode_program(insn(0x79, regs=0xA0, offset=0) + insn(0x95))
+    assert invalid["stack_accesses"][0]["in_bounds"] is False
+    assert any("frame-pointer stack access outside" in warning for warning in invalid["warnings"])
+
+
+def test_atomic_stack_access_is_classified():
+    result = E.decode_program(insn(0xDB, regs=0x1A, offset=-8, immediate=0xE0) + insn(0x95))
+    access = result["stack_accesses"][0]
+    assert access["kind"] == "atomic"
+    assert result["instructions"][0]["atomic_operation"] == "XCHG"
+
+
+def test_branch_into_ld_imm64_continuation_is_reported():
+    code = (
+        insn(0x05, offset=1)
+        + insn(0x18, regs=1, immediate=1)
+        + insn(0, immediate=2)
+        + insn(0x95)
+    )
+    result = E.decode_program(code)
+    assert any("branch target lands on LD_IMM64 continuation" in warning for warning in result["warnings"])
+
+
+def test_btf_header_and_type_records_are_parsed():
+    strings = b"\\x00int\\x00"
+    header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 12, 12, len(strings))
+    int_type = struct.pack("<III", 1, 1 << 24, 4)
+    result = E.parse_btf(header + int_type + strings)
+    assert result["type_count"] == 1
+    assert result["kind_counts"] == {"INT": 1}
+    assert result["named_types"][0]["name"] == "int"
+
+
+def test_btf_rejects_invalid_magic_and_ranges():
+    with pytest.raises(EBPFFormatError, match="invalid BTF magic"):
+        E.parse_btf(b"\\x00" * 24)
+    header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 0x1000, 0, 0)
+    with pytest.raises(EBPFFormatError, match="range exceeds"):
+        E.parse_btf(header)
+
+
+def test_btf_ext_core_relocation_records_are_parsed():
+    strings = b"\\x00prog\\x00field\\x00"
+    header = struct.pack("<HBBIIIIIII", 0xEB9F, 1, 0, 32, 0, 0, 0, 0, 0, 28)
+    records = (
+        struct.pack("<I", 16)
+        + struct.pack("<II", 1, 1)
+        + struct.pack("<IIII", 8, 1, 6, 0)
+    )
+    result = E.parse_btf_ext(header + records, strings)
+    assert result["record_count"] == 1
+    assert result["core_relocations"] == [{
+        "section": "prog",
+        "instruction_offset": 8,
+        "type_id": 1,
+        "access_string": "field",
+        "kind": "FIELD_BYTE_OFFSET",
+    }]
+
+
+def test_analysis_reports_btf_and_map_feature_flags_without_execution():
+    result = E.analyze_elf(make_ebpf_elf())
+    assert result["features"]["has_btf"] is False
+    assert result["features"]["has_maps_section"] is False
+    assert result["execution_performed"] is False
