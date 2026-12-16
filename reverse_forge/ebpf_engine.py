@@ -63,6 +63,19 @@ class EBPFAnalyzer:
         0x00: "ADD", 0x40: "OR", 0x50: "AND", 0xA0: "XOR",
         0xE0: "XCHG", 0xF0: "CMPXCHG",
     }
+    BPF_MAP_TYPES = {
+        0: "UNSPEC", 1: "HASH", 2: "ARRAY", 3: "PROG_ARRAY",
+        4: "PERF_EVENT_ARRAY", 5: "PERCPU_HASH", 6: "PERCPU_ARRAY",
+        7: "STACK_TRACE", 8: "CGROUP_ARRAY", 9: "LRU_HASH",
+        10: "LRU_PERCPU_HASH", 11: "LPM_TRIE", 12: "ARRAY_OF_MAPS",
+        13: "HASH_OF_MAPS", 14: "DEVMAP", 15: "SOCKMAP",
+        16: "CPUMAP", 17: "XSKMAP", 18: "SOCKHASH",
+        19: "CGROUP_STORAGE", 20: "REUSEPORT_SOCKARRAY",
+        21: "PERCPU_CGROUP_STORAGE", 22: "QUEUE", 23: "STACK",
+        24: "SK_STORAGE", 25: "DEVMAP_HASH", 26: "STRUCT_OPS",
+        27: "RINGBUF", 28: "INODE_STORAGE", 29: "TASK_STORAGE",
+        30: "BLOOM_FILTER", 31: "USER_RINGBUF", 32: "ARENA",
+    }
     BTF_KINDS = {
         1: "INT", 2: "PTR", 3: "ARRAY", 4: "STRUCT", 5: "UNION",
         6: "ENUM", 7: "FWD", 8: "TYPEDEF", 9: "VOLATILE",
@@ -727,6 +740,270 @@ class EBPFAnalyzer:
         return parsed
 
     @classmethod
+    def _extract_btf_map_definitions(cls, btf: Dict | None, maps_blob: bytes | None = None) -> Dict:
+        if btf is None:
+            return {
+                "status": "unavailable_without_btf",
+                "map_count": 0,
+                "maps": [],
+                "diagnostics": ["BTF metadata is absent; .maps definitions cannot be typed."],
+            }
+
+        graph = btf.get("type_graph") or {}
+        nodes = graph.get("nodes") or []
+        nodes_by_id = {int(node.get("id", 0)): node for node in nodes if node.get("id")}
+        diagnostics = []
+        datasections = [
+            node for node in nodes
+            if node.get("kind") == "DATASEC" and node.get("name") == ".maps"
+        ]
+        if not datasections:
+            return {
+                "status": "no_btf_maps_datasec",
+                "map_count": 0,
+                "maps": [],
+                "section_size": len(maps_blob) if maps_blob is not None else None,
+                "diagnostics": ["No BTF DATASEC named .maps was found."],
+            }
+        if maps_blob is None:
+            diagnostics.append("BTF .maps DATASEC exists but ELF .maps section bytes are unavailable.")
+
+        def canonical_node(type_id: int):
+            node = nodes_by_id.get(int(type_id))
+            if node is None:
+                return None
+            canonical = node.get("canonical_type") or {}
+            if canonical.get("status") in {"self", "resolved"}:
+                return nodes_by_id.get(int(canonical.get("type_id", type_id)), node)
+            return node
+
+        def reference_id(node: Dict, role: str):
+            for reference in node.get("references") or []:
+                if reference.get("role") == role:
+                    return int(reference.get("type_id", 0))
+            return None
+
+        def type_description(type_id: int):
+            node = canonical_node(type_id)
+            if node is None:
+                return {"type_id": type_id, "status": "target_not_emitted"}
+            description = {
+                "type_id": node.get("id"),
+                "kind": node.get("kind"),
+                "name": node.get("name") or None,
+                "status": "resolved",
+            }
+            if node.get("kind") in {"INT", "STRUCT", "UNION", "ENUM", "ENUM64", "FLOAT"}:
+                description["size_bytes"] = int(node.get("size_or_type", 0))
+            return description
+
+        def describe_member(member: Dict):
+            member_type_id = int(member.get("type_id", 0))
+            declared = canonical_node(member_type_id)
+            if declared is None:
+                return {
+                    "encoding": "unresolved",
+                    "declared_type_id": member_type_id,
+                    "status": "target_not_emitted",
+                }
+            if declared.get("kind") == "ARRAY":
+                array = declared.get("details", {}).get("array") or {}
+                element_type_id = int(array.get("element_type_id", 0))
+                element = canonical_node(element_type_id)
+                descriptor = {
+                    "encoding": "array",
+                    "declared_type_id": member_type_id,
+                    "array_type_id": declared.get("id"),
+                    "value": int(array.get("element_count", 0)),
+                    "element_type": type_description(element_type_id),
+                    "array_element_kind": element.get("kind") if element else None,
+                    "array_element_type_id": element_type_id,
+                }
+                if element is not None and element.get("kind") == "PTR":
+                    element_pointee_id = reference_id(element, "pointee_type")
+                    element_pointee = canonical_node(element_pointee_id) if element_pointee_id is not None else None
+                    descriptor["array_element_pointee_type_id"] = element_pointee_id
+                    descriptor["array_element_pointee_kind"] = element_pointee.get("kind") if element_pointee else None
+                    descriptor["array_element_pointee_type"] = type_description(element_pointee_id) if element_pointee_id is not None else None
+                return descriptor
+            if declared.get("kind") != "PTR":
+                return {
+                    "encoding": "direct_type",
+                    "declared_type_id": member_type_id,
+                    "type": type_description(member_type_id),
+                }
+
+            pointee_id = reference_id(declared, "pointee_type")
+            if pointee_id is None:
+                return {
+                    "encoding": "pointer_without_reference",
+                    "declared_type_id": member_type_id,
+                    "status": "incomplete",
+                }
+            pointee = canonical_node(pointee_id)
+            if pointee is None:
+                return {
+                    "encoding": "pointer_to_unresolved_type",
+                    "declared_type_id": member_type_id,
+                    "pointee_type_id": pointee_id,
+                    "status": "target_not_emitted",
+                }
+            if pointee.get("kind") == "ARRAY":
+                array = pointee.get("details", {}).get("array") or {}
+                element_type_id = int(array.get("element_type_id", 0))
+                element = canonical_node(element_type_id)
+                return {
+                    "encoding": "pointer_to_array",
+                    "declared_type_id": member_type_id,
+                    "array_type_id": pointee.get("id"),
+                    "value": int(array.get("element_count", 0)),
+                    "element_type": type_description(element_type_id),
+                    "array_element_kind": element.get("kind") if element else None,
+                    "array_element_type_id": element_type_id,
+                }
+            return {
+                "encoding": "pointer_to_type",
+                "declared_type_id": member_type_id,
+                "pointee_type": type_description(pointee_id),
+                "pointee_kind": pointee.get("kind"),
+                "pointee_type_id": pointee_id,
+            }
+
+        maps = []
+        for datasec in datasections:
+            expected_size = int(datasec.get("size_or_type", 0))
+            if maps_blob is not None and expected_size and expected_size != len(maps_blob):
+                diagnostics.append(
+                    f"BTF .maps DATASEC size {expected_size} differs from ELF .maps size {len(maps_blob)}."
+                )
+            entries = datasec.get("details", {}).get("variables") or []
+            if datasec.get("details", {}).get("variables_truncated"):
+                diagnostics.append("BTF .maps DATASEC variable list is truncated by the graph detail budget.")
+            for entry_index, entry in enumerate(entries):
+                variable_type_id = int(entry.get("type_id", 0))
+                variable = nodes_by_id.get(variable_type_id)
+                base = {
+                    "variable_type_id": variable_type_id,
+                    "section_offset": int(entry.get("offset", 0)),
+                    "section_size": int(entry.get("size", 0)),
+                    "section_bounds_valid": (
+                        maps_blob is not None
+                        and int(entry.get("offset", 0)) <= len(maps_blob)
+                        and int(entry.get("size", 0)) <= len(maps_blob) - int(entry.get("offset", 0))
+                    ),
+                    "section_data_present": maps_blob is not None,
+                }
+                if not base["section_bounds_valid"]:
+                    diagnostics.append(f"BTF .maps entry {entry_index} exceeds the ELF .maps section bounds.")
+                if variable is None:
+                    maps.append({**base, "status": "variable_type_not_emitted"})
+                    diagnostics.append(f"BTF .maps entry {entry_index} references an un-emitted VAR type.")
+                    continue
+                if variable.get("kind") != "VAR":
+                    maps.append({**base, "name": variable.get("name"), "status": "entry_is_not_var"})
+                    diagnostics.append(f"BTF .maps entry {entry_index} does not reference a VAR type.")
+                    continue
+
+                definition_type_id = reference_id(variable, "variable_type")
+                definition = canonical_node(definition_type_id) if definition_type_id is not None else None
+                if definition is None or definition.get("kind") != "STRUCT":
+                    maps.append({
+                        **base, "name": variable.get("name"),
+                        "definition_type_id": definition_type_id,
+                        "status": "map_definition_not_resolved_struct",
+                    })
+                    diagnostics.append(f"BTF map variable {variable.get('name') or variable_type_id} has no emitted STRUCT definition.")
+                    continue
+
+                fields = {}
+                inner_map_candidates = []
+                for member in definition.get("details", {}).get("members") or []:
+                    field_name = member.get("name") or f"member_{member.get('name_offset', 0)}"
+                    descriptor = describe_member(member)
+                    descriptor["bit_offset"] = int(member.get("bit_offset", 0))
+                    descriptor["bitfield_size"] = int(member.get("bitfield_size", 0))
+                    fields[field_name] = descriptor
+                    inner_type_id = None
+                    inner_type = None
+                    if descriptor.get("pointee_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("pointee_type_id")
+                        inner_type = descriptor.get("pointee_type")
+                    elif descriptor.get("array_element_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("array_element_type_id")
+                        inner_type = descriptor.get("element_type")
+                    elif descriptor.get("array_element_pointee_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("array_element_pointee_type_id")
+                        inner_type = descriptor.get("array_element_pointee_type")
+                    if inner_type_id is not None and field_name in {"inner_map", "inner_map_def", "values"}:
+                        inner_map_candidates.append({
+                            "field": field_name,
+                            "type_id": inner_type_id,
+                            "type": inner_type,
+                        })
+
+                numeric = {
+                    field_name: descriptor.get("value")
+                    for field_name, descriptor in fields.items()
+                    if descriptor.get("encoding") == "pointer_to_array"
+                }
+                map_type_id = numeric.get("type")
+                map_type = {
+                    "id": map_type_id,
+                    "name": cls.BPF_MAP_TYPES.get(map_type_id, f"UNKNOWN_{map_type_id}"),
+                } if map_type_id is not None else None
+                key_type = fields.get("key", {}).get("pointee_type")
+                value_type = fields.get("value", {}).get("pointee_type")
+                key_size = numeric.get("key_size")
+                value_size = numeric.get("value_size")
+                if key_size is None and key_type is not None:
+                    key_size = key_type.get("size_bytes")
+                if value_size is None and value_type is not None:
+                    value_size = value_type.get("size_bytes")
+                map_record = {
+                    **base,
+                    "name": variable.get("name") or None,
+                    "variable_linkage": variable.get("details", {}).get("linkage"),
+                    "variable_type_id": variable_type_id,
+                    "definition_type_id": definition.get("id"),
+                    "definition_type_name": definition.get("name") or None,
+                    "fields": fields,
+                    "map_type": map_type,
+                    "key_type": key_type,
+                    "key_size": key_size,
+                    "value_type": value_type,
+                    "value_size": value_size,
+                    "max_entries": numeric.get("max_entries"),
+                    "map_flags": numeric.get("map_flags"),
+                    "pinning": numeric.get("pinning"),
+                    "numa_node": numeric.get("numa_node"),
+                    "map_extra": numeric.get("map_extra"),
+                    "inner_map_candidates": inner_map_candidates,
+                    "status": "complete" if base["section_bounds_valid"] else "partial",
+                }
+                if definition.get("details", {}).get("members_truncated"):
+                    map_record["status"] = "partial"
+                    diagnostics.append(f"BTF map {variable.get('name') or variable_type_id} has a truncated member list.")
+                maps.append(map_record)
+
+        graph_truncated = bool(graph.get("truncated"))
+        if graph_truncated:
+            diagnostics.append("BTF type graph is truncated; map definitions may be incomplete.")
+            for map_record in maps:
+                map_record["status"] = "partial"
+        if diagnostics or graph_truncated:
+            status = "partial"
+        else:
+            status = "complete"
+        return {
+            "status": status,
+            "map_count": len(maps),
+            "datasec_count": len(datasections),
+            "section_size": len(maps_blob) if maps_blob is not None else None,
+            "maps": maps,
+            "diagnostics": diagnostics,
+        }
+
+    @classmethod
     def analyze_elf(cls, data: bytes, max_instructions: int = 1_000_000) -> Dict:
         from reverse_forge.elf_analyzer import ELFAnalyzer
 
@@ -767,11 +1044,15 @@ class EBPFAnalyzer:
             btf_ext = cls.parse_btf_ext(section_blobs[".BTF.ext"], btf_strings, byteorder)
         license_blob = section_blobs.get(".license", b"")
         bpf_license = license_blob.split(b"\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
+        map_definitions = cls._extract_btf_map_definitions(btf, section_blobs.get(".maps"))
         features = {
             "has_btf": btf is not None,
             "has_btf_ext": btf_ext is not None,
             "has_core_relocations": bool(btf_ext and btf_ext.get("core_relocations")),
             "has_maps_section": ".maps" in section_blobs,
+            "has_btf_map_definitions": any(item.get("definition_type_id") is not None for item in map_definitions.get("maps", [])),
+            "has_inner_map_candidates": any(item.get("inner_map_candidates") for item in map_definitions.get("maps", [])),
+            "map_metadata_status": map_definitions.get("status"),
             "has_license_section": bool(bpf_license),
             "has_rodata": ".rodata" in section_blobs,
             "has_data": ".data" in section_blobs,
@@ -788,6 +1069,7 @@ class EBPFAnalyzer:
             "features": features,
             "btf": btf,
             "btf_ext": btf_ext,
+            "map_definitions": map_definitions,
             "execution_performed": False,
-            "analysis_mode": "static_elf_instruction_btf_core_relocation_analysis",
+            "analysis_mode": "static_elf_instruction_btf_core_map_analysis",
         }
