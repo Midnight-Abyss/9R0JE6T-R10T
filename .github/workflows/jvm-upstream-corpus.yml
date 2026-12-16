@@ -1,0 +1,85 @@
+name: Morrow JVM upstream corpus
+
+on:
+  push:
+    branches:
+      - research/jvm-upstream-corpus-20261216
+    paths:
+      - "scripts/acquire_maven_jvm_corpus.py"
+      - "reverse_forge/jar_engine.py"
+      - "reverse_forge/jvm_class_engine.py"
+      - "tests/test_maven_jvm_corpus.py"
+      - "tests/test_merge_jvm_corpus_preview.py"
+      - "scripts/merge_jvm_corpus_preview.py"
+      - "training_data/manifests/scope_evidence_v2.json"
+      - "training_data/manifests/scope_45x10.json"
+      - ".github/workflows/jvm-upstream-corpus.yml"
+  pull_request:
+    paths:
+      - "scripts/acquire_maven_jvm_corpus.py"
+      - "reverse_forge/jar_engine.py"
+      - "reverse_forge/jvm_class_engine.py"
+      - "tests/test_maven_jvm_corpus.py"
+      - ".github/workflows/jvm-upstream-corpus.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-and-qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Morrow
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up JDK for independent classfile oracle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Morrow
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pytest jsonschema
+      - name: Test corpus license and lineage gates
+        run: python -m pytest -q tests/test_maven_jvm_corpus.py tests/test_merge_jvm_corpus_preview.py
+      - name: Acquire and statically qualify ten licensed JARs and ten classfiles
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python scripts/acquire_maven_jvm_corpus.py --output-dir "${RUNNER_TEMP}/morrow-jvm-upstream-corpus"
+      - name: Build and audit typed-ledger preview
+        run: |
+          python scripts/merge_jvm_corpus_preview.py \
+            --corpus-manifest "${RUNNER_TEMP}/morrow-jvm-upstream-corpus/manifest.json" \
+            --output-dir "${RUNNER_TEMP}/morrow-jvm-upstream-corpus/preview"
+      - name: Enforce artifact manifest acceptance
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "morrow-jvm-upstream-corpus"
+          manifest = json.loads((root / "manifest.json").read_text())
+          preview = json.loads((root / "preview" / "preview_summary.json").read_text())
+          counts = manifest["counts"]
+          assert counts["jvm_jar_upstream_binary"] == 10
+          assert counts["jvm_class_upstream_binary"] == 10
+          assert counts["distinct_source_families"] == 10
+          assert counts["distinct_jar_sha256"] == 10
+          assert counts["distinct_class_sha256"] == 10
+          assert preview["jvm_jar_ready"] is True
+          assert preview["jvm_class_ready"] is True
+          assert all(item["execution_performed"] is False for item in manifest["artifacts"])
+          print("JVM corpus accepted: 10 JARs, 10 classfiles, 10 source families; typed-ledger preview qualifies both domains.")
+          PY
+      - name: Upload JVM upstream corpus and provenance manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: morrow-jvm-upstream-corpus-${{ github.sha }}
+          path: ${{ runner.temp }}/morrow-jvm-upstream-corpus/
+          if-no-files-found: error
+          retention-days: 14
