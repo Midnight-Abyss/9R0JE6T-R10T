@@ -276,6 +276,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
         source_families.add(metadata["source_family_id"])
         coordinate = metadata["coordinate"]
         jar_digest = sha256(jar_bytes)
+        pom_digest = sha256(pom_bytes)
         if jar_digest in seen_jar_hashes:
             raise RuntimeError(f"duplicate JAR SHA-256: {coordinate}")
         seen_jar_hashes.add(jar_digest)
@@ -312,8 +313,9 @@ def acquire(output_dir: pathlib.Path) -> dict:
         (class_dir / class_filename).write_bytes(class_bytes)
 
         license_basis = (
-            "Apache-2.0 declared in Maven Central POM; canonical license text SHA-256 "
-            + license_digest
+            "Apache-2.0 declared in Maven Central POM "
+            + pom_url + "; POM SHA-256 " + pom_digest
+            + "; canonical license text SHA-256 " + license_digest
         )
         jar_id = f"maven-jvm-jar:{group}:{artifact}:{version}"
         class_id = f"maven-jvm-class:{group}:{artifact}:{version}:{member}"
@@ -327,6 +329,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
                 "architecture": "JVM bytecode", "download_url": jar_url,
                 "archive_name": None, "archive_member": None, "package_sha256": None,
                 "package_id": coordinate, "package_version": version, "member_path": None,
+                "source_path": pom_url, "source_snapshot_sha256": pom_digest,
             },
             metadata["source_family_id"],
         )
@@ -341,6 +344,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
                 "archive_name": filename, "archive_member": member,
                 "package_sha256": jar_digest, "package_id": coordinate,
                 "package_version": version, "member_path": member,
+                "source_path": pom_url, "source_snapshot_sha256": pom_digest,
             },
             metadata["source_family_id"],
             [jar_id],
@@ -351,6 +355,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
             "source_family_id": metadata["source_family_id"],
             "license": "Apache-2.0",
             "jar_sha256": jar_digest,
+            "pom_sha256": pom_digest,
             "jar_size_bytes": len(jar_bytes),
             "class_member": member,
             "class_name": class_name,
