@@ -147,3 +147,14 @@ The eBPF capability remains partial and unqualified: six typed candidate records
 The live alloy preview passed on run `49751035226` (6/45 preview domains, 60/60 oracle agreements, 30 license-verified records, 30 unknown-license records, 20 structure-bearing records, three source families), but remains preview-only with no manifest import. Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. Full iOS device/Simulator ARM64 qualification passed on run `49753452854`; a fresh post-PR74 main rerun was still in progress.
 
 **Readiness conclusion unchanged:** no formal TRL is assigned. The platform is not production-ready, and none of these implementation or CI results establishes vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## Post-graph addendum — bounded BTF type graph and full CI (2026-12-16)
+
+PR #78 introduced bounded BTF type graph decoding; PR #79 corrected the signed-INT fixture and added regression coverage. The graph includes direct type-reference edges, STRUCT/UNION members and bitfields, INT encoding, ARRAY, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR, DATASEC and qualifier/tag references. BTF kind decoding uses seven bits; vlen uses 24 bits. Resource limits are 50,000 nodes, 50,000 detailed entries per node and 200,000 reference edges, with explicit truncation metadata.
+
+PR #79 CI run `49757606878` passed all required PR checks. Post-merge main CI run `49757636249` passed Python 3.10/3.11/3.12 (2,039 passed, 19 skipped and 129 subtests per version), Rust/C, native Linux/Windows/macOS x86_64/ARM64 builds, PE/ELF/Mach-O real-binary qualification, Windows worker containment and Release Evidence & Provenance. Ground-truth run `49757636189` passed Linux ELF, macOS Mach-O and Windows PE.
+
+The eBPF capability remains partial and unqualified. Six typed candidate records have unknown licenses and come from one source family; there are zero eligible real-world samples and zero compiled-upstream samples. Remaining gaps include BTF location kinds 20–22, typedef/qualifier canonicalization, BTF map/inner-map semantics, CO-RE evaluation against pinned target BTF, verifier-relevant dataflow and a licensed three-family upstream corpus.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. Full CI demonstrates repeatable software validation, not vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
