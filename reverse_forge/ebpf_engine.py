@@ -1158,12 +1158,18 @@ class EBPFAnalyzer:
                     record["target_type_id"] = int(target_node.get("id", 0))
                     record["target_type_name"] = target_node.get("name") or None
                 if kind == "TYPE_EXISTS":
-                    record.update({"status": "resolved", "value": target_node is not None})
-                    if target_error:
+                    if target_error == "target_type_graph_truncated":
                         record["reason"] = target_error
+                    else:
+                        record.update({"status": "resolved", "value": target_node is not None})
+                        if target_error:
+                            record["reason"] = target_error
                 elif kind == "TYPE_MATCHES":
                     if target_node is None:
-                        record.update({"status": "resolved", "value": False, "reason": target_error})
+                        if target_error == "target_type_graph_truncated":
+                            record["reason"] = target_error
+                        else:
+                            record.update({"status": "resolved", "value": False, "reason": target_error})
                     else:
                         match = types_compatible(local_type_id, int(target_node["id"]))
                         if match is None:
@@ -1189,35 +1195,28 @@ class EBPFAnalyzer:
                             record["reason"] = path_error
                     elif kind == "FIELD_EXISTS":
                         record.update({"status": "resolved", "value": True})
-                    elif kind == "FIELD_BYTE_OFFSET":
-                        record.update({"status": "resolved", "value": path["offset_bits"] // 8})
-                    elif kind == "FIELD_BYTE_SIZE":
-                        size = type_size(
-                            target_nodes, int((path.get("target_terminal") or {}).get("id", 0))
-                        )
-                        if size is None:
-                            record["reason"] = "target_field_size_unavailable"
+                    elif kind in {"FIELD_BYTE_OFFSET", "FIELD_BYTE_SIZE", "FIELD_LSHIFT_U64", "FIELD_RSHIFT_U64"}:
+                        layout, layout_error = field_layout(path)
+                        if layout is None:
+                            record["reason"] = layout_error
+                        elif kind == "FIELD_BYTE_OFFSET":
+                            record.update({"status": "resolved", "value": layout["byte_offset"]})
+                        elif kind == "FIELD_BYTE_SIZE":
+                            record.update({"status": "resolved", "value": layout["byte_size"]})
+                        elif layout["bitfield_size"] <= 0:
+                            record["reason"] = "target_field_is_not_a_bitfield"
+                        elif kind == "FIELD_LSHIFT_U64" and layout["lshift_u64"] is None:
+                            record["reason"] = "target_byteorder_required_for_left_shift"
+                        elif kind == "FIELD_LSHIFT_U64":
+                            record.update({"status": "resolved", "value": layout["lshift_u64"]})
                         else:
-                            record.update({"status": "resolved", "value": size})
+                            record.update({"status": "resolved", "value": layout["rshift_u64"]})
                     elif kind == "FIELD_SIGNED":
                         signed = is_signed(target_nodes, int((path.get("target_terminal") or {}).get("id", 0)))
                         if signed is None:
                             record["reason"] = "target_field_signedness_unavailable"
                         else:
                             record.update({"status": "resolved", "value": signed})
-                    elif kind in {"FIELD_LSHIFT_U64", "FIELD_RSHIFT_U64"}:
-                        member = path.get("target_member") or {}
-                        bitfield_size = int(member.get("bitfield_size", 0))
-                        if bitfield_size <= 0:
-                            record["reason"] = "target_field_is_not_a_bitfield"
-                        else:
-                            bit_offset = int(member.get("bit_offset", 0)) % 8
-                            shift = (
-                                64 - (bit_offset + bitfield_size)
-                                if kind == "FIELD_LSHIFT_U64"
-                                else 64 - bitfield_size
-                            )
-                            record.update({"status": "resolved", "value": shift})
                     else:
                         record["reason"] = "unsupported_field_relocation_kind"
                 elif kind in {"ENUMVAL_EXISTS", "ENUMVAL_VALUE", "ENUMVAL64_EXISTS", "ENUMVAL64_VALUE"}:
@@ -1251,6 +1250,7 @@ class EBPFAnalyzer:
             "local_type_count": local_btf.get("type_count"),
             "target_type_count": target_btf.get("type_count"),
             "pointer_size": pointer_size,
+            "target_byteorder": target_byteorder,
             "relocation_count": len(results),
             "resolved_count": counts["resolved"],
             "unresolved_count": counts["unresolved"],
