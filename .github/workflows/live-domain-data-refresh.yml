@@ -45,6 +45,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   refresh-and-qualify:
@@ -59,6 +60,35 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . "pandas==2.2.3"
+      - name: Download hash-pinned OQMD fallback artifact
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: morrow-live-domain-refresh-2fd46e106345330bd8aba11064d003676a3077be
+          path: ${{ runner.temp }}/morrow-oqmd-fallback
+          repository: Midnight-Abyss/Morrow
+          run-id: 49743125781
+          github-token: ${{ github.token }}
+      - name: Verify and stage OQMD fallback snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="${RUNNER_TEMP}/morrow-oqmd-fallback/morrow-live-domain/oqmd_binary_metallic.json"
+          target="${RUNNER_TEMP}/morrow-live-domain/oqmd_binary_metallic.json"
+          expected="11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+          if [[ -f "$source" ]]; then
+            actual="$(sha256sum "$source" | cut -d' ' -f1)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::Pinned OQMD fallback hash mismatch: $actual"
+              exit 1
+            fi
+            mkdir -p "$(dirname "$target")"
+            cp "$source" "$target"
+            echo "MORROW_OQMD_FALLBACK_SNAPSHOT=$target" >> "$GITHUB_ENV"
+            echo "Verified pinned OQMD fallback snapshot: $actual"
+          else
+            echo "::warning::Pinned OQMD fallback artifact unavailable; acquisition requires live OQMD service."
+          fi
       - name: Test live-record hashing and independent parser oracle
         run: |
           set -o pipefail
