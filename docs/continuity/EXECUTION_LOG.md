@@ -1,3 +1,18 @@
+## 2026-12-16 — Live preview qualification passed; PR #61/#62 merged
+
+- **Repository/main:** `Midnight-Abyss/Morrow`; main SHA at checkpoint `e77e91a49c919b4371590272ae7e69895b2dbd18`.
+- **Merges:** PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458` (three-family alloy acquisition); PR #62 merged at `e77e91a49c919b4371590272ae7e69895b2dbd18` (Windows worker broken-pipe classification).
+- **Live-data workflow:** run `49741069650` completed successfully on PR merge checkout `23a0ebc60fa50cffdc37f0d288661ffeaa097044`. Live manifest validation passed. Analyzer revision recorded by the workflow: `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
+- **Acquisition/qualification:** 60 records acquired; 60/60 independent parser-oracle agreements; 30 verified CC-BY-4.0 records and 30 unknown-license records; 30 eligible alloy records across three independent source families; preview manifest 262 rows; preview audit 4/45 qualified (41 pending). The workflow's final assertions explicitly checked `audit.ok`, four qualified domains, three alloy source families, 30 eligible alloy records, all 60 oracle agreements, license counts, and `fine_tuning_allowed == false`.
+- **Artifact:** `16973300131`, name `morrow-live-domain-refresh-7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`. Artifact upload completed. No rows imported into the checked-in manifest.
+- **Main ground-truth:** run `49741179550` passed compiled corpus qualification for Windows PE, Linux ELF and macOS Mach-O.
+- **Main CI:** run `49741179530`; Python 3.10/3.11/3.12 security/regression, Rust/C native verification, Linux/Windows/macOS native builds, clean package builds, host-binary qualification and Windows containment all passed. Release Evidence & Provenance was still in progress at last poll.
+- **iOS:** main run `49741179540` remained in progress; device and simulator static libraries built, simulator boot still active. Do not claim full iOS qualification until Swift integration tests and artifact upload pass.
+- **Continuity updates:** refreshed `STATE.json`, `NEXT_ACTIONS.md`, and `docs/continuity/CONTINUE_HERE.md` on main. Fine-tuning remains blocked; checked-in manifest remains 202 rows; unknown-license records remain excluded.
+- **Next:** poll main CI and iOS runs; perform lineage-aware structure deduplication; resolve Assemblage ELF token/access blocker; implement benchmark baseline; define adjudicated vulnerability labels and negative controls. No cloud restart or target execution.
+
+---
+
 ## 2026-12-16 — Final continuity snapshot
 
 - Refreshed the resumable action queue to avoid hard-coding stale PR commit counts; exact branch state must be fetched at every new session.
