@@ -4,12 +4,12 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 89,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/89",
-    "state": "closed",
-    "merged": true,
-    "merge_commit_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4",
-    "note": "PR #89 refreshed state and handoffs after PR #84 merge."
+    "number": 93,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/93",
+    "state": "open",
+    "merged": false,
+    "head_sha": "069ed3adcdb70723fa5e67f479d7b79b2bc621a9",
+    "note": "PR #93 remains open. Test-only pointer TYPE_SIZE expectation correction passed full CI, ground-truth and iOS device/Simulator ARM64 qualification. No merge or post-merge main validation performed."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -254,6 +254,48 @@
         "run_id": 49763384607,
         "status": "in_progress",
         "non_regression_jobs": "Linux/Windows/Rust passed; macOS ARM64 in progress; macOS x86_64/Mach-O queued; Python suites running"
+      },
+      "latest_main_run": {
+        "run_id": 49765920281,
+        "result": "failure",
+        "failed_test": "test_core_resolution_requires_target_btf_and_explicit_pointer_size",
+        "python_versions": [
+          "3.10",
+          "3.11",
+          "3.12"
+        ],
+        "passed_per_version": 2047,
+        "failed_per_version": 1,
+        "skipped_per_version": 19,
+        "subtests_per_version": 129,
+        "reason": "Incorrect test expectation; resolver correctly returned target_pointer_size_required."
+      },
+      "pr93_run": {
+        "run_id": 49848966703,
+        "result": "success",
+        "python_versions": {
+          "3.10": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "rust_c": "success",
+        "native_builds": "success",
+        "real_binary_qualification": "success",
+        "windows_worker_containment": "success",
+        "release_evidence_provenance": "skipped_for_pull_request_event",
+        "ios_qualification": "success"
       }
     },
     "ground_truth_corpus": {
@@ -273,7 +315,16 @@
         "windows_pe": "success",
         "macos_macho": "cancelled"
       },
-      "status": "Corrected PR ground-truth passed Linux ELF, macOS Mach-O and Windows PE; main push macOS job cancelled after newer workflow event."
+      "status": "Corrected PR ground-truth passed Linux ELF, macOS Mach-O and Windows PE; main push macOS job cancelled after newer workflow event.",
+      "pr93_run": {
+        "run_id": 49848966568,
+        "result": "success",
+        "platforms": {
+          "linux_elf": "success",
+          "macos_macho": "success",
+          "windows_pe": "success"
+        }
+      }
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -318,7 +369,17 @@
         "run_id": 49763384705,
         "status": "cancelled"
       },
-      "status": "Previous main iOS qualification passed all stages; corrected PR84 iOS run in progress at Simulator boot."
+      "status": "Previous main iOS qualification passed all stages; corrected PR84 iOS run in progress at Simulator boot.",
+      "pr93_run": {
+        "run_id": 49848966514,
+        "result": "success",
+        "device_static_library": "success",
+        "simulator_static_library": "success",
+        "simulator_boot": "success",
+        "xcframework": "success",
+        "swift_api_integration": "success",
+        "artifact_upload": "success"
+      }
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -428,7 +489,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed on prior main; eBPF BTF graph/location and map extraction merged, corrected CI still in progress, real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
+    "interpretation": "Early integrated prototype; bounded BTF graph, location metadata, BTF map extraction and conservative target-BTF CO-RE relocation resolution implemented. PR #93 CI correction pending; eBPF real-world corpus remains unqualified. No formal TRL assigned; not production-ready."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -452,7 +513,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4 includes PR #84 and PR #89 continuity refresh. PR83 CI 49760430834 and main83 CI 49760594313 passed fully. PR84 initial CI 49762338690 failed one inner-map expected-size assertion; fixture corrected in 6e6f882190fd349bae2040ae85d7561d067a826b. Corrected PR CI 49763344599 in progress (Python suites in progress; macOS x86_64/Mach-O queued); main CI 49763384607 in progress (Python suites in progress; macOS ARM64 active, macOS x86_64/Mach-O queued). Corrected ground-truth 49763344440 passed PE/ELF/Mach-O; main run 49763384886 macOS job cancelled. Corrected iOS PR run 49763344722 in progress at Simulator boot; main iOS run 49763384705 cancelled. Previous iOS main run 49760593542 passed all stages. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main 0022fb16cf39a60c79e79dd8fbd93072e58bd0ad includes PRs #84, #91 and #92. Main CI 49765920281 failed only the pointer TYPE_SIZE test expectation across Python 3.10/3.11/3.12. PR #93 corrects only the test expectation; PR CI 49848966703 passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, Rust/C, PE/ELF/Mach-O and Windows containment. Ground-truth 49848966568 and iOS device/Simulator ARM64 49848966514 passed. PR #93 remains open; no merge or post-merge main validation. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -637,6 +698,46 @@
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
-  "active_pull_requests": [],
-  "latest_verified_main_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4"
+  "active_pull_requests": [
+    {
+      "number": 93,
+      "title": "Correct CO-RE pointer-size expectation",
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/93",
+      "head_sha": "069ed3adcdb70723fa5e67f479d7b79b2bc621a9",
+      "status": "open_ci_in_progress"
+    }
+  ],
+  "latest_verified_main_sha": "0022fb16cf39a60c79e79dd8fbd93072e58bd0ad",
+  "ebpf_static_analysis": {
+    "core_resolution": {
+      "merged_prs": [
+        91,
+        92
+      ],
+      "capability": "conservative_structural_subset",
+      "supported": [
+        "FIELD_BYTE_OFFSET",
+        "FIELD_BYTE_SIZE",
+        "FIELD_EXISTS",
+        "FIELD_SIGNED",
+        "FIELD_LSHIFT_U64",
+        "FIELD_RSHIFT_U64",
+        "TYPE_ID_LOCAL",
+        "TYPE_ID_TARGET",
+        "TYPE_EXISTS",
+        "TYPE_SIZE",
+        "TYPE_MATCHES",
+        "ENUMVAL_EXISTS",
+        "ENUMVAL_VALUE",
+        "ENUMVAL64_EXISTS",
+        "ENUMVAL64_VALUE"
+      ],
+      "explicit_inputs": [
+        "pointer_size for pointer TYPE_SIZE",
+        "target_byteorder for bitfield left-shift"
+      ],
+      "validation": "PR #93 test-only expectation correction in progress; independent bpftool/libbpf differential oracle still pending",
+      "no_kernel_verifier_equivalence": true
+    }
+  }
 }

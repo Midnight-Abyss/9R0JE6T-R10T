@@ -1,8 +1,8 @@
 # eBPF Static Analysis Coverage and Evidence Gap
 
-**Snapshot:** 2026-12-16, updated after PR #84  
+**Snapshot:** 2026-12-16, updated after PR #92  
 **Capability:** `ebpf`  
-**Status:** `existing_partial` — bounded BTF graph, location metadata, alias resolution and map-definition extraction merged; corrected PR/main CI validation pending; real-world evidence qualification remains blocked.
+**Status:** `existing_partial` — bounded BTF graph, location metadata, alias resolution, map-definition extraction and conservative target-BTF CO-RE relocation resolution merged; one test-only CI expectation correction is pending in PR #93; real-world evidence qualification remains blocked.
 
 ## Objective
 
@@ -53,10 +53,21 @@ PR #84 adds a static extractor for modern BTF-described maps. It follows BTF DAT
 Tests cover HASH map definitions, key/value type sizes, max_entries, ARRAY_OF_MAPS inner-map candidates and section-size/bounds mismatch. Initial PR #84 Morrow CI run 49762338690 failed one assertion because the expected inner-map descriptor omitted the BTF-derived STRUCT size_bytes=4. The fixture expectation was corrected in commit 6e6f882190fd349bae2040ae85d7561d067a826b. Corrected PR CI 49763344599 is in progress (Python suites running; macOS x86_64/Mach-O queued); post-merge main CI 49763384607 is in progress (Python suites running; macOS ARM64 active; macOS x86_64/Mach-O queued). Corrected ground-truth run 49763344440 passed PE/ELF/Mach-O; main run 49763384886 passed Linux/Windows but macOS was cancelled. Corrected iOS PR run 49763344722 was in progress at simulator boot; main run 49763384705 was cancelled. Do not mark the map slice fully qualified until corrected PR and main CI complete.
 
 
+
+## CO-RE target-BTF relocation resolution — PRs #91/#92
+
+PR #91 adds a conservative structural-subset resolver for parsed local and target BTF graphs. It matches named types (including flavor-suffixed names), FWD-to-STRUCT/UNION candidates and bounded anonymous candidates; resolves field paths through members, pointers and arrays; evaluates field existence, byte offset, byte size, signedness, bitfield shifts, type existence/size/matches/IDs and enum value/existence relocations. Pointer TYPE_SIZE requires an explicit 4- or 8-byte pointer-size input. Bitfield left-shift computation requires explicit target byte order. Missing, ambiguous, truncated and unsupported cases remain explicit unresolved results.
+
+PR #92 adds regression coverage for field/type/enum/bitfield behavior. The resolver reports `matching_mode=conservative_structural_subset`; it is not claimed to implement every libbpf/kernel matching nuance and is not equivalent to kernel verifier validation.
+
+### CI correction in progress
+
+Main push run `49765920281` failed the same test assertion on Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`, while the resolver correctly reports `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width. PR #93 changes only that test expectation; no resolver behavior was changed. PR #93 CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Ground-truth run `49848966568` passed PE/ELF/Mach-O. iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. Pull-request Release Evidence & Provenance was skipped by workflow design. PR #93 remains open; no post-merge main validation is claimed.
+
 ## Remaining implementation gaps
 
-1. Evaluate CO-RE relocations against a separately pinned target BTF corpus; current output records relocation metadata but does not resolve target offsets or compatibility.
-2. Extend verifier-relevant dataflow: pointer provenance, scalar ranges, stack initialization/spills, packet bounds, reference lifetimes, helper/kfunc prototypes, loops and call-depth constraints.
+1. Differentially validate the conservative CO-RE resolver against pinned bpftool/libbpf oracles; expand ambiguous, truncated, anonymous, FWD, nested-array and relocation-kind edge cases. Do not claim kernel/libbpf equivalence.
+2. Implement bounded verifier-relevant abstract interpretation: register classes, pointer provenance, scalar ranges, stack initialization/spills, packet/map bounds, reference lifetimes, helper/kfunc prototypes, loops and call-depth constraints. pointer provenance, scalar ranges, stack initialization/spills, packet bounds, reference lifetimes, helper/kfunc prototypes, loops and call-depth constraints.
 3. Resolve BPF-to-BPF calls against ELF symbols and construct inter-function call graphs.
 4. Add coverage for atomics, packet loads, tail calls, global data, subprograms, kfuncs, trampoline/fentry/fexit and multi-program ELF objects.
 5. Acquire at least ten eligible Linux EM_BPF objects across three independent, licensed source families.

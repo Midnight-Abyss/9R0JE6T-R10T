@@ -13,20 +13,21 @@
 
 ## Latest verified checkpoint — 2026-12-16
 
-- Main SHA: `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`.
-- PRs #67–#85 and #87 are merged; PR #84 adds BTF map definitions and map-in-map candidates.
-- PR #83 full CI passed: 2,043 tests passed, 19 skipped and 129 subtests on Python 3.10/3.11/3.12; main push also passed native builds, PE/ELF/Mach-O, containment and Release Evidence & Provenance.
-- PR #84 initial CI had one expected-value failure (missing BTF-derived inner-map struct size 4); fixture corrected at `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` and post-merge main CI `49763384607` are in progress.
-- Corrected ground-truth run `49763344440` passed; main run `49763384886` passed Linux/Windows but macOS was cancelled. Corrected iOS `49763344722` was in progress at Simulator boot; main run `49763384705` was cancelled.
+- Main SHA: `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`.
+- PR #84 adds BTF map definitions and map-in-map candidates.
+- PR #91 adds conservative structural-subset CO-RE target-BTF relocation resolution; PR #92 adds regression coverage.
+- Main CI `49765920281` failed one test assertion: pointer TYPE_SIZE without explicit pointer width correctly reports `target_pointer_size_required`, but the test expected `target_type_size_unavailable`.
+- PR #93 corrects only the assertion; head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`; CI `49848966703` passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version); iOS `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. PR #93 remains open.
+- Ground-truth run `49848966568` passed PE/ELF/Mach-O; iOS run `49848966514` was still running at Simulator boot.
 - Typed evidence ledger: 222 rows; 5/45 qualified. 45×10 aggregate: 533 domain-appropriate evidence units.
-- Alloy live preview run `49751035226` passed at 6/45 with 60/60 parser-oracle agreements, 30 verified CC-BY-4.0 and 30 unknown-license records, 20 structure-bearing records and three source families. Artifact `16976743894`; preview-only, no manifest import.
-- eBPF remains partial/unqualified: six unknown-license typed candidates, one source family, zero eligible real-world samples. Fine-tuning remains disabled; no formal TRL.
+- eBPF remains partial/unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. Fine-tuning disabled; no formal TRL assigned.
 
 ## Continue with
 
-1. Verify PR #84 corrected PR and post-merge main CI.
-2. Complete CO-RE resolution against pinned target BTF.
-3. Acquire ten licensed upstream EM_BPF outputs across three independent source families.
-4. Resolve Assemblage ELF `HF_TOKEN`, symmetry-normalized alloy matching and reproducible performance baselines.
+1. Complete iOS qualification for PR #93. Obtain explicit merge authorization, then verify post-merge main CI.
+2. Differentially validate CO-RE against pinned bpftool/libbpf oracles.
+3. Implement bounded eBPF abstract-state analysis and ELF symbol/call-graph resolution.
+4. Acquire ten licensed upstream EM_BPF outputs across three independent source families.
+5. Resolve Assemblage ELF token gate, alloy structural identity and reproducible performance baselines.
 
 Read every file in `docs/continuity/` before further work. Preserve static-only target handling, evidence-class separation, licensing and provenance. Do not claim tests or qualification without their actual output.

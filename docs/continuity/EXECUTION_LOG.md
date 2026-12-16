@@ -1,3 +1,30 @@
+## 2026-12-16 — PR #93 iOS qualification passed
+
+- **iOS run:** `49848966514` completed successfully: device and Simulator ARM64 static libraries, simulator boot, archive/exported C ABI checks, XCFramework assembly, Swift API integration tests and artifact upload all passed.
+- **PR #93 status:** full CI `49848966703`, ground-truth `49848966568` and iOS `49848966514` all passed. PR #93 remains open; no merge was performed and no post-merge main CI is claimed.
+- **Docs:** refreshed state, next-action queue, both continuation handoffs, session-start prompt, eBPF gap and TRL baseline to record the iOS success. Documentation PR #94 remains open and its own iOS workflow is running.
+- **Next:** obtain explicit merge authorization for PR #93; after merge, verify main CI and update continuity. Continue with independent CO-RE differential oracles, bounded abstract-state analysis and licensed upstream eBPF acquisition.
+
+## 2026-12-16 — PR #93 CI passed; iOS qualification still running
+
+- **PR #93:** run `49848966703` completed successfully. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped, 129 subtests. Clean wheel/sdist checks, Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O real-binary qualification and Windows worker containment passed. Release Evidence & Provenance was skipped for pull_request events by workflow design.
+- **Ground truth:** run `49848966568` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** run `49848966514` passed device/Simulator static libraries, simulator boot, archive/ABI verification and XCFramework assembly; Swift API integration tests were still in progress at latest check, with artifact staging/upload pending.
+- **PR state:** PR #93 remains open at head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`. No merge was performed. Post-merge main CI is therefore not available.
+- **Documentation:** updated the eBPF gap, TRL baseline, machine state, next-action queue, root and docs handoffs, session-start prompt and this append-only log on branch `docs/core-resolution-ci-checkpoint-20261216`. Documentation branch remains unmerged.
+- **Next:** complete iOS Swift API integration and artifact upload; obtain explicit merge authorization before merging PR #93; then verify post-merge main CI. Continue CO-RE differential validation against pinned bpftool/libbpf, followed by bounded abstract-state analysis and ELF symbol/call graph resolution.
+
+## 2026-12-16 — CO-RE target-BTF resolver and CI correction checkpoint
+
+- **Main inspected:** `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`; PR #84, #91 and #92 are merged.
+- **PR #84:** BTF DATASEC .maps -> VAR -> STRUCT extraction; __uint configuration fields, __type key/value type metadata, __array inner-map candidates and section-bound validation.
+- **PR #91/#92:** conservative structural-subset CO-RE resolution against a separately parsed target BTF. Supported relocation families include field byte offset/size/existence/signedness, bitfield shifts, type IDs/existence/size/matches and enum value/existence. Explicit pointer-size and target-byteorder inputs are required where appropriate. Tests cover field/type/enum/bitfield behavior.
+- **CI finding:** main run `49765920281` failed one assertion on Python 3.10/3.11/3.12. The test expected `target_type_size_unavailable`, but resolver correctly returned `target_pointer_size_required` for pointer TYPE_SIZE without explicit pointer width. Each suite otherwise reported 2,047 passed, 19 skipped and 129 subtests; non-Python native, packaging, PE/ELF/Mach-O and Windows containment jobs passed. iOS and ground-truth main workflows passed.
+- **Repair:** created PR #93, head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`, changing only the expected reason string. Resolver implementation was not modified. PR CI run `49848966703` was in progress at last check; ground-truth `49848966568` passed PE/ELF/Mach-O; iOS `49848966514` was in progress at Simulator boot.
+- **Documentation:** refreshed `STATE.json`, `NEXT_ACTIONS.md`, root and docs continuation handoffs, session-start prompt, eBPF gap and TRL baseline on documentation branch `docs/core-resolution-ci-checkpoint-20261216`. This documentation branch is not merged.
+- **Next:** finish PR #93 validation; compare CO-RE outputs against pinned bpftool/libbpf oracles; add bounded register/pointer/scalar/stack abstract-state analysis; resolve ELF symbols and BPF-to-BPF call graph; acquire licensed upstream EM_BPF objects across three independent families.
+- **Evidence/readiness unchanged:** typed ledger 222 rows / 5 of 45 qualified. eBPF has six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL; fine-tuning remains disabled. Do not claim kernel verifier equivalence.
+
 ## 2026-12-16 — PR #84 map extraction merged; corrected CI validation pending
 
 - **Main:** `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`. PR #84 merged BTF map definitions and map-in-map relationship extraction. PR #89 refreshed state and handoffs.

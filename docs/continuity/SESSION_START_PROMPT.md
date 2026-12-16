@@ -1,33 +1,34 @@
 # Fresh Session Start Prompt — Morrow
 
-Continue engineering work in `Midnight-Abyss/Morrow`. The user expects implementation, verification and durable continuation records—not status-only planning.
+Continue engineering in `Midnight-Abyss/Morrow`. The user expects implementation, verification and durable continuation records—not status-only planning.
 
 ## Verified checkpoint — 2026-12-16
 
-- Main SHA: `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`.
-- PRs #67–#85 and #87 merged; PR #84 adds BTF map definition and map-in-map extraction.
-- PR #83 CI `49760430834` and post-merge main CI `49760594313` passed fully: 2,043 passed, 19 skipped and 129 subtests per Python version; native builds, PE/ELF/Mach-O, containment and Release Evidence & Provenance passed.
-- PR #84 previous run `49762338690` failed one assertion because the expected inner-map type descriptor omitted size_bytes=4; fixture corrected at `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` pending and main CI `49763384607` queued.
-- Ground-truth previous run `49762338856` passed Linux ELF, macOS Mach-O and Windows PE; corrected rerun `49763344440` in progress and main rerun `49763384886` queued.
-- iOS previous main run `49760593542` passed all stages; corrected PR rerun `49763344722` pending and main rerun `49763384705` pending.
-- Alloy preview `49751035226` passed at 6/45 with 60/60 parser oracles, 30 CC-BY-4.0 verified and 30 unknown-license records; preview-only, no manifest import.
+- Main SHA: `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`.
+- PR #84 adds BTF map definition/map-in-map extraction.
+- PR #91 adds conservative structural-subset CO-RE target-BTF resolution.
+- PR #92 adds CO-RE field/type/enum/bitfield regression coverage.
+- Main CI `49765920281` failed only the pointer TYPE_SIZE test expectation on Python 3.10/3.11/3.12: resolver correctly reports `target_pointer_size_required` when no pointer width is supplied.
+- PR #93 is a test-only correction, head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`; CI `49848966703` was in progress at last check.
+- Ground-truth PR #93 run `49848966568` passed PE/ELF/Mach-O; iOS run `49848966514` was in progress at Simulator boot.
+- Previous PR #83 full CI passed with 2,043 passed, 19 skipped and 129 subtests per Python version; native builds, ground-truth qualification, Windows containment and Rust/C passed.
+- Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples.
+- No formal TRL assigned. Fine-tuning disabled pending adjudicated vulnerability labels and leakage-resistant evaluation.
 
-## Highest-priority next actions
+## Immediate work
 
-1. Poll PR #84 corrected and post-merge main CI to completion; fix any remaining map extraction regressions.
-2. Complete CO-RE resolution against pinned target BTF.
-3. Acquire at least ten licensed EM_BPF upstream binaries across three independent source families; verify per-file SPDX, immutable revisions, build recipe, hashes and readelf/llvm-objdump/bpftool agreement.
-4. Resolve Assemblage ELF `HF_TOKEN` without changing pinned source revision/hash.
-5. Implement spglib-backed alloy structural identity and establish reproducible 1/2/4 worker performance baselines without new cloud spend.
-6. Define adjudicated vulnerability labels, independent positive/negative oracles, negative controls and lineage-aware splits before fine-tuning.
+1. Poll PR #93 CI to completion; inspect test logs and all required jobs; verify merge and post-merge main CI.
+2. Build differential CO-RE fixtures and compare supported relocation classes with pinned bpftool/libbpf outputs.
+3. Add bounded static abstract interpretation and ELF symbol/BPF-to-BPF call graph resolution.
+4. Acquire licensed upstream EM_BPF objects from at least three independent source families.
+5. Resolve Assemblage ELF access, alloy structural identity and reproducible performance baseline without cloud spend.
 
-## Non-negotiable rules
+## Constraints
 
-- Morrow is not Reverse Forge. Do not reuse old checkout paths without verifying repository identity.
-- Do not modify excluded, forked or private projects.
+- Morrow is not Reverse Forge.
 - Never execute acquired target binaries or load them as modules; static parsing only.
-- Keep evidence classes distinct; fixtures do not count as upstream samples.
-- Unknown-license samples are excluded from eligible real-world qualification and training.
+- Keep evidence classes and licensing/provenance distinct.
+- Unknown-license samples excluded from eligible qualification/training.
 - Parser agreement is not vulnerability ground truth.
 - Do not claim TRL 8 or production readiness from feature counts, sample totals or CI alone.
 - Do not merge, deploy, force-push, delete data or start billable cloud resources without explicit authorization.
