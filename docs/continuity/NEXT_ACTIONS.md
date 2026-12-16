@@ -4,44 +4,44 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 ## Latest checkpoint — 2026-12-16
 
-- Main: `e77e91a49c919b4371590272ae7e69895b2dbd18`.
-- PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`; PR #62 merged at `e77e91a49c919b4371590272ae7e69895b2dbd18`.
+- Main: `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
+- PR #63 merged at `e2c37f7222f3f71458e73cfc051a5350e9584320` (alloy structure lineage); PR #64 merged at `434c10bd1a7d5f15de4394f7503008fb92eeb595` (licensed JVM corpus); PR #65 merged at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e` (JVM evidence import).
 - Live preview run `49741069650` passed: 60 records, 60/60 parser-oracle agreements, 30 license-verified CC-BY-4.0 alloy records, three independent alloy source families, 4/45 qualified domains, 262 preview rows. Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
-- Preview only: checked-in manifest remains 202 rows; zero live rows imported. Thirty unknown-license records remain excluded. Fine-tuning remains disabled.
+- Checked-in typed ledger now has 222 rows and 5/45 qualified domains (PE, Mach-O, .NET CLR, JVM class, JVM JAR); the 45×10 evidence ledger has 533 domain-appropriate units. Live scientific refresh remains preview-only; 30 unknown-license records remain excluded. Fine-tuning remains disabled.
 - Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpora.
-- Main CI run `49741179530`: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary and Windows containment jobs passed; release evidence/provenance job was still running at last poll.
+- Full CI run `49745469582` passed all required jobs on PR #63's branch. Post-merge main workflows are being refreshed separately.
 - Main iOS run `49741179540`: device and simulator static libraries built; simulator boot/integration still running at last poll.
 
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61 and #62 are merged. Current main is `e77e91a49c919b4371590272ae7e69895b2dbd18`; no active Morrow PR was identified in the latest commit/merge checkpoint.
+- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61, #62, #63, #64 and #65 are merged. Current main is `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`; no active Morrow PR was identified at this checkpoint.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
-- **Status:** completed — run `49660573784` passed schema/audit on the checked-in 202-row manifest: **3/45 qualified** (PE, Mach-O, .NET CLR), 42 pending.
+- **Status:** completed — post-import main run `49748909734` passed schema/audit on the checked-in 222-row manifest: **5/45 qualified** (PE, Mach-O, .NET CLR, JVM class, JVM JAR), 40 pending. The JVM domain pins are `e7096601b1c5759854d8e9af75e5b43f608ed65c`.
 - **Policy:** every domain requires at least three distinct eligible source families; real-world evidence must include `lineage.source_family_id`. Scope audit honors per-domain analyzer pins.
 - **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Complete live-domain acquisition and preview
-- **Status:** completed — run `49741069650` passed preview acceptance with 60 records and 60/60 independent parser-oracle agreements.
-- **Artifact:** `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
-- **Preview:** 262 rows; 4/45 qualified, 41 pending. `binary_alloys` now has 30 eligible records across three independent source families (Zenodo, JARVIS-DFT and OQMD). 30 records are CC-BY-4.0 verified; 30 other records remain license-unknown. The workflow asserted 60/60 oracle agreement, three alloy families and four qualified domains.
-- **Acceptance:** preview gate passed. Preserve preview-only status; no live rows imported into the checked-in 202-row manifest. Do not treat this as fine-tuning eligibility.
+- **Status:** completed — latest run `49745469606` passed preview acceptance with 60 records, 60/60 independent parser-oracle agreements, 20 structure-bearing JARVIS/OQMD alloy records and explicit coordinate conventions.
+- **Artifact:** `16973928886`, SHA-256 `85855759e90a01fec0be207c09045a94a05dcd92970f35b6986b7100977df17e`; analyzer revision `b289f7eb4c3847fe4c22ebaedf21689a7969a472`.
+- **Preview:** 262 rows; 4/45 qualified, 41 pending. `binary_alloys` has 30 eligible records across three independent source families; 30 CC-BY-4.0 verified and 30 unknown-license records. JARVIS coordinates are Cartesian; OQMD coordinates are fractional.
+- **Acceptance:** preview gate passed. Preserve preview-only status; no live rows imported into the checked-in typed ledger. Exact provider fingerprints are not symmetry-normalized structural identities.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
 - **Status:** completed — run `49660573886`: 10/10 static parses, no failures, `execution_performed=false`, upstream SHA-1 checks all agree. Analyzer revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`.
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** completed on main — run `49741179530` passed all required jobs, including Python 3.10/3.11/3.12, Rust/C, native builds, host-binary qualification, Windows containment and release evidence/provenance.
+- **Status:** completed — full CI run `49745469582` passed all required jobs, including Python 3.10/3.11/3.12, Rust/C, native builds, host-binary qualification, Windows containment and release evidence/provenance. A fresh full CI run on the latest post-merge main SHA is not yet confirmed.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
 - **Acceptance:** all required CI jobs reached success on main. iOS qualification is tracked separately and remains incomplete.
 
 ## P1 — Recover blocked upstream datasets
 
 ### NQ-006 — Recover Assemblage ELF dataset snapshot
-- **Status:** blocked — run `49660573995` received HTTP 404 from `hf_hub_download` for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. No ELF sample was analyzed.
+- **Status:** previous run `49660573995` received HTTP 404 from `hf_hub_download` for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. Post-merge reanalysis run `49748909668` is currently in progress; do not assume the token issue is resolved until final logs confirm acquisition and hash verification.
 - **New evidence:** Hugging Face's file page confirms the 23.5 MB index exists at that revision and publishes SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. The dataset documentation recommends a token because anonymous requests have lower rate limits.
 - **Action:** user must add a read-scoped Hugging Face token as the repository Actions secret `HF_TOKEN`, or explicitly authorize another authenticated retrieval path. Then verify SHA-256 before parsing.
 - **Do not:** change the immutable revision or accept an unverified index.
@@ -78,14 +78,28 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ### NQ-013 — Full CI rerun after PR #56
 - **Status:** pending. All jobs must finish successfully on a current main commit; include Python 3.10/3.11/3.12, native builds and platform containment.
 
+
+### NQ-025 — Acquire and qualify upstream JVM JAR/class corpus
+- **Status:** completed — ten Apache-2.0 Maven Central JARs and ten representative classfiles from ten independent source repositories.
+- **Verification:** run `49748400025` passed 10/10 JAR parser/ZIP-oracle checks and 10/10 JVM class parser/`javap` checks; the scope preview audit qualified both JVM domains. Import run `49748843121` committed the 20 evidence rows; PR #65 merged at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
+- **Manifest:** `training_data/manifests/jvm_upstream_corpus.json`; analyzer revision `e7096601b1c5759854d8e9af75e5b43f608ed65c`.
+- **Result:** typed ledger 222 rows, 5/45 qualified; 45×10 evidence total 533. No Java classes executed. Fine-tuning remains blocked.
+
+### NQ-026 — Preserve alloy structure lineage
+- **Status:** implementation merged in PR #63 at `e2c37f7222f3f71458e73cfc051a5350e9584320`.
+- **Verification:** run `49745469606` passed 60/60 parser-oracle agreements and 20/20 structure-bearing JARVIS/OQMD records; coordinate conventions are explicit.
+- **Remaining:** exact-source fingerprints are not symmetry-normalized. Add spglib-backed canonicalization and cross-source structural matching before claiming crystal-structure deduplication. Live records remain preview-only.
+
 ## Session completion checklist
-- [x] Refresh main SHA and merge state for PRs #61/#62.
-- [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, 4/45 domains; keep preview-only.
+- [x] Refresh main SHA and merge state for PRs #63/#64/#65.
+- [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, explicit coordinate conventions; keep preview-only.
 - [x] Pass Windows PE, Linux ELF and macOS Mach-O compiled corpus qualification.
 - [x] Confirm main CI run `49741179530` fully passed, including Release Evidence & Provenance.
 - [ ] Resolve/retry iOS run `49741179540`; simulator boot cancelled, integration and artifact steps skipped.
 - [ ] Resolve HF_TOKEN access for Assemblage ELF; keep pinned revision/hash.
 - [ ] Deduplicate alloy structures beyond disjoint element-pair selection; retain source and license provenance.
+- [ ] Finish post-merge live refresh, Assemblage ELF, iOS and ground-truth workflows; record final outcomes.
+- [ ] Add symmetry-normalized alloy structure matching; keep current exact hashes as source-representation fingerprints only.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
 
 ### NQ-024 — Validate three-family alloy acquisition

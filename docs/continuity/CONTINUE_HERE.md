@@ -3,8 +3,8 @@
 **Snapshot date:** 2026-12-16  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Current branch:** main  
-**Latest verified main SHA:** e77e91a49c919b4371590272ae7e69895b2dbd18  
-**Recent merges:** PR #61 at 458b93ce64f6d056f309fed4265d080bb7d8f458; PR #62 at e77e91a49c919b4371590272ae7e69895b2dbd18  
+**Latest verified main SHA:** e69497bfd140d41ef67c3b71c3adcfa8dc4b718e  
+**Recent merges:** PR #63 at e2c37f7222f3f71458e73cfc051a5350e9584320; PR #64 at 434c10bd1a7d5f15de4394f7503008fb92eeb595; PR #65 at e69497bfd140d41ef67c3b71c3adcfa8dc4b718e (in addition to PRs #61/#62)  
 **Status:** ongoing engineering and research. Not release-ready. No formal TRL assigned.
 
 > This is a dated checkpoint, not a live status API. Refresh main SHA, open PRs and Actions before acting.
@@ -15,29 +15,24 @@
 2. Read root `AGENTS.md` and `CONTINUE_HERE.md`.
 3. Read `docs/continuity/STATE.json`, `NEXT_ACTIONS.md`, `DECISIONS.md`, `EXECUTION_LOG.md` and `SESSION_START_PROMPT.md`.
 4. Refresh main SHA, open PRs, workflow runs, reviews and changed files. Do not rely on stale IDs or statuses in a prior chat.
-5. Read `training_data/manifests/scope_evidence_v2.json` and recompute evidence-class counts. The checked-in manifest was still 202 rows at the latest verified checkpoint; live evidence was preview-only and not imported.
+5. Read `training_data/manifests/scope_evidence_v2.json` and recompute evidence-class counts. The checked-in typed manifest now has 222 rows and 5/45 qualified domains. The 45×10 evidence ledger has 533 domain-appropriate units; evidence classes remain separate. Live alloy records remain preview-only and are not imported into the typed ledger.
 6. Continue the highest-priority pending item in `NEXT_ACTIONS.md`. Inspect actual workflow logs and artifacts before recording acceptance.
 7. At each meaningful checkpoint, update `STATE.json`, `NEXT_ACTIONS.md` and this handoff; append to `EXECUTION_LOG.md`; record durable policy changes in `DECISIONS.md`.
 
 ## 2. Latest verified checkpoint
 
-- Main: `e77e91a49c919b4371590272ae7e69895b2dbd18`.
-- PR #61 merged: three-family binary-alloy acquisition validation.
-- PR #62 merged: Windows worker broken-pipe classification.
-- Live preview workflow run `49741069650` passed:
-  - 60 records acquired; 60/60 independent parser-oracle agreements.
-  - 30 alloy records license-verified CC-BY-4.0 across Zenodo, JARVIS-DFT and OQMD.
-  - Three independent alloy source families; `binary_alloys` qualifies in preview.
-  - 262 preview rows; 4/45 domains qualified, 41 pending.
-  - 30 additional records have unknown licensing and remain ineligible.
-  - Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`.
-  - Analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
-- The preview gate did not mutate the checked-in manifest. Live rows imported: zero.
-- Main ground-truth run `49741179550`: Windows PE, Linux ELF and macOS Mach-O compiled corpora passed.
-- Main CI run `49741179530` completed successfully: Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary qualification, Windows containment and Release Evidence & Provenance all passed.
-- Main iOS run `49741179540` is incomplete: device and simulator static libraries built, but simulator boot was cancelled; XCFramework, Swift integration and artifact upload were skipped. Job `153230075026` still appeared active, and GitHub rejected rerun while the containing run was active.
+- Main: `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
+- PR #63 merged: alloy structure lineage, explicit JARVIS Cartesian / OQMD fractional coordinate conventions and exact-provider structure fingerprints.
+- PR #64 merged: ten licensed upstream Maven JARs and ten representative JVM classfiles from ten canonical source repositories.
+- PR #65 merged: audited JVM evidence import into the typed ledger and 45×10 manifest.
+- **Typed evidence audit:** main run `49748909734` passed schema validation and readiness checks. Ledger: 222 rows; 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR); 40 pending. Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixtures, 3 environment samples.
+- **45×10 ledger:** 533 domain-appropriate evidence units. This is not 533 upstream binaries. The JVM class and JAR domains each now contain ten upstream Apache-2.0 artifacts plus ten separately counted generated fixtures.
+- **JVM corpus:** run `49748400025` passed ten JAR and ten classfile static analyses, ten independent source families, and 20/20 independent parser-oracle agreements. Manifest: `training_data/manifests/jvm_upstream_corpus.json`; artifact `16974449527`; analyzer revision `e7096601b1c5759854d8e9af75e5b43f608ed65c`. Import workflow run `49748843121`.
+- **Alloy live preview:** run `49745469606` passed 60/60 parser-oracle agreements, 20 structure-bearing JARVIS/OQMD records and three alloy source families. JARVIS coordinates are Cartesian; OQMD coordinates are fractional. Preview: 262 rows, 4/45 qualified. Thirty records are license-verified CC-BY-4.0; thirty remain license-unknown. Artifact `16973928886`, SHA-256 `85855759e90a01fec0be207c09045a94a05dcd92970f35b6986b7100977df17e`. **No live rows were imported.**
+- **Full CI:** run `49745469582` passed all 16 required jobs on PR #63's branch, including Python 3.10/3.11/3.12, Rust/C, native builds, ELF/PE/Mach-O qualification, Windows containment and release evidence. A fresh full CI run on the post-merge main SHA is not yet confirmed.
+- **Post-merge main workflows:** scope audit `49748909734` passed; real-world corpus reanalysis `49748909768` and XEX2 reanalysis `49748909738` passed. Live refresh `49748909763`, Assemblage ELF `49748909668`, iOS native qualification `49748909764` and ground-truth corpus `49748909778` were still in progress at this checkpoint.
 - Fine-tuning remains disabled. No adjudicated vulnerability-positive/verified-negative ground truth exists.
-- No formal TRL is assigned.
+- No formal TRL is assigned. Five qualified domains and 533 mixed-class evidence units do not establish TRL 8 or production readiness.
 
 ## 3. Evidence and corpus rules
 
@@ -50,12 +45,12 @@
 
 ## 4. Outstanding work and blockers
 
-1. Resolve/retry iOS run `49741179540` after its containing job leaves the active state. Simulator boot was cancelled; XCFramework and Swift integration did not run. Main CI `49741179530` is fully green.
-2. Assemblage ELF remains blocked: the pinned Hugging Face index retrieval previously returned HTTP 404 at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. Expected index SHA-256: `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. Add a read-scoped Actions secret or obtain explicit authorization for another authenticated retrieval path. Do not change the pinned revision or accept an unverified index.
-3. Complete lineage-aware structure deduplication for alloy records; disjoint element pairs are only a first-line guard.
-4. Build the adjudicated vulnerability label taxonomy, independent positive/negative oracle suite, negative controls and lineage-aware split/leakage checks before fine-tuning.
-5. Establish performance baselines at worker concurrency 1/2/4, cold/warm, normal/malformed/worst-case inputs. Record p50/p95 latency, throughput, RSS, CPU, queue wait, failures and completeness, tied to exact commit, environment, corpus hashes and configuration.
-6. Prioritize real-world upstream samples for the remaining 41 domains, starting with domains with zero eligible source families.
+1. Poll post-merge workflows to final conclusions: live refresh `49748909763`, Assemblage ELF `49748909668`, iOS native qualification `49748909764` and ground-truth corpus `49748909778`. Do not infer success from an in-progress run.
+2. Complete lineage-aware alloy structure deduplication. Current hashes identify exact provider representations only; implement spglib-backed normalization and cross-source matching before claiming symmetry-equivalent structure detection.
+3. Build the adjudicated vulnerability label taxonomy, independent positive/negative oracle suite, negative controls and lineage-aware split/leakage checks before fine-tuning.
+4. Establish performance baselines at worker concurrency 1/2/4, cold/warm, normal/malformed/worst-case inputs. Record p50/p95 latency, throughput, RSS, CPU, queue wait, failures and completeness, tied to exact commit, environment, corpus hashes and configuration.
+5. Expand real-world upstream acquisition for the remaining 40 typed-unqualified domains. Prioritize a.out (3/10 upstream candidates), NE (2/10), LE/LX (5/10), Intel HEX (7/10), eBPF (3/10), kernel modules (3/10) and core dumps (7/10); several other binary-format domains remain fixture-heavy. Do not count fixtures or unknown-license samples as eligible upstream evidence.
+6. Assemblage ELF previously failed because the pinned Hugging Face index returned HTTP 404 while `HF_TOKEN` was blank. Main reanalysis `49748909668` is now in progress; verify final logs and SHA-256 before changing blocker status.
 7. Cloud: EC2 instance `i-022093c0306a1e251` in `ap-south-1` was last observed in `stopping`; stopped state was not confirmed. No corpus rehash or benchmark was performed. Do not restart or provision billable cloud resources without explicit need and cost review.
 
 ## 5. Non-negotiable operating constraints
