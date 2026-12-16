@@ -122,7 +122,7 @@ class LiveDomainEvidenceTests(unittest.TestCase):
     def test_pandas_oracle_matches_jarvis_binary_record(self):
         row = {
             "jid": "JVASP-1", "formula": "AlNi",
-            "atoms": {"elements": ["Al", "Ni", "Al"]},
+            "atoms": {"elements": ["Al", "Ni", "Al"], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]]},
             "ehull": 0.02, "formation_energy_peratom": -0.31,
             "optb88vdw_bandgap": 0.0, "spg": 221,
         }
@@ -139,12 +139,16 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             manifest = {"snapshots": {"jarvis_dft_3d_v10.zip": {"path": str(path)}}}
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
             self.assertEqual(checks[0]["outcome"], "agree")
+            self.assertTrue(record["payload"]["structure_representation_sha256"])
 
     def test_pandas_oracle_matches_oqmd_binary_record(self):
         row = {
             "entry_id": 123, "name": "FeNi", "ntypes": 2,
             "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
             "spacegroup": 225, "composition_generic": "AB",
+            "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+            "sites": [{"element": "Fe", "abc": [0,0,0]}, {"element": "Ni", "abc": [0.5,0.5,0.5]}],
+            "duplicate_entry_id": 122,
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "oqmd.json"
@@ -158,8 +162,10 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             manifest = {"snapshots": {"oqmd_binary_metallic.json": {"path": str(path)}}}
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
             self.assertEqual(checks[0]["outcome"], "agree")
+            self.assertTrue(record["payload"]["structure_representation_sha256"])
+            self.assertEqual(record["payload"]["provider_duplicate_entry_id"], "122")
 
-    def test_pandas_oracle_matches_zenodo_csv_record(self):
+    def test_pandas_oracle_matches_zenodo_csv_record(self)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "zenodo_7540840_binary_alloy.csv"
             path.write_text("A,B,C\n1,steel,Fe\n2,bronze,CuSn\n", encoding="utf-8")
