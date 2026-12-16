@@ -147,3 +147,14 @@ The eBPF capability remains partial and unqualified: six typed candidate records
 The live alloy preview passed on run `49751035226` (6/45 preview domains, 60/60 oracle agreements, 30 license-verified records, 30 unknown-license records, 20 structure-bearing records, three source families), but remains preview-only with no manifest import. Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. Full iOS device/Simulator ARM64 qualification passed on run `49753452854`; a fresh post-PR74 main rerun was still in progress.
 
 **Readiness conclusion unchanged:** no formal TRL is assigned. The platform is not production-ready, and none of these implementation or CI results establishes vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## BTF location metadata and canonical aliases — PR #83 (2026-12-16)
+
+PR #83 adds BTF_KIND_LOC_PARAM (20), LOC_PROTO (21) and LOCSEC (22), including bounded value-word parsing, known/unknown location flag reporting, location-parameter references, function/LOC_PROTO/offset records and big-endian coverage. It also canonicalizes TYPEDEF/VOLATILE/CONST/RESTRICT/TYPE_TAG chains with explicit cycle, void and target-not-emitted states.
+
+PR #83 CI run `49760430834` and post-merge main CI run `49760594313` were still in progress at the latest checkpoint; all non-regression matrix jobs passed, while Python 3.10/3.11/3.12 full regression suites were pending. Ground-truth run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE. A previous full iOS device/Simulator ARM64 qualification `49753452854` passed; fresh main rerun `49760593542` remained in progress.
+
+The eBPF capability remains partial and unqualified: six typed candidate records have unknown licenses and come from one source family; zero eligible real-world and zero compiled-upstream samples. BTF map/inner-map semantics, CO-RE resolution against target BTF, verifier-relevant dataflow and licensed multi-family corpus acquisition remain open.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. These parser capabilities and CI results do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.

@@ -30,6 +30,20 @@ The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.
 
 The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
 
+
+## Location metadata and canonical alias resolution — PR #83
+
+PR #83 adds support for current Linux UAPI BTF kinds 20–22:
+
+- LOC_PARAM: bounded 32-bit value words, known flag names and unknown flag-bit reporting.
+- LOC_PROTO: location-parameter type-ID arrays and graph edges.
+- LOCSEC: function type, location-prototype type and offset records with graph edges.
+
+It also resolves TYPEDEF, VOLATILE, CONST, RESTRICT and TYPE_TAG chains to terminal type IDs. Cycle, void and target-not-emitted states are explicit. Big-endian LOC_PARAM parsing is covered by a fixture.
+
+PR #83 CI run 49760430834 and post-merge main CI run 49760594313 were still in progress at the latest checkpoint. All non-regression matrix jobs had passed; full Python suites remained pending. Do not mark this extension fully qualified until full CI and Release Evidence & Provenance pass.
+
+
 ## Remaining implementation gaps
 
 1. Resolve BTF type graphs fully, including typedef/qualifier chains, struct members, enums, VAR and DATASEC relationships.
