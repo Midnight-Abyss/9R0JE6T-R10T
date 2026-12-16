@@ -264,6 +264,205 @@ def test_btf_rejects_unknown_full_width_kind_values():
         E.parse_btf(_make_btf(unknown_kind, bytes([0])))
 
 
+def test_btf_location_metadata_kinds_are_parsed_and_linked():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    loc_param_name = add_name("loc_param")
+    loc_proto_name = add_name("loc_proto")
+    function_name = add_name("function")
+    prototype_name = add_name("prototype")
+    section_name = add_name(".text")
+
+    loc_param = (
+        struct.pack("<III", loc_param_name, (20 << 24) | 2, 8)
+        + struct.pack("<III", 2, 0x11, 0x22)
+    )
+    loc_proto = struct.pack("<III", loc_proto_name, (21 << 24) | 1, 0) + struct.pack("<I", 1)
+    function = struct.pack("<III", function_name, (12 << 24) | 1, 4)
+    prototype = struct.pack("<III", prototype_name, 13 << 24, 0)
+    locsec = (
+        struct.pack("<III", section_name, (22 << 24) | 1, 0)
+        + struct.pack("<III", 3, 2, 16)
+    )
+
+    result = E.parse_btf(_make_btf(loc_param + loc_proto + function + prototype + locsec, bytes(strings)))
+    graph = result["type_graph"]
+    assert graph["node_count"] == 5
+    assert graph["edge_count"] == 5
+    assert graph["nodes"][0]["details"] == {
+        "flags": 2, "flag_names": ["CONST"], "unknown_flag_bits": 0,
+        "values": [0x11, 0x22], "value_count": 2,
+    }
+    assert graph["nodes"][1]["details"]["location_param_type_ids"] == [1]
+    assert graph["nodes"][4]["details"]["locations"] == [{
+        "function_type_id": 3, "location_proto_type_id": 2, "offset": 16,
+    }]
+    assert any(edge["source_type_id"] == 5 and edge["target_kind"] == "FUNC" for edge in graph["edges"])
+    assert any(edge["source_type_id"] == 5 and edge["target_kind"] == "LOC_PROTO" for edge in graph["edges"])
+
+
+def test_btf_location_metadata_rejects_dangling_references():
+    loc_proto = struct.pack("<III", 0, (21 << 24) | 1, 0) + struct.pack("<I", 9)
+    with pytest.raises(EBPFFormatError, match="type reference 9 exceeds type count 1"):
+        E.parse_btf(_make_btf(loc_proto, bytes([0])))
+
+
+def test_btf_alias_and_qualifier_chains_resolve_and_report_cycles():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    int_name = add_name("int")
+    alias_name = add_name("alias")
+    const_name = add_name("const_alias")
+    tag_name = add_name("tagged")
+    volatile_name = add_name("cycle_a")
+    restrict_name = add_name("cycle_b")
+    int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    typedef = struct.pack("<III", alias_name, 8 << 24, 1)
+    const = struct.pack("<III", const_name, 10 << 24, 2)
+    type_tag = struct.pack("<III", tag_name, 18 << 24, 3)
+    volatile = struct.pack("<III", volatile_name, 9 << 24, 6)
+    restrict = struct.pack("<III", restrict_name, 11 << 24, 5)
+
+    result = E.parse_btf(_make_btf(int_type + typedef + const + type_tag + volatile + restrict, bytes(strings)))
+    nodes = result["type_graph"]["nodes"]
+    assert nodes[1]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[2]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[3]["canonical_type"] == {"status": "resolved", "type_id": 1, "kind": "INT"}
+    assert nodes[4]["canonical_type"]["status"] == "cycle"
+    assert nodes[5]["canonical_type"]["status"] == "cycle"
+
+
+def test_btf_location_metadata_respects_big_endian_encoding():
+    strings = bytes([0]) + b"loc" + bytes([0])
+    location_param = struct.pack(">III", 1, (20 << 24) | 1, 4) + struct.pack(">II", 2, 0x1234)
+    header = struct.pack(">HBBIIIII", 0xEB9F, 1, 0, 24, 0, len(location_param), len(location_param), len(strings))
+    result = E.parse_btf(header + location_param + strings, byteorder="big")
+    assert result["type_graph"]["nodes"][0]["details"]["flags"] == 2
+    assert result["type_graph"]["nodes"][0]["details"]["flag_names"] == ["CONST"]
+    assert result["type_graph"]["nodes"][0]["details"]["values"] == [0x1234]
+
+
+def test_btf_map_definitions_decode_hash_map_type_key_value_and_bounds():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    int_name = add_name("__u32")
+    map_name = add_name("map_def")
+    type_name = add_name("type")
+    max_entries_name = add_name("max_entries")
+    key_name = add_name("key")
+    value_name = add_name("value")
+    variable_name = add_name("my_map")
+    datasec_name = add_name(".maps")
+
+    int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    map_type_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 1, 1, 1)
+    map_type_ptr = struct.pack("<III", 0, 2 << 24, 2)
+    max_entries_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 1, 1, 1024)
+    max_entries_ptr = struct.pack("<III", 0, 2 << 24, 4)
+    key_ptr = struct.pack("<III", 0, 2 << 24, 1)
+    value_ptr = struct.pack("<III", 0, 2 << 24, 1)
+    map_struct = struct.pack("<III", map_name, (4 << 24) | 4, 32)
+    map_struct += struct.pack("<III", type_name, 3, 0)
+    map_struct += struct.pack("<III", max_entries_name, 5, 64)
+    map_struct += struct.pack("<III", key_name, 6, 128)
+    map_struct += struct.pack("<III", value_name, 7, 192)
+    map_var = struct.pack("<III", variable_name, 14 << 24, 8) + struct.pack("<I", 1)
+    maps_datasec = struct.pack("<III", datasec_name, (15 << 24) | 1, 32) + struct.pack("<III", 9, 0, 32)
+
+    btf = E.parse_btf(_make_btf(
+        int_type + map_type_array + map_type_ptr + max_entries_array + max_entries_ptr
+        + key_ptr + value_ptr + map_struct + map_var + maps_datasec,
+        bytes(strings),
+    ))
+    result = E._extract_btf_map_definitions(btf, bytes(32))
+    assert result["status"] == "complete"
+    assert result["map_count"] == 1
+    map_record = result["maps"][0]
+    assert map_record["name"] == "my_map"
+    assert map_record["map_type"] == {"id": 1, "name": "HASH"}
+    assert map_record["max_entries"] == 1024
+    assert map_record["key_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved", "size_bytes": 4}
+    assert map_record["key_size"] == 4
+    assert map_record["value_type"] == {"type_id": 1, "kind": "INT", "name": "__u32", "status": "resolved", "size_bytes": 4}
+    assert map_record["value_size"] == 4
+    assert map_record["section_bounds_valid"] is True
+
+    truncated = E._extract_btf_map_definitions(btf, bytes(16))
+    assert truncated["status"] == "partial"
+    assert truncated["maps"][0]["section_bounds_valid"] is False
+    assert any("differs from ELF .maps size" in item for item in truncated["diagnostics"])
+
+
+def test_btf_map_in_map_definition_exposes_inner_map_candidate():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    int_name = add_name("__u32")
+    inner_name = add_name("inner_map")
+    inner_value_name = add_name("value")
+    array_map_name = add_name("outer_map")
+    type_name = add_name("type")
+    max_entries_name = add_name("max_entries")
+    key_name = add_name("key")
+    value_name = add_name("value")
+    values_name = add_name("values")
+    variable_name = add_name("outer")
+    datasec_name = add_name(".maps")
+
+    int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    map_type_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 1, 1, 12)
+    map_type_ptr = struct.pack("<III", 0, 2 << 24, 2)
+    max_entries_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 1, 1, 1)
+    max_entries_ptr = struct.pack("<III", 0, 2 << 24, 4)
+    key_ptr = struct.pack("<III", 0, 2 << 24, 1)
+    value_ptr = struct.pack("<III", 0, 2 << 24, 1)
+    inner_struct = (
+        struct.pack("<III", inner_name, (4 << 24) | 1, 4)
+        + struct.pack("<III", inner_value_name, 1, 0)
+    )
+    inner_ptr = struct.pack("<III", 0, 2 << 24, 8)
+    inner_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 9, 1, 1)
+    outer_struct = struct.pack("<III", array_map_name, (4 << 24) | 5, 40)
+    outer_struct += struct.pack("<III", type_name, 3, 0)
+    outer_struct += struct.pack("<III", max_entries_name, 5, 64)
+    outer_struct += struct.pack("<III", key_name, 6, 128)
+    outer_struct += struct.pack("<III", value_name, 7, 192)
+    outer_struct += struct.pack("<III", values_name, 10, 256)
+    outer_var = struct.pack("<III", variable_name, 14 << 24, 11) + struct.pack("<I", 1)
+    maps_datasec = struct.pack("<III", datasec_name, (15 << 24) | 1, 40) + struct.pack("<III", 12, 0, 40)
+
+    btf = E.parse_btf(_make_btf(
+        int_type + map_type_array + map_type_ptr + max_entries_array + max_entries_ptr
+        + key_ptr + value_ptr + inner_struct + inner_ptr + inner_array
+        + outer_struct + outer_var + maps_datasec,
+        bytes(strings),
+    ))
+    result = E._extract_btf_map_definitions(btf, bytes(40))
+    assert result["status"] == "complete"
+    map_record = result["maps"][0]
+    assert map_record["map_type"] == {"id": 12, "name": "ARRAY_OF_MAPS"}
+    assert map_record["inner_map_candidates"] == [{
+        "field": "values",
+        "type_id": 8,
+        "type": {"type_id": 8, "kind": "STRUCT", "name": "inner_map", "status": "resolved", "size_bytes": 4},
+    }]
+
+
 def test_btf_rejects_invalid_magic_and_ranges():
     with pytest.raises(EBPFFormatError, match="invalid BTF magic"):
         E.parse_btf(b"\\x00" * 24)

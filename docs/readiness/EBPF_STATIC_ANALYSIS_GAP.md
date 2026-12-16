@@ -31,23 +31,26 @@ The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.
 The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
 
 
-## Bounded BTF type graph implementation — PRs #78/#79
+## Location metadata and canonical alias resolution — PR #83
 
-The main branch now includes bounded BTF type graph decoding. Each emitted node retains its type ID, kind, name, kind-specific metadata and direct references; edges carry source ID, role, target ID, and target name/kind when the target node is emitted. Recursive STRUCT/PTR relationships remain references rather than recursive inline expansion.
+PR #83 adds support for current Linux UAPI BTF kinds 20–22:
 
-Supported metadata includes INT encoding, ARRAY element/index types, STRUCT/UNION members and bitfields, ENUM/ENUM64 values, FUNC/FUNC_PROTO, VAR, DATASEC, TYPEDEF, VOLATILE, CONST, RESTRICT, DECL_TAG and TYPE_TAG. Type references are validated against the final type count. BTF kind decoding uses the full seven-bit kind field and vlen uses all 24 bits.
+- LOC_PARAM: bounded 32-bit value words, known flag names and unknown flag-bit reporting.
+- LOC_PROTO: location-parameter type-ID arrays and graph edges.
+- LOCSEC: function type, location-prototype type and offset records with graph edges.
 
-Resource budgets: 50,000 emitted nodes, 50,000 detailed entries per node and 200,000 total reference edges. Oversized detail arrays carry explicit count/truncation metadata. The parser fails closed when the reference budget is exceeded or a nonzero type ID exceeds the type count. Tests cover recursive type edges, arrays, bitfields, dangling IDs, signed ENUM64, a 65,536-parameter FUNC_PROTO, unknown full-width kinds and bounded enum detail expansion.
+It also resolves TYPEDEF, VOLATILE, CONST, RESTRICT and TYPE_TAG chains to terminal type IDs. Cycle, void and target-not-emitted states are explicit. Big-endian LOC_PARAM parsing is covered by a fixture.
 
-The first full CI run after PR #78 exposed a malformed legacy signed-INT test fixture. PR #79 corrected the fixture to signed encoding, zero bit offset and 32 bits for a four-byte integer. PR #79 CI run 49757606878 passed all required PR jobs. Post-merge main CI run 49757636249 passed all Python 3.10/3.11/3.12 suites (2,039 passed, 19 skipped and 129 subtests per version), Rust/C, native Linux/Windows/macOS x86_64/ARM64 builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
+PR #83 CI run 49760430834 and post-merge main CI run 49760594313 were still in progress at the latest checkpoint. All non-regression matrix jobs had passed; full Python suites remained pending. Do not mark this extension fully qualified until full CI and Release Evidence & Provenance pass.
 
-### Remaining BTF format and semantic gaps
 
-- Canonical typedef/qualifier chain resolution (current graph preserves direct edges).
-- BTF_KIND_LOC_PARAM, BTF_KIND_LOC_PROTO and BTF_KIND_LOCSEC (kinds 20–22 in current Linux UAPI).
-- BTF-described map definitions, inner-map relationships and .maps data-section decoding.
-- CO-RE relocation evaluation against a separately pinned target BTF corpus.
-- Verifier-relevant dataflow and kernel verifier equivalence.
+
+## BTF map definition extraction — PR #84 (open)
+
+PR #84 adds a static extractor for modern BTF-described maps. It follows BTF DATASEC .maps entries through VAR to STRUCT definitions; decodes __uint pointer-to-array fields such as type, max_entries, map_flags, pinning, numa_node and map_extra; resolves __type key/value types and sizes; and recognizes __array values arrays containing pointers to inner-map structs. It retains member bit offsets, variable linkage, section offsets/sizes and validates DATASEC bounds against ELF .maps bytes. Missing BTF, absent DATASEC, missing section bytes, truncated graph and unresolved structures produce explicit non-complete states.
+
+Tests cover HASH map definitions, key/value type sizes, max_entries, ARRAY_OF_MAPS inner-map candidates and section-size/bounds mismatch. PR #84 Morrow CI run 49762338690 had all non-regression jobs green and Python 3.10/3.11/3.12 full suites in progress; ground-truth run 49762338856 passed PE/ELF/Mach-O; iOS run 49762338551 was in progress at simulator boot. Do not mark this slice complete until all required CI passes.
+
 
 ## Remaining implementation gaps
 

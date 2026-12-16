@@ -149,12 +149,23 @@ The live alloy preview passed on run `49751035226` (6/45 preview domains, 60/60 
 **Readiness conclusion unchanged:** no formal TRL is assigned. The platform is not production-ready, and none of these implementation or CI results establishes vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
 
 
-## Post-graph addendum — bounded BTF type graph and full CI (2026-12-16)
+## BTF location metadata and canonical aliases — PR #83 (2026-12-16)
 
-PR #78 introduced bounded BTF type graph decoding; PR #79 corrected the signed-INT fixture and added regression coverage. The graph includes direct type-reference edges, STRUCT/UNION members and bitfields, INT encoding, ARRAY, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR, DATASEC and qualifier/tag references. BTF kind decoding uses seven bits; vlen uses 24 bits. Resource limits are 50,000 nodes, 50,000 detailed entries per node and 200,000 reference edges, with explicit truncation metadata.
+PR #83 adds BTF_KIND_LOC_PARAM (20), LOC_PROTO (21) and LOCSEC (22), including bounded value-word parsing, known/unknown location flag reporting, location-parameter references, function/LOC_PROTO/offset records and big-endian coverage. It also canonicalizes TYPEDEF/VOLATILE/CONST/RESTRICT/TYPE_TAG chains with explicit cycle, void and target-not-emitted states.
 
-PR #79 CI run `49757606878` passed all required PR checks. Post-merge main CI run `49757636249` passed Python 3.10/3.11/3.12 (2,039 passed, 19 skipped and 129 subtests per version), Rust/C, native Linux/Windows/macOS x86_64/ARM64 builds, PE/ELF/Mach-O real-binary qualification, Windows worker containment and Release Evidence & Provenance. Ground-truth run `49757636189` passed Linux ELF, macOS Mach-O and Windows PE.
+PR #83 CI run `49760430834` and post-merge main CI run `49760594313` were still in progress at the latest checkpoint; all non-regression matrix jobs passed, while Python 3.10/3.11/3.12 full regression suites were pending. Ground-truth run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE. A previous full iOS device/Simulator ARM64 qualification `49753452854` passed; fresh main rerun `49760593542` remained in progress.
 
-The eBPF capability remains partial and unqualified. Six typed candidate records have unknown licenses and come from one source family; there are zero eligible real-world samples and zero compiled-upstream samples. Remaining gaps include BTF location kinds 20–22, typedef/qualifier canonicalization, BTF map/inner-map semantics, CO-RE evaluation against pinned target BTF, verifier-relevant dataflow and a licensed three-family upstream corpus.
+The eBPF capability remains partial and unqualified: six typed candidate records have unknown licenses and come from one source family; zero eligible real-world and zero compiled-upstream samples. BTF map/inner-map semantics, CO-RE resolution against target BTF, verifier-relevant dataflow and licensed multi-family corpus acquisition remain open.
 
-**Readiness conclusion unchanged:** no formal TRL is assigned. Full CI demonstrates repeatable software validation, not vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+**Readiness conclusion unchanged:** no formal TRL is assigned. These parser capabilities and CI results do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## PR #84 — BTF map definitions (2026-12-16)
+
+PR #84 is open and adds static extraction of modern BTF-described map definitions through DATASEC .maps -> VAR -> STRUCT. It decodes __uint pointer-to-array configuration values, __type key/value types and sizes, __array inner-map candidates, map type names, member offsets and DATASEC/ELF section bounds. Its HASH and ARRAY_OF_MAPS fixtures cover key/value metadata, max_entries, inner-map candidate extraction and section-bound mismatch.
+
+At the latest checkpoint, PR #84 Morrow CI run `49762338690` had all non-regression jobs green while Python 3.10/3.11/3.12 full suites were still running. Ground-truth run `49762338856` passed Linux ELF, macOS Mach-O and Windows PE. iOS run `49762338551` was in progress at Simulator boot.
+
+PR #83 and its post-merge main pipeline are fully verified: Python 3.10/3.11/3.12 each 2,043 passed, 19 skipped, 129 subtests; main also passed Rust/C, native Linux/Windows/macOS builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. iOS main run `49760593542` passed all stages.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. BTF map parsing and full CI do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. eBPF real-world evidence remains unqualified; fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
