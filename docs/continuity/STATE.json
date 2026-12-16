@@ -4,21 +4,21 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 66,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/66",
+    "number": 74,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/74",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "6dae01670192d4a9fb14d86d7b19522ee5963d10",
-    "note": "PR #66 merged the first continuity/readiness checkpoint. PR #67 carries the subsequent six-domain live-preview gate correction and final workflow outcome updates."
+    "merge_commit_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
+    "note": "PR #74 fixes actual NUL-byte termination in BTF string lookup and eBPF license parsing; merged."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "6dae01670192d4a9fb14d86d7b19522ee5963d10",
-    "head": "docs/morrow-jvm-corpus-checkpoint-20261216",
-    "head_sha": "25747a4efdc540dbe83f25e0521c5b97ead31acd",
-    "ahead_by": 9,
-    "behind_by": 1,
-    "changed_files": 9,
+    "base_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
+    "head": "docs/continuity-post-ebpf-fix-20261216",
+    "head_sha": null,
+    "ahead_by": null,
+    "behind_by": 0,
+    "changed_files": 0,
     "mergeable": true,
     "refresh_before_use": true
   },
@@ -69,8 +69,8 @@
       "current_policy_qualified": 6,
       "total_domains": 45,
       "pending": 39,
-      "last_run_id": 49748909763,
-      "result": "preview_audit_passed_but_final_workflow_gate_failed_on_stale_expected_count_4",
+      "last_run_id": 49751035226,
+      "result": "success",
       "preview_only": true,
       "not_imported": true,
       "records_acquired": 60,
@@ -82,19 +82,10 @@
       },
       "structure_bearing_alloy_records": 20,
       "alloy_source_families": 3,
-      "artifact_id": 16974978785,
-      "artifact_sha256": "a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f",
-      "analysis_revision": "e69497bfd140d41ef67c3b71c3adcfa8dc4b718e",
-      "coordinate_conventions": {
-        "jarvis": "Cartesian",
-        "oqmd": "fractional"
-      },
-      "oqmd_fallback": {
-        "used": true,
-        "artifact_id": 16974105272,
-        "sha256": "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
-      },
-      "acceptance": "Preview audit itself passed at 6/45 (five checked-in domains plus preview-qualified binary_alloys), 282 rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license records. Workflow failed only because a stale assertion expected four domains. No live rows imported. Workflow gate updated to expect six; rerun pending."
+      "artifact_id": 16976743894,
+      "artifact_sha256": "f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500",
+      "analysis_revision": "fc63c2fa036620ab928ac8bec7ccfbf4933190fd",
+      "acceptance": "Live preview workflow passed after PR #68. 60 records, 60/60 parser-oracle agreements, 30 verified CC-BY-4.0 and 30 unknown-license; 20 structure-bearing alloy records across three source families. Preview-only; no manifest import."
     }
   },
   "fine_tuning": {
@@ -110,29 +101,25 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49748909763,
-        "result": "failure_stale_expected_qualified_domain_count",
-        "actual_preview_ready_domains": 6,
-        "expected_by_stale_gate": 4,
+        "run_id": 49751035226,
+        "result": "success",
         "records_acquired": 60,
         "oracle_agreements": 60,
         "oracle_disagreements": 0,
         "preview_rows": 282,
+        "qualified_domains": 6,
         "license_status": {
           "verified": 30,
           "unknown": 30
         },
         "structure_records": 20,
         "alloy_source_families": 3,
-        "artifact_id": 16974978785,
-        "artifact_sha256": "a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f",
-        "oqmd_fallback": {
-          "used": true,
-          "artifact_id": 16974105272,
-          "sha256": "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
-        }
+        "artifact_id": 16976743894,
+        "artifact_sha256": "f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500",
+        "preview_only": true,
+        "manifest_mutated": false
       },
-      "status": "latest main run produced a valid 6/45 preview but failed the stale expected-four gate. PR #67 updates the acceptance assertion to six; rerun pending."
+      "status": "success after PR #68; 6/45 preview audit passed. No live rows imported."
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -186,8 +173,9 @@
     "full_ci": {
       "path": ".github/workflows/ci.yml",
       "last_run": {
-        "run_id": 49745469582,
-        "result": "success",
+        "run_id": 49753452839,
+        "result": "failure",
+        "reason": "two eBPF BTF string parsing assertions failed on Python 3.10/3.11/3.12; 2030 passed, 19 skipped, 129 subtests per version",
         "python_versions": [
           "3.10",
           "3.11",
@@ -197,13 +185,13 @@
         "native_builds": "success",
         "host_binary_qualification": "success",
         "windows_worker_containment": "success",
-        "release_evidence_provenance": "success"
+        "release_evidence_provenance": "skipped"
       },
-      "status": "latest full matrix passed on PR #63 branch; a fresh full CI run on post-merge main was not present in the latest main push workflow list."
+      "status": "PR #74 fixes actual NUL termination in BTF and .license parsing. PR CI run 49755487805 and main push run 49755527159 are in progress; do not claim full CI passed until all jobs conclude."
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49748909778,
+        "run_id": 49753452836,
         "result": "success",
         "platforms": {
           "linux_elf": "success",
@@ -211,7 +199,7 @@
           "windows_pe": "success"
         }
       },
-      "status": "post-merge ground-truth corpus qualification passed on Linux ELF, macOS Mach-O and Windows PE."
+      "status": "ground-truth corpus passed on Linux ELF, macOS Mach-O and Windows PE."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -238,15 +226,16 @@
     },
     "ios_native_qualification": {
       "last_run": {
-        "run_id": 49748909764,
-        "result": "cancelled_at_simulator_boot",
+        "run_id": 49753452854,
+        "result": "success",
         "device_static_library": "success",
         "simulator_static_library": "success",
-        "simulator_boot": "cancelled",
-        "xcframework": "skipped",
-        "swift_api_integration": "skipped"
+        "simulator_boot": "success",
+        "xcframework": "success",
+        "swift_api_integration": "success",
+        "artifact_upload": "success"
       },
-      "status": "partial: device and simulator static libraries built; simulator boot cancelled, so XCFramework and Swift API integration were not qualified."
+      "status": "fully qualified on iOS device and Simulator ARM64; simulator boot, XCFramework assembly, Swift API integration and artifact upload all passed."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -276,6 +265,36 @@
         "qualified_domains_after_import": 5
       },
       "status": "audited JVM evidence imported into typed ledger and 45x10 manifest."
+    },
+    "ebpf_static_analysis": {
+      "feature_pr": 69,
+      "coverage_pr": 70,
+      "fixture_repairs": [
+        71,
+        72,
+        73
+      ],
+      "parser_fix_pr": 74,
+      "main_commit": "91dd7728938b279acc60ae00d4f7f585683a41cb",
+      "current_evidence": {
+        "typed_candidate_rows": 6,
+        "license_status": "unknown for all six",
+        "independent_source_families": 1,
+        "eligible_real_world_samples": 0,
+        "compiled_upstream_samples": 0,
+        "generated_fixtures_45x10": 10,
+        "raw_em_bpf_objects_45x10": 3
+      },
+      "status": "static decoding/BTF/CO-RE metadata implemented but partial and unqualified; parser NUL termination fix merged, CI validation pending.",
+      "known_gaps": [
+        "BTF type graph resolution",
+        "modern BTF map definition and inner-map relationships",
+        "CO-RE relocation resolution against pinned target BTF",
+        "verifier-relevant pointer/scalar/stack/packet/reference analysis",
+        "ELF symbol resolution and BPF-to-BPF call graph",
+        "broader opcode and program-type coverage",
+        "three-family licensed upstream EM_BPF corpus"
+      ]
     }
   },
   "cloud": {
@@ -289,7 +308,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; not production-ready; no formal TRL assigned. CI and sample counts do not establish TRL 8."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; iOS device/Simulator ARM64 qualification now passed; eBPF remains partial and unqualified; not production-ready; no formal TRL assigned. CI and sample counts do not establish TRL 8."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -313,19 +332,10 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "PR #61/#62 merged. Live preview run 49741069650 passed 60/60 parser oracles, 30 verified alloy records across 3 source families, 4/45 domains; artifact 16973300131; no live manifest import. Main CI 49741179530 and ground truth 49741179550 passed. iOS run 49741179540 is incomplete: simulator boot cancelled, remaining qualification steps skipped; targeted rerun blocked while job remained active. Fine-tuning disabled; no formal TRL.",
+    "source_of_truth_note": "Main 91dd7728938b279acc60ae00d4f7f585683a41cb includes PRs #67–#74. Live alloy preview workflow 49751035226 passed at 6/45 with 60/60 oracle agreements, 30 verified and 30 unknown-license records; remains preview-only. iOS device/Simulator qualification run 49753452854 and PE/ELF/Mach-O ground-truth run 49753452836 passed. Main CI run 49753452839 failed on two BTF string assertions; PR #74 fixes actual NUL termination in BTF and eBPF license parsing. PR CI 49755487805 and main push CI 49755527159 are still running. Typed ledger remains 222 rows / 5 of 45 qualified; eBPF has six unknown-license candidates from one family and is unqualified.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
-  "follow_up_pull_request": {
-    "number": 61,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/61",
-    "state": "open",
-    "draft": true,
-    "base": "main",
-    "head_branch": "research/alloy-source-validation-20261216",
-    "head_sha": "f069be2d9a03ba131a361c50783c0abc12c68234",
-    "checks": "all offline tests passed; live evidence generation in progress; ground truth all three platforms passed"
-  },
+  "follow_up_pull_request": null,
   "merged_pull_requests": [
     {
       "number": 50,
@@ -391,6 +401,46 @@
       "number": 66,
       "merge_commit_sha": "6dae01670192d4a9fb14d86d7b19522ee5963d10",
       "topic": "Morrow continuity and readiness checkpoint"
+    },
+    {
+      "number": 67,
+      "merge_commit_sha": "d57125321df3ae571cebd5f4fcd33da3ea21e967",
+      "topic": "live preview gate correction"
+    },
+    {
+      "number": 68,
+      "merge_commit_sha": "fc63c2fa036620ab928ac8bec7ccfbf4933190fd",
+      "topic": "live preview row-count assertion correction"
+    },
+    {
+      "number": 69,
+      "merge_commit_sha": "c70f82fcce366d606124a67eeced042f72d7c492",
+      "topic": "static eBPF decoding, BTF and CO-RE metadata analysis"
+    },
+    {
+      "number": 70,
+      "merge_commit_sha": "a2b392fbc0b5d0c08b5804ac1a48c64fa4daed19",
+      "topic": "eBPF static analysis coverage and evidence gates"
+    },
+    {
+      "number": 71,
+      "merge_commit_sha": "325693ba64186fb336e45b29885fd13912e6730b",
+      "topic": "correct synthetic BTF INT record size"
+    },
+    {
+      "number": 72,
+      "merge_commit_sha": "9f8981bb0fbe936008f9dfa6021e478c3adbec0d",
+      "topic": "correct NUL-delimited BTF fixture string tables"
+    },
+    {
+      "number": 73,
+      "merge_commit_sha": "394d29e4f5281ff6ce8d266636bb1c8aa3764495",
+      "topic": "complete BTF INT fixture encoding word"
+    },
+    {
+      "number": 74,
+      "merge_commit_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
+      "topic": "fix BTF and eBPF license NUL termination"
     }
   ],
   "candidate_sources": {
@@ -417,18 +467,6 @@
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
-  "active_pull_requests": [
-    {
-      "number": 67,
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/67",
-      "title": "Refresh Morrow checkpoint and fix live preview gate",
-      "state": "open",
-      "draft": true,
-      "head_branch": "docs/morrow-jvm-corpus-checkpoint-20261216",
-      "head_sha": "25747a4efdc540dbe83f25e0521c5b97ead31acd",
-      "base": "main",
-      "base_sha": "6dae01670192d4a9fb14d86d7b19522ee5963d10"
-    }
-  ],
-  "latest_verified_main_sha": "6dae01670192d4a9fb14d86d7b19522ee5963d10"
+  "active_pull_requests": [],
+  "latest_verified_main_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb"
 }

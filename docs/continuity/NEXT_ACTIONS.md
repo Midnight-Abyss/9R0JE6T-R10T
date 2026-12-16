@@ -2,20 +2,24 @@
 
 Update statuses and evidence as work proceeds. Do not mark an item complete from code presence alone.
 
-## Latest checkpoint — 2026-12-16
+## Latest checkpoint — 2026-12-16, refreshed after PR #74
 
-- Main: `6dae01670192d4a9fb14d86d7b19522ee5963d10`.
-- PR #63 merged at `e2c37f7222f3f71458e73cfc051a5350e9584320` (alloy structure lineage); PR #64 at `434c10bd1a7d5f15de4394f7503008fb92eeb595` (JVM corpus); PR #65 at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e` (JVM evidence import); PR #66 at `6dae01670192d4a9fb14d86d7b19522ee5963d10` (continuity checkpoint). Draft PR #67 carries the six-domain live-preview gate correction.
-- Live preview run `49741069650` passed: 60 records, 60/60 parser-oracle agreements, 30 license-verified CC-BY-4.0 alloy records, three independent alloy source families, 4/45 qualified domains, 262 preview rows. Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
-- Checked-in typed ledger now has 222 rows and 5/45 qualified domains (PE, Mach-O, .NET CLR, JVM class, JVM JAR); the 45×10 evidence ledger has 533 domain-appropriate units. Live scientific refresh remains preview-only; 30 unknown-license records remain excluded. Fine-tuning remains disabled.
-- Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpora.
-- Full CI run `49745469582` passed all required jobs on PR #63's branch. Post-merge main workflows are being refreshed separately.
-- Main iOS run `49741179540`: device and simulator static libraries built; simulator boot/integration still running at last poll.
+- **Main:** `91dd7728938b279acc60ae00d4f7f585683a41cb`. No open PRs at snapshot time.
+- **Merged:** PR #67 live-preview gate correction; #68 live-preview row-count assertion correction; #69–#70 eBPF static decoding/BTF/CO-RE analysis; #71–#73 synthetic BTF fixture repairs; #74 production BTF and eBPF license NUL-termination fix.
+- **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. eBPF is not qualified.
+- **45×10 scope:** 533 domain-appropriate units. For eBPF, three raw EM_BPF ELF objects plus ten generated fixtures are tracked; do not call fixtures upstream evidence.
+- **Live alloy preview:** run `49751035226` passed after PR #68: 60 acquired rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing records across three source families, preview audit 6/45, 282 rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. **Preview only; no manifest mutation.**
+- **iOS:** run `49753452854` passed device and Simulator ARM64 static libraries, simulator boot, XCFramework assembly, Swift API integration and artifact upload.
+- **Ground truth:** run `49753452836` passed Linux ELF, macOS Mach-O and Windows PE.
+- **CI regression:** main run `49753452839` failed two BTF string tests on Python 3.10/3.11/3.12 (2,030 passed, 19 skipped, 129 subtests per version). Root cause: production parser searched for literal backslash text `\\x00` rather than an actual NUL byte in BTF string lookup and eBPF `.license` parsing. PR #74 fixed both and added a focused regression test. PR CI `49755487805` and main push CI `49755527159` are still running; do not mark full CI green until completed.
+- **eBPF maturity:** static instruction decoding, BTF record parsing and CO-RE metadata extraction are implemented but partial. Six typed candidate records have unknown license status and one source family; zero eligible real-world samples and zero compiled-upstream samples. No kernel verifier equivalence or vulnerability accuracy claim.
+- Fine-tuning remains disabled; no adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL is assigned.
+
 
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61, #62, #63, #64 and #65 are merged. Current main is `6dae01670192d4a9fb14d86d7b19522ee5963d10`; draft PR #67 is open for the live-preview gate and final state reconciliation.
+- **Status:** PRs #67–#74 are merged. Current main is `91dd7728938b279acc60ae00d4f7f585683a41cb`; no open PRs were present at the latest refresh.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
@@ -24,17 +28,17 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Complete live-domain acquisition and preview
-- **Status:** latest main run `49748909763` acquired 60 records and passed the preview audit, but failed the final workflow assertion because it still expected four qualified domains after JVM import.
+- **Status:** completed by main run `49751035226` after PR #68 corrected the six-domain and preview-row assertions.
 - **Artifact:** `16974978785`, SHA-256 `a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f`; analyzer revision `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
 - **Preview:** 282 rows; 6/45 qualified (five checked-in domains plus preview-qualified `binary_alloys`), 39 pending. 60/60 parser-oracle agreements; 20 structure-bearing alloy records; three alloy source families; 30 CC-BY-4.0 verified and 30 unknown-license records. JARVIS coordinates are Cartesian; OQMD coordinates are fractional. The pinned OQMD fallback was used and hash-verified (`11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`).
-- **Acceptance:** preview audit passed; only the stale expected-four assertion failed. The workflow gate is updated to expect six in the documentation branch; rerun required. Preserve preview-only status; no live rows imported. Exact provider fingerprints are not symmetry-normalized structural identities.
+- **Acceptance:** workflow passed with 6/45 preview qualification, 60/60 oracle agreements, 30 eligible license-verified records and 20 structure-bearing alloy records. Preview-only; no live rows imported. Exact provider fingerprints are not symmetry-normalized structural identities.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
 - **Status:** completed — run `49660573886`: 10/10 static parses, no failures, `execution_performed=false`, upstream SHA-1 checks all agree. Analyzer revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`.
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** completed — full CI run `49745469582` passed all required jobs, including Python 3.10/3.11/3.12, Rust/C, native builds, host-binary qualification, Windows containment and release evidence/provenance. A fresh full CI run on the latest post-merge main SHA is not yet confirmed.
+- **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR CI `49755487805` and post-merge main CI `49755527159` are in progress; verify all jobs and Release Evidence & Provenance before completion.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
 - **Acceptance:** all required CI jobs reached success on main. iOS qualification is tracked separately and remains incomplete.
 
@@ -92,24 +96,39 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 
 ### NQ-027 — Align live-preview qualified-domain gate after JVM import
-- **Status:** draft PR #67 updates the live workflow gate to six (five checked-in domains plus preview-qualified `binary_alloys`). Main run `49748909763` produced a valid 282-row preview and a passing 6/45 audit, but its final assertion still expected 4/45. Rerun the workflow after PR #67 merges. No live records are imported by this change.
+- **Status:** completed — PR #67 corrected the six-domain gate; PR #68 corrected the preview row-count assertion. Main run `49751035226` passed: 60/60 oracle agreements, 30 verified licenses, 20 alloy structure records, three source families, 6/45 preview qualification and 282 rows. No live records imported.
 
 ### NQ-028 — Complete iOS native qualification
-- **Status:** run `49748909764` built both iOS device and Simulator ARM64 static libraries successfully, but simulator boot was cancelled. XCFramework assembly and Swift API integration tests were skipped; iOS is not yet qualified.
+- **Status:** completed — run `49753452854` passed device and Simulator ARM64 builds, simulator boot, XCFramework assembly, Swift API integration and artifact upload.
+
+
+### NQ-029 — Verify production BTF NUL-termination fix across full CI
+- **Status:** implementation merged in PR #74 at `91dd7728938b279acc60ae00d4f7f585683a41cb`. Root cause was literal backslash text in `strings.find()` and `.license` splitting instead of actual NUL-byte delimiters.
+- **Regression:** added explicit BTF string offset test; existing BTF type-name and BTF.ext CO-RE assertions cover both failing behaviors.
+- **Verification pending:** PR CI run `49755487805` and post-merge main CI run `49755527159` are running. Require all Python 3.10/3.11/3.12 suites, Rust/C, native builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
+
+### NQ-030 — Expand BTF type-graph and map semantics
+- **Status:** pending after NQ-029 full CI passes.
+- **Scope:** resolve bounded BTF type IDs and typedef/qualifier chains; decode INT, PTR, ARRAY, STRUCT, UNION, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR and DATASEC relationships; validate cycles, missing IDs, member offsets/bitfields and string offsets.
+- **Acceptance:** independent fixtures and differential agreement with `bpftool btf dump` output where available; malformed/cyclic/oversized graphs fail closed; deterministic output and explicit unresolved relationships. Do not imply kernel-verifier equivalence.
+
+### NQ-031 — Acquire licensed upstream eBPF binaries
+- **Status:** blocked on acquisition and sample-level license review. Typed ledger has six candidate records, all unknown-license, from one source family; zero eligible real-world or compiled-upstream samples.
+- **Actions:** select explicit MIT/BSD/GPL-eligible source files from cilium/ebpf, libbpf-bootstrap, Linux BPF selftests and aya; pin immutable revisions, per-file SPDX and source hashes; reproducibly compile at least ten distinct EM_BPF objects across three source families; compare Morrow against readelf, llvm-objdump and bpftool BTF dumps. Never load, attach, test-run or execute targets.
 
 ## Session completion checklist
 - [x] Refresh main SHA and merge state for PRs #63/#64/#65.
 - [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, explicit coordinate conventions; keep preview-only.
 - [x] Pass Windows PE, Linux ELF and macOS Mach-O compiled corpus qualification.
 - [x] Confirm main CI run `49741179530` fully passed, including Release Evidence & Provenance.
-- [ ] Resolve/retry iOS run `49741179540`; simulator boot cancelled, integration and artifact steps skipped.
+- [x] Complete iOS device and Simulator ARM64 qualification; run `49753452854` passed.
 - [ ] Resolve HF_TOKEN access for Assemblage ELF; keep pinned revision/hash.
 - [ ] Deduplicate alloy structures beyond disjoint element-pair selection; retain source and license provenance.
-- [ ] Rerun live refresh after changing the stale expected-domain gate from four to six; keep records preview-only.
+- [x] Rerun live refresh after PR #68; run `49751035226` passed at 6/45 and remains preview-only.
 - [ ] Resolve HF_TOKEN and rerun Assemblage ELF acquisition; verify immutable source hash before analysis.
-- [ ] Rerun iOS qualification with a bootable simulator; complete XCFramework and Swift API tests. Ground-truth PE/ELF/Mach-O corpus passed on main run `49748909778`.
+- [x] Ground-truth PE/ELF/Mach-O corpus passed on run `49753452836`.
 - [ ] Add symmetry-normalized alloy structure matching; keep current exact hashes as source-representation fingerprints only.
-- [ ] Update STATE.json, queue, execution log and fresh-session handoff.
+- [ ] Verify PR #74 full CI and refresh the continuity state after all post-merge workflows complete.
 
 ### NQ-024 — Validate three-family alloy acquisition
 - **Status:** completed — PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`; live run `49741069650` passed.
