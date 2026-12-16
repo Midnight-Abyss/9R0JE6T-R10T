@@ -459,7 +459,7 @@ def test_btf_map_in_map_definition_exposes_inner_map_candidate():
     assert map_record["inner_map_candidates"] == [{
         "field": "values",
         "type_id": 8,
-        "type": {"type_id": 8, "kind": "STRUCT", "name": "inner_map", "status": "resolved"},
+        "type": {"type_id": 8, "kind": "STRUCT", "name": "inner_map", "status": "resolved", "size_bytes": 4},
     }]
 
 
