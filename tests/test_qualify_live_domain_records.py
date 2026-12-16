@@ -165,7 +165,7 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             self.assertTrue(record["payload"]["structure_representation_sha256"])
             self.assertEqual(record["payload"]["provider_duplicate_entry_id"], "122")
 
-    def test_pandas_oracle_matches_zenodo_csv_record(self)
+    def test_pandas_oracle_matches_zenodo_csv_record(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "zenodo_7540840_binary_alloy.csv"
             path.write_text("A,B,C\n1,steel,Fe\n2,bronze,CuSn\n", encoding="utf-8")
