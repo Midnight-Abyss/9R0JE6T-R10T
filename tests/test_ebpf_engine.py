@@ -433,8 +433,8 @@ def test_btf_map_in_map_definition_exposes_inner_map_candidate():
         struct.pack("<III", inner_name, (4 << 24) | 1, 4)
         + struct.pack("<III", inner_value_name, 1, 0)
     )
-    inner_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 8, 1, 1)
-    inner_array_ptr = struct.pack("<III", 0, 2 << 24, 9)
+    inner_ptr = struct.pack("<III", 0, 2 << 24, 8)
+    inner_array = struct.pack("<III", 0, 3 << 24, 0) + struct.pack("<III", 9, 1, 1)
     outer_struct = struct.pack("<III", array_map_name, (4 << 24) | 5, 40)
     outer_struct += struct.pack("<III", type_name, 3, 0)
     outer_struct += struct.pack("<III", max_entries_name, 5, 64)
@@ -446,7 +446,7 @@ def test_btf_map_in_map_definition_exposes_inner_map_candidate():
 
     btf = E.parse_btf(_make_btf(
         int_type + map_type_array + map_type_ptr + max_entries_array + max_entries_ptr
-        + key_ptr + value_ptr + inner_struct + inner_array + inner_array_ptr
+        + key_ptr + value_ptr + inner_struct + inner_ptr + inner_array
         + outer_struct + outer_var + maps_datasec,
         bytes(strings),
     ))
