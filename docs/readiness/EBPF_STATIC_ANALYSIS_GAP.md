@@ -1,8 +1,8 @@
 # eBPF Static Analysis Coverage and Evidence Gap
 
-**Snapshot:** 2026-12-16, updated after PR #74  
+**Snapshot:** 2026-12-16, updated after PR #79  
 **Capability:** `ebpf`  
-**Status:** `existing_partial` — static implementation expanded and BTF string termination fixed; full CI confirmation and evidence qualification remain pending.
+**Status:** `existing_partial` — bounded BTF graph implementation passed full main CI; real-world evidence qualification remains blocked.
 
 ## Objective
 
@@ -29,6 +29,25 @@ These are static structural checks, not a substitute for the kernel verifier.
 The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.11 and 3.12: named BTF types were empty, and BTF.ext CO-RE section/access strings were empty. The cause was production code searching for the literal four-character escape text rather than the NUL byte in `_btf_string()`; the same issue existed in eBPF license parsing. PR #74 (`91dd7728938b279acc60ae00d4f7f585683a41cb`) corrected both sites and added a focused NUL-terminated string-offset regression. PR CI `49755487805` and post-merge main CI `49755527159` were still running at the latest snapshot; do not mark the repair fully qualified until all regression suites and Release Evidence & Provenance complete.
 
 The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
+
+
+## Bounded BTF type graph implementation — PRs #78/#79
+
+The main branch now includes bounded BTF type graph decoding. Each emitted node retains its type ID, kind, name, kind-specific metadata and direct references; edges carry source ID, role, target ID, and target name/kind when the target node is emitted. Recursive STRUCT/PTR relationships remain references rather than recursive inline expansion.
+
+Supported metadata includes INT encoding, ARRAY element/index types, STRUCT/UNION members and bitfields, ENUM/ENUM64 values, FUNC/FUNC_PROTO, VAR, DATASEC, TYPEDEF, VOLATILE, CONST, RESTRICT, DECL_TAG and TYPE_TAG. Type references are validated against the final type count. BTF kind decoding uses the full seven-bit kind field and vlen uses all 24 bits.
+
+Resource budgets: 50,000 emitted nodes, 50,000 detailed entries per node and 200,000 total reference edges. Oversized detail arrays carry explicit count/truncation metadata. The parser fails closed when the reference budget is exceeded or a nonzero type ID exceeds the type count. Tests cover recursive type edges, arrays, bitfields, dangling IDs, signed ENUM64, a 65,536-parameter FUNC_PROTO, unknown full-width kinds and bounded enum detail expansion.
+
+The first full CI run after PR #78 exposed a malformed legacy signed-INT test fixture. PR #79 corrected the fixture to signed encoding, zero bit offset and 32 bits for a four-byte integer. PR #79 CI run 49757606878 passed all required PR jobs. Post-merge main CI run 49757636249 passed all Python 3.10/3.11/3.12 suites (2,039 passed, 19 skipped and 129 subtests per version), Rust/C, native Linux/Windows/macOS x86_64/ARM64 builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
+
+### Remaining BTF format and semantic gaps
+
+- Canonical typedef/qualifier chain resolution (current graph preserves direct edges).
+- BTF_KIND_LOC_PARAM, BTF_KIND_LOC_PROTO and BTF_KIND_LOCSEC (kinds 20–22 in current Linux UAPI).
+- BTF-described map definitions, inner-map relationships and .maps data-section decoding.
+- CO-RE relocation evaluation against a separately pinned target BTF corpus.
+- Verifier-relevant dataflow and kernel verifier equivalence.
 
 ## Remaining implementation gaps
 
