@@ -118,7 +118,6 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
             self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
             self.assertTrue(all(item[1]["source_family_id"] == "jarvis_dft_3d:figshare:6815699:v10" for item in added))
             self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
-        self.assertTrue(all(item[0][6]["structure_snapshot_sha256"] for item in added))
         finally:
             MODULE.JARVIS_FIGSHARE_BYTES, MODULE.JARVIS_FIGSHARE_MD5 = old_size, old_md5
 
@@ -177,6 +176,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         self.assertTrue(all(item[1]["source_family_id"] == "oqmd:rest-api:2026" for item in added))
         self.assertTrue(all(item[1]["source_revision_or_release"].startswith("api-snapshot-sha256:") for item in added))
         self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
+        self.assertTrue(all(item[0][6]["structure_snapshot_sha256"] for item in added))
 
 
 if __name__ == "__main__":
