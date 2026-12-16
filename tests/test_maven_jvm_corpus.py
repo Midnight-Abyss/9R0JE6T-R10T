@@ -101,6 +101,8 @@ def test_evidence_records_preserve_parent_lineage():
         {"name": "Thing.class", "size_bytes": 10, "format": "JVM Class", "architecture": "JVM"},
         "https://github.com/example/sample", ["jar:sample"],
     )
+    assert item["source"]["revision_or_release"] == "1.0"
+    assert item["lineage"]["package_release_id"] == "com.example:sample:1.0"
     assert item["lineage"]["parent_evidence_ids"] == ["jar:sample"]
     assert item["license"]["status"] == "verified"
     assert item["analysis_runs"][0]["morrow_commit"] == "1234567890abcdef"
