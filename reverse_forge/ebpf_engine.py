@@ -329,7 +329,7 @@ class EBPFAnalyzer:
                 raise EBPFFormatError("BTF type count/record exceeds supported bounds")
             name_off, info, size_or_type = struct.unpack_from(prefix + "III", data, cursor)
             kind = (info >> 24) & 0x1F
-            vlen = info & 0xFFFF
+            vlen = info & 0x00FFFFFF
             kind_flag = bool(info & 0x80000000)
             extra_sizes = {
                 1: 4, 2: 0, 3: 12, 4: vlen * 12, 5: vlen * 12,
@@ -375,6 +375,8 @@ class EBPFAnalyzer:
                 }
             elif kind == 2:  # PTR
                 add_reference("pointee_type", size_or_type)
+            elif kind == 7:  # FWD
+                details["forward_declaration_kind"] = "union" if kind_flag else "struct"
             elif kind == 3:  # ARRAY
                 element_type, index_type, element_count = struct.unpack_from(prefix + "III", data, extra_cursor)
                 details["array"] = {
