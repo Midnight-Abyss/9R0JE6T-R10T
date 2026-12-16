@@ -25,14 +25,14 @@ def test_pom_metadata_requires_apache_license_and_source_family():
     assert result["licenses"][0]["spdx"] == "Apache-2.0"
 
 
-def test_pom_metadata_rejects_unknown_license():
+def test_pom_metadata_rejects_unknown_license(tmp_path):
     pom = b"""<project>
       <groupId>com.example</groupId><artifactId>sample</artifactId><version>1.2.3</version>
       <licenses><license><name>Unknown License</name></license></licenses>
       <scm><url>https://github.com/example/sample</url></scm>
     </project>"""
     with pytest.raises(RuntimeError, match="no verified Apache-2.0 declaration"):
-        MODULE.resolve_pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom", pathlib.Path("/tmp/morrow-pom-test"))
+        MODULE.resolve_pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom", tmp_path)
 
 
 
