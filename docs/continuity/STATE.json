@@ -12,11 +12,13 @@
   },
   "comparison_at_snapshot": {
     "base": "main",
+    "base_sha": "5c622e043349a2822fa9fb78a9de179e7c89ee7f",
     "head": "research/alloy-source-validation-20261216",
-    "ahead_by": 20,
+    "head_sha_before_state_update": "97e90a406825fffbb8de2b473494d8be2e729231",
+    "ahead_by": 31,
     "behind_by": 1,
-    "changed_files": 11,
-    "last_observed_head_sha": "f069be2d9a03ba131a361c50783c0abc12c68234",
+    "changed_files": 15,
+    "mergeable": false,
     "refresh_before_use": true
   },
   "manifest": {
@@ -57,18 +59,36 @@
       "policy_minimum_source_families": 3
     },
     "live_preview": {
-      "rows": 242,
+      "rows": 262,
       "current_policy_qualified": 3,
       "total_domains": 45,
       "pending": 42,
-      "status": "verified by live refresh run 49662433564; preview-only",
-      "source_family_gate": {
-        "minimum": 3,
-        "binary_alloys_observed": 1,
-        "ready": false
-      },
+      "last_run_id": 49667389515,
+      "result": "failed_final_acceptance_gate",
       "preview_only": true,
-      "not_imported": true
+      "not_imported": true,
+      "records_acquired": 60,
+      "oracle_agreements": 60,
+      "oracle_disagreements": 0,
+      "license_status": {
+        "verified_cc_by_4_0": 30,
+        "unknown": 30
+      },
+      "artifact_id": 16940850750,
+      "artifact_sha256": "4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf",
+      "audit_observed": {
+        "binary_alloys_eligible_real_world": 10,
+        "binary_alloys_source_families": 1,
+        "ready_domains": 3
+      },
+      "root_cause": "20 JARVIS/OQMD records excluded because Figshare DOI and api-snapshot-sha256 revision formats were not recognized; workflow also passed historical domain pin 03e1a84... rather than actual checkout SHA",
+      "fixes_in_pr_61": [
+        "accept versioned Figshare DOI and content-addressed OQMD API snapshot revisions",
+        "record actual checked-out commit via git rev-parse HEAD",
+        "update preview domain analysis pins only when affected domain has no existing evidence",
+        "fail closed if pin migration would invalidate existing evidence",
+        "format-based CSV oracle dispatch"
+      ]
     }
   },
   "fine_tuning": {
@@ -84,31 +104,38 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49662433564,
-        "result": "success",
-        "records_acquired": 40,
+        "run_id": 49667389515,
+        "result": "failure_final_acceptance_gate",
+        "records_acquired": 60,
         "domains": {
+          "binary_alloys": 30,
           "binary_stars": 10,
           "binary_pulsars": 10,
-          "binary_alloys": 10,
           "binary_compounds": 10
         },
-        "oracle_agreements": 40,
+        "oracle_agreements": 60,
         "oracle_disagreements": 0,
-        "source_snapshots": 15,
-        "source_snapshot_hashes_verified": 15,
-        "record_payload_hashes_verified": 40,
-        "preview_rows": 242,
+        "license_status": {
+          "verified": 30,
+          "unknown": 30
+        },
+        "preview_rows": 262,
         "preview_qualified_domains": 3,
         "preview_pending_domains": 42,
-        "artifact_id": 16937755948,
-        "artifact_sha256": "a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6"
+        "artifact_id": 16940850750,
+        "artifact_sha256": "4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf",
+        "failed_assertion": "expected_four_qualified_domains_after_three-source-alloy-diversification",
+        "observed_binary_alloys": {
+          "eligible_real_world": 10,
+          "source_families": 1,
+          "analyzed_by_expected_commit": 10
+        }
       },
       "license_status": {
         "verified_cc_by_4_0": 10,
         "unknown": 30
       },
-      "status": "previous 40-record preview remains valid; three-family 60-row run in progress",
+      "status": "acquisition and independent oracles passed; preview audit gate failed due revision-policy and stale-pin semantics; code fixes committed to PR #61, rerun pending",
       "follow_up": {
         "pr": 61,
         "run_id": 49667389515,
@@ -122,6 +149,14 @@
         "acquisition": "completed",
         "current_step": "create typed per-record evidence and independent parser comparisons",
         "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
+      },
+      "pending_fixes": {
+        "latest_code_commit": "d9592cddc1735b69751f6a2e2fea15c43eb815e7",
+        "audit_revision_patterns_commit": "bacc25f93a775973b9a1aa87281d89080d426f1a",
+        "preview_pin_migration_commit": "52331f0deb6d30e1274d121e723cb66f8fd61172",
+        "csv_oracle_dispatch_commit": "ca6acab80c4cfc0bf6ab80a7293f6888dafbe52b",
+        "workflow_uses_actual_checkout_sha": true,
+        "workflow_run_verified": false
       }
     },
     "xex_corpus_reanalysis": {
@@ -184,42 +219,39 @@
     "full_ci": {
       "path": ".github/workflows/ci.yml",
       "last_run": {
-        "run_id": 49662433548,
-        "result": "cancelled",
-        "reason": "PR #56 merged before all matrix jobs completed"
+        "run_id": 49666452577,
+        "result": "success",
+        "jobs": "all required jobs passed",
+        "python_versions": [
+          "3.10",
+          "3.11",
+          "3.12"
+        ],
+        "rust_c": "success",
+        "native_builds": "success",
+        "windows_worker_containment": "success"
       },
-      "status": "full CI rerun required on main"
+      "status": "PR #62 branch CI passed; main rerun after merge remains pending"
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49662433300,
-        "windows_pe": "cancelled",
-        "linux_elf": "success",
-        "macos_macho": "success"
-      },
-      "status": "Windows PE corpus job rerun required",
-      "follow_up": {
-        "pr": 61,
-        "run_id": 49667389372,
-        "status": "success",
+        "run_id": 49666452591,
+        "result": "success",
         "platforms": [
           "windows-pe",
           "linux-elf",
           "macos-macho"
         ]
-      }
+      },
+      "status": "all three compiled corpus qualification jobs passed"
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
       "branch": "fix/windows-worker-broken-pipe-20261216",
-      "status": "ci_and_ground_truth_success_ios_pending",
+      "status": "ci_ground_truth_and_ios_passed_pr_open_draft",
       "ci_run": {
         "run_id": 49666452577,
-        "result": "success",
-        "windows_worker_containment": "success",
-        "python_security_regression": "success",
-        "native_builds": "success",
-        "rust_c_verification": "success"
+        "result": "success"
       },
       "ground_truth_run": {
         "run_id": 49666452591,
@@ -232,7 +264,8 @@
       },
       "ios_run": {
         "run_id": 49666452604,
-        "status": "in_progress"
+        "result": "success",
+        "platform": "iOS device and Simulator ARM64"
       }
     }
   },
@@ -260,7 +293,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "PR #61 current head f069be2d9a03ba131a361c50783c0abc12c68234. It is one commit behind main. Live run 49667389515 has completed acquisition and is generating per-record evidence; refresh before acting.",
+  "source_of_truth_note": "Snapshot captured before state-file update. main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head before state update 97e90a406825fffbb8de2b473494d8be2e729231; PR #61 remains draft and one commit behind main. Refresh PR/head/Actions before further work.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -271,7 +304,8 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values."
+    "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values.",
+    "latest_handoff_commit": "97e90a406825fffbb8de2b473494d8be2e729231"
   },
   "follow_up_pull_request": {
     "number": 61,
@@ -330,23 +364,50 @@
       {
         "source": "Zenodo record 7540840",
         "family": "zenodo:7540840:v1",
-        "status": "10 prior records verified"
+        "status": "10 records acquired; verified CC-BY-4.0"
       },
       {
         "source": "JARVIS-DFT 3D",
         "doi": "10.6084/m9.figshare.6815699.v10",
         "family": "jarvis_dft_3d:figshare:6815699:v10",
         "license": "CC BY 4.0",
-        "status": "implemented; live acquisition pending"
+        "status": "10 records acquired; source snapshot size/MD5 verified; audit revision acceptance fix pending"
       },
       {
         "source": "OQMD REST API",
         "url": "https://oqmd.org/oqmdapi/formationenergy",
         "family": "oqmd:rest-api:2026",
         "license": "CC BY 4.0",
-        "status": "implemented; live acquisition pending"
+        "status": "10 records acquired; source snapshot SHA-256 verified; audit revision acceptance fix pending"
       }
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
-  }
+  },
+  "active_pull_requests": [
+    {
+      "number": 61,
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/61",
+      "branch": "research/alloy-source-validation-20261216",
+      "state": "open",
+      "draft": true,
+      "head_sha_before_state_update": "97e90a406825fffbb8de2b473494d8be2e729231",
+      "commits": 31,
+      "changed_files": 15,
+      "ahead_by": 31,
+      "behind_by": 1,
+      "mergeable": false,
+      "reviews": 0,
+      "review_threads": 0,
+      "topic": "three-family binary-alloy live acquisition and qualification"
+    },
+    {
+      "number": 62,
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/62",
+      "branch": "fix/windows-worker-broken-pipe-20261216",
+      "state": "open",
+      "draft": true,
+      "head_sha": "237a1ed663d9153fe08ceebb1af75c1b39bf39a2",
+      "topic": "Windows worker broken-pipe classification"
+    }
+  ]
 }
