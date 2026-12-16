@@ -152,7 +152,7 @@ def test_branch_into_ld_imm64_continuation_is_reported():
 def test_btf_header_and_type_records_are_parsed():
     strings = bytes([0]) + b"int" + bytes([0])
     header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 16, 16, len(strings))
-    int_type = struct.pack("<III", 1, 1 << 24, 4)
+    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (32 << 16) | 1)
     result = E.parse_btf(header + int_type + strings)
     assert result["type_count"] == 1
     assert result["kind_counts"] == {"INT": 1}
