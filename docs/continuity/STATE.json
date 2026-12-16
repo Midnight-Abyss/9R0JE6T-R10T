@@ -14,10 +14,10 @@
     "base": "main",
     "base_sha": "5c622e043349a2822fa9fb78a9de179e7c89ee7f",
     "head": "research/alloy-source-validation-20261216",
-    "head_sha_before_state_update": "97e90a406825fffbb8de2b473494d8be2e729231",
-    "ahead_by": 31,
+    "head_sha_before_state_update": "908b5bc4d44fae47714f2edd51f0663d4672ca14",
+    "ahead_by": 37,
     "behind_by": 1,
-    "changed_files": 15,
+    "changed_files": 16,
     "mergeable": false,
     "refresh_before_use": true
   },
@@ -81,13 +81,11 @@
         "binary_alloys_source_families": 1,
         "ready_domains": 3
       },
-      "root_cause": "20 JARVIS/OQMD records excluded because Figshare DOI and api-snapshot-sha256 revision formats were not recognized; workflow also passed historical domain pin 03e1a84... rather than actual checkout SHA",
-      "fixes_in_pr_61": [
-        "accept versioned Figshare DOI and content-addressed OQMD API snapshot revisions",
-        "record actual checked-out commit via git rev-parse HEAD",
-        "update preview domain analysis pins only when affected domain has no existing evidence",
-        "fail closed if pin migration would invalidate existing evidence",
-        "format-based CSV oracle dispatch"
+      "fixes_in_pr_61_not_yet_workflow_verified": [
+        "immutable revision accepts versioned Figshare DOI and api-snapshot-sha256",
+        "workflow records actual checkout SHA",
+        "preview merger advances pins only for empty domains and fails closed otherwise",
+        "CSV oracle dispatch uses format not filename"
       ]
     }
   },
@@ -135,7 +133,7 @@
         "verified_cc_by_4_0": 10,
         "unknown": 30
       },
-      "status": "acquisition and independent oracles passed; preview audit gate failed due revision-policy and stale-pin semantics; code fixes committed to PR #61, rerun pending",
+      "status": "last acquisition run passed 60/60 parser oracles and hash/licensing gates but failed 4/45 preview audit; fixes committed to PR #61, no run exists for latest PR head",
       "follow_up": {
         "pr": 61,
         "run_id": 49667389515,
@@ -151,11 +149,10 @@
         "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
       },
       "pending_fixes": {
-        "latest_code_commit": "d9592cddc1735b69751f6a2e2fea15c43eb815e7",
         "audit_revision_patterns_commit": "bacc25f93a775973b9a1aa87281d89080d426f1a",
         "preview_pin_migration_commit": "52331f0deb6d30e1274d121e723cb66f8fd61172",
         "csv_oracle_dispatch_commit": "ca6acab80c4cfc0bf6ab80a7293f6888dafbe52b",
-        "workflow_uses_actual_checkout_sha": true,
+        "workflow_actual_checkout_sha": true,
         "workflow_run_verified": false
       }
     },
@@ -221,7 +218,7 @@
       "last_run": {
         "run_id": 49666452577,
         "result": "success",
-        "jobs": "all required jobs passed",
+        "all_required_jobs_passed": true,
         "python_versions": [
           "3.10",
           "3.11",
@@ -293,7 +290,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot captured before state-file update. main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head before state update 97e90a406825fffbb8de2b473494d8be2e729231; PR #61 remains draft and one commit behind main. Refresh PR/head/Actions before further work.",
+  "source_of_truth_note": "Snapshot captured before state-file update. Main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head 908b5bc4d44fae47714f2edd51f0663d4672ca14, 37 commits ahead / 1 behind main, mergeable=false; no Actions runs attached to this exact head. Refresh mutable GitHub state before further actions.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -305,7 +302,7 @@
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
     "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values.",
-    "latest_handoff_commit": "97e90a406825fffbb8de2b473494d8be2e729231"
+    "latest_handoff_commit": "908b5bc4d44fae47714f2edd51f0663d4672ca14"
   },
   "follow_up_pull_request": {
     "number": 61,
@@ -390,14 +387,15 @@
       "branch": "research/alloy-source-validation-20261216",
       "state": "open",
       "draft": true,
-      "head_sha_before_state_update": "97e90a406825fffbb8de2b473494d8be2e729231",
-      "commits": 31,
-      "changed_files": 15,
-      "ahead_by": 31,
+      "head_sha_before_state_update": "908b5bc4d44fae47714f2edd51f0663d4672ca14",
+      "commits": 37,
+      "changed_files": 16,
+      "ahead_by": 37,
       "behind_by": 1,
       "mergeable": false,
       "reviews": 0,
       "review_threads": 0,
+      "latest_head_workflow_runs": 0,
       "topic": "three-family binary-alloy live acquisition and qualification"
     },
     {
