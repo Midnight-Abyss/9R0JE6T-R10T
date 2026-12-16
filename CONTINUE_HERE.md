@@ -13,11 +13,11 @@
 
 ## Latest verified checkpoint — 2026-12-16
 
-- Main SHA: `5169f6d67ea1b11f0083b173478c6f3e8b4b5737`.
+- Main SHA: `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`.
 - PRs #67–#85 and #87 are merged; PR #84 adds BTF map definitions and map-in-map candidates.
 - PR #83 full CI passed: 2,043 tests passed, 19 skipped and 129 subtests on Python 3.10/3.11/3.12; main push also passed native builds, PE/ELF/Mach-O, containment and Release Evidence & Provenance.
-- PR #84 initial CI had one expected-value failure (missing BTF-derived inner-map struct size 4); fixture corrected at `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` pending; post-merge main CI `49763384607` queued.
-- Corrected ground-truth run `49763344440` in progress; main ground-truth `49763384886` queued. Corrected iOS `49763344722` pending; main iOS `49763384705` pending.
+- PR #84 initial CI had one expected-value failure (missing BTF-derived inner-map struct size 4); fixture corrected at `6e6f882190fd349bae2040ae85d7561d067a826b`. Corrected PR CI `49763344599` and post-merge main CI `49763384607` are in progress.
+- Corrected ground-truth run `49763344440` passed; main run `49763384886` passed Linux/Windows but macOS was cancelled. Corrected iOS `49763344722` was in progress at Simulator boot; main run `49763384705` was cancelled.
 - Typed evidence ledger: 222 rows; 5/45 qualified. 45×10 aggregate: 533 domain-appropriate evidence units.
 - Alloy live preview run `49751035226` passed at 6/45 with 60/60 parser-oracle agreements, 30 verified CC-BY-4.0 and 30 unknown-license records, 20 structure-bearing records and three source families. Artifact `16976743894`; preview-only, no manifest import.
 - eBPF remains partial/unqualified: six unknown-license typed candidates, one source family, zero eligible real-world samples. Fine-tuning remains disabled; no formal TRL.
