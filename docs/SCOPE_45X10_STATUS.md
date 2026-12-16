@@ -63,6 +63,8 @@ The JVM corpus is now imported into the typed evidence ledger. Ten Apache-2.0 li
 - 45×10 aggregate evidence ledger: 533 units. The JVM rows now contain 10 upstream samples plus 10 separately counted generated fixtures each.
 
 This improves upstream corpus breadth; it does not create vulnerability labels, establish fine-tuning readiness, or qualify Morrow for a formal TRL.
+Latest live refresh run `49748909763` produced a 282-row preview and passed its internal audit at 6/45 (the five checked-in domains plus preview-qualified `binary_alloys`), with 60/60 parser-oracle agreements, 20 structure-bearing alloy records, three source families, 30 CC-BY-4.0 verified records and 30 unknown-license records. The final workflow assertion failed because it still expected four qualified domains; the gate is corrected to six in the follow-up branch. OQMD used the hash-pinned fallback (`11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`). This remains preview-only; no live rows are imported into the typed ledger.
+
 
 ## Remaining below-target capabilities
 
