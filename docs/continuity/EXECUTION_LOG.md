@@ -1,3 +1,14 @@
+## 2026-12-16 — Main CI completed; iOS simulator boot cancelled
+
+- **Main CI:** run `49741179530` reached final success. Python 3.10/3.11/3.12 security and regression, Rust/C native verification, Linux/Windows/macOS native builds, clean wheel/sdist, Windows worker containment, host-binary qualification and Release Evidence & Provenance all passed.
+- **Ground-truth corpus:** run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpus jobs.
+- **iOS qualification:** run `49741179540`, job `153230075026`, built device and simulator static libraries successfully. Step “Boot an available iOS Simulator” ended `cancelled`; archive verification, XCFramework assembly, Swift integration tests and artifact upload were skipped. Job still appeared `in_progress` on repeated polls. A targeted rerun was rejected by GitHub with HTTP 403 because the containing workflow run was still active. Job logs endpoint returned 404/BlobNotFound, so root cause of simulator boot cancellation is not established. Do not claim iOS qualification passed. Retry only after the run reaches a final state.
+- **Documentation:** corrected benchmark baseline to remove the unverified claim that the historical EC2 VM was running and removed the unverified checkout path assumption. Historical instance `i-022093c0306a1e251` remains last observed `stopping`; no benchmark was run and no cloud action was taken.
+- **Continuity:** refreshed STATE, queue, persistent handoff and fresh-session prompt with final CI and iOS status. Main CI is green; iOS simulator integration remains the immediate P0.
+- **Next:** poll/retry iOS workflow after finalization; then perform alloy structural deduplication and resume Assemblage ELF access and performance baseline planning. No target binaries executed; no live rows imported.
+
+---
+
 ## 2026-12-16 — Live preview qualification passed; PR #61/#62 merged
 
 - **Repository/main:** `Midnight-Abyss/Morrow`; main SHA at checkpoint `e77e91a49c919b4371590272ae7e69895b2dbd18`.
