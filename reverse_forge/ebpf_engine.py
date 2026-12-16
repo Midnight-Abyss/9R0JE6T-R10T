@@ -93,7 +93,7 @@ class EBPFAnalyzer:
     def _btf_string(strings: bytes, offset: int) -> str:
         if offset < 0 or offset >= len(strings):
             return ""
-        end = strings.find(b"\\x00", offset)
+        end = strings.find(b"\x00", offset)
         if end < 0:
             return ""
         return strings[offset:end].decode("utf-8", errors="replace")
@@ -465,7 +465,7 @@ class EBPFAnalyzer:
         if ".BTF.ext" in section_blobs:
             btf_ext = cls.parse_btf_ext(section_blobs[".BTF.ext"], btf_strings, byteorder)
         license_blob = section_blobs.get(".license", b"")
-        bpf_license = license_blob.split(b"\\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
+        bpf_license = license_blob.split(b"\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
         features = {
             "has_btf": btf is not None,
             "has_btf_ext": btf_ext is not None,
