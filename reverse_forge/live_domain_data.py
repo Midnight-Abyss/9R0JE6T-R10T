@@ -5,10 +5,13 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import zipfile
 from collections import Counter
 from pathlib import Path
+
+from .live_source_fetch import UpstreamFetchError
 
 def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Path, *, verify_files: bool = True) -> list[str]:
     manifest_path = Path(manifest_path)
@@ -162,6 +165,11 @@ JARVIS_FIGSHARE_URL = "https://ndownloader.figshare.com/files/38521619"
 JARVIS_FIGSHARE_DOI = "10.6084/m9.figshare.6815699.v10"
 JARVIS_FIGSHARE_MD5 = "fb3e1eb80339a70ff313af1c644c1777"
 JARVIS_FIGSHARE_BYTES = 40811489
+OQMD_FALLBACK_SHA256 = "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+OQMD_FALLBACK_ARTIFACT_ID = 16974105272
+OQMD_FALLBACK_RUN_ID = 49743125781
+OQMD_FALLBACK_COLLECTED_AT_UTC = "2026-12-16T07:22:50.014926+00:00"
+
 OQMD_QUERY_URL = (
     "https://oqmd.org/oqmdapi/formationenergy?filter=ntypes%3D2%20AND%20stability%3C0.1"
     "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
@@ -354,11 +362,36 @@ def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_elements
 def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: set[str]) -> set[tuple[str, str]]:
     """Acquire ten stable metallic binary entries with no element overlap against prior sources."""
     snapshot_name = "oqmd_binary_metallic.json"
-    raw = fetch(
-        OQMD_QUERY_URL,
-        snapshot_name,
-        reject_markers=('"response_message": "ERROR"', "Internal Server Error", "Service Unavailable"),
-    )
+    try:
+        raw = fetch(
+            OQMD_QUERY_URL,
+            snapshot_name,
+            reject_markers=('"response_message": "ERROR"', "Internal Server Error", "Service Unavailable"),
+        )
+    except UpstreamFetchError:
+        fallback_path = os.environ.get("MORROW_OQMD_FALLBACK_SNAPSHOT")
+        if not fallback_path:
+            raise
+        fallback_file = Path(fallback_path)
+        raw = fallback_file.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != OQMD_FALLBACK_SHA256:
+            raise ValueError(f"oqmd_fallback_snapshot_sha256_mismatch:{digest}")
+        snapshots[snapshot_name] = {
+            "url": OQMD_QUERY_URL,
+            "requested_url": OQMD_QUERY_URL,
+            "content_type": "application/json",
+            "http_status": 200,
+            "bytes": len(raw),
+            "sha256": digest,
+            "path": str(fallback_file),
+            "fallback": {
+                "artifact_id": OQMD_FALLBACK_ARTIFACT_ID,
+                "workflow_run_id": OQMD_FALLBACK_RUN_ID,
+                "retrieved_at_utc": OQMD_FALLBACK_COLLECTED_AT_UTC,
+                "reason": "upstream_fetch_failed",
+            },
+        }
     document = json.loads(raw.decode("utf-8"))
     rows = document.get("data")
     if not isinstance(rows, list):
