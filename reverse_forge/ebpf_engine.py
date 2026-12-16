@@ -423,7 +423,7 @@ class EBPFAnalyzer:
                         graph_details_truncated = True
             elif kind == 6:  # ENUM
                 values = []
-                for value_index in range(vlen):
+                for value_index in range(min(vlen, cls.MAX_BTF_GRAPH_ITEMS) if emit_node else 0):
                     value_name_off, raw_value = struct.unpack_from(
                         prefix + "II", data, extra_cursor + value_index * 8
                     )
@@ -498,7 +498,7 @@ class EBPFAnalyzer:
                 add_reference("tagged_type", size_or_type)
             elif kind == 19:  # ENUM64
                 values = []
-                for value_index in range(vlen):
+                for value_index in range(min(vlen, cls.MAX_BTF_GRAPH_ITEMS) if emit_node else 0):
                     value_name_off, value_lo, value_hi = struct.unpack_from(
                         prefix + "III", data, extra_cursor + value_index * 12
                     )
