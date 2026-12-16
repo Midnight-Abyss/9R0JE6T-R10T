@@ -180,6 +180,13 @@ def _finite_number(value):
     return number if math.isfinite(number) else None
 
 
+def _stable_identifier(value) -> str:
+    """Normalize integral numeric IDs across stdlib JSON and pandas nullable columns."""
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def _source_structure_fingerprint(structure: dict) -> str | None:
     """Hash the exact provider structure representation; this is not symmetry normalization."""
     if not isinstance(structure, dict) or not structure:
@@ -251,7 +258,7 @@ def oqmd_binary_payload(row: dict) -> dict | None:
     if pair is None or stability is None or stability > 0.1:
         return None
     payload = {
-        "source_record_id": str(row.get("entry_id")),
+        "source_record_id": _stable_identifier(row.get("entry_id")),
         "formula": formula,
         "elements": list(pair),
         "element_pair": "-".join(pair),
@@ -272,7 +279,7 @@ def oqmd_binary_payload(row: dict) -> dict | None:
             payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
     duplicate_entry_id = row.get("duplicate_entry_id")
     if duplicate_entry_id not in (None, ""):
-        payload["provider_duplicate_entry_id"] = str(duplicate_entry_id)
+        payload["provider_duplicate_entry_id"] = _stable_identifier(duplicate_entry_id)
     for source_key, target_key in (
         ("delta_e", "formation_energy_eV_per_atom"),
         ("band_gap", "band_gap_eV"),
