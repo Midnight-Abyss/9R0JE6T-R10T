@@ -1,3 +1,13 @@
+## 2026-12-16 — Fresh-session handoff and PR body reconciliation
+
+- **PR #61 latest observed head before this log append:** ed83823cd31161a1643d528b722fc71f919ee57e; 39 commits ahead / 1 behind main; 16 changed files; GitHub reports mergeable=false; 0 reviews and 0 review threads. No Actions runs were returned for this exact head.
+- **PR description:** updated to state the actual 60-row run result, the failed 4/45 gate, artifact ID/hash, root causes, corrective changes and explicit acceptance criteria. PR remains draft and is not ready to merge.
+- **Mergeability/divergence:** main is at 5c622e043349a2822fa9fb78a9de179e7c89ee7f. The main-side change since PR #61's merge base is docs/continuity/NEXT_ACTIONS.md; the branch queue was rebuilt from main's version and reconciled with current PR #61/#62 status. GitHub still reports the branch one commit behind and mergeable=false; do not attempt merge. Refresh and resolve divergence without losing either side's continuity data.
+- **Continuity files refreshed:** STATE.json, NEXT_ACTIONS.md, DECISIONS.md, EXECUTION_LOG.md, docs/continuity/CONTINUE_HERE.md and SESSION_START_PROMPT.md. Root CONTINUE_HERE.md remains the canonical index to these records.
+- **Fresh-session instruction:** start with repository reconnaissance and these continuity files; refresh all mutable GitHub state, then rerun the latest PR #61 live refresh workflow. Prior run 49667389515 remains a failed final audit gate and must not be represented as 4/45.
+- **PR #62:** still open/draft. CI 49666452577, ground-truth 49666452591 and iOS qualification 49666452604 passed. No merge performed.
+- **No cloud changes:** no instance restart, no corpus rehash, no benchmarks. Assemblage ELF remains blocked on authenticated Hugging Face access. Fine-tuning remains disabled.
+
 ## 2026-12-16 — 60-record alloy acquisition, audit failure and provenance repair
 
 - **PR #61:** open draft, branch research/alloy-source-validation-20261216. Before this log update the branch head was 7df5128145a67c5194f87c8c87d20fdab07975d3; 31 commits ahead / 1 behind main; GitHub reported mergeable=false. No reviews or review threads were present. Do not merge without explicit approval.
