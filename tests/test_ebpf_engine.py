@@ -149,6 +149,14 @@ def test_branch_into_ld_imm64_continuation_is_reported():
     assert any("branch target lands on LD_IMM64 continuation" in warning for warning in result["warnings"])
 
 
+def test_btf_string_offsets_use_actual_nul_terminators():
+    strings = bytes([0]) + b"int" + bytes([0]) + b"prog" + bytes([0])
+    assert E._btf_string(strings, 0) == ""
+    assert E._btf_string(strings, 1) == "int"
+    assert E._btf_string(strings, 5) == "prog"
+    assert E._btf_string(strings, len(strings)) == ""
+
+
 def test_btf_header_and_type_records_are_parsed():
     strings = bytes([0]) + b"int" + bytes([0])
     header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 16, 16, len(strings))
