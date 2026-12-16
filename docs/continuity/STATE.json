@@ -9,7 +9,7 @@
     "state": "open",
     "merged": false,
     "head_sha": "069ed3adcdb70723fa5e67f479d7b79b2bc621a9",
-    "note": "PR #93 remains open. Test-only pointer TYPE_SIZE expectation correction passed required CI and ground-truth qualification; iOS Swift API integration run 49848966514 remains in progress. No post-merge main validation."
+    "note": "PR #93 remains open. Test-only pointer TYPE_SIZE expectation correction passed full CI, ground-truth and iOS device/Simulator ARM64 qualification. No merge or post-merge main validation performed."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -294,7 +294,8 @@
         "native_builds": "success",
         "real_binary_qualification": "success",
         "windows_worker_containment": "success",
-        "release_evidence_provenance": "skipped_for_pull_request_event"
+        "release_evidence_provenance": "skipped_for_pull_request_event",
+        "ios_qualification": "success"
       }
     },
     "ground_truth_corpus": {
@@ -371,8 +372,13 @@
       "status": "Previous main iOS qualification passed all stages; corrected PR84 iOS run in progress at Simulator boot.",
       "pr93_run": {
         "run_id": 49848966514,
-        "status": "in_progress",
-        "active_step": "Run Swift API integration tests on iOS Simulator"
+        "result": "success",
+        "device_static_library": "success",
+        "simulator_static_library": "success",
+        "simulator_boot": "success",
+        "xcframework": "success",
+        "swift_api_integration": "success",
+        "artifact_upload": "success"
       }
     },
     "jvm_upstream_corpus": {
@@ -507,7 +513,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 0022fb16cf39a60c79e79dd8fbd93072e58bd0ad includes PRs #84, #91 and #92. Main CI 49765920281 failed only the pointer TYPE_SIZE test expectation across Python 3.10/3.11/3.12. PR #93 corrects only the test expectation; PR CI 49848966703 passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, Rust/C, PE/ELF/Mach-O and Windows containment. Ground-truth 49848966568 passed. iOS 49848966514 remains in progress at Swift API integration. PR #93 remains open; no post-merge main validation. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main 0022fb16cf39a60c79e79dd8fbd93072e58bd0ad includes PRs #84, #91 and #92. Main CI 49765920281 failed only the pointer TYPE_SIZE test expectation across Python 3.10/3.11/3.12. PR #93 corrects only the test expectation; PR CI 49848966703 passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, Rust/C, PE/ELF/Mach-O and Windows containment. Ground-truth 49848966568 and iOS device/Simulator ARM64 49848966514 passed. PR #93 remains open; no merge or post-merge main validation. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
