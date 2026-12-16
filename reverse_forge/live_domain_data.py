@@ -157,8 +157,9 @@ JARVIS_FIGSHARE_BYTES = 40811489
 OQMD_QUERY_URL = (
     "https://oqmd.org/oqmdapi/formationenergy?filter=ntypes%3D2%20AND%20stability%3C0.1"
     "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
-    "&fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic%2Cduplicate_entry_id%2Cunit_cell%2Csites%2Cnatoms"
+    "&fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic%2Cduplicate_entry_id%2Cnatoms"
 )
+OQMD_STRUCTURE_URL_TEMPLATE = "https://oqmd.org/optimade/structures/{entry_id}"
 
 
 def parse_binary_metal_pair(formula: str) -> tuple[str, str] | None:
@@ -251,6 +252,42 @@ def jarvis_binary_payload(row: dict) -> dict | None:
     return payload
 
 
+def oqmd_optimade_structure_payload(document: dict) -> dict | None:
+    """Extract required OPTIMADE crystal geometry from one OQMD structure response."""
+    data = document.get("data") if isinstance(document, dict) else None
+    attributes = data.get("attributes") if isinstance(data, dict) else None
+    if not isinstance(attributes, dict):
+        return None
+    lattice = attributes.get("lattice_vectors")
+    positions = attributes.get("cartesian_site_positions")
+    species = attributes.get("species")
+    species_at_sites = attributes.get("species_at_sites")
+    if not (
+        isinstance(lattice, list) and len(lattice) == 3
+        and all(isinstance(axis, list) and len(axis) == 3 for axis in lattice)
+        and isinstance(positions, list) and positions
+        and all(isinstance(point, list) and len(point) == 3 for point in positions)
+        and isinstance(species, list) and species
+        and isinstance(species_at_sites, list) and len(species_at_sites) == len(positions)
+    ):
+        return None
+    structure = {
+        "source_format": "oqmd_optimade_v1",
+        "lattice_vectors": lattice,
+        "cartesian_site_positions": positions,
+        "species": species,
+        "species_at_sites": species_at_sites,
+    }
+    fingerprint = _source_structure_fingerprint(structure)
+    if not fingerprint:
+        return None
+    return {
+        "structure_representation": structure,
+        "structure_representation_sha256": fingerprint,
+        "structure_fingerprint_kind": "exact_source_representation_not_symmetry_normalized",
+    }
+
+
 def oqmd_binary_payload(row: dict) -> dict | None:
     formula = str(row.get("name") or "")
     pair = parse_binary_metal_pair(formula)
@@ -264,19 +301,6 @@ def oqmd_binary_payload(row: dict) -> dict | None:
         "element_pair": "-".join(pair),
         "stability_eV_per_atom": stability,
     }
-    unit_cell = row.get("unit_cell")
-    sites = row.get("sites")
-    if isinstance(unit_cell, list) and len(unit_cell) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in unit_cell) and isinstance(sites, list) and sites:
-        structure = {
-            "source_format": "oqmd_qmpy_sites_v1",
-            "unit_cell": unit_cell,
-            "sites": sites,
-        }
-        fingerprint = _source_structure_fingerprint(structure)
-        if fingerprint:
-            payload["structure_representation"] = structure
-            payload["structure_representation_sha256"] = fingerprint
-            payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
     duplicate_entry_id = row.get("duplicate_entry_id")
     if duplicate_entry_id not in (None, ""):
         payload["provider_duplicate_entry_id"] = _stable_identifier(duplicate_entry_id)
@@ -358,7 +382,7 @@ def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: 
     candidates = []
     for row in rows:
         payload = oqmd_binary_payload(row)
-        if payload is None or not payload.get("structure_representation_sha256"):
+        if payload is None:
             continue
         pair = tuple(payload["elements"])
         if set(pair).intersection(excluded_elements):
@@ -375,8 +399,27 @@ def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: 
             break
     if len(selected) != 10:
         raise ValueError(f"oqmd_insufficient_disjoint_metallic_binary_pairs:{len(selected)}")
-    source_revision = "api-snapshot-sha256:" + snapshots[snapshot_name]["sha256"]
+    metadata_revision = "api-snapshot-sha256:" + snapshots[snapshot_name]["sha256"]
     for payload in selected:
+        entry_id = int(payload["source_record_id"])
+        structure_snapshot = f"oqmd_structure_{entry_id}.json"
+        structure_url = OQMD_STRUCTURE_URL_TEMPLATE.format(entry_id=entry_id)
+        structure_raw = fetch(
+            structure_url,
+            structure_snapshot,
+            reject_markers=('"errors"', "Internal Server Error", "Service Unavailable"),
+        )
+        structure_document = json.loads(structure_raw.decode("utf-8"))
+        structure_payload = oqmd_optimade_structure_payload(structure_document)
+        if structure_payload is None:
+            raise ValueError(f"oqmd_structure_response_invalid:{entry_id}")
+        payload.update(structure_payload)
+        payload["structure_snapshot"] = structure_snapshot
+        payload["structure_snapshot_sha256"] = snapshots[structure_snapshot]["sha256"]
+        source_revision = (
+            metadata_revision + ";structure-snapshot-sha256:"
+            + snapshots[structure_snapshot]["sha256"]
+        )
         add(
             "binary_alloys",
             "oqmd-" + payload["source_record_id"],
