@@ -17,14 +17,14 @@
 - PR #84 adds BTF map definitions and map-in-map candidates.
 - PR #91 adds conservative structural-subset CO-RE target-BTF relocation resolution; PR #92 adds regression coverage.
 - Main CI `49765920281` failed one test assertion: pointer TYPE_SIZE without explicit pointer width correctly reports `target_pointer_size_required`, but the test expected `target_type_size_unavailable`.
-- PR #93 corrects only the assertion; head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`; CI `49848966703` in progress at last check.
+- PR #93 corrects only the assertion; head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`; CI `49848966703` passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version); iOS `49848966514` remained in progress at Swift API integration. PR #93 remains open.
 - Ground-truth run `49848966568` passed PE/ELF/Mach-O; iOS run `49848966514` was still running at Simulator boot.
 - Typed evidence ledger: 222 rows; 5/45 qualified. 45×10 aggregate: 533 domain-appropriate evidence units.
 - eBPF remains partial/unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. Fine-tuning disabled; no formal TRL assigned.
 
 ## Continue with
 
-1. Complete PR #93 CI and verify post-merge main CI.
+1. Complete iOS qualification for PR #93. Obtain explicit merge authorization, then verify post-merge main CI.
 2. Differentially validate CO-RE against pinned bpftool/libbpf oracles.
 3. Implement bounded eBPF abstract-state analysis and ELF symbol/call-graph resolution.
 4. Acquire ten licensed upstream EM_BPF outputs across three independent source families.
