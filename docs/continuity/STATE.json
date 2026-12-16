@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 80,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/80",
+    "number": 81,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/81",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
-    "note": "PR #80 refreshed continuation handoffs, state and queue after PRs #78 and #79."
+    "merge_commit_sha": "4e341204e5bf4950cc020d5ca910875665be08ec",
+    "note": "PR #81 advanced the machine-readable state snapshot after PR #80."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
-    "head": "docs/btf-graph-handoff-20261216",
+    "base_sha": "4e341204e5bf4950cc020d5ca910875665be08ec",
+    "head": "docs/final-btf-graph-checkpoint-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -172,30 +172,59 @@
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
-      "previous_main_run": {
-        "run_id": 49757636249,
-        "status": "in_progress"
-      },
       "pr79_run": {
         "run_id": 49757606878,
-        "status": "in_progress"
+        "result": "success",
+        "note": "All required PR jobs passed; Release Evidence & Provenance skipped for pull_request event."
       },
-      "known_previous_failure": {
-        "run_id": 49756893528,
-        "reason": "test_btf_header_and_type_records_are_parsed failed because the legacy synthetic INT encoding used offset=32 and bit_size=1, exceeding a four-byte INT"
-      },
-      "status": "PR #79 and post-merge main CI are still running; all completed jobs green. Python 3.10/3.11/3.12 full regression suites and macOS x86_64 native build pending. Do not claim full CI passed.",
       "main_push_run": {
         "run_id": 49757636249,
-        "status": "in_progress"
-      }
+        "result": "success",
+        "python_versions": {
+          "3.1": {
+            "passed": 2039,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2039,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2039,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "rust_c": "success",
+        "native_builds": {
+          "linux_x86_64": "success",
+          "windows_x86_64": "success",
+          "macos_x86_64": "success",
+          "macos_arm64": "success"
+        },
+        "real_binary_qualification": {
+          "linux_elf": "success",
+          "windows_pe": "success",
+          "macos_macho": "success"
+        },
+        "windows_worker_containment": "success",
+        "release_evidence_provenance": "success"
+      },
+      "status": "full post-merge main CI passed."
     },
     "ground_truth_corpus": {
       "last_run": {
         "run_id": 49757636189,
-        "status": "in_progress"
+        "result": "success",
+        "platforms": {
+          "linux_elf": "success",
+          "macos_macho": "success",
+          "windows_pe": "success"
+        }
       },
-      "status": "post-PR79 main push PE/ELF/Mach-O corpus workflow still running."
+      "status": "post-PR79 main ground-truth corpus passed Linux ELF, macOS Mach-O and Windows PE."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -223,13 +252,19 @@
     "ios_native_qualification": {
       "last_success": {
         "run_id": 49753452854,
-        "result": "success"
+        "result": "success",
+        "device_static_library": "success",
+        "simulator_static_library": "success",
+        "simulator_boot": "success",
+        "xcframework": "success",
+        "swift_api_integration": "success",
+        "artifact_upload": "success"
       },
       "latest_pr79_run": {
         "run_id": 49757636023,
-        "status": "queued"
+        "status": "in_progress"
       },
-      "status": "Full device/Simulator ARM64 qualification passed on run 49753452854; PR79 rerun queued."
+      "status": "Full device/Simulator ARM64 qualification passed on run 49753452854; fresh post-PR79 rerun 49757636023 still in progress."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -269,7 +304,7 @@
         73
       ],
       "parser_fix_pr": 74,
-      "main_commit": "4a23fab2022108e3831e273d2fb2213483f26731",
+      "main_commit": "ed496c8846965546ef10cca7db20c9455c17b9e2",
       "current_evidence": {
         "typed_candidate_rows": 6,
         "license_status": "unknown for all six",
@@ -279,7 +314,7 @@
         "generated_fixtures_45x10": 10,
         "raw_em_bpf_objects_45x10": 3
       },
-      "status": "Bounded BTF type graph parser merged; CI validation pending.",
+      "status": "Bounded BTF type graph implementation and regression coverage merged; full post-merge main CI passed.",
       "known_gaps": [
         "BTF alias/qualifier canonical chain resolution",
         "newer BTF LOC_PARAM/LOC_PROTO/LOCSEC kinds 20-22",
@@ -292,8 +327,9 @@
       ],
       "ci": {
         "pr_run": 49757606878,
+        "result": "success",
         "main_push_run": 49757636249,
-        "status": "in_progress"
+        "result_main": "success"
       },
       "type_graph_pr": 78,
       "graph_regression_pr": 79,
@@ -321,7 +357,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF BTF graph support merged but CI and real-world corpus qualification remain pending; not production-ready; no formal TRL assigned."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification previously passed and latest rerun is in progress; eBPF BTF graph support has passed full post-merge CI but remains unqualified for real-world coverage; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -345,7 +381,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main f9c65719522a8301272f0f0f31f9d0f84c5ed135 includes PR #80 continuity refresh. PRs #78 and #79 implement bounded BTF graph parsing and regression coverage. PR79 CI 49757606878 and post-merge main CI 49757636249 are in progress; all completed jobs are green, full Python suites and macOS x86_64 native build pending. Ground-truth run 49757636189 in progress; iOS rerun 49757636023 queued. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main 4e341204e5bf4950cc020d5ca910875665be08ec includes PR #81 state update. PR #78 bounded BTF graph and #79 regression suite are merged. PR79 CI 49757606878 passed all required PR jobs; main CI 49757636249 passed all Python versions (2,039 passed, 19 skipped, 129 subtests each), Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O real-binary qualification, Windows containment and Release Evidence & Provenance. Ground-truth run 49757636189 passed PE/ELF/Mach-O. iOS rerun 49757636023 remains in progress; previous full iOS qualification 49753452854 passed. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -474,6 +510,11 @@
       "number": 80,
       "merge_commit_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
       "topic": "continuity handoff after BTF graph implementation"
+    },
+    {
+      "number": 81,
+      "merge_commit_sha": "4e341204e5bf4950cc020d5ca910875665be08ec",
+      "topic": "advance Morrow state snapshot to PR 80"
     }
   ],
   "candidate_sources": {
@@ -501,5 +542,5 @@
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
   "active_pull_requests": [],
-  "latest_verified_main_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135"
+  "latest_verified_main_sha": "4e341204e5bf4950cc020d5ca910875665be08ec"
 }
