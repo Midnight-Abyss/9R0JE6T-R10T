@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 79,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/79",
+    "number": 80,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/80",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "ed496c8846965546ef10cca7db20c9455c17b9e2",
-    "note": "PR #79 adds BTF graph regression coverage, correct signed INT fixture encoding, full-width BTF kind/vlen handling and bounded detail expansion."
+    "merge_commit_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
+    "note": "PR #80 refreshed continuation handoffs, state and queue after PRs #78 and #79."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "ed496c8846965546ef10cca7db20c9455c17b9e2",
-    "head": "docs/continuity-after-btf-graph-20261216",
+    "base_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
+    "head": "docs/btf-graph-handoff-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -184,7 +184,11 @@
         "run_id": 49756893528,
         "reason": "test_btf_header_and_type_records_are_parsed failed because the legacy synthetic INT encoding used offset=32 and bit_size=1, exceeding a four-byte INT"
       },
-      "status": "PR #79 corrects the malformed signed-INT fixture and adds graph regression coverage. PR and post-merge main CI are in progress; all completed jobs are green so far. Await all Python suites, macOS native builds and Release Evidence & Provenance."
+      "status": "PR #79 and post-merge main CI are still running; all completed jobs green. Python 3.10/3.11/3.12 full regression suites and macOS x86_64 native build pending. Do not claim full CI passed.",
+      "main_push_run": {
+        "run_id": 49757636249,
+        "status": "in_progress"
+      }
     },
     "ground_truth_corpus": {
       "last_run": {
@@ -265,7 +269,7 @@
         73
       ],
       "parser_fix_pr": 74,
-      "main_commit": "ed496c8846965546ef10cca7db20c9455c17b9e2",
+      "main_commit": "4a23fab2022108e3831e273d2fb2213483f26731",
       "current_evidence": {
         "typed_candidate_rows": 6,
         "license_status": "unknown for all six",
@@ -317,7 +321,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF BTF graph support is now implemented but CI and real-world corpus qualification remain pending; not production-ready; no formal TRL assigned."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF BTF graph support merged but CI and real-world corpus qualification remain pending; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -341,7 +345,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main ed496c8846965546ef10cca7db20c9455c17b9e2 includes PR #78 (bounded BTF graph parser) and #79 (BTF graph tests, signed INT fixture correction and full-width vlen/kind bounds). PR79 CI 49757606878 and post-merge main CI 49757636249 are in progress; all completed matrix jobs are green, full Python suites and macOS x86_64 native build still pending. Main ground-truth run 49757636189 and iOS rerun 49757636023 are in progress/queued. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main f9c65719522a8301272f0f0f31f9d0f84c5ed135 includes PR #80 continuity refresh. PRs #78 and #79 implement bounded BTF graph parsing and regression coverage. PR79 CI 49757606878 and post-merge main CI 49757636249 are in progress; all completed jobs are green, full Python suites and macOS x86_64 native build pending. Ground-truth run 49757636189 in progress; iOS rerun 49757636023 queued. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -465,6 +469,11 @@
       "number": 79,
       "merge_commit_sha": "ed496c8846965546ef10cca7db20c9455c17b9e2",
       "topic": "BTF graph regression coverage and correct INT fixture encoding"
+    },
+    {
+      "number": 80,
+      "merge_commit_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135",
+      "topic": "continuity handoff after BTF graph implementation"
     }
   ],
   "candidate_sources": {
@@ -492,5 +501,5 @@
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
   "active_pull_requests": [],
-  "latest_verified_main_sha": "ed496c8846965546ef10cca7db20c9455c17b9e2"
+  "latest_verified_main_sha": "f9c65719522a8301272f0f0f31f9d0f84c5ed135"
 }
