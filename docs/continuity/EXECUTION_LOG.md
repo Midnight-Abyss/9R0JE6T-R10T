@@ -1,3 +1,10 @@
+## 2026-12-16 — Final continuity snapshot
+
+- Refreshed the resumable action queue to avoid hard-coding stale PR commit counts; exact branch state must be fetched at every new session.
+- Refreshed STATE.json against PR #61 head 689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7: 42 commits ahead / 1 behind main, 16 changed files, mergeable=false, no Actions runs/reviews/review threads on that exact head.
+- STATE.json update commit: 15109b33b62bdab692074650788147d8f4cd0aa1. This commit itself advances the branch; refresh PR head before the next action.
+- No new workflow verification was possible through the available GitHub Actions interface for the latest PR head. Do not claim the corrective pipeline passes until a fresh run exists and its artifact is inspected.
+
 ## 2026-12-16 — Fresh-session handoff and PR body reconciliation
 
 - **PR #61 latest observed head before this log append:** ed83823cd31161a1643d528b722fc71f919ee57e; 39 commits ahead / 1 behind main; 16 changed files; GitHub reports mergeable=false; 0 reviews and 0 review threads. No Actions runs were returned for this exact head.
