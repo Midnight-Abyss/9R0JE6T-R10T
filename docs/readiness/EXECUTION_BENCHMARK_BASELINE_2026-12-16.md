@@ -2,7 +2,7 @@
 
 ## Status
 
-**Not yet measured.** No throughput, latency, memory, CPU, concurrency, crash-rate or recovery benchmark is claimed in this report. The cloud VM is running, but the remote command execution path was blocked during this checkpoint. This file defines the repeatable benchmark contract so the next run produces comparable results.
+**Not yet measured.** No throughput, latency, memory, CPU, concurrency, crash-rate or recovery benchmark is claimed in this report. The historical EC2 instance was last observed in `stopping`; its current state has not been rechecked. Do not describe it as running or stopped without a fresh inventory. This file defines the repeatable benchmark contract so an authorized run produces comparable results.
 
 ## Environment to capture before every run
 
@@ -49,4 +49,4 @@
 
 ## Current limitation
 
-This is a benchmark specification, not a benchmark result. The first execution run must use the authoritative Morrow checkout at `/home/reforge/Morrow-audit`, not the separate Reverse Forge checkout. Do not modify or reset either working tree while reconciling ownership or command execution.
+This is a benchmark specification, not a benchmark result. The previous checkout path `/home/reforge/Morrow-audit` is not currently verified and must not be assumed to exist or identify the authoritative Morrow repository. Before any execution, verify repository remote, clean working tree, exact Morrow commit and native backend identity. Do not use the separate Reverse Forge checkout. Do not restart/provision the historical EC2 instance or incur cloud cost without explicit authorization and a fresh cost review. Benchmarking must use static analysis only; never execute acquired target binaries.
