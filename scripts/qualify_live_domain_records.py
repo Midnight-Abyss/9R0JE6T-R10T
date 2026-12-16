@@ -21,6 +21,7 @@ from typing import Any
 from reverse_forge.live_domain_data import (
     jarvis_binary_payload,
     oqmd_binary_payload,
+    oqmd_optimade_structure_payload,
     validate_live_domain_dataset,
 )
 
@@ -163,6 +164,20 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
                 agrees = False
             else:
                 normalized = oqmd_binary_payload(match.iloc[0].to_dict())
+                if normalized is not None:
+                    structure_snapshot = record["payload"].get("structure_snapshot")
+                    structure_path = source_snapshot_path(manifest, structure_snapshot) if structure_snapshot else None
+                    if structure_path is None or not structure_path.exists():
+                        normalized = None
+                    else:
+                        structure_document = json.loads(structure_path.read_text(encoding="utf-8"))
+                        structure_payload = oqmd_optimade_structure_payload(structure_document)
+                        if structure_payload is None:
+                            normalized = None
+                        else:
+                            normalized.update(structure_payload)
+                            normalized["structure_snapshot"] = structure_snapshot
+                            normalized["structure_snapshot_sha256"] = manifest["snapshots"][structure_snapshot]["sha256"]
                 agrees = normalized == record["payload"]
             checks.append({
                 "oracle": "pandas.json_normalize",
