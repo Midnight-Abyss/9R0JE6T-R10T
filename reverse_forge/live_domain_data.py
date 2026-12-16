@@ -145,6 +145,7 @@ OQMD_QUERY_URL = (
     "fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic"
     "&filter=ntypes%3D2%20AND%20stability%3C0.1"
     "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
+    "&fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic%2Cduplicate_entry_id%2Cunit_cell%2Csites%2Cnatoms"
 )
 
 
@@ -167,6 +168,22 @@ def _finite_number(value):
     return number if math.isfinite(number) else None
 
 
+def _source_structure_fingerprint(structure: dict) -> str | None:
+    """Hash the exact provider structure representation; this is not symmetry normalization."""
+    if not isinstance(structure, dict) or not structure:
+        return None
+    try:
+        encoded = json.dumps(
+            structure, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return None
+    if len(encoded) > 1_000_000:
+        return None
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def jarvis_binary_payload(row: dict) -> dict | None:
     atoms = row.get("atoms") or {}
     elements = sorted(set(str(value) for value in atoms.get("elements", []) if value))
@@ -186,6 +203,22 @@ def jarvis_binary_payload(row: dict) -> dict | None:
         "element_pair": "-".join(elements),
         "ehull_eV_per_atom": ehull,
     }
+    lattice = atoms.get("lattice_mat")
+    coords = atoms.get("coords")
+    atom_elements = atoms.get("elements")
+    if isinstance(lattice, list) and len(lattice) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in lattice):
+        if isinstance(coords, list) and isinstance(atom_elements, list) and len(coords) == len(atom_elements) and len(coords) > 0:
+            structure = {
+                "source_format": "jarvis_atoms_v1",
+                "lattice_mat": lattice,
+                "coords": coords,
+                "elements": atom_elements,
+            }
+            fingerprint = _source_structure_fingerprint(structure)
+            if fingerprint:
+                payload["structure_representation"] = structure
+                payload["structure_representation_sha256"] = fingerprint
+                payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
     for source_key, target_key in (
         ("formation_energy_peratom", "formation_energy_eV_per_atom"),
         ("optb88vdw_bandgap", "band_gap_eV"),
@@ -212,6 +245,22 @@ def oqmd_binary_payload(row: dict) -> dict | None:
         "element_pair": "-".join(pair),
         "stability_eV_per_atom": stability,
     }
+    unit_cell = row.get("unit_cell")
+    sites = row.get("sites")
+    if isinstance(unit_cell, list) and len(unit_cell) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in unit_cell) and isinstance(sites, list) and sites:
+        structure = {
+            "source_format": "oqmd_qmpy_sites_v1",
+            "unit_cell": unit_cell,
+            "sites": sites,
+        }
+        fingerprint = _source_structure_fingerprint(structure)
+        if fingerprint:
+            payload["structure_representation"] = structure
+            payload["structure_representation_sha256"] = fingerprint
+            payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
+    duplicate_entry_id = row.get("duplicate_entry_id")
+    if duplicate_entry_id not in (None, ""):
+        payload["provider_duplicate_entry_id"] = str(duplicate_entry_id)
     for source_key, target_key in (
         ("delta_e", "formation_energy_eV_per_atom"),
         ("band_gap", "band_gap_eV"),
