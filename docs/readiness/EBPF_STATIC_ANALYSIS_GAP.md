@@ -31,11 +31,17 @@ The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.
 The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
 
 
-## BTF map definition extraction — PR #84 (open)
+## Location metadata and canonical alias resolution — PR #83
 
-PR #84 adds a static extractor for modern BTF-described maps. It follows BTF DATASEC .maps entries through VAR to STRUCT definitions; decodes __uint pointer-to-array fields such as type, max_entries, map_flags, pinning, numa_node and map_extra; resolves __type key/value types and sizes; and recognizes __array values arrays containing pointers to inner-map structs. It retains member bit offsets, variable linkage, section offsets/sizes and validates DATASEC bounds against ELF .maps bytes. Missing BTF, absent DATASEC, missing section bytes, truncated graph and unresolved structures produce explicit non-complete states.
+PR #83 adds support for current Linux UAPI BTF kinds 20–22:
 
-Tests cover HASH map definitions, key/value type sizes, max_entries, ARRAY_OF_MAPS inner-map candidates and section-size/bounds mismatch. PR #84 CI runs 49762338690 (Morrow CI), 49762338856 (ground-truth corpus) and 49762338551 (iOS) were in progress at the latest check. Do not mark this slice complete until all required CI passes.
+- LOC_PARAM: bounded 32-bit value words, known flag names and unknown flag-bit reporting.
+- LOC_PROTO: location-parameter type-ID arrays and graph edges.
+- LOCSEC: function type, location-prototype type and offset records with graph edges.
+
+It also resolves TYPEDEF, VOLATILE, CONST, RESTRICT and TYPE_TAG chains to terminal type IDs. Cycle, void and target-not-emitted states are explicit. Big-endian LOC_PARAM parsing is covered by a fixture.
+
+PR #83 CI run 49760430834 and post-merge main CI run 49760594313 were still in progress at the latest checkpoint. All non-regression matrix jobs had passed; full Python suites remained pending. Do not mark this extension fully qualified until full CI and Release Evidence & Provenance pass.
 
 
 ## Remaining implementation gaps
