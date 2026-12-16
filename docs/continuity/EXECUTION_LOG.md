@@ -1,3 +1,15 @@
+## 2026-12-16 — PR #74 BTF parser fix, PR #75 continuity refresh and CI verification
+
+- **Main checkpoint:** `67729cb0ec5153edcf5a0146c6429ae1df86bf5e` (PR #75 merged). PRs #67–#75 are merged; no open PRs at latest refresh.
+- **Production root cause:** main CI run `49753452839` failed two tests on Python 3.10/3.11/3.12. `EBPFAnalyzer._btf_string()` used `strings.find(b"\\\\x00", offset)`, searching for literal backslash text instead of the NUL byte. eBPF `.license` parsing made the same mistake. This caused empty BTF type names and empty CO-RE section/access strings.
+- **Fix:** PR #74 merged at `91dd7728938b279acc60ae00d4f7f585683a41cb`; both sites now use actual NUL-byte delimiters. Added explicit BTF string-offset regression coverage. No target code was loaded or executed.
+- **CI at checkpoint:** PR CI `49755487805` and post-merge main CI `49755527159` had Rust/C, native builds, clean wheel/sdist checks, PE/ELF/Mach-O real-binary qualification and Windows containment green. Full Python regression suites for 3.10/3.11/3.12 were still in progress. Release Evidence & Provenance had not yet been confirmed. Do not claim full CI passed.
+- **Ground truth:** post-PR74 main run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** run `49753452854` passed device and Simulator ARM64 builds, simulator boot, XCFramework assembly, Swift API integration and artifact upload. Fresh post-PR74 main run `49755527183` was still in progress.
+- **Live alloy preview:** run `49751035226` passed after PR #68: 60 records, 60/60 independent parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing alloy records across three source families, preview audit 6/45 and 282 rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. Preview only; no manifest mutation.
+- **Evidence:** typed manifest remains 222 rows / 5 of 45 qualified; evidence classes 160 upstream binaries, 10 compiled-upstream-source artifacts, 49 generated fixtures and 3 environment samples. 45×10 aggregate 533 domain-appropriate units. eBPF remains unqualified: six unknown-license typed candidates from one source family, zero eligible real-world samples, zero compiled-upstream samples; three raw EM_BPF objects plus ten generated fixtures in the 45×10 matrix.
+- **Readiness:** no formal TRL; fine-tuning remains disabled. Next: finish CI verification; expand bounded BTF type-graph semantics; acquire licensed upstream eBPF samples from three source families; resolve Assemblage ELF token gate; implement symmetry-normalized alloy matching; measure reproducible worker performance without new cloud spend.
+
 ## 2026-12-16 — Post-merge main verification and workflow gate reconciliation
 
 - **Main SHA:** `6dae01670192d4a9fb14d86d7b19522ee5963d10` (PR #66 merged; draft PR #67 carries the six-domain gate correction). Checked-in typed evidence audit run `49748909734` passed: 222 rows, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class and JVM JAR), 40 pending.
