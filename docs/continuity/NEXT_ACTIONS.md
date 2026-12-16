@@ -2,18 +2,19 @@
 
 Update statuses and evidence as work proceeds. Do not mark an item complete from code presence alone.
 
-## Latest checkpoint — 2026-12-16, refreshed after PR #74
+## Latest checkpoint — 2026-12-16, refreshed after PR #79
 
-- **Main:** `67729cb0ec5153edcf5a0146c6429ae1df86bf5e`. PR #75 merged the continuity refresh; no open PRs at latest refresh.
-- **Merged:** PR #67 live-preview gate correction; #68 live-preview row-count assertion correction; #69–#70 eBPF static decoding/BTF/CO-RE analysis; #71–#73 synthetic BTF fixture repairs; #74 production BTF and eBPF license NUL-termination fix.
-- **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. eBPF is not qualified.
-- **45×10 scope:** 533 domain-appropriate units. For eBPF, three raw EM_BPF ELF objects plus ten generated fixtures are tracked; do not call fixtures upstream evidence.
-- **Live alloy preview:** run `49751035226` passed after PR #68: 60 acquired rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing records across three source families, preview audit 6/45, 282 rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. **Preview only; no manifest mutation.**
-- **iOS:** run `49753452854` passed device and Simulator ARM64 static libraries, simulator boot, XCFramework assembly, Swift API integration and artifact upload.
-- **Ground truth:** run `49753452836` passed Linux ELF, macOS Mach-O and Windows PE.
-- **CI regression:** main run `49753452839` failed two BTF string tests on Python 3.10/3.11/3.12 (2,030 passed, 19 skipped, 129 subtests per version). Root cause: production parser searched for literal backslash text `\\x00` rather than an actual NUL byte in BTF string lookup and eBPF `.license` parsing. PR #74 fixed both and added a focused regression test. PR CI `49755487805` and main push CI `49755527159` are still running; do not mark full CI green until completed.
-- **eBPF maturity:** static instruction decoding, BTF record parsing and CO-RE metadata extraction are implemented but partial. Six typed candidate records have unknown license status and one source family; zero eligible real-world samples and zero compiled-upstream samples. No kernel verifier equivalence or vulnerability accuracy claim.
-- Fine-tuning remains disabled; no adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL is assigned.
+- **Main:** `ed496c8846965546ef10cca7db20c9455c17b9e2`. PRs #78 and #79 merged; no open PRs at snapshot.
+- **Merged:** #67–#68 live-preview gate corrections; #69–#70 static eBPF instruction/BTF/CO-RE metadata analysis; #71–#73 BTF fixture repairs; #74 production NUL-termination fix; #75–#77 continuity updates; #78 bounded BTF type graph parser; #79 graph regression tests, signed INT fixture correction and full-width BTF bounds.
+- **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. eBPF remains unqualified.
+- **45×10 scope:** 533 domain-appropriate units. eBPF currently tracks three raw EM_BPF ELF objects and ten generated fixtures; typed candidates are six unknown-license records from one family, zero eligible real-world and zero compiled-upstream samples.
+- **Live alloy preview:** run `49751035226` passed: 60 acquired rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing records across three families, 6/45 preview-qualified domains, 282 preview rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. Preview-only; no manifest mutation.
+- **Ground truth:** PE/ELF/Mach-O run `49755527055` passed. A fresh post-PR79 run `49757636189` was in progress.
+- **iOS:** run `49753452854` passed device and Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload. Fresh PR79 rerun `49757636023` was queued.
+- **CI history:** PR #74 fixed actual NUL-byte termination in BTF and `.license` parsing. Main run `49755527159` passed 2,033 tests, 19 skipped and 129 subtests on Python 3.10/3.11/3.12; Release Evidence & Provenance still needed completion at that checkpoint. PR #78 added bounded BTF graph parsing; main run `49756893528` then failed because the old synthetic signed-INT fixture encoded offset=32 and bit_size=1 for a 4-byte type. PR #79 corrected the fixture to signed=1, offset=0, bits=32 and added graph tests.
+- **Current CI:** PR #79 run `49757606878` and main push run `49757636249` were in progress. Completed jobs were green; full Python 3.10/3.11/3.12 regression suites and macOS x86_64 native build had not yet completed. Do not claim full CI passed.
+- **BTF graph:** up to 50,000 nodes, 50,000 detailed items per record and 200,000 edges; explicit truncation metadata. Supports type references, arrays, structs/unions, bitfields, INT, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR, DATASEC, qualifiers and tags. No kernel-verifier equivalence or CO-RE target resolution claim.
+- Fine-tuning remains disabled; no adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL assigned.
 
 
 ## P0 — Reconcile and verify current state
@@ -38,7 +39,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Blocker:** all ten XEX2 samples remain license-unknown and excluded from eligible real-world qualification.
 
 ### NQ-005 — Full CI and independent review
-- **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR CI `49755487805` and post-merge main CI `49755527159` have all non-regression matrix jobs green; Python 3.10/3.11/3.12 full regression suites are still running. Await Release Evidence & Provenance before completion.
+- **Status:** latest main CI run `49753452839` failed two BTF string assertions on all Python versions. PR #74 fixes the production NUL-termination bug. PR #74 CI run `49755487805` passed all required PR checks; post-merge main run `49755527159` passed Python 3.10/3.11/3.12 (2,033 passed, 19 skipped, 129 subtests per version), with Release Evidence & Provenance completed after its build steps. PR #79 and current main CI are tracked separately in the latest checkpoint.
 - **Ground truth:** run `49662433300` completed Linux ELF and macOS Mach-O successfully; Windows PE was cancelled and must be rerun.
 - **Acceptance:** all required CI jobs reach success on main, including Release Evidence & Provenance. iOS full device/Simulator ARM64 qualification passed run `49753452854`; fresh main rerun `49755527183` was cancelled.
 
@@ -108,13 +109,18 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Verification pending:** PR CI run `49755487805` and post-merge main CI run `49755527159` are running. Require all Python 3.10/3.11/3.12 suites, Rust/C, native builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
 
 ### NQ-030 — Expand BTF type-graph and map semantics
-- **Status:** pending after NQ-029 full CI passes.
-- **Scope:** resolve bounded BTF type IDs and typedef/qualifier chains; decode INT, PTR, ARRAY, STRUCT, UNION, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR and DATASEC relationships; validate cycles, missing IDs, member offsets/bitfields and string offsets.
-- **Acceptance:** independent fixtures and differential agreement with `bpftool btf dump` output where available; malformed/cyclic/oversized graphs fail closed; deterministic output and explicit unresolved relationships. Do not imply kernel-verifier equivalence.
+- **Status:** first bounded type-graph slice merged in PR #78 at `4a23fab2022108e3831e273d2fb2213483f26731`; PR #79 corrected the INT fixture and added recursive STRUCT/PTR, ARRAY, bitfield, ENUM64, dangling-reference, full-width kind/vlen and detail-budget tests. Full CI run `49757606878` is pending.
+- **Remaining:** canonical typedef/qualifier chain resolution; map definitions and inner-map relationships; differential agreement with `bpftool btf dump`; newer BTF location metadata kinds 20–22. Do not imply kernel-verifier equivalence.
 
 ### NQ-031 — Acquire licensed upstream eBPF binaries
 - **Status:** blocked on acquisition and sample-level license review. Typed ledger has six candidate records, all unknown-license, from one source family; zero eligible real-world or compiled-upstream samples.
 - **Actions:** select explicit MIT/BSD/GPL-eligible source files from cilium/ebpf, libbpf-bootstrap, Linux BPF selftests and aya; pin immutable revisions, per-file SPDX and source hashes; reproducibly compile at least ten distinct EM_BPF objects across three source families; compare Morrow against readelf, llvm-objdump and bpftool BTF dumps. Never load, attach, test-run or execute targets.
+
+
+### NQ-032 — Support newer BTF location metadata kinds
+- **Status:** pending after PR #79 CI completes.
+- **Scope:** add BTF_KIND_LOC_PARAM (20), LOC_PROTO (21) and LOCSEC (22) according to current Linux UAPI; decode bounded value arrays, location-parameter type references and function/LOC_PROTO/offset records.
+- **Acceptance:** fixtures cover all three kinds, valid references, dangling IDs, oversized vlen truncation and endian-aware decoding. Differential structure check against Linux UAPI definitions. No target execution.
 
 ## Session completion checklist
 - [x] Refresh main SHA and merge state for PRs #63/#64/#65.
