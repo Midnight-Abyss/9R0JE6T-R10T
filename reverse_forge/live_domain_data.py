@@ -51,6 +51,20 @@ def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Pa
             errors.append(f"{prefix} must remain training_eligible=false")
         if row.get("security_label_status") != "unreviewed":
             errors.append(f"{prefix} must remain security_label_status=unreviewed")
+        payload = row.get("payload")
+        if isinstance(payload, dict):
+            structure = payload.get("structure_representation")
+            structure_digest = payload.get("structure_representation_sha256")
+            if structure is not None:
+                computed = _source_structure_fingerprint(structure)
+                if not computed or structure_digest != computed:
+                    errors.append(f"{prefix} structure representation SHA-256 mismatch")
+            elif structure_digest is not None:
+                errors.append(f"{prefix} structure fingerprint has no representation")
+            if row.get("domain") == "binary_alloys" and row.get("source_name") in {
+                "JARVIS-DFT 3D", "Open Quantum Materials Database (OQMD)"
+            } and not structure_digest:
+                errors.append(f"{prefix} missing required alloy structure representation")
         if not row.get("source_url") or not row.get("collected_at_utc"):
             errors.append(f"{prefix} missing source_url or collection timestamp")
         if verify_files:
