@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 83,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/83",
+    "number": 85,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/85",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6",
-    "note": "PR #83 adds BTF location metadata kinds 20–22 and canonical typedef/qualifier resolution."
+    "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
+    "note": "PR #85 refreshed continuity after PR #83."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6",
-    "head": "docs/continuity-after-pr83-20261216",
+    "base_sha": "e1371c86444202d019b206384a0b851599affe6b",
+    "head": "docs/pr84-map-workflow-checkpoint-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -181,16 +181,74 @@
         "run_id": 49760594313,
         "status": "in_progress"
       },
-      "status": "PR #83 merged; full PR and post-merge main CI still in progress. Do not claim success until all Python suites and Release Evidence & Provenance pass.",
+      "status": "PR83 and post-merge main CI passed in full; PR84 CI in progress.",
       "pr83_run": {
         "run_id": 49760430834,
+        "result": "success",
+        "python_versions": {
+          "3.1": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "release_evidence_provenance": "skipped_for_pull_request_event"
+      },
+      "main83_run": {
+        "run_id": 49760594313,
+        "result": "success",
+        "python_versions": {
+          "3.1": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2043,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "rust_c": "success",
+        "native_builds": {
+          "linux_x86_64": "success",
+          "windows_x86_64": "success",
+          "macos_x86_64": "success",
+          "macos_arm64": "success"
+        },
+        "real_binary_qualification": {
+          "linux_elf": "success",
+          "windows_pe": "success",
+          "macos_macho": "success"
+        },
+        "windows_worker_containment": "success",
+        "release_evidence_provenance": "success"
+      },
+      "pr84_run": {
+        "run_id": 49762338690,
         "status": "in_progress",
-        "note": "All non-regression matrix jobs passed; Python 3.10/3.11/3.12 regression suites still running."
+        "non_regression_jobs": "success",
+        "python_suites": "in_progress"
       }
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49760593755,
+        "run_id": 49762338856,
         "result": "success",
         "platforms": {
           "linux_elf": "success",
@@ -198,7 +256,7 @@
           "windows_pe": "success"
         }
       },
-      "status": "post-PR83 main ground-truth corpus passed Linux ELF, macOS Mach-O and Windows PE."
+      "status": "PR84 ground-truth corpus passed Linux ELF, macOS Mach-O and Windows PE."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -225,7 +283,7 @@
     },
     "ios_native_qualification": {
       "last_success": {
-        "run_id": 49753452854,
+        "run_id": 49760593542,
         "result": "success",
         "device_static_library": "success",
         "simulator_static_library": "success",
@@ -234,11 +292,11 @@
         "swift_api_integration": "success",
         "artifact_upload": "success"
       },
-      "latest_main_run": {
-        "run_id": 49760593542,
+      "latest_pr84_run": {
+        "run_id": 49762338551,
         "status": "in_progress"
       },
-      "status": "Full device/Simulator ARM64 qualification passed on run 49753452854; fresh post-PR83 main run 49760593542 is in progress."
+      "status": "Post-PR83 main iOS qualification passed all stages; PR84 rerun is in progress at Simulator boot."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -288,9 +346,8 @@
         "generated_fixtures_45x10": 10,
         "raw_em_bpf_objects_45x10": 3
       },
-      "status": "Bounded BTF graph, canonical alias/qualifier resolution and location metadata kinds 20–22 merged; CI validation pending.",
+      "status": "BTF graph and location metadata passed full CI; BTF map definition extraction is under PR #84 CI.",
       "known_gaps": [
-        "BTF-described map definitions and inner-map relationships",
         "CO-RE relocation resolution against pinned target BTF",
         "verifier-relevant pointer/scalar/stack/packet/reference analysis",
         "ELF symbol resolution and BPF-to-BPF call graph",
@@ -298,10 +355,11 @@
         "three-family licensed upstream EM_BPF corpus"
       ],
       "ci": {
-        "pr_run": 49760430834,
-        "status": "in_progress",
-        "main_push_run": 49760594313,
-        "status_main": "in_progress"
+        "pr83_run": 49760430834,
+        "result": "success",
+        "main83_run": 49760594313,
+        "pr84_run": 49762338690,
+        "status": "in_progress"
       },
       "type_graph_pr": 78,
       "graph_regression_pr": 79,
@@ -318,9 +376,15 @@
         "BTF_KIND_LOC_PARAM/LOC_PROTO/LOCSEC decoding",
         "location flag names and unknown-bit reporting",
         "canonical TYPEDEF/VOLATILE/CONST/RESTRICT/TYPE_TAG chains with cycle and truncation states",
-        "big-endian BTF location metadata parsing"
+        "big-endian BTF location metadata parsing",
+        "BTF DATASEC .maps -> VAR -> STRUCT map extraction",
+        "__uint pointer-to-array map configuration fields",
+        "__type key/value type and size extraction",
+        "__array map-in-map inner-map candidate extraction",
+        "DATASEC and ELF .maps section size/bounds validation"
       ],
-      "location_metadata_pr": 83
+      "location_metadata_pr": 83,
+      "map_semantics_pr": 84
     }
   },
   "cloud": {
@@ -334,7 +398,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification previously passed; eBPF BTF graph and location metadata are merged but CI validation and real-world corpus qualification remain pending; not production-ready; no formal TRL assigned."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF BTF graph and location metadata passed full CI, BTF map extraction is under PR84 CI, and real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -358,7 +422,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6 includes PR #83 adding BTF location kinds 20–22 and canonical alias/qualifier chains. PR83 CI run 49760430834 and post-merge main CI 49760594313 are in progress; all non-regression matrix jobs are green, Python suites still running. Ground-truth run 49760593755 passed PE/ELF/Mach-O. iOS run 49760593542 in progress; previous full iOS qualification 49753452854 passed. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main e1371c86444202d019b206384a0b851599affe6b includes PR #85 continuity update. PR83 CI 49760430834 and post-merge main CI 49760594313 passed fully: Python 3.10/11/12 each 2,043 passed, 19 skipped, 129 subtests; Rust/C, native Linux/Windows/macOS, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance passed. Ground-truth run 49762338856 for PR84 passed PE/ELF/Mach-O. PR84 Morrow CI 49762338690 has all non-regression jobs green and Python suites in progress; iOS run 49762338551 in progress at simulator boot. Previous main iOS run 49760593542 passed all stages. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -497,6 +561,11 @@
       "number": 83,
       "merge_commit_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6",
       "topic": "add BTF location metadata and canonical alias resolution"
+    },
+    {
+      "number": 85,
+      "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
+      "topic": "continuity update after BTF location metadata"
     }
   ],
   "candidate_sources": {
@@ -523,6 +592,18 @@
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
-  "active_pull_requests": [],
-  "latest_verified_main_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6"
+  "active_pull_requests": [
+    {
+      "number": 84,
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/84",
+      "title": "Decode BTF map definitions and map-in-map relationships",
+      "state": "open",
+      "draft": false,
+      "head_branch": "feature/btf-map-definitions-20261216",
+      "head_sha": "54398bb7551f05d71b508b339b172d82db6e8e5f",
+      "base": "main",
+      "base_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6"
+    }
+  ],
+  "latest_verified_main_sha": "e1371c86444202d019b206384a0b851599affe6"
 }
