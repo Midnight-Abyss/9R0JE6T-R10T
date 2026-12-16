@@ -107,6 +107,30 @@ python scripts/validate_live_domain_manifest.py --manifest /path/to/live_domain_
 
 The validator checks record counts, per-domain counts, unique identities, snapshot bindings, SHA-256 integrity, and the training-readiness guardrails.
 
+
+## Alloy crystal-structure lineage — 2026-12-16
+
+The live alloy acquisition now retains the source structure representation alongside each selected record:
+
+- JARVIS-DFT: source `atoms.lattice_mat`, `atoms.coords`, `atoms.elements` and the explicit `atoms.cartesian` coordinate-convention flag.
+- OQMD: retain the provider `duplicate_entry_id`, `unit_cell` and `sites` fields in the same pinned QMPY REST response. The observed `sites` representation is a list of strings such as `Element @ x y z`; preserve the exact source form rather than reinterpreting it.
+- Each retained structure representation receives a SHA-256 fingerprint over its exact canonical JSON representation. Non-finite or oversized (>1 MiB) representations are rejected for fingerprinting; candidates without a usable fingerprint are not selected into the alloy batch.
+- OQMD's `duplicate_entry_id` is preserved as a provider-supplied same-crystal-structure reference.
+
+**Critical limitation:** these are exact source-representation hashes, not symmetry-normalized crystallographic fingerprints. They do not detect equivalent structures represented with different unit cells, origins, axis permutations, fractional-coordinate conventions or symmetry settings. The OQMD provider duplicate reference is useful within OQMD, but does not independently prove cross-provider equivalence. The OQMD structure fields are covered by the same immutable response snapshot SHA-256 as the associated metadata. Do not claim cross-source structural deduplication is complete. A later, separately tested crystallographic normalization/matching stage (e.g. spglib standardization with pinned tolerances and conservative inconclusive handling) is required.
+
+The OQMD endpoint returned HTTP 502 across repeated attempts in runs `49743241074` and `49744187419`. A prior successful run `49743125781` acquired the exact 1,000-row QMPY response with structure fields; its raw snapshot SHA-256 is `11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`. Draft PR #63 adds an optional fallback to that prior GitHub Actions artifact (`16974105272`, run `49743125781`), but only after an upstream fetch error and only after verifying this exact SHA-256. The fallback is time-limited by the artifact retention date (2026-12-30); it is not a substitute for a fresh upstream snapshot when OQMD is healthy.
+
+The acquisition change is under draft PR #63. It does not import live rows into the checked-in evidence manifest and does not enable fine-tuning.
+
+Provider references:
+- OQMD REST API documents `duplicate_entry_id` and related metadata fields: https://static.oqmd.org/static/docs/restful.html
+- OQMD REST API documents `unit_cell`, `sites` and `duplicate_entry_id` as selectable fields: https://static.oqmd.org/static/docs/restful.html
+- QMPY's `Atom.coord` and `cart_coord` definitions establish fractional-to-Cartesian conversion against the cell: https://github.com/wolverton-research-group/qmpy/blob/dede5bdf4aa3ea1187a7bc273e86336c24aadb25/qmpy/materials/atom.py
+- JARVIS documents its JSON database and `Atoms.from_dict` structure representation: https://github.com/usnistgov/jarvis/blob/master/docs/source/databases.rst
+- Spglib documents standardized-cell/primitive-cell APIs and their symmetry tolerance: https://spglib.readthedocs.io/en/stable/python-interface.html
+
+
 ## Binary-code fixture corpus
 
 Morrow now includes strict encoders/decoders for 8421 BCD, 2421 and 5421 weighted codes, reflected Gray code, Excess-3, ASCII, EBCDIC CP037, UTF-8/UTF-16LE/UTF-16BE, byte-level even parity, Hamming(7,4) single-error correction, and opaque BLOB preservation. The implementation is in reverse_forge/binary_encodings.py.

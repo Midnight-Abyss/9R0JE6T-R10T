@@ -232,6 +232,14 @@ for domain, count in expected.items():
     if counts.get(domain) != count:
         raise RuntimeError(f"{domain}: expected {count}, acquired {counts.get(domain, 0)}")
 
+alloy_structure_records = sum(
+    1 for row in records
+    if row["domain"] == "binary_alloys"
+    and row.get("payload", {}).get("structure_representation_sha256")
+)
+if alloy_structure_records != 20:
+    raise RuntimeError(f"alloy_structure_lineage_incomplete:{alloy_structure_records}/20")
+
 jsonl_path = ROOT / "live_domain_samples.jsonl"
 jsonl_path.write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in records))
 manifest = {
@@ -256,6 +264,6 @@ manifest = {
 (ROOT / "live_domain_manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 print(json.dumps({"manifest": str(ROOT / "live_domain_manifest.json"),
                   "jsonl": str(jsonl_path), "record_count": len(records),
-                  "domain_counts": counts,
+                  "domain_counts": counts, "alloy_structure_records": alloy_structure_records,
                   "snapshot_hashes": {k:v["sha256"] for k,v in snapshots.items()}},
                  indent=2, sort_keys=True))

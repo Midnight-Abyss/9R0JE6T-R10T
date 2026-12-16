@@ -5,10 +5,13 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import zipfile
 from collections import Counter
 from pathlib import Path
+
+from .live_source_fetch import UpstreamFetchError
 
 def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Path, *, verify_files: bool = True) -> list[str]:
     manifest_path = Path(manifest_path)
@@ -51,6 +54,28 @@ def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Pa
             errors.append(f"{prefix} must remain training_eligible=false")
         if row.get("security_label_status") != "unreviewed":
             errors.append(f"{prefix} must remain security_label_status=unreviewed")
+        payload = row.get("payload")
+        if isinstance(payload, dict):
+            structure = payload.get("structure_representation")
+            structure_digest = payload.get("structure_representation_sha256")
+            if structure is not None:
+                computed = _source_structure_fingerprint(structure)
+                if not computed or structure_digest != computed:
+                    errors.append(f"{prefix} structure representation SHA-256 mismatch")
+            elif structure_digest is not None:
+                errors.append(f"{prefix} structure fingerprint has no representation")
+            structure_snapshot = payload.get("structure_snapshot")
+            structure_snapshot_sha256 = payload.get("structure_snapshot_sha256")
+            if structure_snapshot:
+                snapshot = manifest.get("snapshots", {}).get(structure_snapshot)
+                if not snapshot or snapshot.get("sha256") != structure_snapshot_sha256:
+                    errors.append(f"{prefix} structure snapshot binding mismatch")
+            elif structure_snapshot_sha256 is not None:
+                errors.append(f"{prefix} structure snapshot hash has no snapshot name")
+            if row.get("domain") == "binary_alloys" and row.get("source_name") in {
+                "JARVIS-DFT 3D", "Open Quantum Materials Database (OQMD)"
+            } and not structure_digest:
+                errors.append(f"{prefix} missing required alloy structure representation")
         if not row.get("source_url") or not row.get("collected_at_utc"):
             errors.append(f"{prefix} missing source_url or collection timestamp")
         if verify_files:
@@ -140,11 +165,15 @@ JARVIS_FIGSHARE_URL = "https://ndownloader.figshare.com/files/38521619"
 JARVIS_FIGSHARE_DOI = "10.6084/m9.figshare.6815699.v10"
 JARVIS_FIGSHARE_MD5 = "fb3e1eb80339a70ff313af1c644c1777"
 JARVIS_FIGSHARE_BYTES = 40811489
+OQMD_FALLBACK_SHA256 = "11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+OQMD_FALLBACK_ARTIFACT_ID = 16974105272
+OQMD_FALLBACK_RUN_ID = 49743125781
+OQMD_FALLBACK_COLLECTED_AT_UTC = "2026-12-16T07:22:50.014926+00:00"
+
 OQMD_QUERY_URL = (
-    "https://oqmd.org/oqmdapi/formationenergy?"
-    "fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic"
-    "&filter=ntypes%3D2%20AND%20stability%3C0.1"
+    "https://oqmd.org/oqmdapi/formationenergy?filter=ntypes%3D2%20AND%20stability%3C0.1"
     "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
+    "&fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic%2Cduplicate_entry_id%2Cunit_cell%2Csites%2Cnatoms"
 )
 
 
@@ -167,6 +196,29 @@ def _finite_number(value):
     return number if math.isfinite(number) else None
 
 
+def _stable_identifier(value) -> str:
+    """Normalize integral numeric IDs across stdlib JSON and pandas nullable columns."""
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _source_structure_fingerprint(structure: dict) -> str | None:
+    """Hash the exact provider structure representation; this is not symmetry normalization."""
+    if not isinstance(structure, dict) or not structure:
+        return None
+    try:
+        encoded = json.dumps(
+            structure, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return None
+    if len(encoded) > 1_000_000:
+        return None
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def jarvis_binary_payload(row: dict) -> dict | None:
     atoms = row.get("atoms") or {}
     elements = sorted(set(str(value) for value in atoms.get("elements", []) if value))
@@ -186,6 +238,24 @@ def jarvis_binary_payload(row: dict) -> dict | None:
         "element_pair": "-".join(elements),
         "ehull_eV_per_atom": ehull,
     }
+    lattice = atoms.get("lattice_mat")
+    coords = atoms.get("coords")
+    atom_elements = atoms.get("elements")
+    coordinates_are_cartesian = atoms.get("cartesian")
+    if isinstance(coordinates_are_cartesian, bool) and isinstance(lattice, list) and len(lattice) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in lattice):
+        if isinstance(coords, list) and isinstance(atom_elements, list) and len(coords) == len(atom_elements) and len(coords) > 0 and all(isinstance(point, list) and len(point) == 3 for point in coords):
+            structure = {
+                "source_format": "jarvis_atoms_v1",
+                "lattice_mat": lattice,
+                "coords": coords,
+                "elements": atom_elements,
+                "coordinates_are_cartesian": coordinates_are_cartesian,
+            }
+            fingerprint = _source_structure_fingerprint(structure)
+            if fingerprint:
+                payload["structure_representation"] = structure
+                payload["structure_representation_sha256"] = fingerprint
+                payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
     for source_key, target_key in (
         ("formation_energy_peratom", "formation_energy_eV_per_atom"),
         ("optb88vdw_bandgap", "band_gap_eV"),
@@ -206,12 +276,29 @@ def oqmd_binary_payload(row: dict) -> dict | None:
     if pair is None or stability is None or stability > 0.1:
         return None
     payload = {
-        "source_record_id": str(row.get("entry_id")),
+        "source_record_id": _stable_identifier(row.get("entry_id")),
         "formula": formula,
         "elements": list(pair),
         "element_pair": "-".join(pair),
         "stability_eV_per_atom": stability,
     }
+    unit_cell = row.get("unit_cell")
+    sites = row.get("sites")
+    if isinstance(unit_cell, list) and len(unit_cell) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in unit_cell) and isinstance(sites, list) and sites:
+        structure = {
+            "source_format": "oqmd_qmpy_sites_v1",
+            "coordinates_are_fractional": True,
+            "unit_cell": unit_cell,
+            "sites": sites,
+        }
+        fingerprint = _source_structure_fingerprint(structure)
+        if fingerprint:
+            payload["structure_representation"] = structure
+            payload["structure_representation_sha256"] = fingerprint
+            payload["structure_fingerprint_kind"] = "exact_source_representation_not_symmetry_normalized"
+    duplicate_entry_id = row.get("duplicate_entry_id")
+    if duplicate_entry_id not in (None, ""):
+        payload["provider_duplicate_entry_id"] = _stable_identifier(duplicate_entry_id)
     for source_key, target_key in (
         ("delta_e", "formation_energy_eV_per_atom"),
         ("band_gap", "band_gap_eV"),
@@ -242,7 +329,7 @@ def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_elements
     candidates = []
     for row in rows:
         payload = jarvis_binary_payload(row)
-        if payload is None:
+        if payload is None or not payload.get("structure_representation_sha256"):
             continue
         pair = tuple(payload["elements"])
         if set(pair).intersection(excluded_elements):
@@ -278,11 +365,36 @@ def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_elements
 def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: set[str]) -> set[tuple[str, str]]:
     """Acquire ten stable metallic binary entries with no element overlap against prior sources."""
     snapshot_name = "oqmd_binary_metallic.json"
-    raw = fetch(
-        OQMD_QUERY_URL,
-        snapshot_name,
-        reject_markers=('"response_message": "ERROR"', "Internal Server Error", "Service Unavailable"),
-    )
+    try:
+        raw = fetch(
+            OQMD_QUERY_URL,
+            snapshot_name,
+            reject_markers=('"response_message": "ERROR"', "Internal Server Error", "Service Unavailable"),
+        )
+    except UpstreamFetchError:
+        fallback_path = os.environ.get("MORROW_OQMD_FALLBACK_SNAPSHOT")
+        if not fallback_path:
+            raise
+        fallback_file = Path(fallback_path)
+        raw = fallback_file.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != OQMD_FALLBACK_SHA256:
+            raise ValueError(f"oqmd_fallback_snapshot_sha256_mismatch:{digest}")
+        snapshots[snapshot_name] = {
+            "url": OQMD_QUERY_URL,
+            "requested_url": OQMD_QUERY_URL,
+            "content_type": "application/json",
+            "http_status": 200,
+            "bytes": len(raw),
+            "sha256": digest,
+            "path": str(fallback_file),
+            "fallback": {
+                "artifact_id": OQMD_FALLBACK_ARTIFACT_ID,
+                "workflow_run_id": OQMD_FALLBACK_RUN_ID,
+                "retrieved_at_utc": OQMD_FALLBACK_COLLECTED_AT_UTC,
+                "reason": "upstream_fetch_failed",
+            },
+        }
     document = json.loads(raw.decode("utf-8"))
     rows = document.get("data")
     if not isinstance(rows, list):
@@ -290,7 +402,7 @@ def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: 
     candidates = []
     for row in rows:
         payload = oqmd_binary_payload(row)
-        if payload is None:
+        if payload is None or not payload.get("structure_representation_sha256"):
             continue
         pair = tuple(payload["elements"])
         if set(pair).intersection(excluded_elements):

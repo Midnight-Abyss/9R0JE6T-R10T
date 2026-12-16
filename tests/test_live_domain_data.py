@@ -1,6 +1,6 @@
 import hashlib
 import json
-from reverse_forge.live_domain_data import validate_live_domain_dataset
+from reverse_forge.live_domain_data import _source_structure_fingerprint, validate_live_domain_dataset
 
 def _write_dataset(tmp_path, *, training_eligible=False, source_hash=None):
     raw = b"fresh public source snapshot\n"
@@ -39,6 +39,42 @@ def test_source_snapshot_hash_mismatch_fails(tmp_path):
     manifest, jsonl = _write_dataset(tmp_path, source_hash="0" * 64)
     errors = validate_live_domain_dataset(manifest, jsonl)
     assert any("snapshot SHA-256" in error for error in errors)
+
+def test_structure_representation_hash_is_verified(tmp_path):
+    manifest, jsonl = _write_dataset(tmp_path)
+    row = json.loads(jsonl.read_text(encoding="utf-8"))
+    structure = {
+        "source_format": "test",
+        "lattice_mat": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        "coords": [[0, 0, 0]],
+        "elements": ["Fe"],
+    }
+    row["payload"]["structure_representation"] = structure
+    row["payload"]["structure_representation_sha256"] = _source_structure_fingerprint(structure)
+    structure_snapshot = tmp_path / "structure.json"
+    structure_snapshot.write_text(json.dumps(structure), encoding="utf-8")
+    manifest_doc = json.loads(manifest.read_text(encoding="utf-8"))
+    structure_snapshot_sha256 = hashlib.sha256(structure_snapshot.read_bytes()).hexdigest()
+    manifest_doc["snapshots"]["structure.json"] = {
+        "path": str(structure_snapshot), "sha256": structure_snapshot_sha256
+    }
+    manifest.write_text(json.dumps(manifest_doc), encoding="utf-8")
+    row["payload"]["structure_snapshot"] = "structure.json"
+    row["payload"]["structure_snapshot_sha256"] = structure_snapshot_sha256
+    jsonl.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    assert validate_live_domain_dataset(manifest, jsonl) == []
+
+    row["payload"]["structure_snapshot_sha256"] = "0" * 64
+    jsonl.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    errors = validate_live_domain_dataset(manifest, jsonl)
+    assert any("structure snapshot binding mismatch" in error for error in errors)
+    row["payload"]["structure_snapshot_sha256"] = structure_snapshot_sha256
+
+    structure["lattice_mat"][0][0] = 2
+    jsonl.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    errors = validate_live_domain_dataset(manifest, jsonl)
+    assert any("structure representation SHA-256 mismatch" in error for error in errors)
+
 
 def test_snapshot_file_tampering_fails(tmp_path):
     manifest, jsonl = _write_dataset(tmp_path)

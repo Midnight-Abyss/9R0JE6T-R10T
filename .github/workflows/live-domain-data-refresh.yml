@@ -10,6 +10,7 @@ on:
       - main
       - research/live-corpus-20261216
       - research/alloy-source-validation-20261216
+      - research/alloy-structure-lineage-20261216
       - research/continuity-20261216
     paths:
       - "scripts/acquire_live_domain_data.py"
@@ -20,6 +21,7 @@ on:
       - "scripts/validate_live_domain_manifest.py"
       - "scripts/qualify_live_domain_records.py"
       - "tests/test_qualify_live_domain_records.py"
+      - "tests/test_live_domain_data.py"
       - "scripts/merge_live_domain_evidence.py"
       - "tests/test_merge_live_domain_evidence.py"
       - "training_data/manifests/scope_evidence_v2.json"
@@ -43,6 +45,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   refresh-and-qualify:
@@ -57,6 +60,35 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . "pandas==2.2.3"
+      - name: Download hash-pinned OQMD fallback artifact
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: morrow-live-domain-refresh-2fd46e106345330bd8aba11064d003676a3077be
+          path: ${{ runner.temp }}/morrow-oqmd-fallback
+          repository: Midnight-Abyss/Morrow
+          run-id: 49743125781
+          github-token: ${{ github.token }}
+      - name: Verify and stage OQMD fallback snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="${RUNNER_TEMP}/morrow-oqmd-fallback/morrow-live-domain/oqmd_binary_metallic.json"
+          target="${RUNNER_TEMP}/morrow-live-domain/oqmd_binary_metallic.json"
+          expected="11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb"
+          if [[ -f "$source" ]]; then
+            actual="$(sha256sum "$source" | cut -d' ' -f1)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::Pinned OQMD fallback hash mismatch: $actual"
+              exit 1
+            fi
+            mkdir -p "$(dirname "$target")"
+            cp "$source" "$target"
+            echo "MORROW_OQMD_FALLBACK_SNAPSHOT=$target" >> "$GITHUB_ENV"
+            echo "Verified pinned OQMD fallback snapshot: $actual"
+          else
+            echo "::warning::Pinned OQMD fallback artifact unavailable; acquisition requires live OQMD service."
+          fi
       - name: Test live-record hashing and independent parser oracle
         run: |
           set -o pipefail
@@ -106,6 +138,8 @@ jobs:
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"])
           evidence = json.loads((root / "live-domain-evidence.json").read_text())
+          live_records = [json.loads(line) for line in (root / "morrow-live-domain" / "live_domain_samples.jsonl").read_text().splitlines() if line.strip()]
+          alloy_structure_records = sum(1 for row in live_records if row.get("domain") == "binary_alloys" and row.get("payload", {}).get("structure_representation_sha256"))
           merge = json.loads((root / "live-domain-merge-summary.json").read_text())
           audit = json.loads((root / "live-domain-preview-audit.json").read_text())
           outcomes = collections.Counter(
@@ -127,10 +161,11 @@ jobs:
           assert merge["added"] + merge["skipped_identical"] == 60, "expected_60_live_rows"
           assert merge["preview_record_count"] == 262, "unexpected_preview_ledger_size"
           assert evidence["record_count"] == 60, "expected_60_live_evidence_rows"
+          assert alloy_structure_records == 20, f"expected_20_alloy_structure_records:{alloy_structure_records}"
           assert outcomes == {"agree": 60}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
           assert licenses == {"unknown": 30, "verified": 30}, f"unexpected_license_counts:{dict(licenses)}"
           assert merge["fine_tuning_allowed"] is False, "fine_tuning_must_remain_disabled"
-          print("Preview accepted: 60 records, 60 oracle agreements, 30 license-verified; binary_alloys has three independent source families. No repository mutation performed.")
+          print("Preview accepted: 60 records, 60 oracle agreements, 30 license-verified; binary_alloys has three independent source families and 20 source structure representations. No repository mutation performed.")
           PY
       - name: Upload raw snapshots and qualification evidence
         if: always()
