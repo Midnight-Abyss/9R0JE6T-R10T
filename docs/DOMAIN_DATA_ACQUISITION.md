@@ -126,6 +126,7 @@ The acquisition change is under draft PR #63. It does not import live rows into 
 Provider references:
 - OQMD REST API documents `duplicate_entry_id` and related metadata fields: https://static.oqmd.org/static/docs/restful.html
 - OQMD REST API documents `unit_cell`, `sites` and `duplicate_entry_id` as selectable fields: https://static.oqmd.org/static/docs/restful.html
+- QMPY's `Atom.coord` and `cart_coord` definitions establish fractional-to-Cartesian conversion against the cell: https://github.com/wolverton-research-group/qmpy/blob/dede5bdf4aa3ea1187a7bc273e86336c24aadb25/qmpy/materials/atom.py
 - JARVIS documents its JSON database and `Atoms.from_dict` structure representation: https://github.com/usnistgov/jarvis/blob/master/docs/source/databases.rst
 - Spglib documents standardized-cell/primitive-cell APIs and their symmetry tolerance: https://spglib.readthedocs.io/en/stable/python-interface.html
 
