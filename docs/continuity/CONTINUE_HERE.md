@@ -3,8 +3,8 @@
 **Snapshot:** 2026-12-16  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
 **Current branch:** main  
-**Latest verified main SHA:** `5169f6d67ea1b11f0083b173478c6f3e8b4b5737`  
-**Latest merged PR:** #84 — BTF map definitions and map-in-map relationships  
+**Latest verified main SHA:** `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`  
+**Latest merged PR:** #89 — continuity update after PR #84  
 **Open PRs at snapshot:** none  
 **Status:** active engineering; not production-ready; no formal TRL assigned.
 
@@ -22,8 +22,8 @@
 
 ## 2. Latest verified state
 
-- Main: `5169f6d67ea1b11f0083b173478c6f3e8b4b5737`.
-- PRs #67–#85 and #87 are merged. PR #78 added bounded BTF type graph decoding; #79 added graph regression coverage; #83 added BTF location metadata kinds 20–22 and canonical typedef/qualifier resolution; #84 added BTF map definitions and map-in-map candidates.
+- Main: `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`.
+- PRs #67–#85, #87 and #89 are merged. PR #78 added bounded BTF type graph decoding; #79 added graph regression coverage; #83 added BTF location metadata kinds 20–22 and canonical typedef/qualifier resolution; #84 added BTF map definitions and map-in-map candidates.
 - PR #83 CI run `49760430834` and post-merge main CI `49760594313` passed all required checks. Python 3.10/3.11/3.12 each reported 2,043 passed, 19 skipped and 129 subtests passed. Main also passed Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance.
 - Ground-truth run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE. iOS run `49760593542` passed device/Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload.
 - PR #84 map extraction: DATASEC .maps through VAR to STRUCT; __uint map type/max_entries/flags/pinning/NUMA/map_extra; __type key/value types and sizes; __array values arrays of pointers to inner-map structs; map type names, member offsets, variable linkage and section-bound checks.
