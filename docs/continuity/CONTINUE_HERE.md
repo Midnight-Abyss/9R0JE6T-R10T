@@ -31,7 +31,7 @@
 ## Latest validation checkpoint
 
 - Main CI run `49765920281` failed one test assertion across Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`; resolver correctly returned `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width.
-- PR #93 changes only that test expectation. Head: `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`. PR CI `49848966703` was in progress at last check.
+- PR #93 changes only that test expectation. Head: `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`. PR CI `49848966703` passed all required jobs: each Python version 2,048 passed, 19 skipped, 129 subtests; native builds, packaging, Rust/C, PE/ELF/Mach-O and Windows containment passed. Ground-truth `49848966568` passed; iOS `49848966514` remained in progress at Swift API integration. PR #93 remains open; no post-merge main validation.
 - Ground-truth PR #93 run `49848966568` passed Linux ELF, macOS Mach-O and Windows PE.
 - iOS PR #93 run `49848966514` was in progress at Simulator boot.
 - Prior PR #83 full CI passed: 2,043 passed, 19 skipped and 129 subtests per Python version; native builds, PE/ELF/Mach-O, Windows containment and Rust/C passed. iOS and ground-truth workflows passed.
@@ -40,7 +40,7 @@
 
 ## Next actions
 
-1. Complete PR #93 required CI; confirm merge state and post-merge main CI.
+1. Complete iOS qualification for PR #93. Obtain explicit merge authorization, then verify merge and post-merge main CI.
 2. Differentially validate CO-RE against pinned bpftool/libbpf oracles; expand ambiguous, truncated, anonymous, FWD, nested-array, enum, bitfield and relocation-kind cases.
 3. Add bounded eBPF abstract-state analysis: register classes, pointer provenance, scalar ranges, stack initialization, packet/map bounds, helper clobbers and conservative CFG joins.
 4. Resolve ELF symbols/relocations and construct BPF-to-BPF call graphs.
