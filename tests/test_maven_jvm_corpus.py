@@ -19,7 +19,7 @@ def test_pom_metadata_requires_apache_license_and_source_family():
       <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
       <scm><url>https://github.com/example/sample</url></scm>
     </project>"""
-    result = MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+    result = MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom")
     assert result["coordinate"] == "com.example:sample:1.2.3"
     assert result["source_family_id"] == "https://github.com/example/sample"
     assert result["licenses"][0]["spdx"] == "Apache-2.0"
@@ -31,9 +31,30 @@ def test_pom_metadata_rejects_unknown_license():
       <licenses><license><name>Unknown License</name></license></licenses>
       <scm><url>https://github.com/example/sample</url></scm>
     </project>"""
-    with pytest.raises(RuntimeError, match="no verified Apache-2.0"):
-        MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+    with pytest.raises(RuntimeError, match="no verified Apache-2.0 declaration"):
+        MODULE.resolve_pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom", pathlib.Path("/tmp/morrow-pom-test"))
 
+
+
+def test_resolve_pom_metadata_inherits_parent_license(tmp_path, monkeypatch):
+    child = b"""<project>
+      <groupId>com.example</groupId><artifactId>sample</artifactId><version>1.2.3</version>
+      <url>https://github.com/example/sample</url>
+      <parent><groupId>com.example</groupId><artifactId>parent</artifactId><version>9.0</version></parent>
+    </project>"""
+    parent = b"""<project>
+      <groupId>com.example</groupId><artifactId>parent</artifactId><version>9.0</version>
+      <licenses><license><name>Apache License, Version 2.0</name></license></licenses>
+    </project>"""
+    monkeypatch.setattr(MODULE, "fetch", lambda url, limit: parent)
+    result = MODULE.resolve_pom_metadata(
+        child, "com.example", "sample", "1.2.3",
+        "https://repo.maven.apache.org/sample.pom", tmp_path,
+    )
+    assert result["license"]["spdx"] == "Apache-2.0"
+    assert result["source_family_id"] == "https://github.com/example/sample"
+    assert len(result["pom_chain"]) == 2
+    assert (tmp_path / "poms" / "parent-1-parent-9.0.pom").exists()
 
 def test_pom_metadata_rejects_coordinate_mismatch():
     pom = b"""<project>
@@ -42,7 +63,7 @@ def test_pom_metadata_rejects_coordinate_mismatch():
       <scm><url>https://github.com/example/sample</url></scm>
     </project>"""
     with pytest.raises(RuntimeError, match="coordinates mismatch"):
-        MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+        MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom")
 
 
 def test_class_member_excludes_module_package_and_multirelease_entries():
