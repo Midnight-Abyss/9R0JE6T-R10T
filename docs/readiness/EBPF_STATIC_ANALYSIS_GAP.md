@@ -30,6 +30,14 @@ The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.
 
 The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
 
+
+## BTF map definition extraction — PR #84 (open)
+
+PR #84 adds a static extractor for modern BTF-described maps. It follows BTF DATASEC .maps entries through VAR to STRUCT definitions; decodes __uint pointer-to-array fields such as type, max_entries, map_flags, pinning, numa_node and map_extra; resolves __type key/value types and sizes; and recognizes __array values arrays containing pointers to inner-map structs. It retains member bit offsets, variable linkage, section offsets/sizes and validates DATASEC bounds against ELF .maps bytes. Missing BTF, absent DATASEC, missing section bytes, truncated graph and unresolved structures produce explicit non-complete states.
+
+Tests cover HASH map definitions, key/value type sizes, max_entries, ARRAY_OF_MAPS inner-map candidates and section-size/bounds mismatch. PR #84 CI runs 49762338690 (Morrow CI), 49762338856 (ground-truth corpus) and 49762338551 (iOS) were in progress at the latest check. Do not mark this slice complete until all required CI passes.
+
+
 ## Remaining implementation gaps
 
 1. Resolve BTF type graphs fully, including typedef/qualifier chains, struct members, enums, VAR and DATASEC relationships.
