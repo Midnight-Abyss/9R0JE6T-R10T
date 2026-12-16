@@ -2,10 +2,20 @@
 
 Update statuses and evidence as work proceeds. Do not mark an item complete from code presence alone.
 
+## Latest checkpoint — 2026-12-16
+
+- Main: `e77e91a49c919b4371590272ae7e69895b2dbd18`.
+- PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`; PR #62 merged at `e77e91a49c919b4371590272ae7e69895b2dbd18`.
+- Live preview run `49741069650` passed: 60 records, 60/60 parser-oracle agreements, 30 license-verified CC-BY-4.0 alloy records, three independent alloy source families, 4/45 qualified domains, 262 preview rows. Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
+- Preview only: checked-in manifest remains 202 rows; zero live rows imported. Thirty unknown-license records remain excluded. Fine-tuning remains disabled.
+- Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpora.
+- Main CI run `49741179530`: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary and Windows containment jobs passed; release evidence/provenance job was still running at last poll.
+- Main iOS run `49741179540`: device and simulator static libraries built; simulator boot/integration still running at last poll.
+
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** PRs #50, #51, #53, #54, #55, #56 and #60 are merged. Active draft PR #61 is on `research/alloy-source-validation-20261216`; refresh its exact head and checks.
+- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61 and #62 are merged. Current main is `e77e91a49c919b4371590272ae7e69895b2dbd18`; no active Morrow PR was identified in the latest commit/merge checkpoint.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
@@ -14,10 +24,10 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Complete live-domain acquisition and preview
-- **Status:** previous preview successful — run `49662433564` acquired 40 records and all 40/40 independent parser oracles agreed. PR #61 extends the batch to 60 records with JARVIS/OQMD; live run `49665349336` is queued.
-- **Artifact:** `16937755948`, SHA-256 `a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6`. Independent inspection verified all 15 source snapshot SHA-256 hashes and all 40 canonical record payload hashes.
-- **Preview:** previous 242 rows; 3/45 qualified, 42 pending. The ten CC-BY-4.0 alloy rows all share one Zenodo family (1/3 required), so binary_alloys remains pending. PR #61 aims to add ten JARVIS and ten OQMD records with disjoint metallic element pairs, yielding 3 source families; acceptance is not yet verified.
-- **Acceptance:** preserve preview-only status until source-family and licensing requirements pass. No live rows imported into checked-in manifest.
+- **Status:** completed — run `49741069650` passed preview acceptance with 60 records and 60/60 independent parser-oracle agreements.
+- **Artifact:** `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
+- **Preview:** 262 rows; 4/45 qualified, 41 pending. `binary_alloys` now has 30 eligible records across three independent source families (Zenodo, JARVIS-DFT and OQMD). 30 records are CC-BY-4.0 verified; 30 other records remain license-unknown. The workflow asserted 60/60 oracle agreement, three alloy families and four qualified domains.
+- **Acceptance:** preview gate passed. Preserve preview-only status; no live rows imported into the checked-in 202-row manifest. Do not treat this as fine-tuning eligibility.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
 - **Status:** completed — run `49660573886`: 10/10 static parses, no failures, `execution_performed=false`, upstream SHA-1 checks all agree. Analyzer revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`.
@@ -69,14 +79,15 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Status:** pending. All jobs must finish successfully on a current main commit; include Python 3.10/3.11/3.12, native builds and platform containment.
 
 ## Session completion checklist
-- [ ] Refresh main SHA, branches, PRs and workflow runs.
-- [ ] Run full CI and Windows PE ground-truth qualification.
-- [ ] Resolve HF_TOKEN access for Assemblage ELF.
-- [ ] Acquire and verify JARVIS and OQMD binary-alloy samples; prove source independence and de-duplicate structures.
-- [ ] Do not import live rows without license, lineage and three-family checks.
+- [x] Refresh main SHA and merge state for PRs #61/#62.
+- [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, 4/45 domains; keep preview-only.
+- [x] Pass Windows PE, Linux ELF and macOS Mach-O compiled corpus qualification.
+- [ ] Confirm final main CI release-evidence/provenance job and iOS Simulator integration run.
+- [ ] Resolve HF_TOKEN access for Assemblage ELF; keep pinned revision/hash.
+- [ ] Deduplicate alloy structures beyond disjoint element-pair selection; retain source and license provenance.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
 
 ### NQ-024 — Validate three-family alloy acquisition
-- **Status:** PR #61 open draft. It adds unit tests for JARVIS/OQMD selection and pandas oracle paths, and updates the live workflow acceptance gate to 60 records / 60 agreements / 30 license-verified / 3 source families / 4 qualified domains.
-- **Live run:** 49665349336 queued at last check.
-- **Acceptance:** both upstream downloads succeed; 10 eligible distinct metallic pairs per source; no overlap with Zenodo or each other; snapshot hashes match; all pandas oracles agree; preview audit reports 4/45; no rows are imported automatically.
+- **Status:** completed — PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`; live run `49741069650` passed.
+- **Evidence:** 60/60 oracle agreements; 30 eligible alloy records across three source families; 30 verified CC-BY-4.0 licenses; preview audit 4/45; 262 preview rows; no automatic import.
+- **Artifact:** `16973300131` (SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`).
