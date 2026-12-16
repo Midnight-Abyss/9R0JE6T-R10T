@@ -2,6 +2,7 @@
   "capabilities": [
     {
       "capability_id": "pe",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Official GitHub release PE executables",
@@ -11,11 +12,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "elf",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 12,
       "evidence_class": "upstream_binary",
       "evidence_note": "Ten prior ELF samples plus two VAX ELF relocatable objects from the pinned legacy corpus.",
@@ -25,11 +26,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 12,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 12
     },
     {
       "capability_id": "macho",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Upstream macOS executable samples",
@@ -39,11 +40,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "macho_fat",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Locally generated universal containers with two slices",
@@ -53,11 +54,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "coff",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Locally compiled COFF objects",
@@ -67,11 +68,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "aout",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Three upstream PDP-11 candidates plus seven generated valid PDP-11 a.out fixtures; all seven fixtures parse. Upstream variants remain below ten.",
@@ -81,11 +82,11 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "com",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Generated DOS COM candidates; extension-hinted detection remains low confidence",
@@ -95,11 +96,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "ne",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Two upstream NE candidates plus eight generated valid NE fixtures; all eight fixtures parse. Upstream breadth and entry/resource/fixup decoding remain incomplete.",
@@ -109,11 +110,11 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 2,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 2
     },
     {
       "capability_id": "le_lx",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Five upstream LE/LX candidates plus five generated valid LE/LX fixtures; all five fixtures parse. Page payloads/imports/fixups remain incomplete.",
@@ -123,11 +124,11 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 5,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 5
     },
     {
       "capability_id": "xbe",
+      "compiled_binary_samples": 10,
       "current_evidence_units": 23,
       "evidence_class": "upstream_binary+compiled_upstream_source+generated_fixture",
       "evidence_note": "Three downloaded upstream XBE candidates (two parsed, one malformed) plus ten distinct locally compiled XBE binaries from pinned XboxDev/nxdk sample source; all ten compile outputs parsed with four sections and no warnings. Ten generated parser fixtures remain separate.",
@@ -137,11 +138,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3,
-      "compiled_binary_samples": 10
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "xex",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Ten upstream Xbox 360 XEX2 samples with published SHA-1 cross-checks",
@@ -151,11 +152,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "static_archive",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten generated ar archives containing COFF members",
@@ -165,11 +166,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "shared_library",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten locally built ELF shared objects",
@@ -179,39 +180,39 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "jvm_class",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten locally compiled JVM classfiles",
+      "compiled_binary_samples": 0,
+      "current_evidence_units": 20,
+      "evidence_class": "mixed",
+      "evidence_note": "Ten Apache-2.0 licensed upstream Maven artifacts and ten generated fixtures; upstream and fixture counts are reported separately.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
       "next_action": "Acquire real classfiles across Java versions, modules, records and invokedynamic.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "jvm_jar",
-      "current_evidence_units": 10,
-      "evidence_class": "generated_fixture",
-      "evidence_note": "Ten locally assembled JAR files",
+      "compiled_binary_samples": 0,
+      "current_evidence_units": 20,
+      "evidence_class": "mixed",
+      "evidence_note": "Ten Apache-2.0 licensed upstream Maven artifacts and ten generated fixtures; upstream and fixture counts are reported separately.",
       "generated_binary_fixtures": 10,
       "live_domain_records": 0,
       "next_action": "Acquire real signed/multi-release/modular JARs; inspect signatures and ZIP metadata.",
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "dotnet",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Ten NuGet assemblies with package and DLL hashes",
@@ -221,11 +222,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "wasm",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Ten upstream Binaryen/WABT/wasm-bindgen test modules",
@@ -235,11 +236,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "apk_dex",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary",
       "evidence_note": "Ten F-Droid APKs; 27 embedded DEX members observed in prior analysis",
@@ -249,11 +250,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 10,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 10
     },
     {
       "capability_id": "raw_firmware",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 21,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Eleven pinned raw firmware candidates plus ten generated raw-image fixtures; family/base classification not qualified.",
@@ -263,11 +264,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 11,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 11
     },
     {
       "capability_id": "uf2",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten generated UF2 fixtures",
@@ -277,11 +278,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "intel_hex",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 17,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Seven pinned Intel HEX candidates plus ten generated fixtures; two real images parsed (32,768 bytes each).",
@@ -291,11 +292,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 7,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 7
     },
     {
       "capability_id": "srec",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 27,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "17 pinned upstream S-record candidates across nine repositories: 12 parse successfully (including ten from the new diverse batch), five retained as negative cases. Ten generated fixtures remain a separate class.",
@@ -305,11 +306,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 17,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 17
     },
     {
       "capability_id": "dtb",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten generated DTB/FDT fixtures validated with dtc",
@@ -319,11 +320,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "ebpf",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 13,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Three real EM_BPF ELF objects each parsed with one executable section, plus ten generated fixtures.",
@@ -333,11 +334,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "kernel_modules",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Three upstream kernel-module candidates remain in the inventory; seven synthetic ELF ET_REL module-shaped fixtures were generated across x86-64, AArch64, ARM, MIPS, PowerPC64 and RISC-V. The new static module analyzer parses the fixtures; upstream compatibility and actual loadability are not claimed.",
@@ -347,11 +348,11 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 3,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 3
     },
     {
       "capability_id": "core_dump",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "upstream_binary+generated_fixture",
       "evidence_note": "Seven upstream dump candidates plus three synthetic ELF ET_CORE fixtures parsed by CoreDumpAnalyzer across x86-64, AArch64 and RISC-V. ELF note records and PT_LOAD ranges are inventoried; Windows minidump and register-payload semantics remain incomplete.",
@@ -361,11 +362,11 @@
       "status": "shortfall",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 7,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 7
     },
     {
       "capability_id": "pic_shellcode",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten generated raw PIC byte fragments; no execution",
@@ -375,11 +376,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "bcd",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten 8421 BCD byte fixtures",
@@ -389,11 +390,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "weighted_codes",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 20,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten 2421 and ten 5421 byte fixtures",
@@ -403,11 +404,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "gray",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten reflected Gray-code byte fixtures",
@@ -417,11 +418,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "excess3",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten Excess-3 byte fixtures",
@@ -431,11 +432,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "ascii",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten ASCII byte fixtures",
@@ -445,11 +446,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "ebcdic",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten EBCDIC CP037 byte fixtures",
@@ -459,11 +460,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "unicode",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten UTF-8 byte fixtures",
@@ -473,11 +474,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "parity",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten even-parity byte fixtures",
@@ -487,11 +488,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "hamming",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten Hamming(7,4) byte fixtures",
@@ -501,11 +502,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_blob",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "generated_fixture",
       "evidence_note": "Ten opaque BLOB byte fixtures",
@@ -515,11 +516,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_stars",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "live_domain_data",
       "evidence_note": "Ten live Gaia DR3 SB1 records; prior snapshot not counted again pending deduplication",
@@ -529,11 +530,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_pulsars",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "live_domain_data",
       "evidence_note": "Ten live ATNF PSRCAT binary pulsar records; prior snapshot not counted again pending deduplication",
@@ -543,11 +544,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_math",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "synthetic_domain_data",
       "evidence_note": "Ten synthetic arithmetic/reference vectors",
@@ -557,11 +558,11 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_relations",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "synthetic_domain_data",
       "evidence_note": "Ten synthetic relation vectors",
@@ -571,11 +572,11 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_trees",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "synthetic_domain_data",
       "evidence_note": "Ten synthetic tree/heap vectors",
@@ -585,11 +586,11 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_compounds",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "live_domain_data",
       "evidence_note": "Ten live PubChem compound-property records",
@@ -599,11 +600,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_alloys",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "live_domain_data",
       "evidence_note": "Ten live Zenodo binary_alloy.csv records",
@@ -613,11 +614,11 @@
       "status": "target_met",
       "synthetic_domain_records": 0,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     },
     {
       "capability_id": "binary_options",
+      "compiled_binary_samples": 0,
       "current_evidence_units": 10,
       "evidence_class": "synthetic_domain_data",
       "evidence_note": "Ten synthetic binary-payoff scenarios; not live quotes",
@@ -627,19 +628,14 @@
       "status": "target_met",
       "synthetic_domain_records": 10,
       "target_evidence_units": 10,
-      "upstream_binary_samples": 0,
-      "compiled_binary_samples": 0
+      "upstream_binary_samples": 0
     }
   ],
   "counting_policy": "Upstream binaries, generated byte fixtures, live observational/materials records, and synthetic formal vectors are counted separately. They are not interchangeable and do not imply vulnerability labels or training eligibility.",
-  "created_at_utc": "2026-12-15",
-  "evidence_units": 513,
+  "created_at_utc": "2026-12-16T07:57:03.743106+00:00",
+  "evidence_units": 533,
   "known_shortfalls": [],
   "schema_version": "1.0",
-  "target_capabilities": 45,
-  "target_evidence_units_per_capability": 10,
-  "target_total_evidence_units": 450,
-  "training_readiness": "not_ready; no vulnerability labels; licensing and independent adjudication required",
   "source_manifests": [
     "training_data/manifests/radare2_testbins.json",
     "training_data/manifests/xbe_samples.json",
@@ -649,6 +645,11 @@
     "training_data/manifests/legacy_fixture_samples.json",
     "training_data/manifests/kernel_module_fixture_samples.json",
     "training_data/manifests/core_dump_fixture_samples.json",
-    "training_data/manifests/live_domain_refresh_20261216.json"
-  ]
+    "training_data/manifests/live_domain_refresh_20261216.json",
+    "training_data/manifests/jvm_upstream_corpus.json"
+  ],
+  "target_capabilities": 45,
+  "target_evidence_units_per_capability": 10,
+  "target_total_evidence_units": 450,
+  "training_readiness": "not_ready; no vulnerability labels; licensing and independent adjudication required"
 }
