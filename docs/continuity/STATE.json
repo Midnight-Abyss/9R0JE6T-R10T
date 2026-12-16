@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 85,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/85",
+    "number": 84,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/84",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
-    "note": "PR #85 refreshed continuity after PR #83."
+    "merge_commit_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
+    "note": "PR #84 merged BTF map definition extraction and map-in-map relationship decoding."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "e1371c86444202d019b206384a0b851599affe6b",
-    "head": "docs/pr84-map-workflow-checkpoint-20261216",
+    "base_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
+    "head": "docs/post-pr84-merge-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -198,29 +198,7 @@
         "run_id": 49760594313,
         "status": "in_progress"
       },
-      "status": "PR83 and post-merge main CI passed in full; PR84 CI in progress.",
-      "pr83_run": {
-        "run_id": 49760430834,
-        "result": "success",
-        "python_versions": {
-          "3.1": {
-            "passed": 2043,
-            "skipped": 19,
-            "subtests": 129
-          },
-          "3.11": {
-            "passed": 2043,
-            "skipped": 19,
-            "subtests": 129
-          },
-          "3.12": {
-            "passed": 2043,
-            "skipped": 19,
-            "subtests": 129
-          }
-        },
-        "release_evidence_provenance": "skipped_for_pull_request_event"
-      },
+      "status": "PR84 merged after correcting one test expectation; corrected PR CI pending and post-merge main CI queued. Do not claim full validation yet.",
       "main83_run": {
         "run_id": 49760594313,
         "result": "success",
@@ -261,10 +239,23 @@
         "status": "in_progress",
         "non_regression_jobs": "success",
         "python_suites": "in_progress"
+      },
+      "pr84_previous_run": {
+        "run_id": 49762338690,
+        "result": "failure",
+        "failure": "one test expected inner-map type descriptor without size_bytes=4; corrected in PR head 6e6f882190fd349bae2040ae85d7561d067a826b"
+      },
+      "pr84_corrected_pr_run": {
+        "run_id": 49763344599,
+        "status": "pending"
+      },
+      "pr84_main_push_run": {
+        "run_id": 49763384607,
+        "status": "queued"
       }
     },
     "ground_truth_corpus": {
-      "last_run": {
+      "previous_pr84": {
         "run_id": 49762338856,
         "result": "success",
         "platforms": {
@@ -273,7 +264,15 @@
           "windows_pe": "success"
         }
       },
-      "status": "PR84 ground-truth corpus passed Linux ELF, macOS Mach-O and Windows PE."
+      "corrected_pr_run": {
+        "run_id": 49763344440,
+        "status": "in_progress"
+      },
+      "main_push_run": {
+        "run_id": 49763384886,
+        "status": "queued"
+      },
+      "status": "PR84 previous ground-truth passed; corrected-head rerun in progress and main push queued."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -309,11 +308,15 @@
         "swift_api_integration": "success",
         "artifact_upload": "success"
       },
-      "latest_pr84_run": {
-        "run_id": 49762338551,
-        "status": "in_progress"
+      "corrected_pr_run": {
+        "run_id": 49763344722,
+        "status": "pending"
       },
-      "status": "Post-PR83 main iOS qualification passed all stages; PR84 rerun is in progress at Simulator boot."
+      "main_push_run": {
+        "run_id": 49763384705,
+        "status": "pending"
+      },
+      "status": "Post-PR83 main iOS qualification passed all stages; corrected PR84 rerun pending."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -353,7 +356,7 @@
         73
       ],
       "parser_fix_pr": 74,
-      "main_commit": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6",
+      "main_commit": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
       "current_evidence": {
         "typed_candidate_rows": 6,
         "license_status": "unknown for all six",
@@ -363,7 +366,7 @@
         "generated_fixtures_45x10": 10,
         "raw_em_bpf_objects_45x10": 3
       },
-      "status": "BTF graph and location metadata passed full CI; BTF map definition extraction is under PR #84 CI.",
+      "status": "BTF graph/location and map-definition code merged; PR84 corrected CI and post-merge main CI pending.",
       "known_gaps": [
         "CO-RE relocation resolution against pinned target BTF",
         "verifier-relevant pointer/scalar/stack/packet/reference analysis",
@@ -373,10 +376,13 @@
       ],
       "ci": {
         "pr83_run": 49760430834,
-        "result": "success",
+        "result": "failure",
         "main83_run": 49760594313,
-        "pr84_run": 49762338690,
-        "status": "in_progress"
+        "pr84_previous_run": 49762338690,
+        "pr84_corrected_run": 49763344599,
+        "status": "pending",
+        "main84_run": 49763384607,
+        "status_main": "queued"
       },
       "type_graph_pr": 78,
       "graph_regression_pr": 79,
@@ -398,6 +404,11 @@
         "__uint pointer-to-array map configuration fields",
         "__type key/value type and size extraction",
         "__array map-in-map inner-map candidate extraction",
+        "DATASEC and ELF .maps section size/bounds validation",
+        "BTF DATASEC .maps -> VAR -> STRUCT map extraction",
+        "__uint pointer-to-array map configuration fields",
+        "__type key/value type and size extraction",
+        "__array map-in-map inner-map candidate extraction",
         "DATASEC and ELF .maps section size/bounds validation"
       ],
       "location_metadata_pr": 83,
@@ -415,7 +426,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF BTF graph and location metadata passed full CI, BTF map extraction is under PR84 CI, and real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed on PR83 main; eBPF BTF graph/location passed full CI and map-definition code merged but corrected PR84/main CI validation pending; real-world corpus qualification remains blocked; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -439,7 +450,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main e1371c86444202d019b206384a0b851599affe6b includes PR #85 continuity update. PR83 CI 49760430834 and post-merge main CI 49760594313 passed fully: Python 3.10/11/12 each 2,043 passed, 19 skipped, 129 subtests; Rust/C, native Linux/Windows/macOS, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance passed. Ground-truth run 49762338856 for PR84 passed PE/ELF/Mach-O. PR84 Morrow CI 49762338690 has all non-regression jobs green and Python suites in progress; iOS run 49762338551 in progress at simulator boot. Previous main iOS run 49760593542 passed all stages. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
+    "source_of_truth_note": "Main 5169f6d67ea1b11f0083b173478c6f3e8b4b5737 includes PR #84 BTF map extraction; PR #87 refreshed continuity. PR83 CI 49760430834 and main83 CI 49760594313 passed fully. PR84 previous CI 49762338690 had one failure in map-in-map expected descriptor: implementation added size_bytes=4, fixture expectation corrected in commit 6e6f882190fd349bae2040ae85d7561d067a826b. Corrected PR84 CI 49763344599 pending; post-merge main CI 49763384607 queued. Corrected ground-truth 49763344440 in progress; main ground-truth 49763384886 queued. iOS corrected PR run 49763344722 pending; main 49763384705 pending. Previous iOS 49760593542 passed. Typed ledger remains 222 rows / 5 of 45 qualified. eBPF remains unqualified: six unknown-license candidates, one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -583,6 +594,16 @@
       "number": 85,
       "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
       "topic": "continuity update after BTF location metadata"
+    },
+    {
+      "number": 84,
+      "merge_commit_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
+      "topic": "BTF map definitions and map-in-map relationships"
+    },
+    {
+      "number": 87,
+      "merge_commit_sha": "b0055b144f817d55f35764f6a020d262a6b3eee2",
+      "topic": "continuity checkpoint after PR84 map extraction work"
     }
   ],
   "candidate_sources": {
@@ -609,18 +630,6 @@
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
-  "active_pull_requests": [
-    {
-      "number": 84,
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/84",
-      "title": "Decode BTF map definitions and map-in-map relationships",
-      "state": "open",
-      "draft": false,
-      "head_branch": "feature/btf-map-definitions-20261216",
-      "head_sha": "54398bb7551f05d71b508b339b172d82db6e8e5f",
-      "base": "main",
-      "base_sha": "ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6"
-    }
-  ],
-  "latest_verified_main_sha": "e1371c86444202d019b206384a0b851599affe6"
+  "active_pull_requests": [],
+  "latest_verified_main_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737"
 }
