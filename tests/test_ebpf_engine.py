@@ -239,6 +239,23 @@ def test_btf_vlen_uses_all_24_bits():
     assert result["type_graph"]["edge_count"] == parameter_count + 1
 
 
+def test_btf_enum64_values_are_signed_and_bounded():
+    signed_enum = struct.pack("<III", 0, (19 << 24) | (1 << 31) | 1, 0)
+    signed_enum += struct.pack("<III", 0, 0xFFFFFFFF, 0xFFFFFFFF)
+    signed_result = E.parse_btf(_make_btf(signed_enum, bytes([0])))
+    assert signed_result["type_graph"]["nodes"][0]["details"]["values"][0]["value"] == -1
+
+    value_count = E.MAX_BTF_GRAPH_ITEMS + 1
+    values = struct.pack("<III", 0, 7, 0) * value_count
+    large_enum = struct.pack("<III", 0, (19 << 24) | value_count, 0) + values
+    bounded_result = E.parse_btf(_make_btf(large_enum, bytes([0])))
+    details = bounded_result["type_graph"]["nodes"][0]["details"]
+    assert details["value_count"] == value_count
+    assert len(details["values"]) == E.MAX_BTF_GRAPH_ITEMS
+    assert details["values_truncated"] is True
+    assert bounded_result["type_graph"]["truncated"] is True
+
+
 def test_btf_rejects_unknown_full_width_kind_values():
     unknown_kind = struct.pack("<III", 0, 33 << 24, 0)
     with pytest.raises(EBPFFormatError, match="unknown BTF type kind 33"):
