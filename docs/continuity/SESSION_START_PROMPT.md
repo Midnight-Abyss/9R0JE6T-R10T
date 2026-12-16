@@ -5,7 +5,7 @@ Continue engineering work in `Midnight-Abyss/Morrow`. The user expects implement
 ## Verified checkpoint — 2026-12-16
 
 - Main SHA: `4e341204e5bf4950cc020d5ca910875665be08ec`.
-- PRs #67–#79 merged. No open PRs at the latest refresh.
+- PRs #67–#81 merged. No open PRs at the latest refresh.
 - Typed evidence: 222 rows, 5/45 qualified; 45×10 aggregate: 533 domain-appropriate units.
 - Live alloy preview run `49751035226` passed: 60 records, 60/60 oracles, 30 CC-BY-4.0 verified, 30 unknown-license, 20 structure records, three source families, 6/45 preview qualified. Artifact `16976743894`; no manifest import.
 - Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. PR79 rerun `49757636189` was still running.
