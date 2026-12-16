@@ -24,10 +24,10 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Do not:** count generated fixtures, environment samples or unknown-license records toward real-world qualification.
 
 ### NQ-003 — Complete live-domain acquisition and preview
-- **Status:** completed — latest run `49745469606` passed preview acceptance with 60 records, 60/60 independent parser-oracle agreements, 20 structure-bearing JARVIS/OQMD alloy records and explicit coordinate conventions.
-- **Artifact:** `16973928886`, SHA-256 `85855759e90a01fec0be207c09045a94a05dcd92970f35b6986b7100977df17e`; analyzer revision `b289f7eb4c3847fe4c22ebaedf21689a7969a472`.
-- **Preview:** 262 rows; 4/45 qualified, 41 pending. `binary_alloys` has 30 eligible records across three independent source families; 30 CC-BY-4.0 verified and 30 unknown-license records. JARVIS coordinates are Cartesian; OQMD coordinates are fractional.
-- **Acceptance:** preview gate passed. Preserve preview-only status; no live rows imported into the checked-in typed ledger. Exact provider fingerprints are not symmetry-normalized structural identities.
+- **Status:** latest main run `49748909763` acquired 60 records and passed the preview audit, but failed the final workflow assertion because it still expected four qualified domains after JVM import.
+- **Artifact:** `16974978785`, SHA-256 `a11b3ec70878bf7efbbffdf91aa14a6532ac9e454f0c1c4163db37a9af4d353f`; analyzer revision `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
+- **Preview:** 282 rows; 6/45 qualified (five checked-in domains plus preview-qualified `binary_alloys`), 39 pending. 60/60 parser-oracle agreements; 20 structure-bearing alloy records; three alloy source families; 30 CC-BY-4.0 verified and 30 unknown-license records. JARVIS coordinates are Cartesian; OQMD coordinates are fractional. The pinned OQMD fallback was used and hash-verified (`11382409a8ca4073a9f77f6c4af24d060ff8a8b4a2315e03806a1bfb1b6ce1fb`).
+- **Acceptance:** preview audit passed; only the stale expected-four assertion failed. The workflow gate is updated to expect six in the documentation branch; rerun required. Preserve preview-only status; no live rows imported. Exact provider fingerprints are not symmetry-normalized structural identities.
 
 ### NQ-004 — Inspect and execute XEX2 static reanalysis
 - **Status:** completed — run `49660573886`: 10/10 static parses, no failures, `execution_performed=false`, upstream SHA-1 checks all agree. Analyzer revision `077993eaa57522cdf81532c263cfde940f2e45b6`; artifact `16934934475`.
@@ -41,7 +41,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P1 — Recover blocked upstream datasets
 
 ### NQ-006 — Recover Assemblage ELF dataset snapshot
-- **Status:** previous run `49660573995` received HTTP 404 from `hf_hub_download` for `index.jsonl` at immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. Post-merge reanalysis run `49748909668` is currently in progress; do not assume the token issue is resolved until final logs confirm acquisition and hash verification.
+- **Status:** post-merge run `49748909668` failed again: `HF_TOKEN` was blank and the pinned `index.jsonl` request returned HTTP 404 (10 failures). No ELF sample was analyzed. User action remains required: add a read-scoped Hugging Face token as repository Actions secret `HF_TOKEN`, then rerun and verify the immutable index SHA-256.
 - **New evidence:** Hugging Face's file page confirms the 23.5 MB index exists at that revision and publishes SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. The dataset documentation recommends a token because anonymous requests have lower rate limits.
 - **Action:** user must add a read-scoped Hugging Face token as the repository Actions secret `HF_TOKEN`, or explicitly authorize another authenticated retrieval path. Then verify SHA-256 before parsing.
 - **Do not:** change the immutable revision or accept an unverified index.
@@ -90,6 +90,13 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - **Verification:** run `49745469606` passed 60/60 parser-oracle agreements and 20/20 structure-bearing JARVIS/OQMD records; coordinate conventions are explicit.
 - **Remaining:** exact-source fingerprints are not symmetry-normalized. Add spglib-backed canonicalization and cross-source structural matching before claiming crystal-structure deduplication. Live records remain preview-only.
 
+
+### NQ-027 — Align live-preview qualified-domain gate after JVM import
+- **Status:** code fix prepared in this checkpoint branch. Main run `49748909763` produced a valid 282-row preview and a passing 6/45 audit, but its final assertion still expected 4/45. Update the gate to six (five checked-in domains plus preview-qualified `binary_alloys`) and rerun the workflow. No live records are imported by this change.
+
+### NQ-028 — Complete iOS native qualification
+- **Status:** run `49748909764` built both iOS device and Simulator ARM64 static libraries successfully, but simulator boot was cancelled. XCFramework assembly and Swift API integration tests were skipped; iOS is not yet qualified.
+
 ## Session completion checklist
 - [x] Refresh main SHA and merge state for PRs #63/#64/#65.
 - [x] Complete live preview acceptance: 60/60 oracles, 3 alloy source families, explicit coordinate conventions; keep preview-only.
@@ -98,7 +105,9 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 - [ ] Resolve/retry iOS run `49741179540`; simulator boot cancelled, integration and artifact steps skipped.
 - [ ] Resolve HF_TOKEN access for Assemblage ELF; keep pinned revision/hash.
 - [ ] Deduplicate alloy structures beyond disjoint element-pair selection; retain source and license provenance.
-- [ ] Finish post-merge live refresh, Assemblage ELF, iOS and ground-truth workflows; record final outcomes.
+- [ ] Rerun live refresh after changing the stale expected-domain gate from four to six; keep records preview-only.
+- [ ] Resolve HF_TOKEN and rerun Assemblage ELF acquisition; verify immutable source hash before analysis.
+- [ ] Rerun iOS qualification with a bootable simulator; complete XCFramework and Swift API tests. Ground-truth PE/ELF/Mach-O corpus passed on main run `49748909778`.
 - [ ] Add symmetry-normalized alloy structure matching; keep current exact hashes as source-representation fingerprints only.
 - [ ] Update STATE.json, queue, execution log and fresh-session handoff.
 
