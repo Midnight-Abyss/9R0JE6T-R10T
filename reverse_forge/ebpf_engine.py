@@ -920,6 +920,8 @@ class EBPFAnalyzer:
                 for member in definition.get("details", {}).get("members") or []:
                     field_name = member.get("name") or f"member_{member.get('name_offset', 0)}"
                     descriptor = describe_member(member)
+                    descriptor["bit_offset"] = int(member.get("bit_offset", 0))
+                    descriptor["bitfield_size"] = int(member.get("bitfield_size", 0))
                     fields[field_name] = descriptor
                     inner_type_id = None
                     inner_type = None
@@ -960,6 +962,7 @@ class EBPFAnalyzer:
                 map_record = {
                     **base,
                     "name": variable.get("name") or None,
+                    "variable_linkage": variable.get("details", {}).get("linkage"),
                     "variable_type_id": variable_type_id,
                     "definition_type_id": definition.get("id"),
                     "definition_type_name": definition.get("name") or None,
