@@ -1,55 +1,43 @@
 # Fresh ChatGPT Session Start Prompt — Morrow
 
-You are continuing engineering work on Morrow, repository Midnight-Abyss/Morrow. The user said to continue and specifically requires durable traces so a fresh ChatGPT session can resume without repeating completed work.
+You are continuing engineering work on Morrow, repository `Midnight-Abyss/Morrow`. The user expects batched implementation, verification and durable continuity records.
 
 ## First actions — reconnaissance before edits
 
-1. Read root CONTINUE_HERE.md and AGENTS.md.
-2. Read all docs/continuity files: CONTINUE_HERE.md, STATE.json, NEXT_ACTIONS.md, DECISIONS.md, EXECUTION_LOG.md and this prompt.
-3. Refresh GitHub main, PR #61 and PR #62. Record exact current heads, base SHA, reviews, review threads, changed files, ahead/behind and mergeability. The last known main SHA was 5c622e043349a2822fa9fb78a9de179e7c89ee7f; PR #61 was draft and one commit behind main, reported mergeable=false. Refresh this; do not assume it remains true.
-4. Read the current 202-row typed evidence ledger and recompute class counts. Last known counts: 140 upstream_binary, 10 compiled_upstream_source, 49 generated_fixture, 3 environment_sample.
-5. Inspect Actions runs for the exact latest PR head, not just the latest run with a similar name. Read failed logs and download artifacts when relevant.
+1. Read root `CONTINUE_HERE.md`, `AGENTS.md), and all files in `docs/continuity/`.
+2. Refresh current main SHA, open PRs, workflow runs, reviews and artifacts. The latest verified code merge is `e77e91a49c919b4371590272ae7e69895b2dbd18`; later commits may be continuity/documentation updates.
+3. Read the checked-in manifest and recompute evidence-class counts. The latest verified checked-in manifest remained 202 rows; the 60 live rows were preview-only and not imported.
+4. Inspect run logs/artifacts before updating any status. Workflow file presence or a started job is not proof of completion.
 
-## Continue the active P0 task
+## Latest verified checkpoint — 2026-12-16
 
-PR #61: https://github.com/Midnight-Abyss/Morrow/pull/61
+- PR #61 merged at `458b93ce64f6d056f309fed4265d080bb7d8f458`: three-family alloy acquisition validation.
+- PR #62 merged at `e77e91a49c919b4371590272ae7e69895b2dbd18`: Windows worker broken-pipe classification.
+- Live preview run `49741069650` passed: 60 records, 60/60 independent parser-oracle agreements, 30 verified CC-BY-4.0 alloy records, 30 unknown-license records, three alloy source families, 262 preview rows, 4/45 domains qualified. No manifest import.
+- Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
+- Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpus jobs.
+- Main CI run `49741179530`: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary and Windows containment jobs passed; Release Evidence & Provenance also subsequently passed.
+- Main iOS qualification run `49741179540` was still in progress at last poll, with simulator boot active. Refresh it before making any iOS claim.
+- Fine-tuning remains blocked. No adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL is assigned.
+- Checked-in manifest remains unchanged; unknown-license records are excluded from eligible corpus and training.
 
-Live run 49667389515 acquired 60 records and all 60 independent parser oracles agreed; 30 licenses verified, 30 unknown. Preview contained 262 rows and artifact 16940850750 with SHA-256 4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf. It failed the final acceptance gate at 3/45, not 4/45.
+## Highest-priority next actions
 
-Root causes found:
-- Figshare version DOI and OQMD api-snapshot-sha256 revisions were rejected by immutable_revision(), so only Zenodo's ten alloy rows counted as eligible.
-- Workflow used historical analysis pin 03e1a84... even though that historical code did not contain the JARVIS/OQMD implementation.
-- A prior test batch exposed CSV oracle dispatch tied to a single filename.
+1. Poll iOS run `49741179540` through simulator boot, Swift integration tests and artifact upload. Record final conclusion.
+2. Complete lineage-aware structural deduplication for the alloy records; disjoint element pairs are only a first-line guard.
+3. Resolve Assemblage ELF access. Previous pinned Hugging Face index retrieval returned HTTP 404 at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; expected index SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`; `HF_TOKEN` was blank. User must add a read-scoped Actions secret or authorize another authenticated route. Do not change the immutable revision or accept unverified bytes.
+4. Run performance benchmarks only after verifying a clean authoritative Morrow checkout and exact commit. The benchmark specification is `docs/readiness/EXECUTION_BENCHMARK_BASELINE_2026-12-16.md`; no benchmark has yet been measured. Historical EC2 `i-022093c0306a1e251` was last observed `stopping`, not confirmed stopped. Do not restart/provision without explicit cost review.
+5. Prioritize remaining domains with zero eligible source families; maintain source/license/provenance and parser-oracle gates.
+6. Define adjudicated vulnerability labels, independent positive/negative oracles, negative controls and lineage-aware splits before any fine-tuning.
 
-Fixes are committed to PR #61, but **not yet verified by a fresh Actions run**:
-- audit accepts versioned Figshare DOI and content-addressed OQMD API snapshot;
-- live workflow records actual checkout SHA via git rev-parse HEAD;
-- preview merger updates a domain analysis pin only if its existing evidence list is empty, and refuses to invalidate previous evidence;
-- CSV oracle dispatch uses file format and has a regression test.
+## Non-negotiable rules
 
-Run the latest workflow and inspect the artifact. Acceptance: 60 rows, 60/60 oracles, 30 verified licenses, 30 eligible alloy rows across three source families, 4/45 preview audit. Do not import rows into the checked-in manifest automatically.
-
-## Other current work
-
-PR #62 is open/draft: https://github.com/Midnight-Abyss/Morrow/pull/62
-- CI 49666452577 passed all required jobs, including Windows worker containment.
-- Ground truth 49666452591 passed Windows PE, Linux ELF, macOS Mach-O.
-- iOS qualification 49666452604 passed.
-- Review independently; do not merge without explicit approval.
-
-Assemblage ELF remains blocked by Hugging Face HTTP 404 for pinned revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; expected index SHA-256 d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6; HF_TOKEN was blank. Ask user to add a read-scoped HF_TOKEN or authorize another authenticated path. Do not change the revision or accept unverified bytes.
-
-Cloud instance i-022093c0306a1e251 in ap-south-1 was last observed stopping, not confirmed stopped. No corpus rehash or benchmark was performed. Do not restart without cost review.
-
-## Non-negotiable project rules
-
-- Morrow is not the separate Reverse Forge project. Do not reuse unverified old AWS paths.
+- Morrow is not the separate Reverse Forge project. Do not reuse old checkout paths without verification.
 - Do not modify excluded/forked/private projects.
-- Never execute acquired target binaries.
-- Keep upstream binaries, compiled artifacts, generated fixtures, malformed/adversarial fixtures, live datasets, formal vectors and environment samples distinct.
-- Unknown-license artifacts are not eligible for training/real-world qualification.
-- No fine-tuning until vulnerability labels are adjudicated, negative controls exist and leakage-resistant splits are validated.
-- Do not assign formal TRL from repo activity or CI alone.
-- Do not merge, deploy, force-push, delete resources, restart/provision cloud infrastructure or incur paid services without explicit authorization.
-- User expects real implementation and verification, not planning-only responses.
-- After each meaningful checkpoint update STATE.json and NEXT_ACTIONS.md, append to EXECUTION_LOG.md, update DECISIONS.md for durable policy changes, and refresh this handoff.
+- Never execute acquired target binaries; static parsing and bounded analysis only.
+- Keep evidence classes distinct; do not count generated fixtures as real-world samples.
+- Unknown-license samples are not eligible for training/real-world qualification.
+- Parser agreement is not vulnerability ground truth.
+- Do not assign formal TRL from feature counts, test totals or CI alone.
+- Do not merge, deploy, force-push, delete data, restart/provision billable cloud infrastructure or incur paid services without explicit authorization.
+- At every substantial checkpoint update `STATE.json`, `NEXT_ACTIONS.md`, `CONTINUE_HERE.md` and append exact evidence to `EXECUTION_LOG.md`. Update `DECISIONS.md` for durable policy changes.
