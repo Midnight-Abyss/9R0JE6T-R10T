@@ -328,7 +328,7 @@ def acquire(output_dir: pathlib.Path) -> dict:
         pom_url = f"{base}/{artifact}-{version}.pom"
         jar_bytes = fetch(jar_url, MAX_JAR_BYTES)
         pom_bytes = fetch(pom_url, MAX_POM_BYTES)
-        metadata = pom_metadata(pom_bytes, group, artifact, version)
+        metadata = resolve_pom_metadata(pom_bytes, group, artifact, version, pom_url, output_dir)
         source_families.add(metadata["source_family_id"])
         coordinate = metadata["coordinate"]
         jar_digest = sha256(jar_bytes)
