@@ -823,12 +823,12 @@ class EBPFAnalyzer:
                         compatible.append(candidate)
                     elif match is None:
                         incomplete = True
-                if len(compatible) == 1:
-                    return compatible[0], None
                 if len(compatible) > 1:
                     return None, "ambiguous_anonymous_target_type"
                 if incomplete:
                     return None, "anonymous_target_type_match_incomplete"
+                if len(compatible) == 1:
+                    return compatible[0], None
                 return None, "target_type_not_found"
             wanted = base_name(local_name)
             candidates = [
