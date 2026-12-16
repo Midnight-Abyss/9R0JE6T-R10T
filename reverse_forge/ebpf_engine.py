@@ -326,6 +326,7 @@ class EBPFAnalyzer:
         cursor = type_start
         type_id = 1
         linkage_names = {0: "static", 1: "global", 2: "extern"}
+        location_flag_names = {1: "SIGNED", 2: "CONST", 4: "ADDR", 8: "REG", 16: "DEREF", 32: "OFFSET"}
 
         while cursor < type_end:
             if type_id > cls.MAX_BTF_TYPES or cursor + 12 > type_end:
@@ -525,6 +526,8 @@ class EBPFAnalyzer:
                     values.append(struct.unpack_from(prefix + "I", data, extra_cursor + 4 + value_index * 4)[0])
                 if emit_node:
                     details["flags"] = location_flags
+                    details["flag_names"] = [name for bit, name in location_flag_names.items() if location_flags & bit]
+                    details["unknown_flag_bits"] = location_flags & ~sum(location_flag_names)
                     details["values"] = values
                     details["value_count"] = vlen
                     if vlen > cls.MAX_BTF_GRAPH_ITEMS:
