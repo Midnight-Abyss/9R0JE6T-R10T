@@ -114,3 +114,23 @@ The checked-in typed ledger contains 45 domain policies and 202 evidence rows: 1
 The corrected live refresh (run `49662433564`, artifact `16937755948`, SHA-256 `a012c25c03465d51a8ca673fbe1c7ad0c555d93eacd252a7cc345dd35a3ff3e6`) acquired 40 records across Gaia DR3 SB1, ATNF PSRCAT, Zenodo alloy and PubChem. All **40/40 independent parser checks agree**. Independent inspection verified all 15 source snapshot hashes and all 40 canonical record payload hashes. The 242-row preview audits to **3/45** under the three-source-family rule. Ten alloy rows have a CC-BY-4.0 basis but share one Zenodo source family (1/3 required); the other 30 records remain license-unknown. This is a preview artifact only; no live rows have been imported into the checked-in manifest. Fine-tuning remains blocked. Assemblage ELF reanalysis remains blocked by the pinned Hugging Face index retrieval issue.
 A further 30 synthetic parser fixtures for legacy executables, kernel-module-shaped ELF ET_REL and ELF ET_CORE are recorded with pinned generator provenance; these do not increase real-world eligibility.
 
+
+
+## Post-baseline addendum — JVM upstream corpus import (2026-12-16)
+
+The main branch now contains PRs #63, #64 and #65. The checked-in typed evidence ledger has increased from 202 to **222 rows**:
+
+- 160 upstream binary artifacts;
+- 10 compiled-upstream-source artifacts;
+- 49 generated fixtures;
+- 3 environment samples.
+
+The scope audit on main (workflow run `49748909734`) passed schema validation and reports **5/45 qualified domains**: PE, Mach-O, .NET CLR, JVM class and JVM JAR. The JVM domains each have ten Apache-2.0 licensed upstream samples from ten independent source repositories, ten current-revision analyses and ten independent oracle agreements. The corpus and package/license lineage are recorded in `training_data/manifests/jvm_upstream_corpus.json`; the analyzer revision is `e7096601b1c5759854d8e9af75e5b43f608ed65c`.
+
+The 45×10 domain-appropriate evidence ledger now totals **533 units**. This does not mean 533 upstream binaries: generated fixtures, compiled outputs, live scientific records and synthetic vectors remain separate. The JVM addition raises the binary domains with at least ten recorded upstream artifacts from ten to twelve and reduces the fixture-only binary domains from ten to eight. a.out, NE, LE/LX, Intel HEX, eBPF, kernel modules and core dumps remain below ten recorded upstream/upstream-source compiled samples.
+
+PR #63 also added source-coordinate provenance and exact-provider structure fingerprints for JARVIS/OQMD alloy records. Its latest preview run (`49745469606`) passed 60/60 parser-oracle comparisons and retained 20 structure-bearing alloy records, but the live dataset remains preview-only and is not imported into the typed evidence ledger. Exact provider hashes are not symmetry-normalized crystallographic identities; a spglib-backed matching phase remains necessary.
+
+The full CI matrix passed on PR #63's branch (run `49745469582`). On the post-merge main commit `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`, scope-evidence integrity passed (run `49748909734`); live refresh, Assemblage ELF, iOS and ground-truth workflows were still running at this checkpoint.
+
+**Readiness conclusion unchanged:** no formal TRL number is assigned. The platform remains an early integrated prototype. Five qualified domains, broad regression coverage and an expanded JVM corpus do not demonstrate TRL 8, production readiness, an adjudicated vulnerability benchmark, or sustained operation in a relevant environment. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
