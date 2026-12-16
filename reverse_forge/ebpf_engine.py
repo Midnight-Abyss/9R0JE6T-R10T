@@ -740,6 +740,525 @@ class EBPFAnalyzer:
         return parsed
 
     @classmethod
+    def resolve_core_relocations(
+        cls,
+        local_btf: Dict,
+        target_btf: Dict | None,
+        relocations: List[Dict],
+        pointer_size: int | None = None,
+        target_byteorder: str | None = None,
+    ) -> Dict:
+        if not isinstance(local_btf, dict):
+            raise TypeError("local_btf must be a parsed BTF dictionary")
+        if target_btf is None:
+            return {
+                "status": "target_btf_not_supplied",
+                "matching_mode": "conservative_structural_subset",
+                "relocation_count": len(relocations) if isinstance(relocations, list) else 0,
+                "resolved_count": 0,
+                "unresolved_count": len(relocations) if isinstance(relocations, list) else 0,
+                "relocations": [],
+                "diagnostics": ["A separately parsed target BTF is required for CO-RE resolution."],
+            }
+        if not isinstance(target_btf, dict):
+            raise TypeError("target_btf must be a parsed BTF dictionary or None")
+        if not isinstance(relocations, list):
+            raise TypeError("relocations must be a list")
+        if len(relocations) > cls.MAX_BTF_EXT_RECORDS:
+            raise EBPFFormatError("CO-RE relocation result budget exceeded")
+        if pointer_size is not None and pointer_size not in (4, 8):
+            raise ValueError("pointer_size must be 4, 8 or None")
+        if target_byteorder not in (None, "little", "big"):
+            raise ValueError("target_byteorder must be little, big or None")
+
+        def index_types(btf: Dict):
+            graph = btf.get("type_graph") or {}
+            nodes = graph.get("nodes") or []
+            return graph, {int(node["id"]): node for node in nodes if node.get("id")}
+
+        local_graph, local_nodes = index_types(local_btf)
+        target_graph, target_nodes = index_types(target_btf)
+
+        def canonical(nodes: Dict, type_id: int):
+            node = nodes.get(int(type_id))
+            if node is None:
+                return None
+            state = (node.get("canonical_type") or {}).get("status")
+            if state in {"self", "resolved"}:
+                return nodes.get(int(node["canonical_type"]["type_id"]), node)
+            if state == "void":
+                return None
+            return node
+
+        def base_name(name):
+            return (name or "").split("___", 1)[0]
+
+        def candidate_kinds(local_node):
+            kind = local_node.get("kind")
+            if kind == "FWD":
+                return {"STRUCT"} if local_node.get("details", {}).get("forward_declaration_kind") == "struct" else {"UNION"}
+            if kind in {"ENUM", "ENUM64"}:
+                return {"ENUM", "ENUM64"}
+            return {kind}
+
+        def find_target_type(local_node):
+            local_name = local_node.get("name") or ""
+            if not local_name:
+                local_canonical = canonical(local_nodes, int(local_node.get("id", 0)))
+                local_name = (local_canonical or {}).get("name") or ""
+            if not local_name:
+                return None, "local_type_is_anonymous"
+            kinds = candidate_kinds(local_node)
+            wanted = base_name(local_name)
+            candidates = [
+                node for node in target_nodes.values()
+                if node.get("kind") in kinds and base_name(node.get("name")) == wanted
+            ]
+            exact = [node for node in candidates if node.get("name") == local_name]
+            if len(exact) == 1:
+                return exact[0], None
+            if len(exact) > 1 or len(candidates) > 1:
+                return None, "ambiguous_target_type"
+            if not candidates:
+                return None, "target_type_graph_truncated" if target_graph.get("truncated") else "target_type_not_found"
+            return candidates[0], None
+
+        def reference_id(node, role):
+            if node is None:
+                return None
+            for reference in node.get("references") or []:
+                if reference.get("role") == role:
+                    return int(reference.get("type_id", 0))
+            return None
+
+        def type_size(nodes, type_id: int, visited=None):
+            visited = set() if visited is None else visited
+            if type_id in visited:
+                return None
+            visited.add(type_id)
+            node = canonical(nodes, type_id)
+            if node is None:
+                return 0 if type_id == 0 else None
+            kind = node.get("kind")
+            if kind in {"INT", "STRUCT", "UNION", "ENUM", "ENUM64", "FLOAT"}:
+                return int(node.get("size_or_type", 0))
+            if kind == "PTR":
+                return pointer_size
+            if kind == "ARRAY":
+                array = node.get("details", {}).get("array") or {}
+                element_size = type_size(nodes, int(array.get("element_type_id", 0)), visited)
+                if element_size is None:
+                    return None
+                return element_size * int(array.get("element_count", 0))
+            return None
+
+        def is_signed(nodes, type_id: int):
+            node = canonical(nodes, type_id)
+            if node is None:
+                return None
+            if node.get("kind") == "INT":
+                return bool((node.get("details", {}).get("int_encoding") or {}).get("encoding", 0) & 1)
+            if node.get("kind") in {"ENUM", "ENUM64"}:
+                return bool(node.get("kind_flag"))
+            return None
+
+        def parse_access(access_string):
+            if not isinstance(access_string, str) or not access_string:
+                return None
+            parts = access_string.split(":")
+            if len(parts) > 128:
+                return None
+            try:
+                values = [int(part, 10) for part in parts]
+            except (TypeError, ValueError):
+                return None
+            if not values or values[0] != 0 or any(value < 0 for value in values):
+                return None
+            return values
+
+        def member_by_name(node, name, fallback_index):
+            members = node.get("details", {}).get("members") or []
+            if not name:
+                return (members[fallback_index], None) if fallback_index < len(members) else (None, "target_field_not_found")
+            matches = [member for member in members if member.get("name") == name]
+            if len(matches) == 1:
+                return matches[0], None
+            if len(matches) > 1:
+                return None, "ambiguous_target_field"
+            if node.get("details", {}).get("members_truncated"):
+                return None, "target_member_list_truncated"
+            return None, "target_field_not_found"
+
+        def resolve_field_path(local_root, target_root, access):
+            if access is None or len(access) < 2:
+                return None, "invalid_field_access_string"
+            local_current = canonical(local_nodes, int(local_root.get("id", 0)))
+            target_current = canonical(target_nodes, int(target_root.get("id", 0)))
+            offset_bits = 0
+            last_local_member = None
+            last_target_member = None
+            for path_index in access[1:]:
+                local_current = canonical(local_nodes, int(local_current.get("id", 0))) if local_current else None
+                target_current = canonical(target_nodes, int(target_current.get("id", 0))) if target_current else None
+                while local_current is not None and local_current.get("kind") == "PTR":
+                    local_pointee = reference_id(local_current, "pointee_type")
+                    target_pointee = reference_id(target_current, "pointee_type") if target_current and target_current.get("kind") == "PTR" else None
+                    if local_pointee is None or target_pointee is None:
+                        return None, "pointer_dereference_unresolved"
+                    local_current = canonical(local_nodes, local_pointee)
+                    target_current = canonical(target_nodes, target_pointee)
+                if local_current is None or target_current is None:
+                    return None, "field_path_type_not_emitted"
+                kind = local_current.get("kind")
+                if kind in {"STRUCT", "UNION"}:
+                    local_members = local_current.get("details", {}).get("members") or []
+                    if local_current.get("details", {}).get("members_truncated"):
+                        return None, "local_member_list_truncated"
+                    if path_index >= len(local_members):
+                        return None, "local_field_index_out_of_range"
+                    local_member = local_members[path_index]
+                    target_member, error = member_by_name(
+                        target_current, local_member.get("name") or "", path_index
+                    )
+                    if error:
+                        return None, error
+                    offset_bits += int(target_member.get("bit_offset", 0))
+                    last_local_member = local_member
+                    last_target_member = target_member
+                    local_current = canonical(local_nodes, int(local_member.get("type_id", 0)))
+                    target_current = canonical(target_nodes, int(target_member.get("type_id", 0)))
+                elif kind == "ARRAY":
+                    local_array = local_current.get("details", {}).get("array") or {}
+                    target_array = target_current.get("details", {}).get("array") or {}
+                    if not local_array or not target_array:
+                        return None, "array_metadata_unavailable"
+                    target_count = int(target_array.get("element_count", 0))
+                    if path_index >= target_count:
+                        return None, "target_array_index_out_of_range"
+                    target_element_id = int(target_array.get("element_type_id", 0))
+                    stride = type_size(target_nodes, target_element_id)
+                    if stride is None:
+                        return None, "target_array_element_size_unavailable"
+                    offset_bits += path_index * stride * 8
+                    local_current = canonical(local_nodes, int(local_array.get("element_type_id", 0)))
+                    target_current = canonical(target_nodes, target_element_id)
+                    last_local_member = None
+                    last_target_member = None
+                else:
+                    return None, f"unsupported_field_path_kind_{kind}"
+            return {
+                "offset_bits": offset_bits,
+                "local_terminal": local_current,
+                "target_terminal": target_current,
+                "local_member": last_local_member,
+                "target_member": last_target_member,
+            }, None
+
+        def field_layout(path):
+            terminal = path.get("target_terminal") or {}
+            terminal_id = int(terminal.get("id", 0))
+            member = path.get("target_member") or {}
+            bitfield_size = int(member.get("bitfield_size", 0))
+            offset_bits = int(path.get("offset_bits", 0))
+            if bitfield_size <= 0:
+                size = type_size(target_nodes, terminal_id)
+                if size is None:
+                    return None, "target_field_size_unavailable"
+                return {
+                    "byte_offset": offset_bits // 8,
+                    "byte_size": size,
+                    "bitfield_size": 0,
+                    "lshift_u64": None,
+                    "rshift_u64": None,
+                }, None
+            byte_size = type_size(target_nodes, terminal_id)
+            if byte_size is None or byte_size <= 0:
+                return None, "target_bitfield_storage_size_unavailable"
+            byte_offset = (offset_bits // 8 // byte_size) * byte_size
+            while offset_bits + bitfield_size - byte_offset * 8 > byte_size * 8:
+                if byte_size >= 8:
+                    return None, "bitfield_exceeds_64_bit_storage"
+                byte_size *= 2
+                byte_offset = (offset_bits // 8 // byte_size) * byte_size
+            if target_byteorder == "little":
+                left_shift = 64 - (offset_bits + bitfield_size - byte_offset * 8)
+            elif target_byteorder == "big":
+                left_shift = (8 - byte_size) * 8 + (offset_bits - byte_offset * 8)
+            else:
+                left_shift = None
+            return {
+                "byte_offset": byte_offset,
+                "byte_size": byte_size,
+                "bitfield_size": bitfield_size,
+                "lshift_u64": left_shift,
+                "rshift_u64": 64 - bitfield_size,
+            }, None
+
+        def types_compatible(local_id: int, target_id: int, visited=None):
+            visited = set() if visited is None else visited
+            pair = (local_id, target_id)
+            if pair in visited:
+                return True
+            visited.add(pair)
+            local_node = canonical(local_nodes, local_id)
+            target_node = canonical(target_nodes, target_id)
+            if local_node is None or target_node is None:
+                return local_node is None and target_node is None
+            local_kind, target_kind = local_node.get("kind"), target_node.get("kind")
+            enum_kinds = {"ENUM", "ENUM64"}
+            if local_kind in enum_kinds and target_kind in enum_kinds:
+                if int(local_node.get("size_or_type", 0)) != int(target_node.get("size_or_type", 0)):
+                    return False
+                local_values = local_node.get("details", {}).get("values") or []
+                target_values = target_node.get("details", {}).get("values") or []
+                if local_node.get("details", {}).get("values_truncated") or target_node.get("details", {}).get("values_truncated"):
+                    return None
+                target_names = {value.get("name") for value in target_values}
+                return all(value.get("name") in target_names for value in local_values)
+            if local_kind == "FWD":
+                expected = "STRUCT" if local_node.get("details", {}).get("forward_declaration_kind") == "struct" else "UNION"
+                return target_kind == expected
+            if local_kind != target_kind:
+                return False
+            local_name, target_name = local_node.get("name") or "", target_node.get("name") or ""
+            if local_name and target_name and base_name(local_name) != base_name(target_name):
+                return False
+            if local_kind == "INT":
+                return (
+                    int(local_node.get("size_or_type", 0)) == int(target_node.get("size_or_type", 0))
+                    and is_signed(local_nodes, local_id) == is_signed(target_nodes, target_id)
+                )
+            if local_kind == "PTR":
+                left = reference_id(local_node, "pointee_type")
+                right = reference_id(target_node, "pointee_type")
+                return None if left is None or right is None else types_compatible(left, right, visited)
+            if local_kind == "ARRAY":
+                left = local_node.get("details", {}).get("array") or {}
+                right = target_node.get("details", {}).get("array") or {}
+                return types_compatible(int(left.get("element_type_id", 0)), int(right.get("element_type_id", 0)), visited)
+            if local_kind in {"STRUCT", "UNION"}:
+                left_members = local_node.get("details", {}).get("members") or []
+                if local_node.get("details", {}).get("members_truncated") or target_node.get("details", {}).get("members_truncated"):
+                    return None
+                for member_index, left_member in enumerate(left_members):
+                    right_member, error = member_by_name(
+                        target_node, left_member.get("name") or "", member_index
+                    )
+                    if error:
+                        return False
+                    left_type = canonical(local_nodes, int(left_member.get("type_id", 0)))
+                    right_type = canonical(target_nodes, int(right_member.get("type_id", 0)))
+                    if left_type is None or right_type is None:
+                        if left_type is not right_type:
+                            return False
+                        continue
+                    if left_type.get("kind") == "PTR" or right_type.get("kind") == "PTR":
+                        if left_type.get("kind") != "PTR" or right_type.get("kind") != "PTR":
+                            return False
+                        left_pointee_id = reference_id(left_type, "pointee_type")
+                        right_pointee_id = reference_id(right_type, "pointee_type")
+                        left_pointee = canonical(local_nodes, left_pointee_id) if left_pointee_id is not None else None
+                        right_pointee = canonical(target_nodes, right_pointee_id) if right_pointee_id is not None else None
+                        if left_pointee is None or right_pointee is None:
+                            if left_pointee is not right_pointee:
+                                return False
+                        elif left_pointee.get("kind") != right_pointee.get("kind"):
+                            return False
+                    else:
+                        compatible = types_compatible(
+                            int(left_member.get("type_id", 0)),
+                            int(right_member.get("type_id", 0)),
+                            visited,
+                        )
+                        if compatible is not True:
+                            return compatible
+                return True
+            if local_kind == "FUNC":
+                left = reference_id(local_node, "prototype_type")
+                right = reference_id(target_node, "prototype_type")
+                return None if left is None or right is None else types_compatible(left, right, visited)
+            if local_kind == "FUNC_PROTO":
+                left_params = local_node.get("details", {}).get("parameters") or []
+                right_params = target_node.get("details", {}).get("parameters") or []
+                if local_node.get("details", {}).get("parameters_truncated") or target_node.get("details", {}).get("parameters_truncated"):
+                    return None
+                if len(left_params) != len(right_params):
+                    return False
+                left_return = reference_id(local_node, "return_type")
+                right_return = reference_id(target_node, "return_type")
+                if left_return is None or right_return is None:
+                    return None
+                compatible = types_compatible(left_return, right_return, visited)
+                if compatible is not True:
+                    return compatible
+                for left_param, right_param in zip(left_params, right_params):
+                    compatible = types_compatible(
+                        int(left_param.get("type_id", 0)),
+                        int(right_param.get("type_id", 0)),
+                        visited,
+                    )
+                    if compatible is not True:
+                        return compatible
+                return True
+            left_size = type_size(local_nodes, local_id)
+            right_size = type_size(target_nodes, target_id)
+            if left_size is not None and right_size is not None:
+                return left_size == right_size
+            return local_kind == target_kind and (not local_name or not target_name or base_name(local_name) == base_name(target_name))
+
+        def enum_value(local_node, target_node, access):
+            if access is None or len(access) != 2:
+                return None, "invalid_enum_access_string"
+            local_values = local_node.get("details", {}).get("values") or []
+            if local_node.get("details", {}).get("values_truncated"):
+                return None, "local_enum_values_truncated"
+            index = access[1]
+            if index >= len(local_values):
+                return None, "local_enum_index_out_of_range"
+            local_value = local_values[index]
+            target_values = target_node.get("details", {}).get("values") or []
+            if target_node.get("details", {}).get("values_truncated"):
+                return None, "target_enum_values_truncated"
+            matches = [value for value in target_values if value.get("name") == local_value.get("name")]
+            if len(matches) > 1:
+                return None, "ambiguous_target_enum_value"
+            if not matches:
+                return {"name": local_value.get("name"), "value": None}, "target_enum_value_not_found"
+            return {"name": local_value.get("name"), "value": int(matches[0].get("value", 0))}, None
+
+        results = []
+        counts = Counter()
+        diagnostics = []
+        for relocation in relocations:
+            if not isinstance(relocation, dict):
+                raise TypeError("each CO-RE relocation must be a dictionary")
+            kind = relocation.get("kind", "UNKNOWN")
+            local_type_id = int(relocation.get("type_id", 0))
+            local_node = local_nodes.get(local_type_id)
+            access = parse_access(relocation.get("access_string", ""))
+            record = {
+                "section": relocation.get("section"),
+                "instruction_offset": relocation.get("instruction_offset"),
+                "type_id": local_type_id,
+                "access_string": relocation.get("access_string", ""),
+                "kind": kind,
+                "status": "unresolved",
+                "value": None,
+                "target_type_id": None,
+                "target_type_name": None,
+                "reason": None,
+            }
+            if kind == "TYPE_ID_LOCAL":
+                record.update({"status": "resolved", "value": local_type_id})
+            elif local_node is None:
+                record["reason"] = "local_type_id_not_emitted"
+            else:
+                target_node, target_error = find_target_type(local_node)
+                if target_node is not None:
+                    record["target_type_id"] = int(target_node.get("id", 0))
+                    record["target_type_name"] = target_node.get("name") or None
+                if kind == "TYPE_EXISTS":
+                    if target_error == "target_type_graph_truncated":
+                        record["reason"] = target_error
+                    else:
+                        record.update({"status": "resolved", "value": target_node is not None})
+                        if target_error:
+                            record["reason"] = target_error
+                elif kind == "TYPE_MATCHES":
+                    if target_node is None:
+                        if target_error == "target_type_graph_truncated":
+                            record["reason"] = target_error
+                        else:
+                            record.update({"status": "resolved", "value": False, "reason": target_error})
+                    else:
+                        match = types_compatible(local_type_id, int(target_node["id"]))
+                        if match is None:
+                            record["reason"] = "type_compatibility_incomplete"
+                        else:
+                            record.update({"status": "resolved", "value": bool(match)})
+                elif target_node is None:
+                    record["reason"] = target_error
+                elif kind == "TYPE_ID_TARGET":
+                    record.update({"status": "resolved", "value": int(target_node["id"])})
+                elif kind == "TYPE_SIZE":
+                    size = type_size(target_nodes, int(target_node["id"]))
+                    if size is None:
+                        record["reason"] = "target_type_size_unavailable"
+                    else:
+                        record.update({"status": "resolved", "value": size})
+                elif kind.startswith("FIELD_"):
+                    path, path_error = resolve_field_path(local_node, target_node, access)
+                    if path is None:
+                        if kind == "FIELD_EXISTS" and path_error in {"target_field_not_found", "target_array_index_out_of_range"}:
+                            record.update({"status": "resolved", "value": False})
+                        else:
+                            record["reason"] = path_error
+                    elif kind == "FIELD_EXISTS":
+                        record.update({"status": "resolved", "value": True})
+                    elif kind in {"FIELD_BYTE_OFFSET", "FIELD_BYTE_SIZE", "FIELD_LSHIFT_U64", "FIELD_RSHIFT_U64"}:
+                        layout, layout_error = field_layout(path)
+                        if layout is None:
+                            record["reason"] = layout_error
+                        elif kind == "FIELD_BYTE_OFFSET":
+                            record.update({"status": "resolved", "value": layout["byte_offset"]})
+                        elif kind == "FIELD_BYTE_SIZE":
+                            record.update({"status": "resolved", "value": layout["byte_size"]})
+                        elif layout["bitfield_size"] <= 0:
+                            record["reason"] = "target_field_is_not_a_bitfield"
+                        elif kind == "FIELD_LSHIFT_U64" and layout["lshift_u64"] is None:
+                            record["reason"] = "target_byteorder_required_for_left_shift"
+                        elif kind == "FIELD_LSHIFT_U64":
+                            record.update({"status": "resolved", "value": layout["lshift_u64"]})
+                        else:
+                            record.update({"status": "resolved", "value": layout["rshift_u64"]})
+                    elif kind == "FIELD_SIGNED":
+                        signed = is_signed(target_nodes, int((path.get("target_terminal") or {}).get("id", 0)))
+                        if signed is None:
+                            record["reason"] = "target_field_signedness_unavailable"
+                        else:
+                            record.update({"status": "resolved", "value": signed})
+                    else:
+                        record["reason"] = "unsupported_field_relocation_kind"
+                elif kind in {"ENUMVAL_EXISTS", "ENUMVAL_VALUE", "ENUMVAL64_EXISTS", "ENUMVAL64_VALUE"}:
+                    if local_node.get("kind") not in {"ENUM", "ENUM64"} or target_node.get("kind") not in {"ENUM", "ENUM64"}:
+                        record["reason"] = "relocation_type_is_not_enum"
+                    else:
+                        value, error = enum_value(local_node, target_node, access)
+                        if error == "target_enum_value_not_found" and kind in {"ENUMVAL_EXISTS", "ENUMVAL64_EXISTS"}:
+                            record.update({"status": "resolved", "value": False, "reason": None})
+                        elif error:
+                            record["reason"] = error
+                        elif kind in {"ENUMVAL_EXISTS", "ENUMVAL64_EXISTS"}:
+                            record.update({"status": "resolved", "value": True})
+                        else:
+                            record.update({"status": "resolved", "value": value["value"]})
+                else:
+                    record["reason"] = "unsupported_relocation_kind"
+            counts[record["status"]] += 1
+            if record["reason"]:
+                diagnostics.append(f"{kind} at {record['section']}+{record['instruction_offset']}: {record['reason']}")
+            results.append(record)
+
+        if local_graph.get("truncated"):
+            diagnostics.append("Local BTF type graph is truncated; unresolved local types or paths may be omitted.")
+        if target_graph.get("truncated"):
+            diagnostics.append("Target BTF type graph is truncated; missing candidates cannot be treated as definitively absent.")
+        status = "complete" if counts["unresolved"] == 0 and not local_graph.get("truncated") and not target_graph.get("truncated") else "partial"
+        return {
+            "status": status,
+            "matching_mode": "conservative_structural_subset",
+            "local_type_count": local_btf.get("type_count"),
+            "target_type_count": target_btf.get("type_count"),
+            "pointer_size": pointer_size,
+            "target_byteorder": target_byteorder,
+            "relocation_count": len(results),
+            "resolved_count": counts["resolved"],
+            "unresolved_count": counts["unresolved"],
+            "relocations": results,
+            "diagnostics": diagnostics[:4096],
+        }
+
+    @classmethod
     def _extract_btf_map_definitions(cls, btf: Dict | None, maps_blob: bytes | None = None) -> Dict:
         if btf is None:
             return {
@@ -1004,7 +1523,14 @@ class EBPFAnalyzer:
         }
 
     @classmethod
-    def analyze_elf(cls, data: bytes, max_instructions: int = 1_000_000) -> Dict:
+    def analyze_elf(
+        cls,
+        data: bytes,
+        max_instructions: int = 1_000_000,
+        target_btf: Dict | None = None,
+        target_pointer_size: int | None = None,
+        target_byteorder: str | None = None,
+    ) -> Dict:
         from reverse_forge.elf_analyzer import ELFAnalyzer
 
         report = ELFAnalyzer(data).analyze()
@@ -1045,10 +1571,30 @@ class EBPFAnalyzer:
         license_blob = section_blobs.get(".license", b"")
         bpf_license = license_blob.split(b"\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
         map_definitions = cls._extract_btf_map_definitions(btf, section_blobs.get(".maps"))
+        core_relocations = btf_ext.get("core_relocations", []) if btf_ext else []
+        if btf is None:
+            core_relocation_resolution = {
+                "status": "local_btf_not_present", "relocation_count": len(core_relocations),
+                "resolved_count": 0, "unresolved_count": len(core_relocations), "relocations": [],
+                "diagnostics": ["Local .BTF is required for CO-RE relocation resolution."],
+            }
+        elif target_btf is None:
+            core_relocation_resolution = {
+                "status": "target_btf_not_supplied", "relocation_count": len(core_relocations),
+                "resolved_count": 0, "unresolved_count": len(core_relocations), "relocations": [],
+                "diagnostics": ["A separately parsed target BTF is required for CO-RE relocation resolution."],
+            }
+        else:
+            core_relocation_resolution = cls.resolve_core_relocations(
+                btf, target_btf, core_relocations,
+                pointer_size=target_pointer_size, target_byteorder=target_byteorder,
+            )
         features = {
             "has_btf": btf is not None,
             "has_btf_ext": btf_ext is not None,
             "has_core_relocations": bool(btf_ext and btf_ext.get("core_relocations")),
+            "has_core_relocation_resolution": core_relocation_resolution.get("resolved_count", 0) > 0,
+            "core_relocation_resolution_status": core_relocation_resolution.get("status"),
             "has_maps_section": ".maps" in section_blobs,
             "has_btf_map_definitions": any(item.get("definition_type_id") is not None for item in map_definitions.get("maps", [])),
             "has_inner_map_candidates": any(item.get("inner_map_candidates") for item in map_definitions.get("maps", [])),
@@ -1070,6 +1616,7 @@ class EBPFAnalyzer:
             "btf": btf,
             "btf_ext": btf_ext,
             "map_definitions": map_definitions,
+            "core_relocation_resolution": core_relocation_resolution,
             "execution_performed": False,
             "analysis_mode": "static_elf_instruction_btf_core_map_analysis",
         }
