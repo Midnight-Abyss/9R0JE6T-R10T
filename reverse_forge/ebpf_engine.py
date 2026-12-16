@@ -753,6 +753,8 @@ class EBPFAnalyzer:
         nodes = graph.get("nodes") or []
         nodes_by_id = {int(node.get("id", 0)): node for node in nodes if node.get("id")}
         diagnostics = []
+        if maps_blob is None:
+            diagnostics.append("BTF .maps DATASEC exists but ELF .maps section bytes are unavailable.")
         datasections = [
             node for node in nodes
             if node.get("kind") == "DATASEC" and node.get("name") == ".maps"
@@ -862,12 +864,11 @@ class EBPFAnalyzer:
                     "section_offset": int(entry.get("offset", 0)),
                     "section_size": int(entry.get("size", 0)),
                     "section_bounds_valid": (
-                        maps_blob is None
-                        or (
-                            int(entry.get("offset", 0)) <= len(maps_blob)
-                            and int(entry.get("size", 0)) <= len(maps_blob) - int(entry.get("offset", 0))
-                        )
+                        maps_blob is not None
+                        and int(entry.get("offset", 0)) <= len(maps_blob)
+                        and int(entry.get("size", 0)) <= len(maps_blob) - int(entry.get("offset", 0))
                     ),
+                    "section_data_present": maps_blob is not None,
                 }
                 if not base["section_bounds_valid"]:
                     diagnostics.append(f"BTF .maps entry {entry_index} exceeds the ELF .maps section bounds.")
