@@ -66,6 +66,20 @@ def test_pom_metadata_rejects_coordinate_mismatch():
         MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3", "https://repo.maven.apache.org/sample.pom")
 
 
+
+def test_known_maven_coordinate_uses_canonical_upstream_repository():
+    pom = b"""<project>
+      <groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.11.0</version>
+      <licenses><license><name>Apache License, Version 2.0</name></license></licenses>
+    </project>"""
+    result = MODULE.pom_metadata(
+        pom, "com.google.code.gson", "gson", "2.11.0",
+        "https://repo.maven.apache.org/gson.pom",
+    )
+    assert result["source_family_id"] == "https://github.com/google/gson"
+    assert result["repository"] == "https://github.com/google/gson"
+
+
 def test_class_member_excludes_module_package_and_multirelease_entries():
     selected = MODULE.class_member([
         "module-info.class",
