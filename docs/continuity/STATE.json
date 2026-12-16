@@ -4,17 +4,17 @@
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
   "active_branch": "main",
   "pull_request": {
-    "number": 74,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/74",
+    "number": 75,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/75",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
-    "note": "PR #74 fixes actual NUL-byte termination in BTF string lookup and eBPF license parsing; merged."
+    "merge_commit_sha": "67729cb0ec5153edcf5a0146c6429ae1df86bf5e",
+    "note": "PR #75 refreshed the state snapshot and next-action queue after PRs #67–#74."
   },
   "comparison_at_snapshot": {
     "base": "main",
-    "base_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
-    "head": "docs/continuity-post-ebpf-fix-20261216",
+    "base_sha": "67729cb0ec5153edcf5a0146c6429ae1df86bf5e",
+    "head": "docs/handoff-after-pr75-20261216",
     "head_sha": null,
     "ahead_by": null,
     "behind_by": 0,
@@ -172,26 +172,35 @@
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
-      "last_run": {
+      "previous_failed_run": {
         "run_id": 49753452839,
         "result": "failure",
-        "reason": "two eBPF BTF string parsing assertions failed on Python 3.10/3.11/3.12; 2030 passed, 19 skipped, 129 subtests per version",
+        "failed_tests": [
+          "test_btf_header_and_type_records_are_parsed",
+          "test_btf_ext_core_relocation_records_are_parsed"
+        ],
         "python_versions": [
           "3.10",
           "3.11",
           "3.12"
         ],
-        "rust_c": "success",
-        "native_builds": "success",
-        "host_binary_qualification": "success",
-        "windows_worker_containment": "success",
-        "release_evidence_provenance": "skipped"
+        "summary_per_version": "2030 passed, 2 failed, 19 skipped, 129 subtests"
       },
-      "status": "PR #74 fixes actual NUL termination in BTF and .license parsing. PR CI run 49755487805 and main push run 49755527159 are in progress; do not claim full CI passed until all jobs conclude."
+      "fix_pr": 74,
+      "fix_commit": "91dd7728938b279acc60ae00d4f7f585683a41cb",
+      "pr_run": {
+        "run_id": 49755487805,
+        "status": "in_progress"
+      },
+      "main_push_run": {
+        "run_id": 49755527159,
+        "status": "in_progress"
+      },
+      "status": "All non-regression matrix jobs have passed in both runs; Python 3.10/3.11/3.12 full regression suites still running. Await Release Evidence & Provenance before claiming success."
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49753452836,
+        "run_id": 49755527055,
         "result": "success",
         "platforms": {
           "linux_elf": "success",
@@ -199,7 +208,7 @@
           "windows_pe": "success"
         }
       },
-      "status": "ground-truth corpus passed on Linux ELF, macOS Mach-O and Windows PE."
+      "status": "post-PR74 main push ground-truth corpus passed Linux ELF, macOS Mach-O and Windows PE."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -225,7 +234,7 @@
       }
     },
     "ios_native_qualification": {
-      "last_run": {
+      "last_success": {
         "run_id": 49753452854,
         "result": "success",
         "device_static_library": "success",
@@ -235,7 +244,11 @@
         "swift_api_integration": "success",
         "artifact_upload": "success"
       },
-      "status": "fully qualified on iOS device and Simulator ARM64; simulator boot, XCFramework assembly, Swift API integration and artifact upload all passed."
+      "latest_main_push": {
+        "run_id": 49755527183,
+        "status": "in_progress"
+      },
+      "status": "Full device/Simulator ARM64 qualification passed in run 49753452854; a fresh post-PR74 main push run is still in progress."
     },
     "jvm_upstream_corpus": {
       "path": ".github/workflows/jvm-upstream-corpus.yml",
@@ -285,7 +298,7 @@
         "generated_fixtures_45x10": 10,
         "raw_em_bpf_objects_45x10": 3
       },
-      "status": "static decoding/BTF/CO-RE metadata implemented but partial and unqualified; parser NUL termination fix merged, CI validation pending.",
+      "status": "Static decoding/BTF/CO-RE metadata implemented but partial and unqualified; production NUL termination fix merged; CI validation pending.",
       "known_gaps": [
         "BTF type graph resolution",
         "modern BTF map definition and inner-map relationships",
@@ -294,7 +307,13 @@
         "ELF symbol resolution and BPF-to-BPF call graph",
         "broader opcode and program-type coverage",
         "three-family licensed upstream EM_BPF corpus"
-      ]
+      ],
+      "ci": {
+        "previous_main_run": 49753452839,
+        "pr_run": 49755487805,
+        "main_push_run": 49755527159,
+        "status": "in_progress"
+      }
     }
   },
   "cloud": {
@@ -308,7 +327,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated prototype with five typed evidence-qualified domains; iOS device/Simulator ARM64 qualification now passed; eBPF remains partial and unqualified; not production-ready; no formal TRL assigned. CI and sample counts do not establish TRL 8."
+    "interpretation": "early integrated prototype with five typed evidence-qualified domains; live alloy preview qualifies only in preview; iOS device/Simulator ARM64 qualification passed; eBPF remains partial and unqualified; not production-ready; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -332,7 +351,7 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 91dd7728938b279acc60ae00d4f7f585683a41cb includes PRs #67–#74. Live alloy preview workflow 49751035226 passed at 6/45 with 60/60 oracle agreements, 30 verified and 30 unknown-license records; remains preview-only. iOS device/Simulator qualification run 49753452854 and PE/ELF/Mach-O ground-truth run 49753452836 passed. Main CI run 49753452839 failed on two BTF string assertions; PR #74 fixes actual NUL termination in BTF and eBPF license parsing. PR CI 49755487805 and main push CI 49755527159 are still running. Typed ledger remains 222 rows / 5 of 45 qualified; eBPF has six unknown-license candidates from one family and is unqualified.",
+    "source_of_truth_note": "Main 67729cb0ec5153edcf5a0146c6429ae1df86bf5e includes PR #75 continuity refresh; PRs #67–#74 are merged. Live alloy preview run 49751035226 passed at 6/45 with 60/60 oracle agreements, 30 verified and 30 unknown-license records; preview-only. Ground-truth run 49755527055 passed PE/ELF/Mach-O. iOS run 49753452854 passed full device/Simulator ARM64 qualification; fresh main rerun 49755527183 remains in progress. Main CI 49753452839 failed two BTF string tests; PR #74 fixes actual NUL termination in BTF and .license parsing. PR CI 49755487805 and main push CI 49755527159 have all non-regression matrix jobs green; full Python 3.10/3.11/3.12 regression suites are still running. Typed ledger 222 rows / 5 of 45 qualified; eBPF remains unqualified.",
     "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": null,
@@ -441,6 +460,11 @@
       "number": 74,
       "merge_commit_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb",
       "topic": "fix BTF and eBPF license NUL termination"
+    },
+    {
+      "number": 75,
+      "merge_commit_sha": "67729cb0ec5153edcf5a0146c6429ae1df86bf5e",
+      "topic": "refresh Morrow state after PRs 67-74 and latest workflow evidence"
     }
   ],
   "candidate_sources": {
@@ -468,5 +492,5 @@
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
   "active_pull_requests": [],
-  "latest_verified_main_sha": "91dd7728938b279acc60ae00d4f7f585683a41cb"
+  "latest_verified_main_sha": "67729cb0ec5153edcf5a0146c6429ae1df86bf5e"
 }
