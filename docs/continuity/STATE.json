@@ -9,7 +9,7 @@
     "state": "open",
     "merged": false,
     "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
-    "note": "PR #93 merged; post-merge hardened CI, ground-truth corpus and iOS native qualification passed. PR #95 is the active open engineering change."
+    "note": "PR #95 includes the CO-RE ambiguity/truncation fix and continuity updates; head SHA will be refreshed after documentation commits. CI, ground-truth and iOS validation are pending."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -539,7 +539,7 @@
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
     "source_of_truth_note": "Main 5232a162f86456e881eaee1afa8097498ddddb64 includes PR #93 and documentation reconciliation. PR #93 merge commit e4d362b243ce72d2402638c47ec4a0e51d7a58b7 passed hardened CI run 49856111341 (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, packaging, Rust/C, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. Ground-truth runs 49856111390 and 49857324488 passed; iOS run 49857324403 passed. PR #95 adds fail-closed ambiguity/truncation handling; CI/ground-truth/iOS are in progress.",
-    "latest_handoff_commit": "pending PR #95 documentation commit"
+    "latest_handoff_commit": "8a237ea437325c4ec7dee8a0589236166cbbb772"
   },
   "follow_up_pull_request": null,
   "merged_pull_requests": [
@@ -734,7 +734,7 @@
       "title": "Fail closed on ambiguous and truncated CO-RE type matching",
       "url": "https://github.com/Midnight-Abyss/Morrow/pull/95",
       "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
-      "status": "ci_in_progress"
+      "status": "validation_pending_after_continuity_updates"
     }
   ],
   "latest_verified_main_sha": "5232a162f86456e881eaee1afa8097498ddddb64",
