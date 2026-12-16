@@ -1,0 +1,71 @@
+import importlib.util
+import pathlib
+
+import pytest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "acquire_maven_jvm_corpus", ROOT / "scripts" / "acquire_maven_jvm_corpus.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def test_pom_metadata_requires_apache_license_and_source_family():
+    pom = b"""<project>
+      <groupId>com.example</groupId><artifactId>sample</artifactId><version>1.2.3</version>
+      <licenses><license><name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
+      <scm><url>https://github.com/example/sample</url></scm>
+    </project>"""
+    result = MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+    assert result["coordinate"] == "com.example:sample:1.2.3"
+    assert result["source_family_id"] == "https://github.com/example/sample"
+    assert result["licenses"][0]["spdx"] == "Apache-2.0"
+
+
+def test_pom_metadata_rejects_unknown_license():
+    pom = b"""<project>
+      <groupId>com.example</groupId><artifactId>sample</artifactId><version>1.2.3</version>
+      <licenses><license><name>Unknown License</name></license></licenses>
+      <scm><url>https://github.com/example/sample</url></scm>
+    </project>"""
+    with pytest.raises(RuntimeError, match="no verified Apache-2.0"):
+        MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+
+
+def test_pom_metadata_rejects_coordinate_mismatch():
+    pom = b"""<project>
+      <groupId>com.example</groupId><artifactId>other</artifactId><version>1.2.3</version>
+      <licenses><license><name>Apache License, Version 2.0</name></license></licenses>
+      <scm><url>https://github.com/example/sample</url></scm>
+    </project>"""
+    with pytest.raises(RuntimeError, match="coordinates mismatch"):
+        MODULE.pom_metadata(pom, "com.example", "sample", "1.2.3")
+
+
+def test_class_member_excludes_module_package_and_multirelease_entries():
+    selected = MODULE.class_member([
+        "module-info.class",
+        "package-info.class",
+        "META-INF/versions/17/com/example/Versioned.class",
+        "com/example/Thing.class",
+        "../escape.class",
+    ])
+    assert selected == "com/example/Thing.class"
+
+
+def test_evidence_records_preserve_parent_lineage():
+    item = MODULE.make_evidence(
+        "class:sample", "upstream_binary", "a" * 64,
+        "https://repo.maven.apache.org/sample.jar", "com.example:sample:1.0",
+        "https://github.com/example/sample", "Apache-2.0", "2026-12-16T00:00:00Z",
+        "1234567890abcdef", "JVMClassAnalyzer", "Morrow",
+        "javap", "21", "class identity agrees",
+        {"name": "Thing.class", "size_bytes": 10, "format": "JVM Class", "architecture": "JVM"},
+        "https://github.com/example/sample", ["jar:sample"],
+    )
+    assert item["lineage"]["parent_evidence_ids"] == ["jar:sample"]
+    assert item["license"]["status"] == "verified"
+    assert item["analysis_runs"][0]["morrow_commit"] == "1234567890abcdef"
