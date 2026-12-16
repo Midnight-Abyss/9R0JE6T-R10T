@@ -1,6 +1,6 @@
 # Morrow 45-capability / 10-evidence-unit coverage
 
-Snapshot: 2026-12-15. Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 483 evidence units; all 45 capabilities now meet the ten-evidence-unit target.
+Snapshot: 2026-12-16 (post-JVM upstream corpus import). Target: 45 capabilities × 10 domain-appropriate evidence units = 450. Ledger total: 533 evidence units; all 45 capabilities meet the ten-evidence-unit target.
 
 Evidence units are intentionally separated: downloaded upstream binaries, locally compiled binaries from pinned upstream source, generated binary fixtures, live observational/materials records, and synthetic formal vectors. Compiled-source outputs are not mislabeled as downloaded upstream binaries; a generated fixture is not an upstream binary; a scientific record is not an executable; none is a vulnerability label.
 
@@ -19,8 +19,8 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 | xex | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
 | static_archive | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
 | shared_library | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| jvm_class | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
-| jvm_jar | 0 | 0 | 10 | 0 | 0 | 10/10 | target_met |
+| jvm_class | 10 | 0 | 10 | 0 | 0 | 20/10 | target_met |
+| jvm_jar | 10 | 0 | 10 | 0 | 0 | 20/10 | target_met |
 | dotnet | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
 | wasm | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
 | apk_dex | 10 | 0 | 0 | 0 | 0 | 10/10 | target_met |
@@ -51,6 +51,19 @@ Evidence units are intentionally separated: downloaded upstream binaries, locall
 | binary_compounds | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
 | binary_alloys | 0 | 0 | 0 | 10 | 0 | 10/10 | target_met |
 | binary_options | 0 | 0 | 0 | 0 | 10 | 10/10 | target_met |
+
+## JVM upstream corpus checkpoint (2026-12-16)
+
+The JVM corpus is now imported into the typed evidence ledger. Ten Apache-2.0 licensed Maven Central JARs and ten representative classfiles were acquired from ten canonical upstream source repositories. Morrow's JARAnalyzer and JVMClassAnalyzer completed all 20 static analyses; Python `zipfile` and `javap -verbose` independently agreed for all 20 samples. No class was loaded or executed.
+
+- Corpus manifest: `training_data/manifests/jvm_upstream_corpus.json`.
+- Acquisition and preview audit: workflow run `49748400025`; import workflow run `49748843121`.
+- Analyzer revision: `e7096601b1c5759854d8e9af75e5b43f608ed65c`.
+- Typed ledger: 222 rows; 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR).
+- 45×10 aggregate evidence ledger: 533 units. The JVM rows now contain 10 upstream samples plus 10 separately counted generated fixtures each.
+
+This improves upstream corpus breadth; it does not create vulnerability labels, establish fine-tuning readiness, or qualify Morrow for a formal TRL.
+
 ## Remaining below-target capabilities
 
 None. All 45 capability entries have at least ten domain-appropriate evidence units. This is an evidence-count gate only; it does not establish production qualification, ten independent upstream binaries per format, or vulnerability-label quality.
@@ -58,7 +71,8 @@ None. All 45 capability entries have at least ten domain-appropriate evidence un
 ## Quality gaps despite reaching ten
 
 - XBE has three downloaded upstream candidates (two parsed; one malformed) plus ten locally compiled binaries from pinned NXDK source; all ten compiled outputs parse successfully. Ten generated fixtures remain separate. S-record has 17 pinned upstream candidates across nine repositories; 12 parse successfully and five are retained as negative cases.
-- Universal Mach-O, COFF, COM, archives, shared libraries, JVM class/JAR, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
+- JVM class and JAR now each have ten Apache-2.0 licensed upstream artifacts from ten independent source repositories, with Morrow parser results and independent `javap` / ZIP-oracle agreement. The pinned evidence is in `training_data/manifests/jvm_upstream_corpus.json`; generated fixtures remain separately counted. Advanced JVM variants (signed, modular, multi-release and newer classfile features) remain a follow-up.
+- Universal Mach-O, COFF, COM, archives, shared libraries, UF2, Intel HEX, DTB and PIC entries still rely heavily on generated fixtures rather than ten independent upstream samples. Raw firmware has eleven upstream candidates; eBPF has three.
 - Live stars, pulsars, alloys and compounds are ten-record source refreshes; earlier snapshots are not added to the count until record-level deduplication is performed.
 - Binary options, binary arithmetic, relations and trees are synthetic vectors, not live market or observational feeds.
 - Kernel modules now have ten evidence units (3 upstream candidates plus 7 synthetic module-shaped fixtures); the fixtures are not claimed loadable. Core dumps now have ten evidence units: seven upstream dump candidates plus three synthetic ELF ET_CORE fixtures. Windows minidump semantics and register-payload decoding remain incomplete. a.out (3), NE (2) and LE/LX (5) now reach ten evidence units using generated fixtures; their upstream sample counts remain below ten and independent qualification is still required.
