@@ -1,0 +1,1532 @@
+{
+  "analysis_revision": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+  "artifacts": [
+    {
+      "class_major_version": 52,
+      "class_member": "org/apache/commons/lang3/AnnotationUtils$1.class",
+      "class_name": "org/apache/commons/lang3/AnnotationUtils$1",
+      "class_sha256": "c6a52dbf0c43bfab4bc33295306f9fc277915faa01eae89ab365e65a42889612",
+      "class_size_bytes": 3325,
+      "coordinate": "org.apache.commons:commons-lang3:3.17.0",
+      "execution_performed": false,
+      "jar_class_count": 396,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "6ee731df5c8e5a2976a1ca023b6bb320ea8d3539fbe64c8a1d5cb765127c33b4",
+      "jar_size_bytes": 673587,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=org/apache/commons/lang3/AnnotationUtils$1; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "org.apache.commons:commons-lang3:3.17.0",
+          "file": "commons-lang3-3.17.0.pom",
+          "sha256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom"
+        },
+        {
+          "coordinate": "org.apache.commons:commons-parent:73",
+          "file": "parent-1-commons-parent-73.pom",
+          "sha256": "4ed44560b07f8448479dfd1e83a422ba4e83e60b36e51b2871ac502a6d5c1bea",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/73/commons-parent-73.pom"
+        },
+        {
+          "coordinate": "org.apache:apache:33",
+          "file": "parent-2-apache-33.pom",
+          "sha256": "d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom"
+        }
+      ],
+      "pom_repository": "https://gitbox.apache.org/repos/asf?p=commons-lang.git",
+      "pom_sha256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c",
+      "repository": "https://github.com/apache/commons-lang",
+      "source_family_id": "https://github.com/apache/commons-lang"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "org/apache/commons/io/ByteOrderMark.class",
+      "class_name": "org/apache/commons/io/ByteOrderMark",
+      "class_sha256": "a0e20fcaa1b7f8978427099e7b8cd01ff96774a25f65e95a7ca3dbeada4d8830",
+      "class_size_bytes": 3372,
+      "coordinate": "commons-io:commons-io:2.18.0",
+      "execution_performed": false,
+      "jar_class_count": 371,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "f3ca0f8d63c40e23a56d54101c60d5edee136b42d84bfb85bc7963093109cf8b",
+      "jar_size_bytes": 538910,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=org/apache/commons/io/ByteOrderMark; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "commons-io:commons-io:2.18.0",
+          "file": "commons-io-2.18.0.pom",
+          "sha256": "63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca",
+          "url": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.pom"
+        },
+        {
+          "coordinate": "org.apache.commons:commons-parent:78",
+          "file": "parent-1-commons-parent-78.pom",
+          "sha256": "022d202e655edd04f2a10ecbe453d92977924d38380a4ca8c359f1817a80320e",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/78/commons-parent-78.pom"
+        },
+        {
+          "coordinate": "org.apache:apache:33",
+          "file": "parent-2-apache-33.pom",
+          "sha256": "d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom"
+        }
+      ],
+      "pom_repository": "https://gitbox.apache.org/repos/asf?p=commons-io.git",
+      "pom_sha256": "63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca",
+      "repository": "https://github.com/apache/commons-io",
+      "source_family_id": "https://github.com/apache/commons-io"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "org/apache/commons/collections4/ArrayStack.class",
+      "class_name": "org/apache/commons/collections4/ArrayStack",
+      "class_sha256": "7adf834d6a944144b7f89cd727947f184d87ec67eb874c1d25135b5d4cc519da",
+      "class_size_bytes": 2139,
+      "coordinate": "org.apache.commons:commons-collections4:4.4",
+      "execution_performed": false,
+      "jar_class_count": 524,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "1df8b9430b5c8ed143d7815e403e33ef5371b2400aadbe9bda0883762e0846d1",
+      "jar_size_bytes": 751914,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=org/apache/commons/collections4/ArrayStack; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "org.apache.commons:commons-collections4:4.4",
+          "file": "commons-collections4-4.4.pom",
+          "sha256": "271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.pom"
+        },
+        {
+          "coordinate": "org.apache.commons:commons-parent:48",
+          "file": "parent-1-commons-parent-48.pom",
+          "sha256": "1e1f7de9370a7b7901f128f1dacd1422be74e3f47f9558b0f79e04c0637ca0b4",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/48/commons-parent-48.pom"
+        },
+        {
+          "coordinate": "org.apache:apache:21",
+          "file": "parent-2-apache-21.pom",
+          "sha256": "af10c108da014f17cafac7b52b2b4b5a3a1c18265fa2af97a325d9143537b380",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/apache/21/apache-21.pom"
+        }
+      ],
+      "pom_repository": "https://git-wip-us.apache.org/repos/asf?p=commons-collections.git",
+      "pom_sha256": "271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d",
+      "repository": "https://github.com/apache/commons-collections",
+      "source_family_id": "https://github.com/apache/commons-collections"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "com/google/common/annotations/Beta.class",
+      "class_name": "com/google/common/annotations/Beta",
+      "class_sha256": "c1135ae2f4f8d9751a442f620459b508844b5b7d0933b0979f0493f240de78a1",
+      "class_size_bytes": 586,
+      "coordinate": "com.google.guava:guava:33.3.1-jre",
+      "execution_performed": false,
+      "jar_class_count": 2017,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "4bf0e2c5af8e4525c96e8fde17a4f7307f97f8478f11c4c8e35a0e3298ae4e90",
+      "jar_size_bytes": 3079289,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=com/google/common/annotations/Beta; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "com.google.guava:guava:33.3.1-jre",
+          "file": "guava-33.3.1-jre.pom",
+          "sha256": "313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193",
+          "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom"
+        },
+        {
+          "coordinate": "com.google.guava:guava-parent:33.3.1-jre",
+          "file": "parent-1-guava-parent-33.3.1-jre.pom",
+          "sha256": "55441db27e8869dfefe053059bdf478bdc7e95585642bf391f0023345fd56287",
+          "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.3.1-jre/guava-parent-33.3.1-jre.pom"
+        }
+      ],
+      "pom_repository": "https://github.com/google/guava",
+      "pom_sha256": "313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193",
+      "repository": "https://github.com/google/guava",
+      "source_family_id": "https://github.com/google/guava"
+    },
+    {
+      "class_major_version": 51,
+      "class_member": "com/google/gson/ExclusionStrategy.class",
+      "class_name": "com/google/gson/ExclusionStrategy",
+      "class_sha256": "7d2f4e4abda5cdd6ae690933ed60b6f825b1896daab21e72c554bb3a26d06fd4",
+      "class_size_bytes": 291,
+      "coordinate": "com.google.code.gson:gson:2.11.0",
+      "execution_performed": false,
+      "jar_class_count": 224,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+      "jar_size_bytes": 298435,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=com/google/gson/ExclusionStrategy; major_version=51",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "com.google.code.gson:gson:2.11.0",
+          "file": "gson-2.11.0.pom",
+          "sha256": "c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360",
+          "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom"
+        }
+      ],
+      "pom_repository": null,
+      "pom_sha256": "c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360",
+      "repository": "https://github.com/google/gson",
+      "source_family_id": "https://github.com/google/gson"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour.class",
+      "class_name": "com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour",
+      "class_sha256": "777362c6428d01bebc2636913bd0eba1f8354591940cc29821fc140968c0402f",
+      "class_size_bytes": 1372,
+      "coordinate": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+      "execution_performed": false,
+      "jar_class_count": 221,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "d8054ae7c0d1c2d2f55d28e46026ebe5892881f3fab5f439233184381c3b4a1f",
+      "jar_size_bytes": 597807,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+          "file": "jackson-core-2.18.2.pom",
+          "sha256": "e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de",
+          "url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.pom"
+        }
+      ],
+      "pom_repository": "https://github.com/FasterXML/jackson-core",
+      "pom_sha256": "e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de",
+      "repository": "https://github.com/FasterXML/jackson-core",
+      "source_family_id": "https://github.com/FasterXML/jackson-core"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "com/fasterxml/jackson/databind/AbstractTypeResolver.class",
+      "class_name": "com/fasterxml/jackson/databind/AbstractTypeResolver",
+      "class_sha256": "3f0c264e904291af93720b141f5d962af9b22fe12c3002ac8b4b94d9b04c002a",
+      "class_size_bytes": 1173,
+      "coordinate": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+      "execution_performed": false,
+      "jar_class_count": 790,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "4b364e6850dc89172fcf1d4dd26b8ff5488eda44ff4657e22dd265203dd5ab3c",
+      "jar_size_bytes": 1658755,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=com/fasterxml/jackson/databind/AbstractTypeResolver; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+          "file": "jackson-databind-2.18.2.pom",
+          "sha256": "493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d",
+          "url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.pom"
+        }
+      ],
+      "pom_repository": "https://github.com/FasterXML/jackson-databind",
+      "pom_sha256": "493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d",
+      "repository": "https://github.com/FasterXML/jackson-databind",
+      "source_family_id": "https://github.com/FasterXML/jackson-databind"
+    },
+    {
+      "class_major_version": 51,
+      "class_member": "org/yaml/snakeyaml/DumperOptions$FlowStyle.class",
+      "class_name": "org/yaml/snakeyaml/DumperOptions$FlowStyle",
+      "class_sha256": "cc4efc25a39002e1c1801296064c88039ce3cb65db37060806ff1bc0397931ab",
+      "class_size_bytes": 1751,
+      "coordinate": "org.yaml:snakeyaml:2.3",
+      "execution_performed": false,
+      "jar_class_count": 238,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+      "jar_size_bytes": 342152,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=org/yaml/snakeyaml/DumperOptions$FlowStyle; major_version=51",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "org.yaml:snakeyaml:2.3",
+          "file": "snakeyaml-2.3.pom",
+          "sha256": "0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f",
+          "url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom"
+        }
+      ],
+      "pom_repository": "https://bitbucket.org/snakeyaml/snakeyaml/src",
+      "pom_sha256": "0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f",
+      "repository": "https://bitbucket.org/snakeyaml/snakeyaml",
+      "source_family_id": "https://bitbucket.org/snakeyaml/snakeyaml"
+    },
+    {
+      "class_major_version": 49,
+      "class_member": "net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender.class",
+      "class_name": "net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender",
+      "class_sha256": "8bc560ad6d9a39462d438be95acafa921cfebf38831fd05aaa752e630328107e",
+      "class_size_bytes": 7612,
+      "coordinate": "net.bytebuddy:byte-buddy:1.15.11",
+      "execution_performed": false,
+      "jar_class_count": 5795,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "fa08998aae1e7bdae83bde0712c50e8444d71c0e0c196bb2247ade8d4ad0eb90",
+      "jar_size_bytes": 8469021,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender; major_version=49",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "net.bytebuddy:byte-buddy:1.15.11",
+          "file": "byte-buddy-1.15.11.pom",
+          "sha256": "205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae",
+          "url": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.pom"
+        },
+        {
+          "coordinate": "net.bytebuddy:byte-buddy-parent:1.15.11",
+          "file": "parent-1-byte-buddy-parent-1.15.11.pom",
+          "sha256": "8dc519d7a3e792112a7cd841eafbec4f00dbc633d085add20c45f0ab476ca496",
+          "url": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy-parent/1.15.11/byte-buddy-parent-1.15.11.pom"
+        }
+      ],
+      "pom_repository": null,
+      "pom_sha256": "205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae",
+      "repository": "https://github.com/raphw/byte-buddy",
+      "source_family_id": "https://github.com/raphw/byte-buddy"
+    },
+    {
+      "class_major_version": 52,
+      "class_member": "org/apache/logging/log4j/BridgeAware.class",
+      "class_name": "org/apache/logging/log4j/BridgeAware",
+      "class_sha256": "72c36b1579f5a969ac3dbe2515cf65c1f5f0c51bd38357e3461ce64cb25f5c85",
+      "class_size_bytes": 213,
+      "coordinate": "org.apache.logging.log4j:log4j-api:2.24.3",
+      "execution_performed": false,
+      "jar_class_count": 213,
+      "jar_crc_validation": "passed",
+      "jar_sha256": "5b4a0a0cd0e751ded431c162442bdbdd53328d1f8bb2bae5fc1bbeee0f66d80f",
+      "jar_size_bytes": 348513,
+      "license": "Apache-2.0",
+      "oracle": {
+        "details": "class=org/apache/logging/log4j/BridgeAware; major_version=52",
+        "oracle": "javap -verbose",
+        "oracle_version": "21.0.13.1",
+        "outcome": "agree"
+      },
+      "pom_chain": [
+        {
+          "coordinate": "org.apache.logging.log4j:log4j-api:2.24.3",
+          "file": "log4j-api-2.24.3.pom",
+          "sha256": "bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239",
+          "url": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.pom"
+        }
+      ],
+      "pom_repository": null,
+      "pom_sha256": "bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239",
+      "repository": "https://github.com/apache/logging-log4j2",
+      "source_family_id": "https://github.com/apache/logging-log4j2"
+    }
+  ],
+  "counts": {
+    "distinct_class_sha256": 10,
+    "distinct_jar_sha256": 10,
+    "distinct_source_families": 10,
+    "jvm_class_upstream_binary": 10,
+    "jvm_jar_upstream_binary": 10
+  },
+  "created_at_utc": "2026-12-16T07:57:03.743106+00:00",
+  "evidence": [
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "commons-lang3-3.17.0.jar",
+        "package_id": "org.apache.commons:commons-lang3:3.17.0",
+        "package_sha256": null,
+        "package_version": "3.17.0",
+        "size_bytes": 673587,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom",
+        "source_snapshot_sha256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:org.apache.commons:commons-lang3:3.17.0",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom sha256=351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/73/commons-parent-73.pom sha256=4ed44560b07f8448479dfd1e83a422ba4e83e60b36e51b2871ac502a6d5c1bea; https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom sha256=d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.commons:commons-lang3:3.17.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/apache/commons-lang"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=396; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "6ee731df5c8e5a2976a1ca023b6bb320ea8d3539fbe64c8a1d5cb765127c33b4",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-lang",
+        "revision_or_release": "3.17.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "org/apache/commons/lang3/AnnotationUtils$1.class",
+        "archive_name": "commons-lang3-3.17.0.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar",
+        "format": "JVM Class",
+        "member_path": "org/apache/commons/lang3/AnnotationUtils$1.class",
+        "name": "org/apache/commons/lang3/AnnotationUtils$1.class",
+        "package_id": "org.apache.commons:commons-lang3:3.17.0",
+        "package_sha256": "6ee731df5c8e5a2976a1ca023b6bb320ea8d3539fbe64c8a1d5cb765127c33b4",
+        "package_version": "3.17.0",
+        "size_bytes": 3325,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom",
+        "source_snapshot_sha256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:org.apache.commons:commons-lang3:3.17.0:org/apache/commons/lang3/AnnotationUtils$1.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.pom sha256=351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/73/commons-parent-73.pom sha256=4ed44560b07f8448479dfd1e83a422ba4e83e60b36e51b2871ac502a6d5c1bea; https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom sha256=d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.commons:commons-lang3:3.17.0",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:org.apache.commons:commons-lang3:3.17.0"
+        ],
+        "source_family_id": "https://github.com/apache/commons-lang"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=org/apache/commons/lang3/AnnotationUtils$1; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "c6a52dbf0c43bfab4bc33295306f9fc277915faa01eae89ab365e65a42889612",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-lang",
+        "revision_or_release": "3.17.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "commons-io-2.18.0.jar",
+        "package_id": "commons-io:commons-io:2.18.0",
+        "package_sha256": null,
+        "package_version": "2.18.0",
+        "size_bytes": 538910,
+        "source_path": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.pom",
+        "source_snapshot_sha256": "63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:commons-io:commons-io:2.18.0",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.pom sha256=63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/78/commons-parent-78.pom sha256=022d202e655edd04f2a10ecbe453d92977924d38380a4ca8c359f1817a80320e; https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom sha256=d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "commons-io:commons-io:2.18.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/apache/commons-io"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=371; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "f3ca0f8d63c40e23a56d54101c60d5edee136b42d84bfb85bc7963093109cf8b",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-io",
+        "revision_or_release": "2.18.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "org/apache/commons/io/ByteOrderMark.class",
+        "archive_name": "commons-io-2.18.0.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.jar",
+        "format": "JVM Class",
+        "member_path": "org/apache/commons/io/ByteOrderMark.class",
+        "name": "org/apache/commons/io/ByteOrderMark.class",
+        "package_id": "commons-io:commons-io:2.18.0",
+        "package_sha256": "f3ca0f8d63c40e23a56d54101c60d5edee136b42d84bfb85bc7963093109cf8b",
+        "package_version": "2.18.0",
+        "size_bytes": 3372,
+        "source_path": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.pom",
+        "source_snapshot_sha256": "63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:commons-io:commons-io:2.18.0:org/apache/commons/io/ByteOrderMark.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.pom sha256=63d96941eb44df9c90d2adb2ad8c3f699c2e065e707045c5daf713fca52bcfca; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/78/commons-parent-78.pom sha256=022d202e655edd04f2a10ecbe453d92977924d38380a4ca8c359f1817a80320e; https://repo.maven.apache.org/maven2/org/apache/apache/33/apache-33.pom sha256=d78bd8524c5f8380a190a6525686629a95dfe512df21111383a6d8c0923a4415; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "commons-io:commons-io:2.18.0",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:commons-io:commons-io:2.18.0"
+        ],
+        "source_family_id": "https://github.com/apache/commons-io"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=org/apache/commons/io/ByteOrderMark; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "a0e20fcaa1b7f8978427099e7b8cd01ff96774a25f65e95a7ca3dbeada4d8830",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-io",
+        "revision_or_release": "2.18.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/commons-io/commons-io/2.18.0/commons-io-2.18.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "commons-collections4-4.4.jar",
+        "package_id": "org.apache.commons:commons-collections4:4.4",
+        "package_sha256": null,
+        "package_version": "4.4",
+        "size_bytes": 751914,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.pom",
+        "source_snapshot_sha256": "271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:org.apache.commons:commons-collections4:4.4",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.pom sha256=271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/48/commons-parent-48.pom sha256=1e1f7de9370a7b7901f128f1dacd1422be74e3f47f9558b0f79e04c0637ca0b4; https://repo.maven.apache.org/maven2/org/apache/apache/21/apache-21.pom sha256=af10c108da014f17cafac7b52b2b4b5a3a1c18265fa2af97a325d9143537b380; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.commons:commons-collections4:4.4",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/apache/commons-collections"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=524; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "1df8b9430b5c8ed143d7815e403e33ef5371b2400aadbe9bda0883762e0846d1",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-collections",
+        "revision_or_release": "4.4",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "org/apache/commons/collections4/ArrayStack.class",
+        "archive_name": "commons-collections4-4.4.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.jar",
+        "format": "JVM Class",
+        "member_path": "org/apache/commons/collections4/ArrayStack.class",
+        "name": "org/apache/commons/collections4/ArrayStack.class",
+        "package_id": "org.apache.commons:commons-collections4:4.4",
+        "package_sha256": "1df8b9430b5c8ed143d7815e403e33ef5371b2400aadbe9bda0883762e0846d1",
+        "package_version": "4.4",
+        "size_bytes": 2139,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.pom",
+        "source_snapshot_sha256": "271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:org.apache.commons:commons-collections4:4.4:org/apache/commons/collections4/ArrayStack.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.pom sha256=271bd673839af46e73aff957e2918d4bf96f5ac4f6c6cf4d5be93fd1f1271c4d; https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/48/commons-parent-48.pom sha256=1e1f7de9370a7b7901f128f1dacd1422be74e3f47f9558b0f79e04c0637ca0b4; https://repo.maven.apache.org/maven2/org/apache/apache/21/apache-21.pom sha256=af10c108da014f17cafac7b52b2b4b5a3a1c18265fa2af97a325d9143537b380; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.commons:commons-collections4:4.4",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:org.apache.commons:commons-collections4:4.4"
+        ],
+        "source_family_id": "https://github.com/apache/commons-collections"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=org/apache/commons/collections4/ArrayStack; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "7adf834d6a944144b7f89cd727947f184d87ec67eb874c1d25135b5d4cc519da",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/commons-collections",
+        "revision_or_release": "4.4",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.4/commons-collections4-4.4.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "guava-33.3.1-jre.jar",
+        "package_id": "com.google.guava:guava:33.3.1-jre",
+        "package_sha256": null,
+        "package_version": "33.3.1-jre",
+        "size_bytes": 3079289,
+        "source_path": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom",
+        "source_snapshot_sha256": "313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:com.google.guava:guava:33.3.1-jre",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom sha256=313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193; https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.3.1-jre/guava-parent-33.3.1-jre.pom sha256=55441db27e8869dfefe053059bdf478bdc7e95585642bf391f0023345fd56287; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.google.guava:guava:33.3.1-jre",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/google/guava"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=2017; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "4bf0e2c5af8e4525c96e8fde17a4f7307f97f8478f11c4c8e35a0e3298ae4e90",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/google/guava",
+        "revision_or_release": "33.3.1-jre",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "com/google/common/annotations/Beta.class",
+        "archive_name": "guava-33.3.1-jre.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar",
+        "format": "JVM Class",
+        "member_path": "com/google/common/annotations/Beta.class",
+        "name": "com/google/common/annotations/Beta.class",
+        "package_id": "com.google.guava:guava:33.3.1-jre",
+        "package_sha256": "4bf0e2c5af8e4525c96e8fde17a4f7307f97f8478f11c4c8e35a0e3298ae4e90",
+        "package_version": "33.3.1-jre",
+        "size_bytes": 586,
+        "source_path": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom",
+        "source_snapshot_sha256": "313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:com.google.guava:guava:33.3.1-jre:com/google/common/annotations/Beta.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.pom sha256=313b67fc13eb3b0634eda715a1229971f5de9b8188bc280762815b83a275f193; https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.3.1-jre/guava-parent-33.3.1-jre.pom sha256=55441db27e8869dfefe053059bdf478bdc7e95585642bf391f0023345fd56287; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.google.guava:guava:33.3.1-jre",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:com.google.guava:guava:33.3.1-jre"
+        ],
+        "source_family_id": "https://github.com/google/guava"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=com/google/common/annotations/Beta; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "c1135ae2f4f8d9751a442f620459b508844b5b7d0933b0979f0493f240de78a1",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/google/guava",
+        "revision_or_release": "33.3.1-jre",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-jre/guava-33.3.1-jre.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "gson-2.11.0.jar",
+        "package_id": "com.google.code.gson:gson:2.11.0",
+        "package_sha256": null,
+        "package_version": "2.11.0",
+        "size_bytes": 298435,
+        "source_path": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom",
+        "source_snapshot_sha256": "c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:com.google.code.gson:gson:2.11.0",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom sha256=c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.google.code.gson:gson:2.11.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/google/gson"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=224; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/google/gson",
+        "revision_or_release": "2.11.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "com/google/gson/ExclusionStrategy.class",
+        "archive_name": "gson-2.11.0.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar",
+        "format": "JVM Class",
+        "member_path": "com/google/gson/ExclusionStrategy.class",
+        "name": "com/google/gson/ExclusionStrategy.class",
+        "package_id": "com.google.code.gson:gson:2.11.0",
+        "package_sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+        "package_version": "2.11.0",
+        "size_bytes": 291,
+        "source_path": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom",
+        "source_snapshot_sha256": "c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:com.google.code.gson:gson:2.11.0:com/google/gson/ExclusionStrategy.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom sha256=c0e547bea998888e6e25c5886a90e762272bc88b5275343dd2c05ded6ca2e360; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.google.code.gson:gson:2.11.0",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:com.google.code.gson:gson:2.11.0"
+        ],
+        "source_family_id": "https://github.com/google/gson"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=com/google/gson/ExclusionStrategy; major_version=51",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "7d2f4e4abda5cdd6ae690933ed60b6f825b1896daab21e72c554bb3a26d06fd4",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/google/gson",
+        "revision_or_release": "2.11.0",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "jackson-core-2.18.2.jar",
+        "package_id": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+        "package_sha256": null,
+        "package_version": "2.18.2",
+        "size_bytes": 597807,
+        "source_path": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.pom",
+        "source_snapshot_sha256": "e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:com.fasterxml.jackson.core:jackson-core:2.18.2",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.pom sha256=e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/FasterXML/jackson-core"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=221; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "d8054ae7c0d1c2d2f55d28e46026ebe5892881f3fab5f439233184381c3b4a1f",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/FasterXML/jackson-core",
+        "revision_or_release": "2.18.2",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour.class",
+        "archive_name": "jackson-core-2.18.2.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar",
+        "format": "JVM Class",
+        "member_path": "com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour.class",
+        "name": "com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour.class",
+        "package_id": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+        "package_sha256": "d8054ae7c0d1c2d2f55d28e46026ebe5892881f3fab5f439233184381c3b4a1f",
+        "package_version": "2.18.2",
+        "size_bytes": 1372,
+        "source_path": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.pom",
+        "source_snapshot_sha256": "e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:com.fasterxml.jackson.core:jackson-core:2.18.2:com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.pom sha256=e065b0039d21f4dfce46bd43104c7d76d5856bd732e2aa860cc5a4a270ed72de; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.fasterxml.jackson.core:jackson-core:2.18.2",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:com.fasterxml.jackson.core:jackson-core:2.18.2"
+        ],
+        "source_family_id": "https://github.com/FasterXML/jackson-core"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=com/fasterxml/jackson/core/Base64Variant$PaddingReadBehaviour; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "777362c6428d01bebc2636913bd0eba1f8354591940cc29821fc140968c0402f",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/FasterXML/jackson-core",
+        "revision_or_release": "2.18.2",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.2/jackson-core-2.18.2.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "jackson-databind-2.18.2.jar",
+        "package_id": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+        "package_sha256": null,
+        "package_version": "2.18.2",
+        "size_bytes": 1658755,
+        "source_path": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.pom",
+        "source_snapshot_sha256": "493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:com.fasterxml.jackson.core:jackson-databind:2.18.2",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.pom sha256=493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/FasterXML/jackson-databind"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=790; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "4b364e6850dc89172fcf1d4dd26b8ff5488eda44ff4657e22dd265203dd5ab3c",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/FasterXML/jackson-databind",
+        "revision_or_release": "2.18.2",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "com/fasterxml/jackson/databind/AbstractTypeResolver.class",
+        "archive_name": "jackson-databind-2.18.2.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar",
+        "format": "JVM Class",
+        "member_path": "com/fasterxml/jackson/databind/AbstractTypeResolver.class",
+        "name": "com/fasterxml/jackson/databind/AbstractTypeResolver.class",
+        "package_id": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+        "package_sha256": "4b364e6850dc89172fcf1d4dd26b8ff5488eda44ff4657e22dd265203dd5ab3c",
+        "package_version": "2.18.2",
+        "size_bytes": 1173,
+        "source_path": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.pom",
+        "source_snapshot_sha256": "493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:com.fasterxml.jackson.core:jackson-databind:2.18.2:com/fasterxml/jackson/databind/AbstractTypeResolver.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.pom sha256=493a3db6447b7a8ecbb3724234c6ce677d72db4b04f6ba008f0ebeaea7be5a9d; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "com.fasterxml.jackson.core:jackson-databind:2.18.2",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:com.fasterxml.jackson.core:jackson-databind:2.18.2"
+        ],
+        "source_family_id": "https://github.com/FasterXML/jackson-databind"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=com/fasterxml/jackson/databind/AbstractTypeResolver; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "3f0c264e904291af93720b141f5d962af9b22fe12c3002ac8b4b94d9b04c002a",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/FasterXML/jackson-databind",
+        "revision_or_release": "2.18.2",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.2/jackson-databind-2.18.2.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "snakeyaml-2.3.jar",
+        "package_id": "org.yaml:snakeyaml:2.3",
+        "package_sha256": null,
+        "package_version": "2.3",
+        "size_bytes": 342152,
+        "source_path": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom",
+        "source_snapshot_sha256": "0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:org.yaml:snakeyaml:2.3",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom sha256=0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.yaml:snakeyaml:2.3",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://bitbucket.org/snakeyaml/snakeyaml"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=238; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://bitbucket.org/snakeyaml/snakeyaml",
+        "revision_or_release": "2.3",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "org/yaml/snakeyaml/DumperOptions$FlowStyle.class",
+        "archive_name": "snakeyaml-2.3.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar",
+        "format": "JVM Class",
+        "member_path": "org/yaml/snakeyaml/DumperOptions$FlowStyle.class",
+        "name": "org/yaml/snakeyaml/DumperOptions$FlowStyle.class",
+        "package_id": "org.yaml:snakeyaml:2.3",
+        "package_sha256": "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+        "package_version": "2.3",
+        "size_bytes": 1751,
+        "source_path": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom",
+        "source_snapshot_sha256": "0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:org.yaml:snakeyaml:2.3:org/yaml/snakeyaml/DumperOptions$FlowStyle.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.pom sha256=0f5a265a06331b0049e352be32ca322de18b17f3d4dbb70635d40da692e3582f; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.yaml:snakeyaml:2.3",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:org.yaml:snakeyaml:2.3"
+        ],
+        "source_family_id": "https://bitbucket.org/snakeyaml/snakeyaml"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=org/yaml/snakeyaml/DumperOptions$FlowStyle; major_version=51",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "cc4efc25a39002e1c1801296064c88039ce3cb65db37060806ff1bc0397931ab",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://bitbucket.org/snakeyaml/snakeyaml",
+        "revision_or_release": "2.3",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "byte-buddy-1.15.11.jar",
+        "package_id": "net.bytebuddy:byte-buddy:1.15.11",
+        "package_sha256": null,
+        "package_version": "1.15.11",
+        "size_bytes": 8469021,
+        "source_path": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.pom",
+        "source_snapshot_sha256": "205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:net.bytebuddy:byte-buddy:1.15.11",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.pom sha256=205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae; https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy-parent/1.15.11/byte-buddy-parent-1.15.11.pom sha256=8dc519d7a3e792112a7cd841eafbec4f00dbc633d085add20c45f0ab476ca496; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "net.bytebuddy:byte-buddy:1.15.11",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/raphw/byte-buddy"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=5795; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "fa08998aae1e7bdae83bde0712c50e8444d71c0e0c196bb2247ade8d4ad0eb90",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/raphw/byte-buddy",
+        "revision_or_release": "1.15.11",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender.class",
+        "archive_name": "byte-buddy-1.15.11.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar",
+        "format": "JVM Class",
+        "member_path": "net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender.class",
+        "name": "net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender.class",
+        "package_id": "net.bytebuddy:byte-buddy:1.15.11",
+        "package_sha256": "fa08998aae1e7bdae83bde0712c50e8444d71c0e0c196bb2247ade8d4ad0eb90",
+        "package_version": "1.15.11",
+        "size_bytes": 7612,
+        "source_path": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.pom",
+        "source_snapshot_sha256": "205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:net.bytebuddy:byte-buddy:1.15.11:net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.pom sha256=205b8b254196717e81dad672bb869a719afc96df297f97d811effe1f43653dae; https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy-parent/1.15.11/byte-buddy-parent-1.15.11.pom sha256=8dc519d7a3e792112a7cd841eafbec4f00dbc633d085add20c45f0ab476ca496; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "net.bytebuddy:byte-buddy:1.15.11",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:net.bytebuddy:byte-buddy:1.15.11"
+        ],
+        "source_family_id": "https://github.com/raphw/byte-buddy"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=net/bytebuddy/ByteBuddy$EnumerationImplementation$InitializationAppender; major_version=49",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "8bc560ad6d9a39462d438be95acafa921cfebf38831fd05aaa752e630328107e",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/raphw/byte-buddy",
+        "revision_or_release": "1.15.11",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JARAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.jar",
+        "format": "JAR",
+        "member_path": null,
+        "name": "log4j-api-2.24.3.jar",
+        "package_id": "org.apache.logging.log4j:log4j-api:2.24.3",
+        "package_sha256": null,
+        "package_version": "2.24.3",
+        "size_bytes": 348513,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.pom",
+        "source_snapshot_sha256": "bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-jar:org.apache.logging.log4j:log4j-api:2.24.3",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.pom sha256=bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.logging.log4j:log4j-api:2.24.3",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/apache/logging-log4j2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class_count=213; crc=passed; zipfile_testzip=None",
+          "oracle": "Python stdlib zipfile",
+          "oracle_version": "3.12.16",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "5b4a0a0cd0e751ded431c162442bdbdd53328d1f8bb2bae5fc1bbeee0f66d80f",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/logging-log4j2",
+        "revision_or_release": "2.24.3",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.jar"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-16T07:57:03.743106+00:00",
+          "engine": "JVMClassAnalyzer",
+          "engine_version": "Morrow",
+          "morrow_commit": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "JVM bytecode",
+        "archive_member": "org/apache/logging/log4j/BridgeAware.class",
+        "archive_name": "log4j-api-2.24.3.jar",
+        "download_url": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.jar",
+        "format": "JVM Class",
+        "member_path": "org/apache/logging/log4j/BridgeAware.class",
+        "name": "org/apache/logging/log4j/BridgeAware.class",
+        "package_id": "org.apache.logging.log4j:log4j-api:2.24.3",
+        "package_sha256": "5b4a0a0cd0e751ded431c162442bdbdd53328d1f8bb2bae5fc1bbeee0f66d80f",
+        "package_version": "2.24.3",
+        "size_bytes": 213,
+        "source_path": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.pom",
+        "source_snapshot_sha256": "bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239"
+      },
+      "collected_at": "2026-12-16T07:57:03.743106+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "maven-jvm-class:org.apache.logging.log4j:log4j-api:2.24.3:org/apache/logging/log4j/BridgeAware.class",
+      "license": {
+        "identifier_or_basis": "Apache-2.0 declared in Maven POM inheritance chain: https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.pom sha256=bc05de33533a1259adbacbfcc826cd66376a2d9c4ee53fb836009f44a45b8239; canonical Apache-2.0 license SHA-256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "org.apache.logging.log4j:log4j-api:2.24.3",
+        "parent_evidence_ids": [
+          "maven-jvm-jar:org.apache.logging.log4j:log4j-api:2.24.3"
+        ],
+        "source_family_id": "https://github.com/apache/logging-log4j2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-16T07:57:03.743106+00:00",
+          "details": "class=org/apache/logging/log4j/BridgeAware; major_version=52",
+          "oracle": "javap -verbose",
+          "oracle_version": "21.0.13.1",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "72c36b1579f5a969ac3dbe2515cf65c1f5f0c51bd38357e3461ce64cb25f5c85",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/apache/logging-log4j2",
+        "revision_or_release": "2.24.3",
+        "toolchain": null,
+        "uri": "https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.24.3/log4j-api-2.24.3.jar"
+      }
+    }
+  ],
+  "license_evidence": {
+    "canonical_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "file": "licenses/Apache-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "spdx": "Apache-2.0"
+  },
+  "policy": "Static parsing only. No Java class is loaded or executed. POM license declarations and canonical Apache-2.0 text are retained as license evidence.",
+  "schema_version": "1.0",
+  "title": "Morrow licensed Maven Central JVM upstream corpus"
+}
