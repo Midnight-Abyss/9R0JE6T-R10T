@@ -106,3 +106,24 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** normalize VizieR Gaia Source values with whitespace stripping in the pandas oracle before comparing against canonical record IDs.
 - **Rationale:** the VizieR TSV pads numeric identifiers; the independent stdlib parser stripped them while pandas retained leading spaces, producing ten false disagreements in a 40-record live batch.
 - **Consequence:** regression test added; live run 49662433564 returned 40/40 independent oracle agreements. The earlier 30/40 batch remains rejected.
+
+## D-019 — Require source-family and chemistry-pair diversity for binary-alloy qualification
+- **Date:** 2026-12-16
+- **Status:** proposed in PR #61; acquisition validation pending
+- **Decision:** diversify the binary_alloys evidence floor across Zenodo experimental data, JARVIS-DFT 3D and OQMD; select ten stable metallic binary records from each computational source and exclude every element already represented in earlier source families, producing element-disjoint chemistry sets.
+- **Rationale:** ten rows from a single source family do not establish generalizable domain coverage. Element-disjoint selection reduces cross-source chemistry overlap and makes repeated chemical systems impossible across these selected batches. It does not replace provenance or source-family checks.
+- **Consequence:** qualify only after immutable/hash-pinned source snapshots, license attribution, independent parser oracles, three distinct source_family_id values and the 4/45 preview audit pass. The Zenodo batch contains ten records but only four distinct element pairs; never assume ten records imply ten distinct chemistry systems. The selected JARVIS/OQMD batches must each have ten mutually element-disjoint pairs.
+
+## D-010 — Live-data provenance uses the actual checked-out commit
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** live acquisition/qualification artifacts must record the exact commit checked out by the workflow, not a historical analyzer pin copied from the checked-in manifest.
+- **Rationale:** the JARVIS/OQMD support code was added after the old binary_alloys analyzer pin. Reusing that old pin would falsely claim that the newer code ran at the historical revision.
+- **Consequence:** the live workflow resolves the revision with git rev-parse HEAD. The preview merger may update a domain's analysis_revision only when that domain has no pre-existing evidence; if existing evidence would be invalidated, it fails closed and requires an explicit reanalysis/migration. The checked-in manifest remains untouched by preview workflows.
+
+## D-011 — Immutable source revisions include versioned Figshare DOIs and content-addressed API snapshots
+- **Date:** 2026-12-16
+- **Status:** active
+- **Decision:** accept a versioned Figshare DOI and api-snapshot-sha256 digest as immutable source revision identifiers, alongside Git commits, release tags, Zenodo DOIs and sha256 snapshots.
+- **Rationale:** both identifiers are immutable, verifiable source references; rejecting them incorrectly excluded JARVIS/OQMD despite their retained source snapshots and verified hashes.
+- **Consequence:** the auditor validates their exact syntax. This does not waive license verification, independent source-family identity, oracle agreement, analysis provenance or structure-level deduplication.

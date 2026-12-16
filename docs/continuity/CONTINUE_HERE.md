@@ -1,159 +1,80 @@
 # Morrow — Persistent Execution Handoff
 
 **Snapshot date:** 2026-12-16  
-**Repository:** `https://github.com/Midnight-Abyss/Morrow`  
-**Active follow-up branch:** `research/live-refresh-continuity-2-20261216`  
-**Latest merged research PR:** [#56 — Fix Gaia live-data acquisition orchestration](https://github.com/Midnight-Abyss/Morrow/pull/56)  
-**PR #56 merge commit:** `ba626d78c5276038023fe6157387d115dd453931`  
-**Current follow-up PR:** none at this snapshot; continuity/report updates are on `research/live-refresh-continuity-2-20261216`.  
-**Base branch:** `main`  
-**Status:** ongoing research / implementation; not release-ready; no formal TRL assigned.
+**Repository:** https://github.com/Midnight-Abyss/Morrow  
+**Active engineering branch:** research/alloy-source-validation-20261216  
+**Active draft PR:** [#61 — Validate three-family binary-alloy live acquisition](https://github.com/Midnight-Abyss/Morrow/pull/61)  
+**Second open draft PR:** [#62 — Windows worker broken-pipe classification](https://github.com/Midnight-Abyss/Morrow/pull/62)  
+**Latest known main SHA:** 5c622e043349a2822fa9fb78a9de179e7c89ee7f  
+**Status:** ongoing engineering and research. Not release-ready. No formal TRL assigned.
 
-> Mandatory fresh-session sequence: read root `CONTINUE_HERE.md`, `AGENTS.md`, this document, `STATE.json`, `NEXT_ACTIONS.md`, `DECISIONS.md`, `EXECUTION_LOG.md`, and `SESSION_START_PROMPT.md`. Refresh GitHub state before relying on any SHA, PR, workflow result or artifact count.
+> This handoff is a dated checkpoint, not a live status API. Refresh GitHub PR heads, main SHA, compare results, reviews and Actions before acting. Never rely on an earlier chat's mutable branch/run status.
 
-## 1. Startup protocol for a fresh session
+## 1. Mandatory fresh-session startup
 
-1. Confirm repository identity: `Midnight-Abyss/Morrow`. Do not assume a local path or reuse a checkout from another project.
-2. Read root `AGENTS.md` and all files in `docs/continuity/`.
-3. Refresh `main`, the active branch `research/live-tsv-test-fix-20261216`, and PR #55. PRs #50, #51, #53 and #54 are merged; do not assume their former branches still exist. Inspect PR #55 head/base SHA, reviews, checks and changed files.
-4. Compare the active branch with `main`; inspect the diff and status. Recalculate ahead/behind counts.
-5. Read `training_data/manifests/scope_evidence_v2.json`; recompute counts by `evidence_class` and read the manifest-pinned `analysis_revision`.
-6. Inspect latest Actions runs for the exact branch/PR head. A workflow file existing is not proof it ran; a run starting is not proof it passed. Inspect job logs and artifacts.
-7. Continue the highest-priority unblocked task in `NEXT_ACTIONS.md`. Avoid repeating completed work.
-8. At each checkpoint, update `STATE.json`, `NEXT_ACTIONS.md` if statuses change, and append a dated entry to `EXECUTION_LOG.md`.
+1. Confirm repository identity: Midnight-Abyss/Morrow. Do not confuse Morrow with the separate Reverse Forge project or use the unverified old AWS checkout path.
+2. Read root AGENTS.md and CONTINUE_HERE.md.
+3. Read docs/continuity/STATE.json, NEXT_ACTIONS.md, DECISIONS.md, EXECUTION_LOG.md and SESSION_START_PROMPT.md.
+4. Refresh main SHA and both PRs #61/#62. Fetch exact head SHAs, draft/state, reviews, review threads, changed files and compare ahead/behind. PR #61 was one commit behind main and reported mergeable=false at the last check; its continuity queue file was reconciled with main, but mergeability must be refreshed.
+5. Read training_data/manifests/scope_evidence_v2.json and recompute evidence-class counts. Last verified checked-in ledger: 45 domains, 202 rows: 140 upstream_binary, 10 compiled_upstream_source, 49 generated_fixture, 3 environment_sample.
+6. Inspect Actions on the exact latest PR head. A workflow file is not proof of a run; a run starting is not proof of success. Inspect all failed steps and download/inspect artifacts.
+7. Continue the top pending P0 item in NEXT_ACTIONS.md. Do not repeat successful acquisition, parser tests or CI jobs unless a newer commit invalidates their evidence.
+8. At each meaningful checkpoint, update STATE.json, NEXT_ACTIONS.md and this handoff; append to EXECUTION_LOG.md; record durable policy changes in DECISIONS.md.
 
-## 2. Identity and scope boundaries
+## 2. Current evidence and qualification
 
-- Product: Morrow, a local-first, offline-capable, evidence-driven reverse-engineering and binary-security research platform.
-- Repository: `Midnight-Abyss/Morrow`.
-- Active workstream: typed evidence ledger, 45-domain corpus qualification, live-domain acquisition, XEX2 static reanalysis, Assemblage ELF reanalysis, full CI and reproducible verification.
-- The user's broader mission is to discover security defects missed by ordinary analysis/audits—not to reproduce commercial products.
-- **Do not confuse Morrow with Reverse Forge.** Historical AWS path `/home/reforge/9R0JE6T-R10T` was not proven to be Morrow and must not be edited without repository identity verification.
-- Do not modify other forked/private projects or the separately excluded Morrow-related projects. Keep changes within this repository and its approved scope.
-- User has limited funds. Prefer GitHub-hosted CI and existing resources. No cloud VM restart/provisioning or paid service unless specifically approved.
+- Latest checked-in-manifest audit: run 49660573784, 3/45 qualified (PE, Mach-O, .NET CLR), 42 pending.
+- Checked-in manifest remains 202 rows; no live rows imported.
+- Fine-tuning is not ready: vulnerability labels are not adjudicated, no verified positive/negative ground truth exists, and split-lineage/leakage controls need further validation.
+- Do not combine upstream binaries, compiled-upstream artifacts, generated fixtures, malformed/adversarial fixtures, live datasets, formal vectors or environment samples into one undifferentiated sample count.
+- Unknown-license artifacts remain excluded from eligible real-world/training counts.
+- Do not infer TRL from test count, feature count or corpus size.
 
-## 3. Evidence and readiness snapshot
+## 3. PR #61 — live alloy acquisition
 
-The last directly fetched checked-in v2 manifest contained 45 domain records and 202 evidence rows:
-- 140 `upstream_binary`
-- 10 `compiled_upstream_source`
-- 49 `generated_fixture`
-- 3 `environment_sample`
+Last completed live refresh run: 49667389515.
 
-These are ledger rows, not all qualified, rehashed, license-cleared or analyzed at the same revision. The 70 added upstream candidates remain license-unknown and excluded from eligible real-world counts. Generated fixtures support parser regression only and cannot satisfy real-world acquisition gates.
+- Acquired 60 records: 30 alloy records (10 each Zenodo, JARVIS-DFT 3D, OQMD), plus 10 Gaia DR3 SB1, 10 ATNF PSRCAT and 10 PubChem.
+- Independent parser oracles: 60/60 agree, zero disagreements.
+- License status: 30 verified CC-BY-4.0 (the alloy sources); 30 unknown (Gaia/ATNF/PubChem).
+- Preview size: 262 rows. Artifact 16940850750, SHA-256 4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf.
+- The workflow failed at the final acceptance gate: it reported 3/45 qualified, not 4/45. Artifact inspection showed only ten Zenodo alloy records counted as eligible; the JARVIS Figshare DOI and OQMD api-snapshot-sha256 identifiers were rejected by the old immutable-revision validator. The same run falsely attributed analysis to historical commit 03e1a84..., although that historical code did not yet contain JARVIS/OQMD support.
 
-The latest verified checked-in-manifest audit was run `49660573784`: schema validation passed and the 202-row ledger reported **3/45 qualified domains** (PE, Mach-O and .NET CLR), 42 pending. PR #53 added a minimum of three independent source families to all 45 policies and requires `lineage.source_family_id` for real-world evidence. PR #54 removed a global workflow SHA override so the auditor correctly honors per-domain analyzer pins.
+Fixes now committed on PR #61 but not yet verified by a fresh workflow run:
 
-At that pinned revision:
-- 30 PE/Mach-O/.NET artifacts were re-downloaded, hash/size verified and re-analyzed; 50 independent oracle agreements.
-- 10 XEX2 artifacts were statically parsed; upstream SHA-1 checks agreed and `execution_performed=false`. They remain license-unknown and excluded from qualification.
-- No live dataset rows have yet been imported into the typed v2 ledger.
+- Auditor accepts versioned Figshare DOI and content-addressed OQMD API snapshot identifiers.
+- Live workflow records the actual checked-out commit using git rev-parse HEAD.
+- Preview merger advances an affected domain's analysis_revision only if that domain has no pre-existing evidence. It fails closed if the migration could invalidate existing evidence.
+- CSV oracle dispatch is based on CSV format rather than one exact filename.
+- Regression tests cover immutable source identifiers, preview pin migration, non-invalidation and CSV filename-independent dispatch.
 
-The prior live refresh run `49657601973` acquired 40 records and produced 40/40 independent parser agreements. Its 242-row preview's **4/45** result is superseded by the three-source-family policy: ten licensed alloy rows from one Zenodo family do not qualify. The next live refresh run on main (`49660573780`) failed in a regression-test fixture before acquisition. PR #55 fixes the fixture and its rerun (`49660751807`) is in progress. No live rows have been imported into the checked-in 202-row manifest.
+**Next acceptance:** rerun PR #61 on its latest head. Require 60 records, 60/60 oracle agreements, 30 verified licenses, 30 eligible alloy records across three independent source families, and 4/45 qualified in the preview audit. The checked-in manifest must remain unchanged; no automatic import. Inspect exact analysis revision and source snapshot hashes in the artifact.
 
-No formal TRL has been assigned. Repository activity, test counts and sample totals are not a substitute for system-level validation against acceptance criteria in a relevant environment.
+## 4. PR #62 — Windows worker containment
 
-Fine-tuning remains blocked: labels are not adjudicated, vulnerability-positive and verified-negative ground truth is absent, and split-lineage/leakage controls need further validation.
+PR #62 remains open/draft; do not merge without explicit user approval.
 
-## 4. Merged and active research work
+- CI run 49666452577: all required jobs passed, including Rust/C, clean wheel builds, Python 3.10/3.11/3.12 security/regression, native builds and Windows worker containment.
+- Ground-truth run 49666452591: Windows PE, Linux ELF and macOS Mach-O passed.
+- iOS qualification run 49666452604: passed.
+- Review the PR diff and final checks independently before any merge decision.
 
-PR #50 was merged on 2026-12-15 at `b191497b6732b98d03cb5212b889c424f4cbaddb`. It contributed:
-- typed evidence ledger and schema;
-- 70 additional pinned upstream candidates (60 previous candidates plus 10 XEX2);
-- 30 generated regression fixtures;
-- live scientific/materials dataset acquisition and qualification scripts/workflow;
-- XEX2 static reanalysis script, tests and workflow;
-- Assemblage ELF reanalysis workflow and audit changes;
-- readiness and evidence documentation.
+## 5. Outstanding blockers and operating constraints
 
-The PR description was not updated after the later audit/live-data findings. Treat this handoff and the execution log as the more recent checkpoint; a post-merge correction comment should also be present on PR #50.
+- Assemblage ELF: blocked. Hugging Face returned HTTP 404 for the pinned index at revision 75927b9d8627ec485e5a74022a0d41bfedcc05e7; HF_TOKEN was blank. Expected index SHA-256: d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6. User must add a read-scoped HF_TOKEN secret or authorize another authenticated retrieval path. Do not change the immutable revision or accept an unverified index.
+- Cloud: EC2 instance i-022093c0306a1e251 in ap-south-1 was last observed in stopping state; stopped status was not confirmed. No corpus rehash or benchmarks have been performed. Do not restart without explicit need and cost review.
+- Benchmarks: still pending; measure worker counts 1/2/4, cold/warm latency p50/p95, throughput, RSS, CPU, queue wait, failures and completeness, tied to exact commit/environment/corpus hashes.
+- No target binaries may be executed. Use bounded static analysis only.
+- No merge, deploy, force-push, delete, cloud restart/provisioning or paid service without explicit authorization.
+- User expects implementation and verification, not status-only planning. Keep work batched, but never inflate completion or claim an unverified workflow passed.
 
-PR #53 merged the source-family diversity policy. PR #54 merged workflow fixes for analyzer shell continuations and the scope auditor's per-domain revision pins. The current follow-up branch `research/live-tsv-test-fix-20261216` is in draft PR #55 and contains the final VizieR test-fixture escaping correction. Its live refresh run is in progress. The 202-row manifest remains unchanged.
+## 6. Immediate execution order
 
-## 5. Workflows and evidence semantics
+1. Refresh PR #61 current head and Actions. Verify the latest audit constants and merge-preview pin migration.
+2. If no workflow ran on the latest commit, determine why; do not treat prior run 49667389515 as a passing result.
+3. Fix any test/audit defects and rerun until the preview meets 4/45 without modifying the checked-in manifest.
+4. Resolve PR #61's one-commit divergence with main and confirm mergeability; do not merge.
+5. Review PR #62 and retain it as draft pending explicit approval.
+6. Return to the Assemblage ELF access blocker and then prioritize remaining domains with zero eligible upstream samples.
+7. Keep STATE, queue, decision register and log synchronized at every handoff.
 
-Relevant workflows:
-- `.github/workflows/live-domain-data-refresh.yml`
-- `.github/workflows/xex-corpus-reanalysis.yml`
-- `.github/workflows/assemblage-elf-reanalysis.yml`
-- `.github/workflows/scope-evidence-audit.yml`
-- `.github/workflows/ci.yml`
-
-**Live data:** run `49652593768` succeeded at acquisition, snapshot validation and evidence generation. Artifact `16931114838` contains 40 records, 10 per domain, with source snapshots and per-record SHA-256. It reports 20 oracle agreements, 10 disagreements (all Zenodo CSV due blank-header normalization), and 10 ATNF records with no independent parser oracle. The ten Zenodo rows are license-marked CC-BY-4.0 but cannot be qualified until the corrected oracle passes. Do not import the old disagreeing rows.
-
-**XEX2:** run `49652593746` succeeded: 10 requested, 10 completed, zero failed. Artifact `16932711573` reports analyzer revision `85e9a48e83dedf60c448eb2cf2f036573060813e`; all targets were statically parsed and none executed. SHA-1 checks matched the pinned upstream README. Sample-level licenses remain unknown.
-
-**PE/Mach-O/.NET:** run `49652593742` succeeded: 30/30 analyzed at the pinned revision with 50 independent oracle agreements. Artifact `16933990293`.
-
-**Scope audit:** run `49652594204` passed schema and qualification checks at 202 rows; 3/45 qualified. The auditor uses manifest-pinned `analysis_revision`, not mutable branch HEAD. Update that pin only when analyzer code changes; metadata-only ledger commits must not invalidate existing runs.
-
-**Assemblage ELF:** run `49652593730` failed retrieving `index.jsonl` from Hugging Face dataset `changliu8541/assemblage-rust`, including after pinning revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`. Expected index SHA-256 is `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. The job log showed `HF_TOKEN` blank. Do not count failed retrieval as analysis evidence. Verify dataset access and secret configuration; never expose token contents.
-
-**Full CI:** run `49652593821` had successful native, clean-package, host-binary and Windows containment jobs, but all Python 3.10/3.11/3.12 full-regression jobs failed collection because `zstandard` was not installed. A follow-up branch commit adds `zstandard>=0.23.0` to the CI test dependency install. Rerun the complete matrix; do not claim the failure fixed until verified.
-
-
-## 7. Latest verified execution checkpoint — 2026-12-16
-
-- **PR #53:** merged at `c850da79059ef63aad63ddd7c9aa078a7bce1ee4`; source-family diversity gate (minimum three families) is now mandatory.
-- **PR #54:** merged at `077993eaa57522cdf81532c263cfde940f2e45b6`; corrected per-domain audit pin handling and analyzer workflow shell continuations.
-- **PR #55:** open draft at `https://github.com/Midnight-Abyss/Morrow/pull/55`, branch `research/live-tsv-test-fix-20261216`, initial head `b97068d3f2daaad20c2fcdbbbabc8193be835210`. It fixes the VizieR no-data test fixture's double-escaped tabs/newlines.
-- **Scope audit:** run `49660573784` success, 202 rows, 3/45 qualified (PE, Mach-O, .NET CLR), 42 pending. Per-domain pins honored.
-- **PE/Mach-O/.NET:** run `49660573790` success, 30/30 analyzed, 50 oracle agreements, revision `077993eaa57522cdf81532c263cfde940f2e45b6`, artifact `16936992550`.
-- **XEX2:** run `49660573886` success, 10/10 static parses, no execution, SHA-1 checks agree, revision `077993eaa57522cdf81532c263cfde940f2e45b6`, artifact `16934934475`. Licenses remain unknown.
-- **Live refresh:** main run `49660573780` failed in a test fixture before acquisition. PR #55 rerun `49660751807` is in progress.
-- **Assemblage ELF:** run `49660573995` failed because the pinned Hugging Face `index.jsonl` returned HTTP 404; `HF_TOKEN` was blank. Artifact `16937530592`. No ELF analysis is counted.
-- **Full CI:** run `49660573749` was still running at last observation; PR #55 run `49660751816` queued.
-- **Ground truth:** run `49660573916` queued; PR #55 run `49660751841` queued.
-- **Critical policy:** the old live preview's 4/45 result is superseded. One source family cannot satisfy the three-family minimum. No live rows are imported; fine-tuning remains blocked.
-
-## 8. Engineering safety and trust rules
-
-Follow root `AGENTS.md`. Additional task-specific rules:
-- Never execute, load, emulate with side effects, or invoke target-controlled code from acquired binaries.
-- Treat archives, parsers, debug metadata, symbols, firmware, core dumps and network captures as hostile input.
-- Enforce input size, recursion, CPU, memory, output and cancellation budgets.
-- Keep provenance immutable: exact URL/path, repository, revision/release, byte size, SHA-256, license basis, build recipe/toolchain and lineage.
-- Unknown license means excluded from redistribution and training eligibility until reviewed. Do not equate public availability with permission to redistribute or train.
-- Do not silently reclassify synthetic fixtures as upstream artifacts.
-- Never weaken, skip or delete tests to obtain green CI. Declare/install optional test dependencies in the relevant job.
-- Distinguish parser acceptance, format identification, structural oracle agreement, vulnerability ground truth and security validation. They are not interchangeable.
-- Avoid mutable source refs such as `main`, `master`, `latest`; pin immutable commit/tag/release/snapshot identities.
-- Do not add heavyweight dependencies or runtime network requirements without a demonstrated need.
-
-## 7. Current known blockers
-
-1. The live-data refresh and preview audit passed: 40 records, 40 oracle agreements, 10 license-verified, 30 unknown; 4/45 qualified in the preview. The workflow has since gained an explicit acceptance gate; rerun once to validate that final gate. The preview remains uncommitted.
-2. ATNF PSRCAT now has an independent state-machine/regex parser and ten agreeing comparisons. Keep it license-unknown until terms are reviewed.
-3. Assemblage ELF index retrieval remains HTTP 404 at the pinned revision; `HF_TOKEN` was blank in the last run. Confirm access or select a verifiable immutable alternative.
-4. Full CI run `49657601888` was cancelled while the branch was receiving successive commits. `zstandard>=0.23.0` is now installed by CI; rerun the full Python 3.10/3.11/3.12 matrix after the branch stops changing.
-5. License review is unresolved for most new upstream binary candidates and 30 of the 40 live records.
-6. Cloud-side corpus SHA-256 reconciliation and execution benchmarks have not been performed. Historical AWS instance was requested to stop; last observed state was `stopping`, not confirmed stopped. Do not restart without need/authorization.
-7. Dataset lineage/split leakage checks and adjudicated vulnerability labels remain insufficient for fine-tuning.
-8. The broad architecture gap register is documentary, not a completed source-code audit. Do not represent it as one.
-
-## 8. Required reporting format
-
-For every substantial task, report:
-- **Objective** — exact target and scope.
-- **Reconnaissance** — files/modules/callers/inputs examined.
-- **Change** — paths and behavior altered.
-- **Verification** — exact command/workflow, commit SHA, test counts and logs.
-- **Evidence status** — upstream/compiled/generated/live/formal class; license status; hash verification; analysis revision; oracle status.
-- **Residual risk / blockers** — explicit and bounded.
-- **Next action** — one concrete resumable item.
-
-Never use vague progress percentages without a measurable denominator and acceptance criteria. Keep separate completion measures for implementation, tests, domain evidence qualification, security validation and operational readiness.
-
-## 9. Where to resume
-
-Follow `NEXT_ACTIONS.md` in priority order. The latest live refresh succeeded with 40 records and 40/40 parser agreements; its 242-row preview qualifies 3/45 under the three-source-family gate. Keep all live rows preview-only. Rerun full CI and Windows PE ground-truth; acquire two more independent alloy source families; continue the Assemblage ELF access investigation. Do not count failed retrievals as analysis.
-
-## 11. Latest Gaia oracle checkpoint — 2026-12-16
-
-- **PR #56:** still open draft at https://github.com/Midnight-Abyss/Morrow/pull/56. Latest observed code head before continuity updates: a9e2833afb302573088734b7c66d56044455ad21.
-- **Run 49661800712:** 40 records acquired; 30 independent parser agreements, 10 Gaia disagreements. Artifact 16936529130, SHA-256 e6b022f590d73d093c60ddeec2d25f04a314eac93f6a348bfbb524d7a6f9d5bd. Not accepted.
-- **Root cause:** Gaia Source IDs in VizieR TSV contain leading whitespace. The custom parser stripped it; pandas oracle did not, so ten valid records were incorrectly marked disagree.
-- **Fix in PR #56:** pandas oracle now strips the Source Series before comparing; a regression test uses a padded Gaia TSV row. The Gaia acquisition helper is now single-path and testable.
-- **Fresh run:** 49662433564 live refresh in progress; 49662433548 CI pending; 49662433300 ground-truth in progress. Refresh before relying on status.
-- **Current evidence status:** checked-in manifest 202 rows, 3/45 qualified under the three-source-family policy. No live records imported; no vulnerability labels; fine-tuning disabled.
-- **Next:** verify PR #56 focused tests and full live refresh. Require 40/40 oracle agreements and inspect the new artifact. Only then evaluate whether to update the preview; do not import rows automatically.

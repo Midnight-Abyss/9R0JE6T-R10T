@@ -226,8 +226,8 @@ def oqmd_binary_payload(row: dict) -> dict | None:
     return payload
 
 
-def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
-    """Acquire ten stable metallic binary entries from pinned JARVIS-DFT 3D Figshare v10."""
+def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_elements: set[str]) -> set[tuple[str, str]]:
+    """Acquire ten stable metallic binary entries with no element overlap against prior sources."""
     snapshot_name = "jarvis_dft_3d_v10.zip"
     raw = fetch(JARVIS_FIGSHARE_URL, snapshot_name, reject_markers=("Access denied", "File not found"))
     if len(raw) != JARVIS_FIGSHARE_BYTES or hashlib.md5(raw).hexdigest() != JARVIS_FIGSHARE_MD5:
@@ -245,20 +245,20 @@ def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_pairs: s
         if payload is None:
             continue
         pair = tuple(payload["elements"])
-        if pair in excluded_pairs:
+        if set(pair).intersection(excluded_elements):
             continue
         candidates.append((payload["ehull_eV_per_atom"], pair, payload))
     selected = []
-    seen_pairs = set(excluded_pairs)
+    seen_elements = set(excluded_elements)
     for _, pair, payload in sorted(candidates, key=lambda item: (item[0], item[1], item[2]["source_record_id"])):
-        if pair in seen_pairs:
+        if set(pair).intersection(seen_elements):
             continue
-        seen_pairs.add(pair)
+        seen_elements.update(pair)
         selected.append(payload)
         if len(selected) == 10:
             break
     if len(selected) != 10:
-        raise ValueError(f"jarvis_insufficient_distinct_metallic_binary_pairs:{len(selected)}")
+        raise ValueError(f"jarvis_insufficient_disjoint_metallic_binary_pairs:{len(selected)}")
     for payload in selected:
         add(
             "binary_alloys",
@@ -275,8 +275,8 @@ def collect_jarvis_binary_records(fetch, add, snapshots: dict, excluded_pairs: s
     return {tuple(payload["elements"]) for payload in selected}
 
 
-def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
-    """Acquire ten stable metallic binary entries from a hash-pinned OQMD REST response."""
+def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_elements: set[str]) -> set[tuple[str, str]]:
+    """Acquire ten stable metallic binary entries with no element overlap against prior sources."""
     snapshot_name = "oqmd_binary_metallic.json"
     raw = fetch(
         OQMD_QUERY_URL,
@@ -293,20 +293,20 @@ def collect_oqmd_binary_records(fetch, add, snapshots: dict, excluded_pairs: set
         if payload is None:
             continue
         pair = tuple(payload["elements"])
-        if pair in excluded_pairs:
+        if set(pair).intersection(excluded_elements):
             continue
         candidates.append((payload["stability_eV_per_atom"], pair, payload))
     selected = []
-    seen_pairs = set(excluded_pairs)
+    seen_elements = set(excluded_elements)
     for _, pair, payload in sorted(candidates, key=lambda item: (item[0], item[1], item[2]["source_record_id"])):
-        if pair in seen_pairs:
+        if set(pair).intersection(seen_elements):
             continue
-        seen_pairs.add(pair)
+        seen_elements.update(pair)
         selected.append(payload)
         if len(selected) == 10:
             break
     if len(selected) != 10:
-        raise ValueError(f"oqmd_insufficient_distinct_metallic_binary_pairs:{len(selected)}")
+        raise ValueError(f"oqmd_insufficient_disjoint_metallic_binary_pairs:{len(selected)}")
     source_revision = "api-snapshot-sha256:" + snapshots[snapshot_name]["sha256"]
     for payload in selected:
         add(

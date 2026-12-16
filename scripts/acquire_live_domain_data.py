@@ -184,14 +184,19 @@ for index, row in enumerate(alloy_rows[:10]):
         source_revision_or_release="10.5281/zenodo.7540840",
         source_family_id="zenodo:7540840:v1")
 
-# Add two independent computational sources. Select disjoint metallic element pairs
-# so identical chemical systems do not inflate cross-source family diversity.
-jarvis_pairs = collect_jarvis_binary_records(fetch, add, snapshots, used_alloy_pairs)
-used_alloy_pairs.update(jarvis_pairs)
-oqmd_pairs = collect_oqmd_binary_records(fetch, add, snapshots, used_alloy_pairs)
-used_alloy_pairs.update(oqmd_pairs)
-if len(used_alloy_pairs) < 30:
-    raise RuntimeError(f"alloy_source_pair_diversity_incomplete:{len(used_alloy_pairs)}")
+# Add two independent computational sources. Keep element sets disjoint across
+# Zenodo, JARVIS and OQMD to reduce overlap in the selected chemical systems.
+zenodo_pairs = set(used_alloy_pairs)
+zenodo_elements = set().union(*(set(pair) for pair in zenodo_pairs)) if zenodo_pairs else set()
+jarvis_pairs = collect_jarvis_binary_records(fetch, add, snapshots, zenodo_elements)
+jarvis_elements = set().union(*(set(pair) for pair in jarvis_pairs)) if jarvis_pairs else set()
+if len(jarvis_pairs) != 10 or jarvis_elements.intersection(zenodo_elements):
+    raise RuntimeError("jarvis_source_element_diversity_incomplete")
+oqmd_pairs = collect_oqmd_binary_records(fetch, add, snapshots, zenodo_elements | jarvis_elements)
+oqmd_elements = set().union(*(set(pair) for pair in oqmd_pairs)) if oqmd_pairs else set()
+if len(oqmd_pairs) != 10 or oqmd_elements.intersection(zenodo_elements | jarvis_elements):
+    raise RuntimeError("oqmd_source_element_diversity_incomplete")
+
 
 # PubChem PUG REST: ten named two-element compounds; retain exact returned formula and CID.
 compound_names = [

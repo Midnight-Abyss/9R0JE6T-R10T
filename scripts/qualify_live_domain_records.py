@@ -167,6 +167,29 @@ def oracle_checks_for(record: dict, manifest: dict, checked_at: str) -> list[dic
                 "checked_at": checked_at,
                 "details": f"OQMD entry {source_id} independently selected and normalized={agrees}",
             })
+        elif snapshot_name.lower().endswith(".csv"):
+            # CSV parser independence is format-based, not tied to one upstream filename.
+            # This supports renamed immutable snapshots while keeping non-CSV sources fail-closed.
+            try:
+                row_index = int(record["record_id"].rsplit("-", 1)[1]) - 1
+                csv_payload = parse_csv_payload(snapshot_path, row_index)
+                pandas_payload = pandas_csv_payload(snapshot_path, row_index)
+                agrees = csv_payload == record["payload"] == pandas_payload
+                checks.append({
+                    "oracle": "pandas.read_csv",
+                    "oracle_version": pd.__version__,
+                    "outcome": "agree" if agrees else "disagree",
+                    "checked_at": checked_at,
+                    "details": f"CSV snapshot {snapshot_name} row {row_index + 1}; independent stdlib and pandas payloads match={agrees}",
+                })
+            except (IndexError, ValueError) as exc:
+                checks.append({
+                    "oracle": "pandas.read_csv",
+                    "oracle_version": pd.__version__,
+                    "outcome": "inconclusive",
+                    "checked_at": checked_at,
+                    "details": f"CSV row identity could not be resolved: {type(exc).__name__}: {exc}",
+                })
         else:
             checks.append({
                 "oracle": "binary_alloy_source_dispatch",
@@ -259,6 +282,7 @@ def main() -> None:
 
     for record in records:
         domain = record["domain"]
+        snapshot_name = record["source_snapshot"]
         snapshot_sha = record["source_snapshot_sha256"]
         payload_bytes = canonical_payload(record["payload"])
         record_sha = sha256(payload_bytes)

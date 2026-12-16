@@ -91,6 +91,15 @@ class ScopeEvidenceAuditTests(unittest.TestCase):
         item["source"]["revision_or_release"] = "10.5281/zenodo.7540840"
         self.assertEqual(self.audit_doc()["ready_domains"], 1)
 
+    def test_immutable_figshare_and_api_snapshot_revisions_are_accepted(self):
+        item = sample()
+        item["source"]["revision_or_release"] = "10.6084/m9.figshare.6815699.v10"
+        self.doc["domains"][0]["evidence"] = [item]
+        self.assertEqual(self.audit_doc()["ready_domains"], 1)
+
+        item["source"]["revision_or_release"] = "api-snapshot-sha256:" + ("b" * 64)
+        self.assertEqual(self.audit_doc()["ready_domains"], 1)
+
     def test_mutable_branch_reference_does_not_count_as_real_world(self):
         item = sample()
         item["source"]["revision_or_release"] = "main"
