@@ -147,3 +147,14 @@ The eBPF capability remains partial and unqualified: six typed candidate records
 The live alloy preview passed on run `49751035226` (6/45 preview domains, 60/60 oracle agreements, 30 license-verified records, 30 unknown-license records, 20 structure-bearing records, three source families), but remains preview-only with no manifest import. Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. Full iOS device/Simulator ARM64 qualification passed on run `49753452854`; a fresh post-PR74 main rerun was still in progress.
 
 **Readiness conclusion unchanged:** no formal TRL is assigned. The platform is not production-ready, and none of these implementation or CI results establishes vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## PR #83 verification and PR #84 map semantics (2026-12-16)
+
+PR #83 BTF location metadata and canonical alias resolution passed full CI. PR run `49760430834` and post-merge main run `49760594313` each passed Python 3.10/3.11/3.12 with 2,043 passed, 19 skipped and 129 subtests per version. Main CI also passed Rust/C, native Linux/Windows/macOS x86_64/ARM64 builds, PE/ELF/Mach-O qualification, Windows worker containment and Release Evidence & Provenance. Ground-truth run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE. iOS run `49760593542` passed device/Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload.
+
+PR #84 is open and adds static BTF map extraction through DATASEC .maps -> VAR -> STRUCT, __uint configuration values, __type key/value types and sizes, __array inner-map candidates, and .maps section bounds validation. Its Morrow CI, ground-truth and iOS runs (`49762338690`, `49762338856`, `49762338551`) were still in progress at the latest checkpoint.
+
+The eBPF capability remains partial and unqualified: six typed candidate records have unknown licenses and come from one source family; zero eligible real-world and zero compiled-upstream samples. CO-RE relocation evaluation against target BTF, verifier-relevant dataflow and licensed multi-family corpus acquisition remain open.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. Full CI demonstrates repeatable software validation, not vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
