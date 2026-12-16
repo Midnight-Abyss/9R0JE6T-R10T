@@ -158,3 +158,14 @@ PR #83 CI run `49760430834` and post-merge main CI run `49760594313` were still 
 The eBPF capability remains partial and unqualified: six typed candidate records have unknown licenses and come from one source family; zero eligible real-world and zero compiled-upstream samples. BTF map/inner-map semantics, CO-RE resolution against target BTF, verifier-relevant dataflow and licensed multi-family corpus acquisition remain open.
 
 **Readiness conclusion unchanged:** no formal TRL is assigned. These parser capabilities and CI results do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. Fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.
+
+
+## PR #84 — BTF map definitions (2026-12-16)
+
+PR #84 is open and adds static extraction of modern BTF-described map definitions through DATASEC .maps -> VAR -> STRUCT. It decodes __uint pointer-to-array configuration values, __type key/value types and sizes, __array inner-map candidates, map type names, member offsets and DATASEC/ELF section bounds. Its HASH and ARRAY_OF_MAPS fixtures cover key/value metadata, max_entries, inner-map candidate extraction and section-bound mismatch.
+
+At the latest checkpoint, PR #84 Morrow CI run `49762338690` had all non-regression jobs green while Python 3.10/3.11/3.12 full suites were still running. Ground-truth run `49762338856` passed Linux ELF, macOS Mach-O and Windows PE. iOS run `49762338551` was in progress at Simulator boot.
+
+PR #83 and its post-merge main pipeline are fully verified: Python 3.10/3.11/3.12 each 2,043 passed, 19 skipped, 129 subtests; main also passed Rust/C, native Linux/Windows/macOS builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. iOS main run `49760593542` passed all stages.
+
+**Readiness conclusion unchanged:** no formal TRL is assigned. BTF map parsing and full CI do not establish vulnerability-discovery accuracy, kernel-verifier equivalence, sustained operation in a relevant environment or TRL 8. eBPF real-world evidence remains unqualified; fine-tuning remains blocked pending adjudicated positive/negative labels and leakage-resistant lineage splits.

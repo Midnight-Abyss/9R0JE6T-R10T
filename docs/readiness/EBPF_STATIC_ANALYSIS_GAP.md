@@ -44,6 +44,14 @@ It also resolves TYPEDEF, VOLATILE, CONST, RESTRICT and TYPE_TAG chains to termi
 PR #83 CI run 49760430834 and post-merge main CI run 49760594313 were still in progress at the latest checkpoint. All non-regression matrix jobs had passed; full Python suites remained pending. Do not mark this extension fully qualified until full CI and Release Evidence & Provenance pass.
 
 
+
+## BTF map definition extraction — PR #84 (open)
+
+PR #84 adds a static extractor for modern BTF-described maps. It follows BTF DATASEC .maps entries through VAR to STRUCT definitions; decodes __uint pointer-to-array fields such as type, max_entries, map_flags, pinning, numa_node and map_extra; resolves __type key/value types and sizes; and recognizes __array values arrays containing pointers to inner-map structs. It retains member bit offsets, variable linkage, section offsets/sizes and validates DATASEC bounds against ELF .maps bytes. Missing BTF, absent DATASEC, missing section bytes, truncated graph and unresolved structures produce explicit non-complete states.
+
+Tests cover HASH map definitions, key/value type sizes, max_entries, ARRAY_OF_MAPS inner-map candidates and section-size/bounds mismatch. PR #84 Morrow CI run 49762338690 had all non-regression jobs green and Python 3.10/3.11/3.12 full suites in progress; ground-truth run 49762338856 passed PE/ELF/Mach-O; iOS run 49762338551 was in progress at simulator boot. Do not mark this slice complete until all required CI passes.
+
+
 ## Remaining implementation gaps
 
 1. Resolve BTF type graphs fully, including typedef/qualifier chains, struct members, enums, VAR and DATASEC relationships.

@@ -1,3 +1,15 @@
+## 2026-12-16 — PR #83 fully verified; PR #84 map extraction under CI
+
+- **Main:** `e1371c86444202d019b206384a0b851599affe6b` (PR #85 continuity update merged). PR #84 remains open.
+- **PR #83 CI:** run `49760430834` passed all required PR jobs. Python 3.10, 3.11 and 3.12 each: 2,043 passed, 19 skipped, 129 subtests passed. Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O qualification and Windows containment passed.
+- **Post-merge main CI:** run `49760594313` passed all jobs, including Release Evidence & Provenance. Python 3.10/3.11/3.12 each: 2,043 passed, 19 skipped, 129 subtests passed.
+- **Ground truth:** run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** run `49760593542` passed device and Simulator ARM64 builds, simulator boot, XCFramework, Swift API integration and artifact upload.
+- **PR #84 implementation:** static BTF .maps DATASEC -> VAR -> STRUCT extraction; __uint pointer-to-array values for map type/max_entries/flags/pinning/NUMA/map_extra; __type key/value types and sizes; direct __array values arrays of pointers to inner-map structs; map type names; variable linkage/member offsets; DATASEC/ELF section bounds; explicit partial/unavailable states when BTF/section data is missing or truncated.
+- **PR #84 tests:** HASH map decoding, key/value sizes, max_entries, ARRAY_OF_MAPS inner-map candidate, and mismatched .maps section bounds. Morrow CI run `49762338690` had all non-regression jobs passed and Python 3.10/3.11/3.12 full suites in progress; ground-truth run `49762338856` passed; iOS run `49762338551` was in progress at Simulator boot.
+- **Evidence/readiness:** typed ledger remains 222 rows / 5 of 45 qualified; 45×10 aggregate 533 domain-appropriate units. Alloy preview remains unimported. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world samples, zero compiled-upstream samples. Fine-tuning remains disabled; no formal TRL assigned.
+- **Next:** verify PR #84; implement CO-RE resolution against pinned target BTF; acquire licensed upstream EM_BPF objects across three source families; resolve Assemblage ELF token gate; implement spglib-backed alloy identity; measure reproducible performance without cloud spend.
+
 ## 2026-12-16 — BTF location metadata and canonical alias resolution (PR #83)
 
 - **Main checkpoint:** `ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6`. PR #83 merged location metadata kinds 20–22 and canonical typedef/qualifier resolution.
