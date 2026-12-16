@@ -84,7 +84,7 @@ def child_text(node: ET.Element, name: str) -> str | None:
     return None
 
 
-def pom_metadata(pom: bytes, group: str, artifact: str, version: str) -> dict:
+def pom_metadata(pom: bytes, group: str, artifact: str, version: str, pom_url: str) -> dict:
     root = ET.fromstring(pom)
     values = {local_name(item.tag): item.text.strip() for item in list(root) if item.text and local_name(item.tag) in {"groupId", "artifactId", "version"}}
     parent = next((item for item in list(root) if local_name(item.tag) == "parent"), None)
@@ -105,10 +105,7 @@ def pom_metadata(pom: bytes, group: str, artifact: str, version: str) -> dict:
                 item = {local_name(child.tag): (child.text or "").strip() for child in list(license_node)}
                 license_name = item.get("name", "")
                 normalized = license_name.lower()
-                if "apache" in normalized and "2.0" in normalized:
-                    spdx = "Apache-2.0"
-                else:
-                    spdx = None
+                spdx = "Apache-2.0" if "apache" in normalized and "2.0" in normalized else None
                 licenses.append({
                     "name": license_name,
                     "url": item.get("url"),
@@ -120,22 +117,77 @@ def pom_metadata(pom: bytes, group: str, artifact: str, version: str) -> dict:
         elif name == "url":
             project_url = (node.text or "").strip() or None
 
-    scm_url = (scm_url or project_url or "").strip()
-    scm_url = re.sub(r"^scm:git:", "", scm_url)
-    if not scm_url:
-        raise RuntimeError(f"POM has no project/SCM URL: {group}:{artifact}:{version}")
-    if not any(item["spdx"] == "Apache-2.0" for item in licenses):
-        raise RuntimeError(f"no verified Apache-2.0 declaration in POM: {group}:{artifact}:{version}")
+    parent_coordinates = None
+    if parent is not None:
+        parent_coordinates = {
+            "group_id": child_text(parent, "groupId"),
+            "artifact_id": child_text(parent, "artifactId"),
+            "version": child_text(parent, "version"),
+        }
+        if not all(parent_coordinates.values()):
+            parent_coordinates = None
+
+    scm_url = re.sub(r"^scm:git:", "", (scm_url or "").strip()) or None
+    repository = scm_url or project_url
+    source_family_id = repository or f"maven-project:{group}:{artifact}"
     return {
         "group_id": group,
         "artifact_id": artifact,
         "version": version,
         "coordinate": f"{group}:{artifact}:{version}",
-        "source_family_id": scm_url.rstrip("/"),
-        "repository": scm_url.rstrip("/"),
+        "source_family_id": source_family_id.rstrip("/"),
+        "repository": repository,
         "project_url": project_url,
         "licenses": licenses,
+        "parent_coordinates": parent_coordinates,
+        "pom_url": pom_url,
+        "pom_sha256": sha256(pom),
     }
+
+
+def resolve_pom_metadata(pom: bytes, group: str, artifact: str, version: str, pom_url: str, output_dir: pathlib.Path) -> dict:
+    current_bytes = pom
+    current_group, current_artifact, current_version = group, artifact, version
+    current_url = pom_url
+    chain = []
+    child_metadata = None
+    inherited_licenses = []
+    for depth in range(6):
+        metadata = pom_metadata(current_bytes, current_group, current_artifact, current_version, current_url)
+        if child_metadata is None:
+            child_metadata = metadata
+        chain.append({
+            "coordinate": f"{current_group}:{current_artifact}:{current_version}",
+            "url": current_url,
+            "sha256": metadata["pom_sha256"],
+            "file": f"{current_artifact}-{current_version}.pom" if depth == 0 else f"parent-{depth}-{current_artifact}-{current_version}.pom",
+        })
+        if metadata["licenses"]:
+            inherited_licenses.extend(metadata["licenses"])
+        if any(item["spdx"] == "Apache-2.0" for item in inherited_licenses):
+            break
+        parent = metadata["parent_coordinates"]
+        if not parent:
+            break
+        current_group, current_artifact, current_version = parent["group_id"], parent["artifact_id"], parent["version"]
+        current_url = (
+            f"{MAVEN_BASE}/{current_group.replace('.', '/')}/{current_artifact}/"
+            f"{current_version}/{current_artifact}-{current_version}.pom"
+        )
+        current_bytes = fetch(current_url, MAX_POM_BYTES)
+    apache = next((item for item in inherited_licenses if item["spdx"] == "Apache-2.0"), None)
+    if apache is None:
+        raise RuntimeError(f"no verified Apache-2.0 declaration in POM inheritance chain: {group}:{artifact}:{version}")
+    if not child_metadata["repository"]:
+        child_metadata["repository"] = child_metadata["source_family_id"]
+    child_metadata["licenses"] = inherited_licenses
+    child_metadata["license"] = apache
+    child_metadata["pom_chain"] = chain
+    child_metadata["license_basis"] = (
+        "Apache-2.0 declared in Maven POM inheritance chain: "
+        + "; ".join(f"{item['url']} sha256={item['sha256']}" for item in chain)
+    )
+    return child_metadata
 
 
 def class_member(names: list[str]) -> str:
