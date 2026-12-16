@@ -141,8 +141,7 @@ JARVIS_FIGSHARE_DOI = "10.6084/m9.figshare.6815699.v10"
 JARVIS_FIGSHARE_MD5 = "fb3e1eb80339a70ff313af1c644c1777"
 JARVIS_FIGSHARE_BYTES = 40811489
 OQMD_QUERY_URL = (
-    "https://oqmd.org/oqmdapi/formationenergy?"
-    "&filter=ntypes%3D2%20AND%20stability%3C0.1"
+    "https://oqmd.org/oqmdapi/formationenergy?filter=ntypes%3D2%20AND%20stability%3C0.1"
     "&limit=1000&format=json&noduplicate=True&sort_by=stability&desc=False"
     "&fields=name%2Centry_id%2Cspacegroup%2Cntypes%2Cband_gap%2Cdelta_e%2Cstability%2Ccomposition_generic%2Cduplicate_entry_id%2Cunit_cell%2Csites%2Cnatoms"
 )
