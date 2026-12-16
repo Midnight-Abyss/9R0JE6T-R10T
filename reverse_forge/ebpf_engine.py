@@ -787,12 +787,15 @@ class EBPFAnalyzer:
             node = canonical_node(type_id)
             if node is None:
                 return {"type_id": type_id, "status": "target_not_emitted"}
-            return {
+            description = {
                 "type_id": node.get("id"),
                 "kind": node.get("kind"),
                 "name": node.get("name") or None,
                 "status": "resolved",
             }
+            if node.get("kind") in {"INT", "STRUCT", "UNION", "ENUM", "ENUM64", "FLOAT"}:
+                description["size_bytes"] = int(node.get("size_or_type", 0))
+            return description
 
         def describe_member(member: Dict):
             member_type_id = int(member.get("type_id", 0))
@@ -946,6 +949,14 @@ class EBPFAnalyzer:
                     "id": map_type_id,
                     "name": cls.BPF_MAP_TYPES.get(map_type_id, f"UNKNOWN_{map_type_id}"),
                 } if map_type_id is not None else None
+                key_type = fields.get("key", {}).get("pointee_type")
+                value_type = fields.get("value", {}).get("pointee_type")
+                key_size = numeric.get("key_size")
+                value_size = numeric.get("value_size")
+                if key_size is None and key_type is not None:
+                    key_size = key_type.get("size_bytes")
+                if value_size is None and value_type is not None:
+                    value_size = value_type.get("size_bytes")
                 map_record = {
                     **base,
                     "name": variable.get("name") or None,
@@ -954,13 +965,15 @@ class EBPFAnalyzer:
                     "definition_type_name": definition.get("name") or None,
                     "fields": fields,
                     "map_type": map_type,
+                    "key_type": key_type,
+                    "key_size": key_size,
+                    "value_type": value_type,
+                    "value_size": value_size,
                     "max_entries": numeric.get("max_entries"),
                     "map_flags": numeric.get("map_flags"),
                     "pinning": numeric.get("pinning"),
                     "numa_node": numeric.get("numa_node"),
                     "map_extra": numeric.get("map_extra"),
-                    "key_type": fields.get("key", {}).get("pointee_type"),
-                    "value_type": fields.get("value", {}).get("pointee_type"),
                     "inner_map_candidates": inner_map_candidates,
                     "status": "complete" if base["section_bounds_valid"] else "partial",
                 }
