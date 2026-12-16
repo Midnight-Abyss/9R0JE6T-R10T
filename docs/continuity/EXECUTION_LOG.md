@@ -1,3 +1,12 @@
+## 2026-12-16 — PR #93 CI passed; iOS qualification still running
+
+- **PR #93:** run `49848966703` completed successfully. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped, 129 subtests. Clean wheel/sdist checks, Rust/C, Linux/Windows/macOS native builds, PE/ELF/Mach-O real-binary qualification and Windows worker containment passed. Release Evidence & Provenance was skipped for pull_request events by workflow design.
+- **Ground truth:** run `49848966568` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** run `49848966514` passed device/Simulator static libraries, simulator boot, archive/ABI verification and XCFramework assembly; Swift API integration tests were still in progress at latest check, with artifact staging/upload pending.
+- **PR state:** PR #93 remains open at head `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`. No merge was performed. Post-merge main CI is therefore not available.
+- **Documentation:** updated the eBPF gap, TRL baseline, machine state, next-action queue, root and docs handoffs, session-start prompt and this append-only log on branch `docs/core-resolution-ci-checkpoint-20261216`. Documentation branch remains unmerged.
+- **Next:** complete iOS Swift API integration and artifact upload; obtain explicit merge authorization before merging PR #93; then verify post-merge main CI. Continue CO-RE differential validation against pinned bpftool/libbpf, followed by bounded abstract-state analysis and ELF symbol/call graph resolution.
+
 ## 2026-12-16 — CO-RE target-BTF resolver and CI correction checkpoint
 
 - **Main inspected:** `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`; PR #84, #91 and #92 are merged.
