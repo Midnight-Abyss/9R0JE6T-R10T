@@ -239,6 +239,12 @@ def test_btf_vlen_uses_all_24_bits():
     assert result["type_graph"]["edge_count"] == parameter_count + 1
 
 
+def test_btf_rejects_unknown_full_width_kind_values():
+    unknown_kind = struct.pack("<III", 0, 33 << 24, 0)
+    with pytest.raises(EBPFFormatError, match="unknown BTF type kind 33"):
+        E.parse_btf(_make_btf(unknown_kind, bytes([0])))
+
+
 def test_btf_rejects_invalid_magic_and_ranges():
     with pytest.raises(EBPFFormatError, match="invalid BTF magic"):
         E.parse_btf(b"\\x00" * 24)
