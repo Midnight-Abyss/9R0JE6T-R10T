@@ -803,6 +803,26 @@ class EBPFAnalyzer:
                     "declared_type_id": member_type_id,
                     "status": "target_not_emitted",
                 }
+            if declared.get("kind") == "ARRAY":
+                array = declared.get("details", {}).get("array") or {}
+                element_type_id = int(array.get("element_type_id", 0))
+                element = canonical_node(element_type_id)
+                descriptor = {
+                    "encoding": "array",
+                    "declared_type_id": member_type_id,
+                    "array_type_id": declared.get("id"),
+                    "value": int(array.get("element_count", 0)),
+                    "element_type": type_description(element_type_id),
+                    "array_element_kind": element.get("kind") if element else None,
+                    "array_element_type_id": element_type_id,
+                }
+                if element is not None and element.get("kind") == "PTR":
+                    element_pointee_id = reference_id(element, "pointee_type")
+                    element_pointee = canonical_node(element_pointee_id) if element_pointee_id is not None else None
+                    descriptor["array_element_pointee_type_id"] = element_pointee_id
+                    descriptor["array_element_pointee_kind"] = element_pointee.get("kind") if element_pointee else None
+                    descriptor["array_element_pointee_type"] = type_description(element_pointee_id) if element_pointee_id is not None else None
+                return descriptor
             if declared.get("kind") != "PTR":
                 return {
                     "encoding": "direct_type",
@@ -898,13 +918,23 @@ class EBPFAnalyzer:
                     field_name = member.get("name") or f"member_{member.get('name_offset', 0)}"
                     descriptor = describe_member(member)
                     fields[field_name] = descriptor
-                    if descriptor.get("pointee_kind") == "STRUCT" or descriptor.get("array_element_kind") == "STRUCT":
-                        if field_name in {"inner_map", "inner_map_def", "values"}:
-                            inner_map_candidates.append({
-                                "field": field_name,
-                                "type_id": descriptor.get("pointee_type_id") or descriptor.get("array_element_type_id"),
-                                "type": descriptor.get("pointee_type") or descriptor.get("element_type"),
-                            })
+                    inner_type_id = None
+                    inner_type = None
+                    if descriptor.get("pointee_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("pointee_type_id")
+                        inner_type = descriptor.get("pointee_type")
+                    elif descriptor.get("array_element_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("array_element_type_id")
+                        inner_type = descriptor.get("element_type")
+                    elif descriptor.get("array_element_pointee_kind") == "STRUCT":
+                        inner_type_id = descriptor.get("array_element_pointee_type_id")
+                        inner_type = descriptor.get("array_element_pointee_type")
+                    if inner_type_id is not None and field_name in {"inner_map", "inner_map_def", "values"}:
+                        inner_map_candidates.append({
+                            "field": field_name,
+                            "type_id": inner_type_id,
+                            "type": inner_type,
+                        })
 
                 numeric = {
                     field_name: descriptor.get("value")
