@@ -150,7 +150,7 @@ def test_branch_into_ld_imm64_continuation_is_reported():
 
 
 def test_btf_header_and_type_records_are_parsed():
-    strings = b"\\x00int\\x00"
+    strings = bytes([0]) + b"int" + bytes([0])
     header = struct.pack("<HBBIIIII", 0xEB9F, 1, 0, 24, 0, 16, 16, len(strings))
     int_type = struct.pack("<III", 1, 1 << 24, 4)
     result = E.parse_btf(header + int_type + strings)
@@ -168,7 +168,7 @@ def test_btf_rejects_invalid_magic_and_ranges():
 
 
 def test_btf_ext_core_relocation_records_are_parsed():
-    strings = b"\\x00prog\\x00field\\x00"
+    strings = bytes([0]) + b"prog" + bytes([0]) + b"field" + bytes([0])
     header = struct.pack("<HBBIIIIIII", 0xEB9F, 1, 0, 32, 0, 0, 0, 0, 0, 28)
     records = (
         struct.pack("<I", 16)
