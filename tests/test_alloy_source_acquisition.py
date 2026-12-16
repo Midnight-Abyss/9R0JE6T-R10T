@@ -59,9 +59,7 @@ class AlloySourceSelectionTests(unittest.TestCase):
         row = {
             "entry_id": 123, "name": "FeNi", "ntypes": 2, "stability": 0.01,
             "delta_e": -0.2, "band_gap": 0.0, "spacegroup": 225,
-            "composition_generic": "AB", "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
-            "sites": [{"element": "Fe", "abc": [0,0,0]}, {"element": "Ni", "abc": [0.5,0.5,0.5]}],
-            "duplicate_entry_id": 122,
+            "composition_generic": "AB", "duplicate_entry_id": 122,
         }
         payload = MODULE.oqmd_binary_payload(row)
         self.assertEqual(payload["source_record_id"], "123")
@@ -144,8 +142,6 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
                 "entry_id": index, "name": "".join(pair), "ntypes": 2,
                 "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
                 "spacegroup": 225, "composition_generic": "AB",
-                "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
-                "sites": [{"element": pair[0], "abc": [0,0,0]}, {"element": pair[1], "abc": [0.5,0.5,0.5]}],
                 "duplicate_entry_id": index,
             })
         payload = json.dumps({"data": rows}).encode()
@@ -156,12 +152,13 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
                 raw = payload
             else:
                 entry_id = int(filename.removeprefix("oqmd_structure_").removesuffix(".json"))
+                source_row = next(item for item in rows if item["entry_id"] == entry_id)
+                pair = MODULE.parse_binary_metal_pair(source_row["name"])
                 raw = json.dumps({"data": {"type": "structures", "id": str(entry_id), "attributes": {
                     "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
                     "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
-                    "species": [{"name": "Fe", "chemical_symbols": ["Fe"], "concentration": [1.0]},
-                                {"name": "Ni", "chemical_symbols": ["Ni"], "concentration": [1.0]}],
-                    "species_at_sites": ["Fe", "Ni"],
+                    "species": [{"name": element, "chemical_symbols": [element], "concentration": [1.0]} for element in pair],
+                    "species_at_sites": list(pair),
                 }}}).encode()
             snapshots[filename] = {"url": url, "sha256": hashlib.sha256(raw).hexdigest()}
             return raw
