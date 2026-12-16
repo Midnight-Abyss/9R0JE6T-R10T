@@ -34,8 +34,8 @@
   - Analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
 - The preview gate did not mutate the checked-in manifest. Live rows imported: zero.
 - Main ground-truth run `49741179550`: Windows PE, Linux ELF and macOS Mach-O compiled corpora passed.
-- Main CI run `49741179530`: Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary qualification and Windows containment passed. Release evidence/provenance was still in progress at last poll.
-- Main iOS run `49741179540`: device and simulator static libraries built; simulator boot and integration remained in progress at last poll.
+- Main CI run `49741179530` completed successfully: Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary qualification, Windows containment and Release Evidence & Provenance all passed.
+- Main iOS run `49741179540` is incomplete: device and simulator static libraries built, but simulator boot was cancelled; XCFramework, Swift integration and artifact upload were skipped. Job `153230075026` still appeared active, and GitHub rejected rerun while the containing run was active.
 - Fine-tuning remains disabled. No adjudicated vulnerability-positive/verified-negative ground truth exists.
 - No formal TRL is assigned.
 
@@ -50,7 +50,7 @@
 
 ## 4. Outstanding work and blockers
 
-1. Finish the main CI release-evidence/provenance job and iOS Simulator integration. Refresh runs `49741179530` and `49741179540`.
+1. Resolve/retry iOS run `49741179540` after its containing job leaves the active state. Simulator boot was cancelled; XCFramework and Swift integration did not run. Main CI `49741179530` is fully green.
 2. Assemblage ELF remains blocked: the pinned Hugging Face index retrieval previously returned HTTP 404 at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; `HF_TOKEN` was blank. Expected index SHA-256: `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`. Add a read-scoped Actions secret or obtain explicit authorization for another authenticated retrieval path. Do not change the pinned revision or accept an unverified index.
 3. Complete lineage-aware structure deduplication for alloy records; disjoint element pairs are only a first-line guard.
 4. Build the adjudicated vulnerability label taxonomy, independent positive/negative oracle suite, negative controls and lineage-aware split/leakage checks before fine-tuning.
