@@ -81,6 +81,7 @@ class EBPFAnalyzer:
     MAX_BTF_TYPES = 1_000_000
     MAX_BTF_EXT_RECORDS = 1_000_000
     MAX_BTF_GRAPH_NODES = 50_000
+    MAX_BTF_GRAPH_ITEMS = 50_000
     MAX_BTF_GRAPH_EDGES = 200_000
 
     @staticmethod
@@ -320,6 +321,7 @@ class EBPFAnalyzer:
         named_types = []
         graph_nodes = []
         all_references = []
+        graph_details_truncated = False
         cursor = type_start
         type_id = 1
         linkage_names = {0: "static", 1: "global", 2: "extern"}
@@ -328,7 +330,7 @@ class EBPFAnalyzer:
             if type_id > cls.MAX_BTF_TYPES or cursor + 12 > type_end:
                 raise EBPFFormatError("BTF type count/record exceeds supported bounds")
             name_off, info, size_or_type = struct.unpack_from(prefix + "III", data, cursor)
-            kind = (info >> 24) & 0x1F
+            kind = (info >> 24) & 0x7F
             vlen = info & 0x00FFFFFF
             kind_flag = bool(info & 0x80000000)
             extra_sizes = {
@@ -355,11 +357,13 @@ class EBPFAnalyzer:
 
             details = {}
             references = []
+            emit_node = type_id <= cls.MAX_BTF_GRAPH_NODES
 
             def add_reference(role: str, referenced_type_id: int) -> None:
                 if len(all_references) >= cls.MAX_BTF_GRAPH_EDGES:
                     raise EBPFFormatError("BTF type reference budget exceeded")
-                references.append({"role": role, "type_id": referenced_type_id})
+                if emit_node:
+                    references.append({"role": role, "type_id": referenced_type_id})
                 all_references.append(referenced_type_id)
 
             extra_cursor = cursor + 12
@@ -376,13 +380,15 @@ class EBPFAnalyzer:
             elif kind == 2:  # PTR
                 add_reference("pointee_type", size_or_type)
             elif kind == 7:  # FWD
-                details["forward_declaration_kind"] = "union" if kind_flag else "struct"
+                if emit_node:
+                    details["forward_declaration_kind"] = "union" if kind_flag else "struct"
             elif kind == 3:  # ARRAY
                 element_type, index_type, element_count = struct.unpack_from(prefix + "III", data, extra_cursor)
-                details["array"] = {
-                    "element_type_id": element_type, "index_type_id": index_type,
-                    "element_count": element_count,
-                }
+                if emit_node:
+                    details["array"] = {
+                        "element_type_id": element_type, "index_type_id": index_type,
+                        "element_count": element_count,
+                    }
                 add_reference("element_type", element_type)
                 add_reference("index_type", index_type)
             elif kind in (4, 5):  # STRUCT / UNION
@@ -400,31 +406,44 @@ class EBPFAnalyzer:
                         raise EBPFFormatError(
                             f"BTF {kind_name} member bit range exceeds type size at type id {type_id}"
                         )
-                    members.append({
-                        "name": cls._btf_string(strings, member_name_off),
-                        "name_offset": member_name_off,
-                        "type_id": member_type,
-                        "bit_offset": bit_offset,
-                        "bitfield_size": bitfield_size,
-                    })
+                    if emit_node and member_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        members.append({
+                            "name": cls._btf_string(strings, member_name_off),
+                            "name_offset": member_name_off,
+                            "type_id": member_type,
+                            "bit_offset": bit_offset,
+                            "bitfield_size": bitfield_size,
+                        })
                     add_reference(f"member[{member_index}]", member_type)
-                details["members"] = members
+                if emit_node:
+                    details["members"] = members
+                    details["member_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["members_truncated"] = True
+                        graph_details_truncated = True
             elif kind == 6:  # ENUM
                 values = []
-                for value_index in range(vlen):
+                for value_index in range(min(vlen, cls.MAX_BTF_GRAPH_ITEMS) if emit_node else 0):
                     value_name_off, raw_value = struct.unpack_from(
                         prefix + "II", data, extra_cursor + value_index * 8
                     )
                     value = raw_value - (1 << 32) if kind_flag and raw_value & 0x80000000 else raw_value
-                    values.append({
-                        "name": cls._btf_string(strings, value_name_off),
-                        "name_offset": value_name_off, "value": value,
-                    })
-                details["values"] = values
+                    if emit_node and value_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        values.append({
+                            "name": cls._btf_string(strings, value_name_off),
+                            "name_offset": value_name_off, "value": value,
+                        })
+                if emit_node:
+                    details["values"] = values
+                    details["value_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["values_truncated"] = True
+                        graph_details_truncated = True
             elif kind in (8, 9, 10, 11):  # TYPEDEF / VOLATILE / CONST / RESTRICT
                 add_reference("qualified_type", size_or_type)
             elif kind == 12:  # FUNC
-                details["linkage"] = linkage_names.get(vlen, f"unknown_{vlen}")
+                if emit_node:
+                    details["linkage"] = linkage_names.get(vlen, f"unknown_{vlen}")
                 add_reference("prototype_type", size_or_type)
             elif kind == 13:  # FUNC_PROTO
                 add_reference("return_type", size_or_type)
@@ -433,15 +452,22 @@ class EBPFAnalyzer:
                     parameter_name_off, parameter_type = struct.unpack_from(
                         prefix + "II", data, extra_cursor + parameter_index * 8
                     )
-                    parameters.append({
-                        "name": cls._btf_string(strings, parameter_name_off),
-                        "name_offset": parameter_name_off, "type_id": parameter_type,
-                    })
+                    if emit_node and parameter_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        parameters.append({
+                            "name": cls._btf_string(strings, parameter_name_off),
+                            "name_offset": parameter_name_off, "type_id": parameter_type,
+                        })
                     add_reference(f"parameter[{parameter_index}]", parameter_type)
-                details["parameters"] = parameters
+                if emit_node:
+                    details["parameters"] = parameters
+                    details["parameter_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["parameters_truncated"] = True
+                        graph_details_truncated = True
             elif kind == 14:  # VAR
                 variable_linkage = struct.unpack_from(prefix + "I", data, extra_cursor)[0]
-                details["linkage"] = linkage_names.get(variable_linkage, f"unknown_{variable_linkage}")
+                if emit_node:
+                    details["linkage"] = linkage_names.get(variable_linkage, f"unknown_{variable_linkage}")
                 add_reference("variable_type", size_or_type)
             elif kind == 15:  # DATASEC
                 variables = []
@@ -453,31 +479,44 @@ class EBPFAnalyzer:
                         variable_offset > size_or_type or variable_size > size_or_type - variable_offset
                     ):
                         raise EBPFFormatError(f"BTF DATASEC entry exceeds section size at type id {type_id}")
-                    variables.append({
-                        "type_id": variable_type, "offset": variable_offset, "size": variable_size,
-                    })
+                    if emit_node and variable_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        variables.append({
+                            "type_id": variable_type, "offset": variable_offset, "size": variable_size,
+                        })
                     add_reference(f"variable[{variable_index}]", variable_type)
-                details["variables"] = variables
+                if emit_node:
+                    details["variables"] = variables
+                    details["variable_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["variables_truncated"] = True
+                        graph_details_truncated = True
             elif kind == 17:  # DECL_TAG
-                details["component_index"] = struct.unpack_from(prefix + "i", data, extra_cursor)[0]
+                if emit_node:
+                    details["component_index"] = struct.unpack_from(prefix + "i", data, extra_cursor)[0]
                 add_reference("tagged_type", size_or_type)
             elif kind == 18:  # TYPE_TAG
                 add_reference("tagged_type", size_or_type)
             elif kind == 19:  # ENUM64
                 values = []
-                for value_index in range(vlen):
+                for value_index in range(min(vlen, cls.MAX_BTF_GRAPH_ITEMS) if emit_node else 0):
                     value_name_off, value_lo, value_hi = struct.unpack_from(
                         prefix + "III", data, extra_cursor + value_index * 12
                     )
                     raw_value = (value_hi << 32) | value_lo
                     value = raw_value - (1 << 64) if kind_flag and raw_value & (1 << 63) else raw_value
-                    values.append({
-                        "name": cls._btf_string(strings, value_name_off),
-                        "name_offset": value_name_off, "value": value,
-                    })
-                details["values"] = values
+                    if emit_node and value_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        values.append({
+                            "name": cls._btf_string(strings, value_name_off),
+                            "name_offset": value_name_off, "value": value,
+                        })
+                if emit_node:
+                    details["values"] = values
+                    details["value_count"] = vlen
+                    if vlen > cls.MAX_BTF_GRAPH_ITEMS:
+                        details["values_truncated"] = True
+                        graph_details_truncated = True
 
-            if type_id <= cls.MAX_BTF_GRAPH_NODES:
+            if emit_node:
                 graph_nodes.append({
                     "id": type_id, "name": name, "name_offset": name_off,
                     "kind": kind_name, "size_or_type": size_or_type,
@@ -519,7 +558,8 @@ class EBPFAnalyzer:
                 "edge_count": len(all_references),
                 "nodes_emitted": len(graph_nodes),
                 "edges_emitted": len(emitted_edges),
-                "truncated": len(graph_nodes) != type_count,
+                "truncated": len(graph_nodes) != type_count or graph_details_truncated,
+                "details_truncated": graph_details_truncated,
                 "nodes": graph_nodes,
                 "edges": emitted_edges,
             },
