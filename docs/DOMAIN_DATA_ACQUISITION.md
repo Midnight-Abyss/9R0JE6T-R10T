@@ -113,16 +113,17 @@ The validator checks record counts, per-domain counts, unique identities, snapsh
 The live alloy acquisition now retains the source structure representation alongside each selected record:
 
 - JARVIS-DFT: source `atoms.lattice_mat`, `atoms.coords` and `atoms.elements`.
-- OQMD: requested `unit_cell`, `sites` and `duplicate_entry_id` fields from the official REST API.
+- OQMD: retain the metadata query and provider `duplicate_entry_id`, then fetch each selected structure separately through the documented OPTIMADE single-structure endpoint (`/optimade/structures/{entry_id}`), preserving `lattice_vectors`, `cartesian_site_positions`, `species` and `species_at_sites`.
 - Each retained structure representation receives a SHA-256 fingerprint over its exact canonical JSON representation. Non-finite or oversized (>1 MiB) representations are rejected for fingerprinting; candidates without a usable fingerprint are not selected into the alloy batch.
 - OQMD's `duplicate_entry_id` is preserved as a provider-supplied same-crystal-structure reference.
 
-**Critical limitation:** these are exact source-representation hashes, not symmetry-normalized crystallographic fingerprints. They do not detect equivalent structures represented with different unit cells, origins, axis permutations, fractional-coordinate conventions or symmetry settings. The OQMD provider duplicate reference is useful within OQMD, but does not independently prove cross-provider equivalence. Do not claim cross-source structural deduplication is complete. A later, separately tested crystallographic normalization/matching stage (e.g. spglib standardization with pinned tolerances and conservative inconclusive handling) is required.
+**Critical limitation:** these are exact source-representation hashes, not symmetry-normalized crystallographic fingerprints. They do not detect equivalent structures represented with different unit cells, origins, axis permutations, fractional-coordinate conventions or symmetry settings. The OQMD provider duplicate reference is useful within OQMD, but does not independently prove cross-provider equivalence. Each separately fetched OQMD structure response is pinned as its own source snapshot and its SHA-256 is bound into the record payload. Do not claim cross-source structural deduplication is complete. A later, separately tested crystallographic normalization/matching stage (e.g. spglib standardization with pinned tolerances and conservative inconclusive handling) is required.
 
 The acquisition change is under draft PR #63. It does not import live rows into the checked-in evidence manifest and does not enable fine-tuning.
 
 Provider references:
-- OQMD REST API documents `sites`, `unit_cell` and `duplicate_entry_id` as selectable fields: https://static.oqmd.org/static/docs/restful.html
+- OQMD REST API documents `duplicate_entry_id` and related metadata fields: https://static.oqmd.org/static/docs/restful.html
+- OQMD's `qmpy_rester` documents fetching one OPTIMADE structure by ID via `/optimade/structures/{id}`: https://github.com/mohanliu/qmpy_rester
 - JARVIS documents its JSON database and `Atoms.from_dict` structure representation: https://github.com/usnistgov/jarvis/blob/master/docs/source/databases.rst
 - Spglib documents standardized-cell/primitive-cell APIs and their symmetry tolerance: https://spglib.readthedocs.io/en/stable/python-interface.html
 
