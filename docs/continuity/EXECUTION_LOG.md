@@ -1,3 +1,18 @@
+## 2026-12-16 — BTF location metadata and canonical alias resolution (PR #83)
+
+- **Main checkpoint:** `ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6`. PR #83 merged location metadata kinds 20–22 and canonical typedef/qualifier resolution.
+- **LOC_PARAM (kind 20):** parses bounded 32-bit value words, flags, known flag names (SIGNED, CONST, ADDR, REG, DEREF, OFFSET) and unknown flag bits.
+- **LOC_PROTO (kind 21):** parses location-parameter type IDs and emits typed graph edges.
+- **LOCSEC (kind 22):** parses function type ID, location-prototype type ID and offset records; emits graph edges.
+- **Canonical alias resolution:** TYPEDEF, VOLATILE, CONST, RESTRICT and TYPE_TAG chains resolve to terminal type IDs with explicit self/resolved/void/cycle/missing-reference/target-not-emitted states. No recursive inline expansion.
+- **Endianness:** added big-endian LOC_PARAM fixture coverage.
+- **PR #83 CI:** run `49760430834` had all non-regression matrix jobs green; full Python 3.10/3.11/3.12 suites were still in progress. A pre-correction run failed only because the LOCSEC fixture expected four edges but FUNC_PROTO's void return is also represented as a type-0 edge; commit `bdad223d87057a24b89fcd21236b9628b2dee7d7` corrected expected edge count to five.
+- **Post-merge main CI:** run `49760594313` was in progress; do not claim full CI passed until all Python suites and Release Evidence & Provenance complete.
+- **Ground truth:** post-PR83 run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** prior full device/Simulator ARM64 run `49753452854` passed all stages; fresh main run `49760593542` was still in progress.
+- **Readiness:** typed ledger remains 222 rows / 5 of 45 qualified; eBPF remains unqualified with six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. Fine-tuning remains disabled; no formal TRL assigned.
+- **Next:** verify PR83 and main CI; decode BTF map/inner-map definitions; implement CO-RE resolution against pinned target BTF; acquire licensed upstream eBPF samples from three source families; resolve Assemblage ELF token gate; implement symmetry-normalized alloy matching; measure reproducible performance without cloud spend.
+
 ## 2026-12-16 — BTF graph regression verified; PRs #78–#81 and full main CI
 
 - **Main checkpoint:** `4e341204e5bf4950cc020d5ca910875665be08ec` (PR #81 merged). PR #78 added bounded BTF type graph decoding; PR #79 corrected the malformed signed-INT fixture and added graph regression coverage; PR #80 refreshed continuation handoffs; PR #81 advanced the machine state snapshot.
