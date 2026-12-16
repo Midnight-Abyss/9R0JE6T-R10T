@@ -4,12 +4,12 @@ Continue engineering work in `Midnight-Abyss/Morrow`. The user expects implement
 
 ## Verified checkpoint — 2026-12-16
 
-- Main SHA: `ed496c8846965546ef10cca7db20c9455c17b9e2`.
+- Main SHA: `4e341204e5bf4950cc020d5ca910875665be08ec`.
 - PRs #67–#79 merged. No open PRs at the latest refresh.
 - Typed evidence: 222 rows, 5/45 qualified; 45×10 aggregate: 533 domain-appropriate units.
 - Live alloy preview run `49751035226` passed: 60 records, 60/60 oracles, 30 CC-BY-4.0 verified, 30 unknown-license, 20 structure records, three source families, 6/45 preview qualified. Artifact `16976743894`; no manifest import.
 - Ground-truth run `49755527055` passed Linux ELF, macOS Mach-O and Windows PE. PR79 rerun `49757636189` was still running.
-- iOS run `49753452854` passed device/Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload. PR79 rerun `49757636023` was queued.
+- iOS run `49753452854` passed device/Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload. PR79 rerun `49757636023` was still in progress.
 - PR #74 full main CI passed: 2,033 passed, 19 skipped and 129 subtests per Python version; Release Evidence & Provenance passed.
 - PR #78 added bounded BTF graph parsing; PR #79 corrected the malformed signed-INT fixture and added graph, bitfield, ENUM64, dangling-reference, vlen and truncation tests.
 - PR #79 CI `49757606878` and post-merge main CI `49757636249` were still running. All completed jobs were green; full Python regression suites and macOS x86_64 native build remained pending.
