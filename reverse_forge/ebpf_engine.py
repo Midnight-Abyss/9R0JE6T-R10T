@@ -504,10 +504,11 @@ class EBPFAnalyzer:
                     )
                     raw_value = (value_hi << 32) | value_lo
                     value = raw_value - (1 << 64) if kind_flag and raw_value & (1 << 63) else raw_value
-                    values.append({
-                        "name": cls._btf_string(strings, value_name_off),
-                        "name_offset": value_name_off, "value": value,
-                    })
+                    if emit_node and value_index < cls.MAX_BTF_GRAPH_ITEMS:
+                        values.append({
+                            "name": cls._btf_string(strings, value_name_off),
+                            "name_offset": value_name_off, "value": value,
+                        })
                 if emit_node:
                     details["values"] = values
                     details["value_count"] = vlen
