@@ -753,8 +753,6 @@ class EBPFAnalyzer:
         nodes = graph.get("nodes") or []
         nodes_by_id = {int(node.get("id", 0)): node for node in nodes if node.get("id")}
         diagnostics = []
-        if maps_blob is None:
-            diagnostics.append("BTF .maps DATASEC exists but ELF .maps section bytes are unavailable.")
         datasections = [
             node for node in nodes
             if node.get("kind") == "DATASEC" and node.get("name") == ".maps"
@@ -767,6 +765,8 @@ class EBPFAnalyzer:
                 "section_size": len(maps_blob) if maps_blob is not None else None,
                 "diagnostics": ["No BTF DATASEC named .maps was found."],
             }
+        if maps_blob is None:
+            diagnostics.append("BTF .maps DATASEC exists but ELF .maps section bytes are unavailable.")
 
         def canonical_node(type_id: int):
             node = nodes_by_id.get(int(type_id))
@@ -985,6 +985,8 @@ class EBPFAnalyzer:
         graph_truncated = bool(graph.get("truncated"))
         if graph_truncated:
             diagnostics.append("BTF type graph is truncated; map definitions may be incomplete.")
+            for map_record in maps:
+                map_record["status"] = "partial"
         if diagnostics or graph_truncated:
             status = "partial"
         else:
