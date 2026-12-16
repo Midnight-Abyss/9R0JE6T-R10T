@@ -31,7 +31,9 @@ def immutable_revision(value: object) -> bool:
                 or VERSION_TAG.fullmatch(value.strip())
                 or SNAPSHOT_DATE.fullmatch(value.strip())
                 or SNAPSHOT_SHA.fullmatch(normalized)
-                or ZENODO_DOI.fullmatch(value.strip()))
+                or ZENODO_DOI.fullmatch(value.strip())
+                or FIGSHARE_DOI.fullmatch(value.strip())
+                or API_SNAPSHOT_SHA.fullmatch(normalized))
 
 
 def parse_time(value: object) -> bool:
