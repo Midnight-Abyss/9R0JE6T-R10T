@@ -5,7 +5,7 @@ import zipfile
 import json
 from pathlib import Path
 
-from reverse_forge.live_domain_data import collect_gaia_records, jarvis_binary_payload, oqmd_binary_payload, parse_vizier_tsv
+from reverse_forge.live_domain_data import collect_gaia_records, jarvis_binary_payload, oqmd_binary_payload, oqmd_optimade_structure_payload, parse_vizier_tsv
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "qualify_live_domain_records.py"
 SPEC = importlib.util.spec_from_file_location("qualify_live_domain_records", SCRIPT)
@@ -146,20 +146,36 @@ class LiveDomainEvidenceTests(unittest.TestCase):
             "entry_id": 123, "name": "FeNi", "ntypes": 2,
             "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
             "spacegroup": 225, "composition_generic": "AB",
-            "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
-            "sites": [{"element": "Fe", "abc": [0,0,0]}, {"element": "Ni", "abc": [0.5,0.5,0.5]}],
             "duplicate_entry_id": 122,
         }
+        structure_document = {"data": {"type": "structures", "id": "123", "attributes": {
+            "lattice_vectors": [[3,0,0],[0,3,0],[0,0,3]],
+            "cartesian_site_positions": [[0,0,0],[1.5,1.5,1.5]],
+            "species": [{"name": "Fe", "chemical_symbols": ["Fe"], "concentration": [1.0]},
+                        {"name": "Ni", "chemical_symbols": ["Ni"], "concentration": [1.0]}],
+            "species_at_sites": ["Fe", "Ni"],
+        }}}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "oqmd.json"
             path.write_text(json.dumps({"data": [row]}), encoding="utf-8")
+            structure_path = Path(directory) / "oqmd_structure_123.json"
+            structure_raw = json.dumps(structure_document).encode("utf-8")
+            structure_path.write_bytes(structure_raw)
+            structure_snapshot = "oqmd_structure_123.json"
+            payload = oqmd_binary_payload(row)
+            payload.update(oqmd_optimade_structure_payload(structure_document))
+            payload["structure_snapshot"] = structure_snapshot
+            payload["structure_snapshot_sha256"] = MODULE.sha256(structure_raw)
             record = {
                 "domain": "binary_alloys",
                 "record_id": "oqmd-123",
                 "source_snapshot": "oqmd_binary_metallic.json",
-                "payload": oqmd_binary_payload(row),
+                "payload": payload,
             }
-            manifest = {"snapshots": {"oqmd_binary_metallic.json": {"path": str(path)}}}
+            manifest = {"snapshots": {
+                "oqmd_binary_metallic.json": {"path": str(path)},
+                structure_snapshot: {"path": str(structure_path), "sha256": MODULE.sha256(structure_raw)},
+            }}
             checks = MODULE.oracle_checks_for(record, manifest, "2026-12-16T00:00:00Z")
             self.assertEqual(checks[0]["outcome"], "agree")
             self.assertTrue(record["payload"]["structure_representation_sha256"])
