@@ -2,44 +2,33 @@
 
 Update statuses and evidence as work proceeds. Do not mark an item complete from code presence alone.
 
-## Latest checkpoint — 2026-12-16, after PR #81
+## Latest checkpoint — 2026-12-16, after PR #83 verification
 
-- **Main:** `4e341204e5bf4950cc020d5ca910875665be08ec`. PRs #78–#81 merged; no open PRs at snapshot.
-- **Merged:** #67–#68 live-preview gate corrections; #69–#70 static eBPF instruction/BTF/CO-RE metadata; #71–#73 synthetic BTF fixture repairs; #74 production NUL termination fix; #75–#77 continuity updates; #78 bounded BTF graph parser; #79 graph regression coverage and correct signed-INT fixture; #80 continuity handoff; #81 state snapshot.
+- **Main:** `ce6fb3a1e52e6a87b4aa845abf007bca528cfaf6`. PRs #78–#83 merged; PR #84 is open.
+- **Merged:** #67–#68 live-preview gate corrections; #69–#70 static eBPF instruction/BTF/CO-RE metadata; #71–#73 synthetic BTF fixture repairs; #74 production NUL termination fix; #75–#82 continuity/readiness updates; #78 bounded BTF graph parser; #79 graph regression coverage and correct signed-INT fixture; #83 BTF location metadata and canonical alias resolution.
+- **Open PR #84:** BTF map definition extraction and map-in-map relationships; CI runs `49762338690` (Morrow CI), `49762338856` (ground-truth corpus) and `49762338551` (iOS) in progress.
 - **Typed evidence:** 222 rows, 45 domains, 5/45 qualified (PE, Mach-O, .NET CLR, JVM class, JVM JAR). Evidence classes: 160 upstream binary, 10 compiled-upstream-source, 49 generated fixture, 3 environment sample. eBPF remains unqualified.
 - **45×10 scope:** 533 domain-appropriate units. eBPF tracks three raw EM_BPF ELF objects and ten generated fixtures; typed candidates are six unknown-license records from one family, with zero eligible real-world and zero compiled-upstream samples.
 - **Live alloy preview:** run `49751035226` passed: 60 acquired rows, 60/60 parser-oracle agreements, 30 CC-BY-4.0 verified and 30 unknown-license, 20 structure-bearing records across three families, 6/45 preview-qualified domains, 282 preview rows. Artifact `16976743894`, SHA-256 `f3d9f4bcb30dd1e0a8c0e77c73f9e8676293f9adf10ec67ce37e56d911d07500`. Preview-only; no manifest mutation.
-- **CI:** PR #79 run `49757606878` passed all required PR jobs. Main push run `49757636249` passed Python 3.10/3.11/3.12 (2,039 passed, 19 skipped, 129 subtests per version), Rust/C, Linux/Windows/macOS x86_64/ARM64 native builds, PE/ELF/Mach-O qualification, Windows worker containment and Release Evidence & Provenance.
-- **Ground truth:** run `49757636189` passed Linux ELF, macOS Mach-O and Windows PE.
-- **iOS:** previous full device/Simulator ARM64 qualification run `49753452854` passed. Fresh post-PR79 rerun `49757636023` was still in progress at this snapshot.
-- **BTF graph:** PR #78/#79 now provide bounded graph nodes and reference edges, STRUCT/UNION members and bitfields, INT and ENUM/ENUM64 details, ARRAY, FUNC/FUNC_PROTO, VAR, DATASEC, qualifiers/tags, dangling-reference rejection, full seven-bit kind and 24-bit vlen decoding, 50k node/detail and 200k edge budgets with explicit truncation.
+- **PR #83 CI:** run `49760430834` passed all PR jobs. Python 3.10/3.11/3.12 each reported 2,043 passed, 19 skipped, 129 subtests passed.
+- **Post-merge main CI:** run `49760594313` passed Python 3.10/3.11/3.12 (2,043 passed, 19 skipped, 129 subtests each), Rust/C, Linux/Windows/macOS x86_64/ARM64 native builds, PE/ELF/Mach-O qualification, Windows containment and Release Evidence & Provenance.
+- **Ground truth:** run `49760593755` passed Linux ELF, macOS Mach-O and Windows PE.
+- **iOS:** run `49760593542` passed device/Simulator ARM64 builds, simulator boot, XCFramework assembly, Swift API integration and artifact upload.
+- **BTF graph/location:** bounded nodes/edges, STRUCT/UNION members/bitfields, INT, ARRAY, ENUM/ENUM64, FUNC/FUNC_PROTO, VAR, DATASEC, canonical TYPEDEF/VOLATILE/CONST/RESTRICT/TYPE_TAG chains, LOC_PARAM/LOC_PROTO/LOCSEC and big-endian location metadata. Budgets: 50k nodes, 50k detailed items per node, 200k edges with explicit truncation.
 - **Readiness:** no formal TRL assigned. Fine-tuning remains disabled; no adjudicated vulnerability-positive/verified-negative ground truth exists.
 
-## P0 — Verify remaining post-merge workflow
+## P0 — Verify PR #84
 
-### NQ-001 — Complete post-PR79 iOS qualification rerun
-- **Status:** run `49757636023` was still in progress at the latest check. Previous full qualification `49753452854` passed device and Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload.
-- **Acceptance:** fresh run passes device/Simulator builds, boot, XCFramework, Swift API integration and artifact upload. Record final artifact and logs.
+### NQ-035 — Validate BTF map definitions and map-in-map extraction
+- **Status:** implemented in PR #84; CI runs `49762338690`, `49762338856` and `49762338551` in progress.
+- **Scope:** resolve DATASEC .maps entries through VAR to STRUCT; decode __uint pointer-to-array values (map type, max_entries, flags, pinning, NUMA, map_extra); decode __type key/value types and sizes; decode __array values arrays of pointers to inner map structs; validate DATASEC offsets/sizes against ELF .maps bytes.
+- **Acceptance:** HASH and ARRAY_OF_MAPS fixtures, inner-map candidate resolution, bounds mismatch and graph-truncation behavior; PR and post-merge CI pass. Static analysis only—no maps created or loaded.
 
 ## P1 — BTF/eBPF implementation closure
 
-### NQ-030 — Complete BTF type graph semantics
-- **Status:** first bounded graph slice merged in PR #78; regression suite merged in PR #79. Full PR and main CI passed.
-- **Remaining:** canonical typedef/qualifier chain resolution; BTF map definitions and inner-map relationships; current Linux UAPI location metadata kinds 20–22; differential checks against bpftool BTF dumps. Current graph preserves direct references but does not claim full canonical resolution.
-
-### NQ-032 — Support newer BTF location metadata kinds
-- **Status:** pending.
-- **Scope:** add BTF_KIND_LOC_PARAM (20), LOC_PROTO (21) and LOCSEC (22) according to Linux UAPI; decode bounded value arrays, location-parameter type references and function/LOC_PROTO/offset records.
-- **Acceptance:** fixtures cover all three kinds, valid and dangling references, oversized vlen truncation, endian-aware decoding and bounded resource behavior. No target execution.
-
-### NQ-033 — Resolve typedef/qualifier chains and BTF maps
-- **Status:** pending.
-- **Scope:** canonicalize TYPEDEF/VOLATILE/CONST/RESTRICT/TYPE_TAG chains with cycle and unresolved-target states; resolve DATASEC .maps entries through VAR to STRUCT definitions; expose map type, key/value type/size, max entries, flags, pinning and inner-map relationships where encoded.
-- **Acceptance:** recursive/cyclic/missing-ID fixtures; map-in-map fixtures; agreement with bpftool BTF output; no silent assumptions when map fields are absent or ambiguous.
-
 ### NQ-034 — Resolve CO-RE relocations against target BTF
 - **Status:** pending.
-- **Scope:** build a separately pinned target-BTF corpus; resolve local and target types, field access paths, field offsets/sizes/existence/signedness, type existence/size/matches and enum values for supported relocation kinds.
+- **Scope:** build a separately pinned target-BTF corpus; resolve local/target types, field access paths, offsets/sizes/existence/signedness, type existence/size/matches and enum values for supported relocation kinds.
 - **Acceptance:** independent fixtures and bpftool-based oracle comparisons; explicit unsupported/unresolved results; never claim kernel verifier equivalence.
 
 ### NQ-031 — Acquire licensed upstream eBPF binaries
