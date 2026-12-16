@@ -327,8 +327,8 @@ def test_btf_alias_and_qualifier_chains_resolve_and_report_cycles():
     typedef = struct.pack("<III", alias_name, 8 << 24, 1)
     const = struct.pack("<III", const_name, 10 << 24, 2)
     type_tag = struct.pack("<III", tag_name, 18 << 24, 3)
-    volatile = struct.pack("<III", volatile_name, 9 << 24, 7)
-    restrict = struct.pack("<III", restrict_name, 11 << 24, 6)
+    volatile = struct.pack("<III", volatile_name, 9 << 24, 6)
+    restrict = struct.pack("<III", restrict_name, 11 << 24, 5)
 
     result = E.parse_btf(_make_btf(int_type + typedef + const + type_tag + volatile + restrict, bytes(strings)))
     nodes = result["type_graph"]["nodes"]
