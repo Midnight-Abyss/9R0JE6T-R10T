@@ -802,6 +802,10 @@ class EBPFAnalyzer:
             return {kind}
 
         def find_target_type(local_node):
+            declared_type_count = int(target_btf.get("type_count", len(target_nodes)))
+            emitted_type_count = int(target_graph.get("nodes_emitted", len(target_nodes)))
+            if emitted_type_count < declared_type_count or len(target_nodes) < declared_type_count:
+                return None, "target_type_graph_truncated"
             local_name = local_node.get("name") or ""
             if not local_name:
                 local_canonical = canonical(local_nodes, int(local_node.get("id", 0)))
@@ -819,12 +823,12 @@ class EBPFAnalyzer:
                         compatible.append(candidate)
                     elif match is None:
                         incomplete = True
-                if len(compatible) == 1:
-                    return compatible[0], None
                 if len(compatible) > 1:
                     return None, "ambiguous_anonymous_target_type"
                 if incomplete:
                     return None, "anonymous_target_type_match_incomplete"
+                if len(compatible) == 1:
+                    return compatible[0], None
                 return None, "target_type_not_found"
             wanted = base_name(local_name)
             candidates = [
@@ -837,7 +841,7 @@ class EBPFAnalyzer:
             if len(exact) > 1 or len(candidates) > 1:
                 return None, "ambiguous_target_type"
             if not candidates:
-                return None, "target_type_graph_truncated" if target_graph.get("truncated") else "target_type_not_found"
+                return None, "target_type_not_found"
             return candidates[0], None
 
         def reference_id(node, role):
@@ -1184,18 +1188,18 @@ class EBPFAnalyzer:
                     record["target_type_id"] = int(target_node.get("id", 0))
                     record["target_type_name"] = target_node.get("name") or None
                 if kind == "TYPE_EXISTS":
-                    if target_error == "target_type_graph_truncated":
-                        record["reason"] = target_error
+                    if target_node is not None:
+                        record.update({"status": "resolved", "value": True})
+                    elif target_error == "target_type_not_found":
+                        record.update({"status": "resolved", "value": False})
                     else:
-                        record.update({"status": "resolved", "value": target_node is not None})
-                        if target_error:
-                            record["reason"] = target_error
+                        record["reason"] = target_error or "target_type_resolution_incomplete"
                 elif kind == "TYPE_MATCHES":
                     if target_node is None:
-                        if target_error == "target_type_graph_truncated":
-                            record["reason"] = target_error
-                        else:
+                        if target_error == "target_type_not_found":
                             record.update({"status": "resolved", "value": False, "reason": target_error})
+                        else:
+                            record["reason"] = target_error or "target_type_resolution_incomplete"
                     else:
                         match = types_compatible(local_type_id, int(target_node["id"]))
                         if match is None:

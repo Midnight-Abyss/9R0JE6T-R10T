@@ -2,58 +2,42 @@
 
 **Snapshot:** 2026-12-16  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
-**Verified main SHA:** `0022fb16cf39a60c79e79dd8fbd93072e58bd0ad`  
-**Latest merged engineering PRs:** #84 (BTF maps), #91 (CO-RE target-BTF resolver), #92 (CO-RE regression coverage)  
-**Open PR:** #93 — test-only pointer-size expectation correction; CI pending at snapshot  
+**Verified main SHA:** `5232a162f86456e881eaee1afa8097498ddddb64`  
+**Latest merged engineering PR:** #93 — CO-RE pointer TYPE_SIZE regression expectation correction  
+**Active PR:** #95 — fail closed on ambiguous and truncated CO-RE target type indexes; CI in progress  
 **Readiness:** early integrated prototype; not production-ready; no formal TRL assigned.
 
-> This is a dated handoff, not a live status API. Refresh main, open PRs, Actions and artifacts before every new session.
+> This is a dated handoff, not a live status API. Refresh main, open PRs, Actions, reviews and artifacts before every session.
 
 ## Mandatory startup
-
 1. Confirm repository identity: `Midnight-Abyss/Morrow`; do not confuse it with Reverse Forge.
-2. Read root `AGENTS.md` and this file.
-3. Read all files in `docs/continuity/`, especially `STATE.json`, `NEXT_ACTIONS.md`, `DECISIONS.md`, `EXECUTION_LOG.md` and `SESSION_START_PROMPT.md`.
-4. Refresh main SHA, open PRs, workflow runs, reviews, artifacts and changed files.
-5. Recompute evidence counts from the typed evidence ledger and 45×10 manifest. Do not infer qualification from unit totals.
-6. Continue the highest-priority unblocked task; inspect actual logs/artifacts before marking it complete.
-7. At each substantial checkpoint update state, queue, both handoffs and append the execution log.
+2. Read root `AGENTS.md`, root `CONTINUE_HERE.md`, and every file in `docs/continuity/`.
+3. Refresh main SHA, open PRs, workflow runs, reviews, artifacts and changed files.
+4. Recompute evidence counts from the typed evidence ledger and 45×10 manifest; do not infer qualification from unit totals.
+5. Continue the highest-priority unblocked task. Never claim a workflow result without its actual completed run and logs.
+6. At each substantial checkpoint update state, queue, both handoffs and append the execution log.
 
 ## Verified engineering state
-
-- PR #84 adds static BTF DATASEC .maps -> VAR -> STRUCT extraction, __uint configuration values, __type key/value metadata, __array inner-map candidates and section bounds validation.
-- PR #91 adds conservative structural-subset CO-RE resolution against a separately parsed target BTF: field offsets/sizes/existence/signedness, bitfield shifts, type IDs/existence/size/matches and enum values/existence.
-- PR #92 adds regression coverage for field/type/enum/bitfield behavior.
-- BTF graph and location metadata include bounded nodes/edges, STRUCT/UNION members/bitfields, INT/ARRAY/ENUM/ENUM64/FUNC/FUNC_PROTO/VAR/DATASEC, LOC_PARAM/LOC_PROTO/LOCSEC and canonical typedef/qualifier chains.
-- CO-RE resolver reports `matching_mode=conservative_structural_subset`. It is not a complete libbpf/kernel implementation and does not establish kernel verifier equivalence.
-- Pointer TYPE_SIZE requires explicit pointer width; bitfield left-shift requires explicit target byte order.
-
-## Latest validation checkpoint
-
-- Main CI run `49765920281` failed one test assertion across Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`; resolver correctly returned `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width.
-- PR #93 changes only that test expectation. Head: `069ed3adcdb70723fa5e67f479d7b79b2bc621a9`. PR CI `49848966703` passed all required jobs: each Python version 2,048 passed, 19 skipped, 129 subtests; native builds, packaging, Rust/C, PE/ELF/Mach-O and Windows containment passed. Ground-truth `49848966568` passed; iOS `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. PR #93 remains open; no post-merge main validation.
-- Ground-truth PR #93 run `49848966568` passed Linux ELF, macOS Mach-O and Windows PE.
-- iOS PR #93 run `49848966514` was in progress at Simulator boot.
-- Prior PR #83 full CI passed: 2,043 passed, 19 skipped and 129 subtests per Python version; native builds, PE/ELF/Mach-O, Windows containment and Rust/C passed. iOS and ground-truth workflows passed.
-- Typed evidence ledger: 222 rows, 5/45 qualified. eBPF: six candidate rows, all unknown-license, one source family, zero eligible real-world and zero compiled-upstream samples. Three raw EM_BPF objects and ten generated fixtures remain separate evidence classes.
-- Live alloy preview remains preview-only and is not imported into the typed manifest. Fine-tuning remains disabled. No vulnerability-positive/verified-negative adjudicated ground truth exists.
+- PR #84: static BTF `.maps` DATASEC → VAR → STRUCT extraction, `__uint` config, `__type` key/value metadata and `__array` inner-map candidates.
+- PR #91/#92: conservative structural-subset CO-RE resolution against separately parsed target BTF for field, type, enum and bitfield relocation classes.
+- PR #93: pointer TYPE_SIZE requires explicit pointer width; incorrect regression expectation corrected and merged.
+- BTF graph/location support includes bounded references, STRUCT/UNION members, INT/ARRAY/ENUM/ENUM64, FUNC/FUNC_PROTO, VAR/DATASEC, LOC_PARAM/LOC_PROTO/LOCSEC and canonical alias/qualifier chains.
+- Main hardened CI run `49856111341` passed: 2,048 passed, 19 skipped and 129 subtests per Python version; native builds, packaging, Rust/C, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance passed. Ground-truth `49857324488` and iOS `49857324403` passed.
+- PR #95 hardens ambiguous/truncated target type handling. Head `91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19`; full CI `49860447364`, ground-truth `49860447187`, iOS `49860447157` in progress at this snapshot.
 
 ## Next actions
-
-1. Obtain explicit merge authorization for PR #93, then verify merge and post-merge main CI.
-2. Differentially validate CO-RE against pinned bpftool/libbpf oracles; expand ambiguous, truncated, anonymous, FWD, nested-array, enum, bitfield and relocation-kind cases.
-3. Add bounded eBPF abstract-state analysis: register classes, pointer provenance, scalar ranges, stack initialization, packet/map bounds, helper clobbers and conservative CFG joins.
-4. Resolve ELF symbols/relocations and construct BPF-to-BPF call graphs.
-5. Acquire at least ten eligible licensed EM_BPF objects across three independent source families with immutable revisions, per-file SPDX and hashes.
-6. Resolve Assemblage ELF token gate; implement symmetry-normalized alloy matching; measure reproducible performance without new cloud spend.
-7. Define adjudicated vulnerability labels, independent oracles, negative controls and lineage-aware splits before fine-tuning.
+1. Validate PR #95 all the way through Python 3.10/3.11/3.12, native builds, ground-truth and iOS. Do not merge without explicit authorization.
+2. Differentially validate CO-RE against pinned bpftool/libbpf versions and independent fixtures.
+3. Implement bounded eBPF abstract-state analysis and ELF symbol/BPF-to-BPF call-graph resolution.
+4. Acquire at least ten eligible licensed EM_BPF outputs across three independent source families.
+5. Resolve Assemblage ELF token gate, alloy structural identity and reproducible performance baselines without new cloud spend.
+6. Define adjudicated vulnerability labels, independent oracles, negative controls and lineage-aware splits before fine-tuning.
 
 ## Evidence and safety rules
-
-- Keep upstream binaries, compiled-upstream artifacts, generated fixtures, malformed fixtures, live datasets and environment samples separate.
+- Keep upstream binaries, compiled-upstream artifacts, generated fixtures, malformed fixtures, live datasets and environment samples distinct.
 - Unknown-license samples do not count as eligible real-world qualification or training.
 - Parser agreement is not vulnerability ground truth.
 - Never execute acquired targets or load them as modules; static parsing and bounded analysis only.
 - Never weaken tests to obtain green CI.
-- Do not merge, deploy, force-push, delete data or start billable infrastructure without explicit authorization.
+- Never merge, deploy, force-push, delete data or start billable infrastructure without explicit authorization.
 - Do not infer TRL 8 or production readiness from feature counts, corpus size or CI alone.

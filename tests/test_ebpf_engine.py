@@ -560,6 +560,101 @@ def test_core_bitfield_relocations_use_target_storage_layout_and_endianness():
     assert unspecified["relocations"][2]["reason"] == "target_byteorder_required_for_left_shift"
 
 
+def test_core_type_exists_and_matches_do_not_collapse_ambiguous_targets_to_false():
+    def build_int(name, duplicate=False):
+        strings = bytearray(bytes([0]))
+        def add_name(value):
+            offset = len(strings)
+            strings.extend(value.encode("ascii") + bytes([0]))
+            return offset
+        name_offset = add_name(name)
+        record = struct.pack("<III", name_offset, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+        types = record + (record if duplicate else b"")
+        return E.parse_btf(_make_btf(types, bytes(strings)))
+
+    local_btf = build_int("u32")
+    ambiguous_target = build_int("u32", duplicate=True)
+    relocations = [
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_EXISTS"},
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_MATCHES"},
+    ]
+    result = E.resolve_core_relocations(local_btf, ambiguous_target, relocations)
+    assert result["status"] == "partial"
+    assert result["unresolved_count"] == 2
+    assert [item["reason"] for item in result["relocations"]] == [
+        "ambiguous_target_type", "ambiguous_target_type",
+    ]
+    assert all(item["status"] == "unresolved" for item in result["relocations"])
+
+
+def test_core_type_resolution_fails_closed_when_target_type_nodes_are_truncated():
+    strings = bytes([0]) + b"u32" + bytes([0])
+    int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    local_btf = E.parse_btf(_make_btf(int_type, strings))
+    target_btf = E.parse_btf(_make_btf(int_type, strings))
+    target_btf["type_count"] = 2
+    target_btf["type_graph"]["node_count"] = 2
+    target_btf["type_graph"]["nodes_emitted"] = 1
+    target_btf["type_graph"]["truncated"] = True
+
+    result = E.resolve_core_relocations(local_btf, target_btf, [
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_EXISTS"},
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_MATCHES"},
+    ])
+    assert result["status"] == "partial"
+    assert result["unresolved_count"] == 2
+    assert all(item["reason"] == "target_type_graph_truncated" for item in result["relocations"])
+
+
+def test_core_type_exists_and_matches_return_false_only_for_definitive_absence():
+    def build_int(name):
+        strings = bytes([0]) + name.encode("ascii") + bytes([0])
+        int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+        return E.parse_btf(_make_btf(int_type, strings))
+
+    local_btf = build_int("u32")
+    target_btf = build_int("s32")
+    result = E.resolve_core_relocations(local_btf, target_btf, [
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_EXISTS"},
+        {"type_id": 1, "access_string": "0", "kind": "TYPE_MATCHES"},
+    ])
+    assert result["status"] == "complete"
+    assert result["resolved_count"] == 2
+    assert [item["value"] for item in result["relocations"]] == [False, False]
+    assert result["unresolved_count"] == 0
+
+
+def test_core_anonymous_type_match_stays_unresolved_when_another_candidate_is_incomplete():
+    strings = bytearray(bytes([0]))
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+    int_name = add_name("u32")
+    member_name = add_name("field")
+    int_type = struct.pack("<III", int_name, 1 << 24, 4) + struct.pack("<I", (1 << 24) | 32)
+    local_struct = struct.pack("<III", 0, (4 << 24) | 1, 4) + struct.pack("<III", member_name, 1, 0)
+    local_btf = E.parse_btf(_make_btf(int_type + local_struct, bytes(strings)))
+
+    target_struct_a = struct.pack("<III", 0, (4 << 24) | 1, 4) + struct.pack("<III", member_name, 1, 0)
+    target_struct_b = struct.pack("<III", 0, (4 << 24) | 1, 4) + struct.pack("<III", member_name, 1, 0)
+    target_btf = E.parse_btf(_make_btf(int_type + target_struct_a + target_struct_b, bytes(strings)))
+    target_btf["type_graph"]["nodes"][2]["details"]["members_truncated"] = True
+    target_btf["type_graph"]["truncated"] = True
+    target_btf["type_graph"]["details_truncated"] = True
+
+    result = E.resolve_core_relocations(local_btf, target_btf, [
+        {"type_id": 2, "access_string": "0", "kind": "TYPE_ID_TARGET"},
+        {"type_id": 2, "access_string": "0", "kind": "TYPE_EXISTS"},
+    ])
+    assert result["status"] == "partial"
+    assert result["unresolved_count"] == 2
+    assert [item["reason"] for item in result["relocations"]] == [
+        "anonymous_target_type_match_incomplete",
+        "anonymous_target_type_match_incomplete",
+    ]
+
+
 def test_core_resolution_requires_target_btf_and_explicit_pointer_size():
     strings = bytes([0]) + b"int" + bytes([0])
     int_type = struct.pack("<III", 1, 1 << 24, 4) + struct.pack("<I", 32)

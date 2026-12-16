@@ -1,8 +1,8 @@
 # eBPF Static Analysis Coverage and Evidence Gap
 
-**Snapshot:** 2026-12-16, updated after PR #92  
+**Snapshot:** 2026-12-16, updated after PR #93 and PR #95 validation pending  
 **Capability:** `ebpf`  
-**Status:** `existing_partial` — bounded BTF graph, location metadata, alias resolution, map-definition extraction and conservative target-BTF CO-RE relocation resolution merged; one test-only CI expectation correction is pending in PR #93; real-world evidence qualification remains blocked.
+**Status:** `existing_partial` — bounded BTF graph, location metadata, alias resolution, map-definition extraction and conservative target-BTF CO-RE relocation resolution merged; PR #93 pointer-size expectation correction is merged and post-merge CI passed; PR #95 hardens ambiguous/truncated target-type resolution with CI pending; real-world evidence qualification remains blocked.
 
 ## Objective
 
@@ -63,6 +63,21 @@ PR #92 adds regression coverage for field/type/enum/bitfield behavior. The resol
 ### CI correction in progress
 
 Main push run `49765920281` failed the same test assertion on Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`, while the resolver correctly reports `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width. PR #93 changes only that test expectation; no resolver behavior was changed. PR #93 CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Ground-truth run `49848966568` passed PE/ELF/Mach-O. iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. Pull-request Release Evidence & Provenance was skipped by workflow design. PR #93 remains open; no post-merge main validation is claimed.
+
+
+
+## CO-RE ambiguity and truncated target-index handling — PR #95 (validation pending)
+
+Review of the merged resolver identified a false-negative risk: `find_target_type` can report `ambiguous_target_type`, but the `TYPE_EXISTS` and `TYPE_MATCHES` branches previously converted every no-candidate result except graph truncation into a resolved false. This incorrectly treated ambiguity as definitive absence. In addition, an emitted candidate could appear unique even when the BTF type-node index omitted later type IDs.
+
+PR #95 changes the contract:
+
+- A target index is incomplete when emitted graph nodes are fewer than the declared BTF type count. In that case matching remains unresolved with `target_type_graph_truncated`.
+- `TYPE_EXISTS` and `TYPE_MATCHES` resolve false only for definitive `target_type_not_found`.
+- Ambiguous matches and incomplete indexes remain unresolved; detail-only truncation is not conflated with missing type nodes.
+- Regression tests cover duplicate exact-name target types, truncated target indexes and definitive absence.
+
+PR #95 head `91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19`; hardened CI `49860447364`, ground-truth `49860447187` and iOS `49860447157` were in progress at the latest checkpoint. No merge or validation claim is made. Static metadata analysis only; no BPF program is loaded, attached, verified in-kernel or executed.
 
 ## Remaining implementation gaps
 

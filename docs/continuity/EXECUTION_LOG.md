@@ -1,3 +1,15 @@
+## 2026-12-16 — PR #95 CO-RE ambiguity/truncation hardening opened; continuity reconciled
+
+- **Live repository:** main `5232a162f86456e881eaee1afa8097498ddddb64`; PR #93 merged as `e4d362b243ce72d2402638c47ec4a0e51d7a58b7`. Prior continuation files were stale and incorrectly still described PR #93 as open.
+- **Post-merge main CI:** run `49856111341` passed. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Rust/C, clean wheel/sdist, Linux/Windows/macOS native builds, PE/ELF/Mach-O, Windows worker containment and Release Evidence & Provenance passed.
+- **Ground truth/iOS:** ground-truth runs `49856111390` and `49857324488` passed Linux ELF, macOS Mach-O and Windows PE. iOS run `49857324403` passed device and Simulator ARM64.
+- **Reconnaissance finding:** CO-RE `find_target_type` can return `ambiguous_target_type`, but TYPE_EXISTS/TYPE_MATCHES previously collapsed no-target results into resolved false. Also, a visible candidate could appear unique despite omitted target type nodes. Detail-only truncation is separately represented and should not be treated as missing type nodes.
+- **PR #95:** branch `fix/core-ambiguous-target-resolution-20261216`; PR URL https://github.com/Midnight-Abyss/Morrow/pull/95; head `91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19`. Changes: fail closed if emitted node count is below declared type count; TYPE_EXISTS/TYPE_MATCHES resolve false only for definitive `target_type_not_found`; ambiguous/incomplete states remain unresolved. Three tests cover duplicate exact-name target types, truncated target indexes and definitive absence.
+- **PR #95 validation:** CI run `49860447364`, ground-truth `49860447187` and iOS `49860447157` were in progress at latest inspection. Do not claim completion until all jobs/logs are inspected. Do not merge without explicit user authorization.
+- **Continuity:** refreshed root `CONTINUE_HERE.md`, `STATE.json`, `NEXT_ACTIONS.md`, both handoffs, session prompt, eBPF gap and TRL baseline; added decision D-020. The PR branch contains these documentation updates.
+- **Evidence/readiness:** unchanged 222 typed rows, 5/45 qualified; eBPF six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL; fine-tuning remains disabled.
+- **Next:** complete PR #95 CI/ground-truth/iOS validation, inspect exact failures if any, then continue NQ-037 differential CO-RE oracle work. No target BPF program was loaded, attached, verified in-kernel or executed.
+
 ## 2026-12-16 — PR #93 iOS qualification passed
 
 - **iOS run:** `49848966514` completed successfully: device and Simulator ARM64 static libraries, simulator boot, archive/exported C ABI checks, XCFramework assembly, Swift API integration tests and artifact upload all passed.
