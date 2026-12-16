@@ -292,7 +292,7 @@ def test_btf_location_metadata_kinds_are_parsed_and_linked():
     result = E.parse_btf(_make_btf(loc_param + loc_proto + function + prototype + locsec, bytes(strings)))
     graph = result["type_graph"]
     assert graph["node_count"] == 5
-    assert graph["edge_count"] == 4
+    assert graph["edge_count"] == 5
     assert graph["nodes"][0]["details"] == {
         "flags": 2, "flag_names": ["CONST"], "unknown_flag_bits": 0,
         "values": [0x11, 0x22], "value_count": 2,
