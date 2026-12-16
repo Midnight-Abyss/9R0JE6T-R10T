@@ -159,7 +159,7 @@ jobs:
           assert alloy_domain["distinct_eligible_real_world"] == 30, "expected_30_eligible_alloy_records"
           assert alloys_ready, "binary_alloys_should_qualify_after_three_source_families"
           assert merge["added"] + merge["skipped_identical"] == 60, "expected_60_live_rows"
-          assert merge["preview_record_count"] == 262, "unexpected_preview_ledger_size"
+          assert merge["preview_record_count"] == 282, "expected_282_rows_after_20_jvm_evidence_import_and_60_live_preview_rows"
           assert evidence["record_count"] == 60, "expected_60_live_evidence_rows"
           assert alloy_structure_records == 20, f"expected_20_alloy_structure_records:{alloy_structure_records}"
           assert outcomes == {"agree": 60}, f"oracle_outcomes_not_all_agree:{dict(outcomes)}"
