@@ -61,6 +61,14 @@ def validate_live_domain_dataset(manifest_path: str | Path, jsonl_path: str | Pa
                     errors.append(f"{prefix} structure representation SHA-256 mismatch")
             elif structure_digest is not None:
                 errors.append(f"{prefix} structure fingerprint has no representation")
+            structure_snapshot = payload.get("structure_snapshot")
+            structure_snapshot_sha256 = payload.get("structure_snapshot_sha256")
+            if structure_snapshot:
+                snapshot = manifest.get("snapshots", {}).get(structure_snapshot)
+                if not snapshot or snapshot.get("sha256") != structure_snapshot_sha256:
+                    errors.append(f"{prefix} structure snapshot binding mismatch")
+            elif structure_snapshot_sha256 is not None:
+                errors.append(f"{prefix} structure snapshot hash has no snapshot name")
             if row.get("domain") == "binary_alloys" and row.get("source_name") in {
                 "JARVIS-DFT 3D", "Open Quantum Materials Database (OQMD)"
             } and not structure_digest:
