@@ -122,7 +122,7 @@ class LiveDomainEvidenceTests(unittest.TestCase):
     def test_pandas_oracle_matches_jarvis_binary_record(self):
         row = {
             "jid": "JVASP-1", "formula": "AlNi",
-            "atoms": {"elements": ["Al", "Ni", "Al"], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]]},
+            "atoms": {"elements": ["Al", "Ni", "Al"], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]], "cartesian": True},
             "ehull": 0.02, "formation_energy_peratom": -0.31,
             "optb88vdw_bandgap": 0.0, "spg": 221,
         }
