@@ -1,0 +1,61 @@
+name: Import audited JVM corpus into scope ledgers
+
+on:
+  push:
+    branches:
+      - research/jvm-evidence-import-20261216
+    paths:
+      - ".github/workflows/import-jvm-corpus.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  import-audited-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout import branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install audit dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install jsonschema
+      - name: Download previously qualified JVM corpus artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: morrow-jvm-upstream-corpus-e7096601b1c5759854d8e9af75e5b43f608ed65c
+          path: ${{ runner.temp }}/morrow-jvm-corpus
+          repository: Midnight-Abyss/Morrow
+          run-id: 49748400025
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Rebuild and independently audit the typed-ledger preview
+        run: |
+          python scripts/merge_jvm_corpus_preview.py \
+            --corpus-manifest "${RUNNER_TEMP}/morrow-jvm-corpus/manifest.json" \
+            --output-dir "${RUNNER_TEMP}/morrow-jvm-preview"
+      - name: Persist only audited manifests to the import branch
+        run: |
+          cp "${RUNNER_TEMP}/morrow-jvm-preview/scope_evidence_v2.preview.json" training_data/manifests/scope_evidence_v2.json
+          cp "${RUNNER_TEMP}/morrow-jvm-preview/scope_45x10.preview.json" training_data/manifests/scope_45x10.json
+          cp "${RUNNER_TEMP}/morrow-jvm-preview/jvm_upstream_corpus.json" training_data/manifests/jvm_upstream_corpus.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add training_data/manifests/scope_evidence_v2.json training_data/manifests/scope_45x10.json training_data/manifests/jvm_upstream_corpus.json
+          git commit -m "Import audited upstream JVM evidence into scope ledgers"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Upload final audited ledgers
+        uses: actions/upload-artifact@v4
+        with:
+          name: morrow-jvm-evidence-ledgers-${{ github.sha }}
+          path: |
+            training_data/manifests/scope_evidence_v2.json
+            training_data/manifests/scope_45x10.json
+            training_data/manifests/jvm_upstream_corpus.json
+          if-no-files-found: error
+          retention-days: 14
