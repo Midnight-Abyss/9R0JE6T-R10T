@@ -1,6 +1,8 @@
 import hashlib
 import io
 import json
+import os
+import tempfile
 import unittest
 import zipfile
 
@@ -108,6 +110,54 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
             self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
         finally:
             MODULE.JARVIS_FIGSHARE_BYTES, MODULE.JARVIS_FIGSHARE_MD5 = old_size, old_md5
+
+
+    def test_oqmd_uses_only_hash_verified_fallback_after_upstream_error(self):
+        rows = []
+        pairs = [
+            ("Al", "Ni"), ("Fe", "Co"), ("Cu", "Zn"), ("Ti", "Mg"),
+            ("Cr", "Mn"), ("Mo", "W"), ("Ag", "Au"), ("Pt", "Pd"),
+            ("Nb", "Ta"), ("V", "Sc"),
+        ]
+        for index, pair in enumerate(pairs, start=1):
+            rows.append({
+                "entry_id": index, "name": "".join(pair), "stability": 0.01,
+                "delta_e": -0.2, "band_gap": 0.0, "spacegroup": 225,
+                "composition_generic": "AB", "duplicate_entry_id": index,
+                "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+                "sites": [f"{pair[0]} @ 0 0 0", f"{pair[1]} @ 0.5 0.5 0.5"],
+            })
+        raw = json.dumps({"data": rows}).encode()
+        old_digest = MODULE.OQMD_FALLBACK_SHA256
+        old_env = os.environ.get("MORROW_OQMD_FALLBACK_SNAPSHOT")
+        try:
+            with tempfile.NamedTemporaryFile() as stream:
+                stream.write(raw)
+                stream.flush()
+                MODULE.OQMD_FALLBACK_SHA256 = hashlib.sha256(raw).hexdigest()
+                os.environ["MORROW_OQMD_FALLBACK_SNAPSHOT"] = stream.name
+                snapshots, added = {}, []
+
+                def failed_fetch(*args, **kwargs):
+                    raise MODULE.UpstreamFetchError("HTTP 502")
+
+                pairs_out = MODULE.collect_oqmd_binary_records(
+                    failed_fetch, lambda *args, **kwargs: added.append((args, kwargs)),
+                    snapshots, set(),
+                )
+                self.assertEqual(len(added), 10)
+                self.assertEqual(len(pairs_out), 10)
+                self.assertEqual(snapshots["oqmd_binary_metallic.json"]["fallback"]["artifact_id"], MODULE.OQMD_FALLBACK_ARTIFACT_ID)
+                self.assertEqual(snapshots["oqmd_binary_metallic.json"]["sha256"], hashlib.sha256(raw).hexdigest())
+                MODULE.OQMD_FALLBACK_SHA256 = "0" * 64
+                with self.assertRaisesRegex(ValueError, "oqmd_fallback_snapshot_sha256_mismatch"):
+                    MODULE.collect_oqmd_binary_records(failed_fetch, lambda *args, **kwargs: None, {}, set())
+        finally:
+            MODULE.OQMD_FALLBACK_SHA256 = old_digest
+            if old_env is None:
+                os.environ.pop("MORROW_OQMD_FALLBACK_SNAPSHOT", None)
+            else:
+                os.environ["MORROW_OQMD_FALLBACK_SNAPSHOT"] = old_env
 
     def test_jarvis_snapshot_md5_mismatch_fails_closed(self):
         payload = self._jarvis_archive(self._jarvis_rows())
