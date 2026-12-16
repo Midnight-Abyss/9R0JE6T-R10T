@@ -16,14 +16,14 @@ You are continuing engineering work on Morrow, repository `Midnight-Abyss/Morrow
 - Live preview run `49741069650` passed: 60 records, 60/60 independent parser-oracle agreements, 30 verified CC-BY-4.0 alloy records, 30 unknown-license records, three alloy source families, 262 preview rows, 4/45 domains qualified. No manifest import.
 - Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
 - Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpus jobs.
-- Main CI run `49741179530`: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary and Windows containment jobs passed; Release Evidence & Provenance also subsequently passed.
-- Main iOS qualification run `49741179540` was still in progress at last poll, with simulator boot active. Refresh it before making any iOS claim.
+- Main CI run `49741179530` completed successfully: all Python 3.10/3.11/3.12 regression, Rust/C, native builds, host-binary, Windows containment and Release Evidence & Provenance jobs passed.
+- Main iOS run `49741179540` is incomplete: device and simulator static libraries built, but simulator boot was cancelled; XCFramework/Swift integration/artifact upload were skipped. Job `153230075026` still appeared active and GitHub rejected rerun while its containing run remained active. Refresh status and retry once the run is no longer active.
 - Fine-tuning remains blocked. No adjudicated vulnerability-positive/verified-negative ground truth exists. No formal TRL is assigned.
 - Checked-in manifest remains unchanged; unknown-license records are excluded from eligible corpus and training.
 
 ## Highest-priority next actions
 
-1. Poll iOS run `49741179540` through simulator boot, Swift integration tests and artifact upload. Record final conclusion.
+1. Resolve/retry iOS run `49741179540`; simulator boot was cancelled and remaining qualification steps skipped. Do not claim iOS qualification passed.
 2. Complete lineage-aware structural deduplication for the alloy records; disjoint element pairs are only a first-line guard.
 3. Resolve Assemblage ELF access. Previous pinned Hugging Face index retrieval returned HTTP 404 at revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; expected index SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`; `HF_TOKEN` was blank. User must add a read-scoped Actions secret or authorize another authenticated route. Do not change the immutable revision or accept unverified bytes.
 4. Run performance benchmarks only after verifying a clean authoritative Morrow checkout and exact commit. The benchmark specification is `docs/readiness/EXECUTION_BENCHMARK_BASELINE_2026-12-16.md`; no benchmark has yet been measured. Historical EC2 `i-022093c0306a1e251` was last observed `stopping`, not confirmed stopped. Do not restart/provision without explicit cost review.
