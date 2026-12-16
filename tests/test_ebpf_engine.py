@@ -235,7 +235,9 @@ def test_btf_vlen_uses_all_24_bits():
     result = E.parse_btf(_make_btf(function_proto, bytes([0])))
     node = result["type_graph"]["nodes"][0]
     assert node["vlen"] == parameter_count
-    assert len(node["details"]["parameters"]) == parameter_count
+    assert len(node["details"]["parameters"]) == E.MAX_BTF_GRAPH_ITEMS
+    assert node["details"]["parameters_truncated"] is True
+    assert result["type_graph"]["truncated"] is True
     assert result["type_graph"]["edge_count"] == parameter_count + 1
 
 
