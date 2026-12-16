@@ -19,8 +19,8 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## Historical checkpoint — PR #93 pointer-size regression correction (closed)
 
 ### NQ-036 — Correct CO-RE pointer-size regression expectation
-- **Status:** PR #93 open; test-only assertion changed from `target_type_size_unavailable` to `target_pointer_size_required`. CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each 2,048 passed, 19 skipped, 129 subtests. Ground-truth passed; iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload.
-- **Acceptance:** PR CI and ground-truth passed. PR CI, ground-truth and iOS qualification passed. Obtain explicit merge authorization, merge only through approved process, and verify post-merge main CI. Do not change resolver behavior to satisfy the incorrect expectation.
+- **Status:** closed. PR #93 merged as `e4d362b243ce72d2402638c47ec4a0e51d7a58b7`. Post-merge hardened CI `49856111341` passed all three Python versions (2,048 passed, 19 skipped, 129 subtests each), Rust/C, packaging, native builds, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. Ground-truth `49857324488` and iOS `49857324403` passed.
+- **Acceptance:** satisfied. Resolver behavior retained the explicit `target_pointer_size_required` result; only the incorrect test expectation was corrected.
 
 ## P1 — CO-RE correctness and independent oracle
 
