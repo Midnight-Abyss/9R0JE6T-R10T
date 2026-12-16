@@ -205,7 +205,7 @@ def jarvis_binary_payload(row: dict) -> dict | None:
     coords = atoms.get("coords")
     atom_elements = atoms.get("elements")
     if isinstance(lattice, list) and len(lattice) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in lattice):
-        if isinstance(coords, list) and isinstance(atom_elements, list) and len(coords) == len(atom_elements) and len(coords) > 0:
+        if isinstance(coords, list) and isinstance(atom_elements, list) and len(coords) == len(atom_elements) and len(coords) > 0 and all(isinstance(point, list) and len(point) == 3 for point in coords):
             structure = {
                 "source_format": "jarvis_atoms_v1",
                 "lattice_mat": lattice,
