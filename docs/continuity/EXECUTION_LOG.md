@@ -1,3 +1,15 @@
+## 2026-12-16 — PR #84 map extraction merged; corrected CI validation pending
+
+- **Main:** `2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4`. PR #84 merged BTF map definitions and map-in-map relationship extraction. PR #89 refreshed state and handoffs.
+- **PR #84 implementation:** static BTF .maps DATASEC -> VAR -> STRUCT extraction; __uint pointer-to-array values for map type/max_entries/flags/pinning/NUMA/map_extra; __type key/value types and sizes; direct __array values arrays of pointers to inner-map structs; map type names; variable linkage/member offsets; DATASEC/ELF section bounds; explicit partial/unavailable states when BTF/section data is missing or truncated.
+- **Initial CI result:** run `49762338690` failed one assertion in `test_btf_map_in_map_definition_exposes_inner_map_candidate`. The parser correctly emitted `size_bytes: 4` for the inner-map STRUCT; the expected test object omitted this field. Corrected in commit `6e6f882190fd349bae2040ae85d7561d067a826b`.
+- **Corrected PR CI:** run `49763344599` in progress; all completed non-regression jobs green, Python suites in progress and macOS x86_64/Mach-O queued.
+- **Post-merge main CI:** run `49763384607` in progress; Python suites in progress, macOS ARM64 active and macOS x86_64/Mach-O queued.
+- **Ground truth:** corrected PR run `49763344440` passed Linux ELF, macOS Mach-O and Windows PE. Main push run `49763384886` passed Linux ELF and Windows PE; macOS job was cancelled by a newer workflow event.
+- **iOS:** previous main run `49760593542` passed device and Simulator ARM64, simulator boot, XCFramework, Swift API integration and artifact upload. Corrected PR rerun `49763344722` was in progress at simulator boot; main rerun `49763384705` was cancelled.
+- **Evidence/readiness:** typed ledger remains 222 rows / 5 of 45 qualified; 45×10 aggregate 533 domain-appropriate units. Alloy preview remains unimported. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world samples, zero compiled-upstream samples. Fine-tuning remains disabled; no formal TRL assigned.
+- **Next:** verify corrected PR84 and main CI; implement CO-RE resolution against pinned target BTF; acquire licensed upstream EM_BPF objects across three source families; resolve Assemblage ELF token gate; implement spglib-backed alloy identity; measure reproducible performance without cloud spend.
+
 ## 2026-12-16 — PR #83 fully verified; PR #84 map extraction under CI
 
 - **Main:** `e1371c86444202d019b206384a0b851599affe6b` (PR #85 continuity update merged). PR #84 remains open.
