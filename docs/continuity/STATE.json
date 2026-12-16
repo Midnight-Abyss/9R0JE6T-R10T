@@ -196,7 +196,7 @@
         "windows_worker_containment": "success",
         "release_evidence_provenance": "success"
       },
-      "status": "main push CI completed successfully; all required jobs passed."
+      "status": "main CI run 49741179530 fully passed, including Release Evidence & Provenance."
     },
     "ground_truth_corpus": {
       "last_run": {
@@ -246,7 +246,7 @@
         "artifact_upload": "skipped",
         "job_id": 153230075026
       },
-      "status": "incomplete: iOS device/simulator static libraries built, but simulator boot step was cancelled; remaining qualification skipped. Retry not yet possible because GitHub still reports containing run as active."
+      "status": "incomplete: run 49741179540 built device/simulator static libraries, but simulator boot was cancelled; XCFramework, Swift integration and artifact upload skipped. Job 153230075026 still appeared active; rerun rejected because containing run was active."
     }
   },
   "cloud": {
@@ -273,7 +273,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Current checkpoint: PR #61 and #62 merged; main CI 49741179530 fully passed; ground-truth 49741179550 passed; iOS 49741179540 incomplete because simulator boot cancelled and remaining tests skipped. Live preview 49741069650 passed 60/60 parser oracles, 30 license-verified alloy records across 3 source families and 4/45 qualified domains; artifact 16973300131; checked-in manifest unchanged at 202 rows. No fine-tuning and no formal TRL.",
+  "source_of_truth_note": "PR #61/#62 merged. Live preview run 49741069650 passed 60/60 parser oracles, 30 verified alloy records across 3 source families, 4/45 domains; artifact 16973300131; no live manifest import. Main CI 49741179530 and ground truth 49741179550 passed. iOS run 49741179540 is incomplete: simulator boot cancelled, remaining qualification steps skipped; targeted rerun blocked while job remained active. Fine-tuning disabled; no formal TRL.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -284,8 +284,8 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main CI run 49741179530 now fully passed. Main ground truth 49741179550 passed. iOS run 49741179540 remains incomplete: simulator boot cancelled, downstream integration skipped; GitHub reports containing job still active, so rerun was rejected. Live preview run 49741069650 passed 60/60 oracles, 30 verified alloy records across 3 families and 4/45 preview domains; artifact 16973300131; no live manifest import. PRs #61/#62 merged. Fine-tuning remains blocked; no formal TRL.",
-    "latest_handoff_commit": "522b160a83baa0a8d4433249111ece64d2d28c3a"
+    "source_of_truth_note": "PR #61/#62 merged. Live preview run 49741069650 passed 60/60 parser oracles, 30 verified alloy records across 3 source families, 4/45 domains; artifact 16973300131; no live manifest import. Main CI 49741179530 and ground truth 49741179550 passed. iOS run 49741179540 is incomplete: simulator boot cancelled, remaining qualification steps skipped; targeted rerun blocked while job remained active. Fine-tuning disabled; no formal TRL.",
+    "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
   },
   "follow_up_pull_request": {
     "number": 61,
@@ -374,5 +374,5 @@
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
   "active_pull_requests": [],
-  "latest_verified_main_sha": "522b160a83baa0a8d4433249111ece64d2d28c3a"
+  "latest_verified_main_sha": "e77e91a49c919b4371590272ae7e69895b2dbd18"
 }
