@@ -1,7 +1,7 @@
 name: Morrow Live Domain Data Refresh
 # Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
 # Validate the domain-specific analyzer revision and the evidence merger on every follow-up PR.
-# Final gate checkpoint: require 60/60 oracle agreement and a 4/45 preview with three independent alloy source families.
+# Final gate checkpoint: require 60/60 oracle agreement and a 5/45 preview after the licensed JVM corpus import, with three independent alloy source families.
 
 on:
   workflow_dispatch:
@@ -153,7 +153,7 @@ jobs:
               for domain in audit["domains"]
           )
           assert audit["ok"] is True, "preview_scope_audit_not_ok"
-          assert audit["ready_domains"] == 4, "expected_four_qualified_domains_after_three-source-alloy-diversification"
+          assert audit["ready_domains"] == 5, "expected_five_qualified_domains_after_jvm_corpus_import_and_three-source-alloy-diversification"
           alloy_domain = next(domain for domain in audit["domains"] if domain["capability_id"] == "binary_alloys")
           assert alloy_domain["distinct_eligible_source_families"] == 3, "binary_alloys_requires_three_independent_source_families"
           assert alloy_domain["distinct_eligible_real_world"] == 30, "expected_30_eligible_alloy_records"
