@@ -62,7 +62,7 @@ PR #92 adds regression coverage for field/type/enum/bitfield behavior. The resol
 
 ### CI correction in progress
 
-Main push run `49765920281` failed the same test assertion on Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`, while the resolver correctly reports `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width. PR #93 changes only that test expectation; no resolver behavior was changed. PR #93 CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Ground-truth run `49848966568` passed PE/ELF/Mach-O. iOS run `49848966514` remained in progress at Swift API integration. Pull-request Release Evidence & Provenance was skipped by workflow design. PR #93 remains open; no post-merge main validation is claimed.
+Main push run `49765920281` failed the same test assertion on Python 3.10/3.11/3.12: the test expected `target_type_size_unavailable`, while the resolver correctly reports `target_pointer_size_required` for pointer TYPE_SIZE without an explicit pointer width. PR #93 changes only that test expectation; no resolver behavior was changed. PR #93 CI run `49848966703` passed all required jobs; Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Ground-truth run `49848966568` passed PE/ELF/Mach-O. iOS run `49848966514` passed device/Simulator ARM64, Swift API integration and artifact upload. Pull-request Release Evidence & Provenance was skipped by workflow design. PR #93 remains open; no post-merge main validation is claimed.
 
 ## Remaining implementation gaps
 
