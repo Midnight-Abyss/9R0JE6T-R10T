@@ -2,13 +2,14 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "research/alloy-source-validation-20261216",
+  "active_branch": "main",
   "pull_request": {
-    "number": 50,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/50",
+    "number": 62,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/62",
     "state": "closed",
     "merged": true,
-    "merge_commit_sha": "b191497b6732b98d03cb5212b889c424f4cbaddb"
+    "merge_commit_sha": "e77e91a49c919b4371590272ae7e69895b2dbd18",
+    "note": "PR #61 merged at 458b93ce64f6d056f309fed4265d080bb7d8f458; PR #62 merged at e77e91a49c919b4371590272ae7e69895b2dbd18."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -41,7 +42,8 @@
     "counts_are_checked_in_ledger_rows_not_qualification": true,
     "live_rows_imported": 0,
     "minimum_distinct_source_families": 3,
-    "source_family_identity_required_for_real_world_classes": true
+    "source_family_identity_required_for_real_world_classes": true,
+    "rows_checked_in": 202
   },
   "qualification": {
     "checked_in_manifest": {
@@ -60,11 +62,11 @@
     },
     "live_preview": {
       "rows": 262,
-      "current_policy_qualified": 3,
+      "current_policy_qualified": 4,
       "total_domains": 45,
-      "pending": 42,
-      "last_run_id": 49667389515,
-      "result": "failed_final_acceptance_gate",
+      "pending": 41,
+      "last_run_id": 49741069650,
+      "result": "success_preview_acceptance",
       "preview_only": true,
       "not_imported": true,
       "records_acquired": 60,
@@ -74,19 +76,16 @@
         "verified_cc_by_4_0": 30,
         "unknown": 30
       },
-      "artifact_id": 16940850750,
-      "artifact_sha256": "4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf",
+      "artifact_id": 16973300131,
+      "artifact_sha256": "030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826",
+      "analysis_revision": "7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5",
       "audit_observed": {
-        "binary_alloys_eligible_real_world": 10,
-        "binary_alloys_source_families": 1,
-        "ready_domains": 3
+        "binary_alloys_eligible_real_world": 30,
+        "binary_alloys_source_families": 3,
+        "ready_domains": 4
       },
-      "fixes_in_pr_61_not_yet_workflow_verified": [
-        "immutable revision accepts versioned Figshare DOI and api-snapshot-sha256",
-        "workflow records actual checkout SHA",
-        "preview merger advances pins only for empty domains and fails closed otherwise",
-        "CSV oracle dispatch uses format not filename"
-      ]
+      "workflow_commit": "23a0ebc60fa50cffdc37f0d288661ffeaa097044",
+      "acceptance": "60/60 oracle agreements; 30 verified CC-BY-4.0 alloy records across Zenodo/JARVIS/OQMD; 4/45 preview domains; no manifest import; fine-tuning remains disabled."
     }
   },
   "fine_tuning": {
@@ -102,15 +101,9 @@
     "live_domain_data_refresh": {
       "path": ".github/workflows/live-domain-data-refresh.yml",
       "last_run": {
-        "run_id": 49667389515,
-        "result": "failure_final_acceptance_gate",
+        "run_id": 49741069650,
+        "result": "success",
         "records_acquired": 60,
-        "domains": {
-          "binary_alloys": 30,
-          "binary_stars": 10,
-          "binary_pulsars": 10,
-          "binary_compounds": 10
-        },
         "oracle_agreements": 60,
         "oracle_disagreements": 0,
         "license_status": {
@@ -118,43 +111,17 @@
           "unknown": 30
         },
         "preview_rows": 262,
-        "preview_qualified_domains": 3,
-        "preview_pending_domains": 42,
-        "artifact_id": 16940850750,
-        "artifact_sha256": "4f76e9a8d728138b5bfc437dccefc254a936ccdda67858306dbc303048d6f4bf",
-        "failed_assertion": "expected_four_qualified_domains_after_three-source-alloy-diversification",
-        "observed_binary_alloys": {
-          "eligible_real_world": 10,
-          "source_families": 1,
-          "analyzed_by_expected_commit": 10
-        }
-      },
-      "license_status": {
-        "verified_cc_by_4_0": 10,
-        "unknown": 30
-      },
-      "status": "last acquisition run passed 60/60 parser oracles and hash/licensing gates but failed 4/45 preview audit; fixes committed to PR #61, no run exists for latest PR head",
-      "follow_up": {
-        "pr": 61,
-        "run_id": 49667389515,
-        "status": "in_progress",
-        "tests": {
-          "qualifier_oracles": "success",
-          "alloy_source_selection": "success",
-          "fetch_validation": "success",
-          "merge_guards": "success"
+        "preview_qualified_domains": 4,
+        "pending_domains": 41,
+        "binary_alloys": {
+          "eligible_real_world": 30,
+          "source_families": 3
         },
-        "acquisition": "completed",
-        "current_step": "create typed per-record evidence and independent parser comparisons",
-        "target": "60 records, 60/60 oracles, 3 alloy source families, 4/45 preview"
+        "artifact_id": 16973300131,
+        "artifact_sha256": "030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826",
+        "analysis_revision": "7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5"
       },
-      "pending_fixes": {
-        "audit_revision_patterns_commit": "bacc25f93a775973b9a1aa87281d89080d426f1a",
-        "preview_pin_migration_commit": "52331f0deb6d30e1274d121e723cb66f8fd61172",
-        "csv_oracle_dispatch_commit": "ca6acab80c4cfc0bf6ab80a7293f6888dafbe52b",
-        "workflow_actual_checkout_sha": true,
-        "workflow_run_verified": false
-      }
+      "status": "preview gate passed; evidence artifact uploaded; no live rows imported."
     },
     "xex_corpus_reanalysis": {
       "path": ".github/workflows/xex-corpus-reanalysis.yml",
@@ -216,23 +183,22 @@
     "full_ci": {
       "path": ".github/workflows/ci.yml",
       "last_run": {
-        "run_id": 49666452577,
-        "result": "success",
-        "all_required_jobs_passed": true,
-        "python_versions": [
-          "3.10",
-          "3.11",
-          "3.12"
-        ],
+        "run_id": 49741179530,
+        "result": "in_progress",
+        "python_3_10": "success",
+        "python_3_11": "success",
+        "python_3_12": "success",
         "rust_c": "success",
         "native_builds": "success",
-        "windows_worker_containment": "success"
+        "host_binary_qualification": "success",
+        "windows_containment": "success",
+        "release_evidence_provenance": "in_progress"
       },
-      "status": "PR #62 branch CI passed; main rerun after merge remains pending"
+      "status": "main push run; only release evidence/provenance job remained active at last poll."
     },
     "ground_truth_corpus": {
       "last_run": {
-        "run_id": 49666452591,
+        "run_id": 49741179550,
         "result": "success",
         "platforms": [
           "windows-pe",
@@ -240,7 +206,7 @@
           "macos-macho"
         ]
       },
-      "status": "all three compiled corpus qualification jobs passed"
+      "status": "all three compiled corpus qualification jobs passed on main push."
     },
     "windows_worker_broken_pipe": {
       "pr": 62,
@@ -264,6 +230,15 @@
         "result": "success",
         "platform": "iOS device and Simulator ARM64"
       }
+    },
+    "ios_native_qualification": {
+      "last_run": {
+        "run_id": 49741179540,
+        "result": "in_progress",
+        "platform": "iOS device and Simulator ARM64",
+        "last_observed_step": "Boot an available iOS Simulator"
+      },
+      "status": "in progress; device and simulator static libraries built; simulator boot/integration pending."
     }
   },
   "cloud": {
@@ -277,7 +252,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "early integrated-development stage; no formal TRL assigned"
+    "interpretation": "integrated development with preview corpus gate and cross-platform CI progress; no formal TRL assigned."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -290,7 +265,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Snapshot captured before this state-file update. Main SHA 5c622e043349a2822fa9fb78a9de179e7c89ee7f. PR #61 head 689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7, 42 commits ahead / 1 behind main, mergeable=false; no Actions runs, reviews or review threads attached to this exact head. The 60-record live refresh run 49667389515 failed only at its 4/45 final audit gate; current fixes remain unverified. Refresh before acting.",
+  "source_of_truth_note": "Current checkpoint: main e77e91a49c919b4371590272ae7e69895b2dbd18. PRs #61/#62 merged. Live preview run 49741069650 passed acceptance with 60 records, 60 oracle agreements, 30 verified CC-BY-4.0 records, 3 alloy source families and 4/45 qualified; artifact 16973300131. Checked-in manifest remains unchanged at 202 rows; live rows not imported. Main CI run 49741179530 and iOS run 49741179540 were in progress at last poll; ground-truth run 49741179550 passed. Fine-tuning remains blocked; no formal TRL.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -301,8 +276,8 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Dated snapshot; refresh GitHub branch, PR, manifest and Actions state before relying on mutable values.",
-    "latest_handoff_commit": "689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7"
+    "source_of_truth_note": "Refreshed 2026-12-16 after PR #61 and #62 merged. Main SHA e77e91a49c919b4371590272ae7e69895b2dbd18. Live preview run 49741069650 passed 60/60 oracles, 30 verified licenses, three alloy source families and 4/45 qualified; preview-only, no manifest import. Main CI 49741179530 and iOS qualification 49741179540 were still in progress at last poll; ground truth run 49741179550 passed.",
+    "latest_handoff_commit": "e77e91a49c919b4371590272ae7e69895b2dbd18"
   },
   "follow_up_pull_request": {
     "number": 61,
@@ -354,6 +329,16 @@
       "number": 60,
       "merge_commit_sha": "8c7718c286ece03588bd68783df6b415130a685f",
       "topic": "JARVIS and OQMD binary-alloy acquisition implementation"
+    },
+    {
+      "number": 61,
+      "merge_commit_sha": "458b93ce64f6d056f309fed4265d080bb7d8f458",
+      "topic": "three-family binary-alloy live acquisition validation"
+    },
+    {
+      "number": 62,
+      "merge_commit_sha": "e77e91a49c919b4371590272ae7e69895b2dbd18",
+      "topic": "Windows worker broken-pipe classification"
     }
   ],
   "candidate_sources": {
@@ -380,33 +365,6 @@
     ],
     "acquisition_policy": "Select ten stable metallic binary records per source; choose 20 element-disjoint pairs across JARVIS and OQMD and exclude all elements already represented in Zenodo; pin JARVIS archive by MD5/size and OQMD response by SHA-256; independent pandas oracle required."
   },
-  "active_pull_requests": [
-    {
-      "number": 61,
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/61",
-      "branch": "research/alloy-source-validation-20261216",
-      "state": "open",
-      "draft": true,
-      "head_sha_before_state_update": "689cea9c6d8374c4e5eedb1c17b4c3d72ef109f7",
-      "commits": 42,
-      "changed_files": 16,
-      "ahead_by": 42,
-      "behind_by": 1,
-      "mergeable": false,
-      "reviews": 0,
-      "review_threads": 0,
-      "latest_head_workflow_runs": 0,
-      "topic": "three-family binary-alloy live acquisition and qualification",
-      "body_updated_with_failure_and_fix_details": true
-    },
-    {
-      "number": 62,
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/62",
-      "branch": "fix/windows-worker-broken-pipe-20261216",
-      "state": "open",
-      "draft": true,
-      "head_sha": "237a1ed663d9153fe08ceebb1af75c1b39bf39a2",
-      "topic": "Windows worker broken-pipe classification"
-    }
-  ]
+  "active_pull_requests": [],
+  "latest_verified_main_sha": "e77e91a49c919b4371590272ae7e69895b2dbd18"
 }
