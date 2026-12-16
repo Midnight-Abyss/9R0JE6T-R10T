@@ -18,7 +18,7 @@ class AlloySourceSelectionTests(unittest.TestCase):
     def test_jarvis_payload_requires_stable_metallic_binary(self):
         row = {
             "jid": "JVASP-1", "formula": "AlNi",
-            "atoms": {"elements": ["Al", "Ni", "Al"]},
+            "atoms": {"elements": ["Al", "Ni", "Al"], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]]},
             "ehull": 0.02, "formation_energy_peratom": -0.31,
             "optb88vdw_bandgap": 0.0, "spg": 221,
         }
@@ -26,6 +26,8 @@ class AlloySourceSelectionTests(unittest.TestCase):
         self.assertEqual(payload["element_pair"], "Al-Ni")
         self.assertEqual(payload["ehull_eV_per_atom"], 0.02)
         self.assertEqual(payload["spacegroup"], "221")
+        self.assertEqual(payload["structure_fingerprint_kind"], "exact_source_representation_not_symmetry_normalized")
+        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
         self.assertIsNone(MODULE.jarvis_binary_payload({**row, "ehull": 0.5}))
         self.assertIsNone(MODULE.jarvis_binary_payload({**row, "atoms": {"elements": ["Fe", "O"]}}))
 
@@ -33,11 +35,15 @@ class AlloySourceSelectionTests(unittest.TestCase):
         row = {
             "entry_id": 123, "name": "FeNi", "ntypes": 2, "stability": 0.01,
             "delta_e": -0.2, "band_gap": 0.0, "spacegroup": 225,
-            "composition_generic": "AB",
+            "composition_generic": "AB", "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+            "sites": [{"element": "Fe", "abc": [0,0,0]}, {"element": "Ni", "abc": [0.5,0.5,0.5]}],
+            "duplicate_entry_id": 122,
         }
         payload = MODULE.oqmd_binary_payload(row)
         self.assertEqual(payload["source_record_id"], "123")
         self.assertEqual(payload["element_pair"], "Fe-Ni")
+        self.assertEqual(payload["provider_duplicate_entry_id"], "122")
+        self.assertEqual(len(payload["structure_representation_sha256"]), 64)
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "stability": 0.5}))
         self.assertIsNone(MODULE.oqmd_binary_payload({**row, "name": "FeO"}))
 
@@ -59,7 +65,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         return [
             {
                 "jid": f"JVASP-{index}", "formula": "".join(pair),
-                "atoms": {"elements": [pair[0], pair[1], pair[0]]},
+                "atoms": {"elements": [pair[0], pair[1], pair[0]], "lattice_mat": [[3,0,0],[0,3,0],[0,0,3]], "coords": [[0,0,0],[0.5,0.5,0.5],[0.25,0.25,0.25]]},
                 "ehull": 0.01 + index / 1000,
                 "formation_energy_peratom": -0.2,
                 "optb88vdw_bandgap": 0.0, "spg": 225,
@@ -88,6 +94,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
             self.assertEqual(len(pairs), 10)
             self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
             self.assertTrue(all(item[1]["source_family_id"] == "jarvis_dft_3d:figshare:6815699:v10" for item in added))
+            self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
         finally:
             MODULE.JARVIS_FIGSHARE_BYTES, MODULE.JARVIS_FIGSHARE_MD5 = old_size, old_md5
 
@@ -114,6 +121,9 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
                 "entry_id": index, "name": "".join(pair), "ntypes": 2,
                 "stability": 0.01, "delta_e": -0.2, "band_gap": 0.0,
                 "spacegroup": 225, "composition_generic": "AB",
+                "unit_cell": [[3,0,0],[0,3,0],[0,0,3]],
+                "sites": [{"element": pair[0], "abc": [0,0,0]}, {"element": pair[1], "abc": [0.5,0.5,0.5]}],
+                "duplicate_entry_id": index,
             })
         payload = json.dumps({"data": rows}).encode()
         snapshots, added = {}, []
@@ -131,6 +141,7 @@ class AlloySourceAcquisitionTests(unittest.TestCase):
         self.assertEqual(len(set(element for pair in pairs for element in pair)), 20)
         self.assertTrue(all(item[1]["source_family_id"] == "oqmd:rest-api:2026" for item in added))
         self.assertTrue(all(item[1]["source_revision_or_release"].startswith("api-snapshot-sha256:") for item in added))
+        self.assertTrue(all(item[0][6]["structure_representation_sha256"] for item in added))
 
 
 if __name__ == "__main__":
