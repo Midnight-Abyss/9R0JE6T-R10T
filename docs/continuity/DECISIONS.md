@@ -127,3 +127,11 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Decision:** accept a versioned Figshare DOI and api-snapshot-sha256 digest as immutable source revision identifiers, alongside Git commits, release tags, Zenodo DOIs and sha256 snapshots.
 - **Rationale:** both identifiers are immutable, verifiable source references; rejecting them incorrectly excluded JARVIS/OQMD despite their retained source snapshots and verified hashes.
 - **Consequence:** the auditor validates their exact syntax. This does not waive license verification, independent source-family identity, oracle agreement, analysis provenance or structure-level deduplication.
+
+
+## D-020 — Ambiguous or truncated CO-RE type lookup must remain unresolved
+- **Date:** 2026-12-16
+- **Status:** implemented in PR #95; validation pending
+- **Decision:** `TYPE_EXISTS` and `TYPE_MATCHES` may resolve to false only when the target type is definitively absent from a complete type-node index. Ambiguous name matches, anonymous-match ambiguity, search-budget exhaustion and incomplete node indexes must remain unresolved with explicit reasons.
+- **Rationale:** converting ambiguity or incomplete evidence into a negative result creates a false certainty and can mislead downstream analysis. Detail-list truncation and type-node-index truncation are distinct conditions and must not be conflated.
+- **Consequence:** CO-RE consumers must preserve unresolved states and cannot treat them as negative existence/match results. PR #95 adds regression tests for duplicate exact-name targets, incomplete target indexes and definitive absence. Do not claim libbpf/kernel equivalence; validate against pinned independent oracles in NQ-037.
