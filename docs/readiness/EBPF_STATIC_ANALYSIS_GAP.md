@@ -1,8 +1,8 @@
 # eBPF Static Analysis Coverage and Evidence Gap
 
-**Snapshot:** 2026-12-16  
+**Snapshot:** 2026-12-16, updated after PR #74  
 **Capability:** `ebpf`  
-**Status:** `existing_partial` — implementation expanded; evidence qualification remains blocked.
+**Status:** `existing_partial` — static implementation expanded and BTF string termination fixed; full CI confirmation and evidence qualification remain pending.
 
 ## Objective
 
@@ -17,11 +17,18 @@ Build a defensible static-analysis path for Linux eBPF ELF objects, including in
 - Helper, BPF-to-BPF and kfunc call classification.
 - Branch-target validation, bounded control-flow edges and unreachable instruction-slot reporting.
 - Frame-pointer stack access range checks against the conventional `[-512, 0]` BPF stack window.
-- BTF v1 header and type-record boundary parsing, with type-kind counts and bounded named-type summaries.
+- BTF v1 header and type-record boundary parsing, with type-kind counts and bounded named-type summaries. PR #74 corrected the production string-table lookup to search for the actual NUL byte; the focused string-offset regression is merged.
 - BTF.ext function-info, line-info and CO-RE relocation record parsing.
-- Metadata hashes and feature flags for `.BTF`, `.BTF.ext`, `.maps`, `.license`, `.rodata`, `.data` and `.bss`.
+- Metadata hashes and feature flags for `.BTF`, `.BTF.ext`, `.maps`, `.license`, `.rodata`, `.data` and `.bss`. PR #74 also corrected `.license` termination to split on the actual NUL byte.
 
 These are static structural checks, not a substitute for the kernel verifier.
+
+
+## Latest parser regression and repair
+
+The full CI run `49753452839` exposed two BTF parser failures on Python 3.10, 3.11 and 3.12: named BTF types were empty, and BTF.ext CO-RE section/access strings were empty. The cause was production code searching for the literal four-character escape text rather than the NUL byte in `_btf_string()`; the same issue existed in eBPF license parsing. PR #74 (`91dd7728938b279acc60ae00d4f7f585683a41cb`) corrected both sites and added a focused NUL-terminated string-offset regression. PR CI `49755487805` and post-merge main CI `49755527159` were still running at the latest snapshot; do not mark the repair fully qualified until all regression suites and Release Evidence & Provenance complete.
+
+The repair improves string decoding only. It does not resolve BTF type graphs, map semantics, CO-RE relocations against target BTF, verifier-equivalent dataflow, or eBPF vulnerability accuracy.
 
 ## Remaining implementation gaps
 
