@@ -2,14 +2,14 @@
   "snapshot_date": "2026-12-16",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "main",
+  "active_branch": "fix/core-ambiguous-target-resolution-20261216",
   "pull_request": {
-    "number": 93,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/93",
+    "number": 95,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/95",
     "state": "open",
     "merged": false,
-    "head_sha": "069ed3adcdb70723fa5e67f479d7b79b2bc621a9",
-    "note": "PR #93 remains open. Test-only pointer TYPE_SIZE expectation correction passed full CI, ground-truth and iOS device/Simulator ARM64 qualification. No merge or post-merge main validation performed."
+    "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
+    "note": "PR #93 merged; post-merge hardened CI, ground-truth corpus and iOS native qualification passed. PR #95 is the active open engineering change."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -256,19 +256,30 @@
         "non_regression_jobs": "Linux/Windows/Rust passed; macOS ARM64 in progress; macOS x86_64/Mach-O queued; Python suites running"
       },
       "latest_main_run": {
-        "run_id": 49765920281,
-        "result": "failure",
-        "failed_test": "test_core_resolution_requires_target_btf_and_explicit_pointer_size",
-        "python_versions": [
-          "3.10",
-          "3.11",
-          "3.12"
-        ],
-        "passed_per_version": 2047,
-        "failed_per_version": 1,
-        "skipped_per_version": 19,
-        "subtests_per_version": 129,
-        "reason": "Incorrect test expectation; resolver correctly returned target_pointer_size_required."
+        "run_id": 49856111341,
+        "result": "success",
+        "python_versions": {
+          "3.10": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.11": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          },
+          "3.12": {
+            "passed": 2048,
+            "skipped": 19,
+            "subtests": 129
+          }
+        },
+        "rust_c": "success",
+        "native_builds": "success",
+        "real_binary_qualification": "success",
+        "windows_worker_containment": "success",
+        "release_evidence_provenance": "success"
       },
       "pr93_run": {
         "run_id": 49848966703,
@@ -318,6 +329,15 @@
       "status": "Corrected PR ground-truth passed Linux ELF, macOS Mach-O and Windows PE; main push macOS job cancelled after newer workflow event.",
       "pr93_run": {
         "run_id": 49848966568,
+        "result": "success",
+        "platforms": {
+          "linux_elf": "success",
+          "macos_macho": "success",
+          "windows_pe": "success"
+        }
+      },
+      "latest_main_run": {
+        "run_id": 49857324488,
         "result": "success",
         "platforms": {
           "linux_elf": "success",
@@ -379,6 +399,11 @@
         "xcframework": "success",
         "swift_api_integration": "success",
         "artifact_upload": "success"
+      },
+      "latest_main_run": {
+        "run_id": 49857324403,
+        "result": "success",
+        "platform": "iOS device and Simulator ARM64"
       }
     },
     "jvm_upstream_corpus": {
@@ -489,7 +514,7 @@
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "Early integrated prototype; bounded BTF graph, location metadata, BTF map extraction and conservative target-BTF CO-RE relocation resolution implemented. PR #93 CI correction pending; eBPF real-world corpus remains unqualified. No formal TRL assigned; not production-ready."
+    "interpretation": "Early integrated prototype; bounded BTF graph, location metadata, BTF map extraction and conservative target-BTF CO-RE relocation resolution implemented. PR #95 hardens ambiguity/truncation semantics; CI pending. eBPF real-world corpus remains unqualified. No formal TRL assigned; not production-ready."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -513,8 +538,8 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 0022fb16cf39a60c79e79dd8fbd93072e58bd0ad includes PRs #84, #91 and #92. Main CI 49765920281 failed only the pointer TYPE_SIZE test expectation across Python 3.10/3.11/3.12. PR #93 corrects only the test expectation; PR CI 49848966703 passed all required jobs (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, Rust/C, PE/ELF/Mach-O and Windows containment. Ground-truth 49848966568 and iOS device/Simulator ARM64 49848966514 passed. PR #93 remains open; no merge or post-merge main validation. eBPF remains unqualified: six unknown-license candidates from one source family, zero eligible real-world and zero compiled-upstream samples. No formal TRL.",
-    "latest_handoff_commit": "b7a4e570a4ab65a182c64864ab325d0656316eea"
+    "source_of_truth_note": "Main 5232a162f86456e881eaee1afa8097498ddddb64 includes PR #93 and documentation reconciliation. PR #93 merge commit e4d362b243ce72d2402638c47ec4a0e51d7a58b7 passed hardened CI run 49856111341 (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, packaging, Rust/C, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. Ground-truth runs 49856111390 and 49857324488 passed; iOS run 49857324403 passed. PR #95 adds fail-closed ambiguity/truncation handling; CI/ground-truth/iOS are in progress.",
+    "latest_handoff_commit": "pending PR #95 documentation commit"
   },
   "follow_up_pull_request": null,
   "merged_pull_requests": [
@@ -654,14 +679,14 @@
       "topic": "add BTF location metadata and canonical alias resolution"
     },
     {
-      "number": 85,
-      "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
-      "topic": "continuity update after BTF location metadata"
-    },
-    {
       "number": 84,
       "merge_commit_sha": "5169f6d67ea1b11f0083b173478c6f3e8b4b5737",
       "topic": "BTF map definitions and map-in-map relationships"
+    },
+    {
+      "number": 85,
+      "merge_commit_sha": "e1371c86444202d019b206384a0b851599affe6b",
+      "topic": "continuity update after BTF location metadata"
     },
     {
       "number": 87,
@@ -672,6 +697,11 @@
       "number": 89,
       "merge_commit_sha": "2f8f48361ee0d61d19ff22dccb34f01a7ea9f7b4",
       "topic": "continuity update after PR84 merge"
+    },
+    {
+      "number": 93,
+      "merge_commit_sha": "e4d362b243ce72d2402638c47ec4a0e51d7a58b7",
+      "topic": "correct CO-RE pointer TYPE_SIZE regression expectation"
     }
   ],
   "candidate_sources": {
@@ -700,14 +730,14 @@
   },
   "active_pull_requests": [
     {
-      "number": 93,
-      "title": "Correct CO-RE pointer-size expectation",
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/93",
-      "head_sha": "069ed3adcdb70723fa5e67f479d7b79b2bc621a9",
-      "status": "open_ci_in_progress"
+      "number": 95,
+      "title": "Fail closed on ambiguous and truncated CO-RE type matching",
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/95",
+      "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
+      "status": "ci_in_progress"
     }
   ],
-  "latest_verified_main_sha": "0022fb16cf39a60c79e79dd8fbd93072e58bd0ad",
+  "latest_verified_main_sha": "5232a162f86456e881eaee1afa8097498ddddb64",
   "ebpf_static_analysis": {
     "core_resolution": {
       "merged_prs": [
@@ -736,8 +766,9 @@
         "pointer_size for pointer TYPE_SIZE",
         "target_byteorder for bitfield left-shift"
       ],
-      "validation": "PR #93 test-only expectation correction in progress; independent bpftool/libbpf differential oracle still pending",
-      "no_kernel_verifier_equivalence": true
+      "validation": "PR #93 merged; post-merge main CI, ground-truth and iOS passed. PR #95 adds fail-closed behavior for ambiguous and truncated target type indexes; validation in progress. Independent bpftool/libbpf differential oracle still pending.",
+      "no_kernel_verifier_equivalence": true,
+      "hardening_pr": 95
     }
   }
 }
