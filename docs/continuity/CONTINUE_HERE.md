@@ -52,7 +52,7 @@
 5. Build the adjudicated vulnerability label taxonomy, independent positive/negative oracle suite, negative controls and lineage-aware split/leakage checks before fine-tuning.
 6. Establish performance baselines at worker concurrency 1/2/4, cold/warm, normal/malformed/worst-case inputs. Record p50/p95 latency, throughput, RSS, CPU, queue wait, failures and completeness, tied to exact commit, environment, corpus hashes and configuration.
 7. Expand real-world upstream acquisition for the remaining 40 typed-unqualified domains. Prioritize a.out (3/10 upstream candidates), NE (2/10), LE/LX (5/10), Intel HEX (7/10), eBPF (3/10), kernel modules (3/10) and core dumps (7/10); several other binary-format domains remain fixture-heavy. Do not count fixtures or unknown-license samples as eligible upstream evidence.
-8. Assemblage ELF previously failed because the pinned Hugging Face index returned HTTP 404 while `HF_TOKEN` was blank. Main reanalysis `49748909668` is now in progress; verify final logs and SHA-256 before changing blocker status.
+8. Assemblage ELF reanalysis `49748909668` failed again: `HF_TOKEN` was blank and the pinned index request returned HTTP 404. No ELF sample was analyzed. Add a read-scoped repository Actions secret and rerun.
 9. Cloud: EC2 instance `i-022093c0306a1e251` in `ap-south-1` was last observed in `stopping`; stopped state was not confirmed. No corpus rehash or benchmark was performed. Do not restart or provision billable cloud resources without explicit need and cost review.
 
 ## 5. Non-negotiable operating constraints
