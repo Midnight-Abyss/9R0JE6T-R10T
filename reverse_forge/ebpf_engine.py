@@ -806,9 +806,26 @@ class EBPFAnalyzer:
             if not local_name:
                 local_canonical = canonical(local_nodes, int(local_node.get("id", 0)))
                 local_name = (local_canonical or {}).get("name") or ""
-            if not local_name:
-                return None, "local_type_is_anonymous"
             kinds = candidate_kinds(local_node)
+            if not local_name:
+                candidates = [node for node in target_nodes.values() if node.get("kind") in kinds]
+                if len(candidates) > 2048:
+                    return None, "anonymous_target_type_search_budget_exceeded"
+                compatible = []
+                incomplete = False
+                for candidate in candidates:
+                    match = types_compatible(int(local_node.get("id", 0)), int(candidate.get("id", 0)))
+                    if match is True:
+                        compatible.append(candidate)
+                    elif match is None:
+                        incomplete = True
+                if len(compatible) == 1:
+                    return compatible[0], None
+                if len(compatible) > 1:
+                    return None, "ambiguous_anonymous_target_type"
+                if incomplete:
+                    return None, "anonymous_target_type_match_incomplete"
+                return None, "target_type_not_found"
             wanted = base_name(local_name)
             candidates = [
                 node for node in target_nodes.values()
@@ -1152,6 +1169,15 @@ class EBPFAnalyzer:
                 record.update({"status": "resolved", "value": local_type_id})
             elif local_node is None:
                 record["reason"] = "local_type_id_not_emitted"
+            elif (
+                kind == "TYPE_SIZE"
+                and canonical(local_nodes, local_type_id) is not None
+                and canonical(local_nodes, local_type_id).get("kind") == "PTR"
+            ):
+                if pointer_size is None:
+                    record["reason"] = "target_pointer_size_required"
+                else:
+                    record.update({"status": "resolved", "value": pointer_size})
             else:
                 target_node, target_error = find_target_type(local_node)
                 if target_node is not None:
