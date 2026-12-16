@@ -11,6 +11,17 @@
 5. [Execution log](docs/continuity/EXECUTION_LOG.md) — append-only session checkpoints, exact commits, commands, outputs and blockers.
 6. [Fresh ChatGPT session prompt](docs/continuity/SESSION_START_PROMPT.md) — copy-paste bootstrap for a new conversation.
 
+
+## Latest verified checkpoint — 2026-12-16
+
+- Main SHA: `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
+- PRs #63, #64 and #65 are merged.
+- Typed evidence ledger: 222 rows; 5/45 qualified (PE, Mach-O, .NET CLR, JVM class and JVM JAR).
+- 45×10 aggregate ledger: 533 domain-appropriate evidence units; do not call these 533 upstream binaries.
+- JVM corpus: ten Apache-2.0 upstream JARs and ten representative classfiles from ten source repositories; manifest `training_data/manifests/jvm_upstream_corpus.json`.
+- Alloy live refresh remains preview-only; no live records imported into the typed ledger.
+- Fine-tuning remains blocked; no formal TRL assigned. See `docs/continuity/CONTINUE_HERE.md` for run IDs and next actions.
+
 ## Non-negotiable
 
 - The project is **Morrow**, repository `Midnight-Abyss/Morrow`. Do not confuse it with the separate Reverse Forge project or its old checkout paths.
