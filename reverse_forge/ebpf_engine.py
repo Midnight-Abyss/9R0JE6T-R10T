@@ -1007,6 +1007,8 @@ class EBPFAnalyzer:
             local_kind, target_kind = local_node.get("kind"), target_node.get("kind")
             enum_kinds = {"ENUM", "ENUM64"}
             if local_kind in enum_kinds and target_kind in enum_kinds:
+                if int(local_node.get("size_or_type", 0)) != int(target_node.get("size_or_type", 0)):
+                    return False
                 local_values = local_node.get("details", {}).get("values") or []
                 target_values = target_node.get("details", {}).get("values") or []
                 if local_node.get("details", {}).get("values_truncated") or target_node.get("details", {}).get("values_truncated"):
@@ -1024,7 +1026,7 @@ class EBPFAnalyzer:
             if local_kind == "INT":
                 return (
                     int(local_node.get("size_or_type", 0)) == int(target_node.get("size_or_type", 0))
-                    and local_node.get("details", {}).get("int_encoding") == target_node.get("details", {}).get("int_encoding")
+                    and is_signed(local_nodes, local_id) == is_signed(target_nodes, target_id)
                 )
             if local_kind == "PTR":
                 left = reference_id(local_node, "pointee_type")
@@ -1033,12 +1035,9 @@ class EBPFAnalyzer:
             if local_kind == "ARRAY":
                 left = local_node.get("details", {}).get("array") or {}
                 right = target_node.get("details", {}).get("array") or {}
-                if int(left.get("element_count", -1)) != int(right.get("element_count", -2)):
-                    return False
                 return types_compatible(int(left.get("element_type_id", 0)), int(right.get("element_type_id", 0)), visited)
             if local_kind in {"STRUCT", "UNION"}:
                 left_members = local_node.get("details", {}).get("members") or []
-                right_members = target_node.get("details", {}).get("members") or []
                 if local_node.get("details", {}).get("members_truncated") or target_node.get("details", {}).get("members_truncated"):
                     return None
                 for member_index, left_member in enumerate(left_members):
@@ -1047,17 +1046,65 @@ class EBPFAnalyzer:
                     )
                     if error:
                         return False
-                    if int(left_member.get("bitfield_size", 0)) != int(right_member.get("bitfield_size", 0)):
-                        return False
+                    left_type = canonical(local_nodes, int(left_member.get("type_id", 0)))
+                    right_type = canonical(target_nodes, int(right_member.get("type_id", 0)))
+                    if left_type is None or right_type is None:
+                        if left_type is not right_type:
+                            return False
+                        continue
+                    if left_type.get("kind") == "PTR" or right_type.get("kind") == "PTR":
+                        if left_type.get("kind") != "PTR" or right_type.get("kind") != "PTR":
+                            return False
+                        left_pointee_id = reference_id(left_type, "pointee_type")
+                        right_pointee_id = reference_id(right_type, "pointee_type")
+                        left_pointee = canonical(local_nodes, left_pointee_id) if left_pointee_id is not None else None
+                        right_pointee = canonical(target_nodes, right_pointee_id) if right_pointee_id is not None else None
+                        if left_pointee is None or right_pointee is None:
+                            if left_pointee is not right_pointee:
+                                return False
+                        elif left_pointee.get("kind") != right_pointee.get("kind"):
+                            return False
+                    else:
+                        compatible = types_compatible(
+                            int(left_member.get("type_id", 0)),
+                            int(right_member.get("type_id", 0)),
+                            visited,
+                        )
+                        if compatible is not True:
+                            return compatible
+                return True
+            if local_kind == "FUNC":
+                left = reference_id(local_node, "prototype_type")
+                right = reference_id(target_node, "prototype_type")
+                return None if left is None or right is None else types_compatible(left, right, visited)
+            if local_kind == "FUNC_PROTO":
+                left_params = local_node.get("details", {}).get("parameters") or []
+                right_params = target_node.get("details", {}).get("parameters") or []
+                if local_node.get("details", {}).get("parameters_truncated") or target_node.get("details", {}).get("parameters_truncated"):
+                    return None
+                if len(left_params) != len(right_params):
+                    return False
+                left_return = reference_id(local_node, "return_type")
+                right_return = reference_id(target_node, "return_type")
+                if left_return is None or right_return is None:
+                    return None
+                compatible = types_compatible(left_return, right_return, visited)
+                if compatible is not True:
+                    return compatible
+                for left_param, right_param in zip(left_params, right_params):
                     compatible = types_compatible(
-                        int(left_member.get("type_id", 0)),
-                        int(right_member.get("type_id", 0)),
+                        int(left_param.get("type_id", 0)),
+                        int(right_param.get("type_id", 0)),
                         visited,
                     )
                     if compatible is not True:
                         return compatible
                 return True
-            return type_size(local_nodes, local_id) == type_size(target_nodes, target_id)
+            left_size = type_size(local_nodes, local_id)
+            right_size = type_size(target_nodes, target_id)
+            if left_size is not None and right_size is not None:
+                return left_size == right_size
+            return local_kind == target_kind and (not local_name or not target_name or base_name(local_name) == base_name(target_name))
 
         def enum_value(local_node, target_node, access):
             if access is None or len(access) != 2:
