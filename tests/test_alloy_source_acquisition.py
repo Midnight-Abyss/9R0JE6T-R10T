@@ -15,6 +15,16 @@ class AlloySourceSelectionTests(unittest.TestCase):
         self.assertIsNone(MODULE.parse_binary_metal_pair("SiO2"))
         self.assertIsNone(MODULE.parse_binary_metal_pair("AlNiO"))
 
+    def test_structure_fingerprint_is_deterministic_and_rejects_nonfinite_values(self):
+        structure = {"lattice": [[1,0,0],[0,1,0],[0,0,1]], "sites": [{"element": "Fe", "xyz": [0,0,0]}]}
+        self.assertEqual(MODULE._source_structure_fingerprint(structure), MODULE._source_structure_fingerprint(dict(reversed(list(structure.items())))))
+        self.assertIsNone(MODULE._source_structure_fingerprint({"invalid": float("nan")}))
+
+    def test_oqmd_query_requests_structure_and_provider_duplicate_fields(self):
+        self.assertIn("duplicate_entry_id", MODULE.OQMD_QUERY_URL)
+        self.assertIn("unit_cell", MODULE.OQMD_QUERY_URL)
+        self.assertIn("sites", MODULE.OQMD_QUERY_URL)
+
     def test_jarvis_payload_requires_stable_metallic_binary(self):
         row = {
             "jid": "JVASP-1", "formula": "AlNi",
