@@ -1523,7 +1523,14 @@ class EBPFAnalyzer:
         }
 
     @classmethod
-    def analyze_elf(cls, data: bytes, max_instructions: int = 1_000_000) -> Dict:
+    def analyze_elf(
+        cls,
+        data: bytes,
+        max_instructions: int = 1_000_000,
+        target_btf: Dict | None = None,
+        target_pointer_size: int | None = None,
+        target_byteorder: str | None = None,
+    ) -> Dict:
         from reverse_forge.elf_analyzer import ELFAnalyzer
 
         report = ELFAnalyzer(data).analyze()
@@ -1564,10 +1571,30 @@ class EBPFAnalyzer:
         license_blob = section_blobs.get(".license", b"")
         bpf_license = license_blob.split(b"\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
         map_definitions = cls._extract_btf_map_definitions(btf, section_blobs.get(".maps"))
+        core_relocations = btf_ext.get("core_relocations", []) if btf_ext else []
+        if btf is None:
+            core_relocation_resolution = {
+                "status": "local_btf_not_present", "relocation_count": len(core_relocations),
+                "resolved_count": 0, "unresolved_count": len(core_relocations), "relocations": [],
+                "diagnostics": ["Local .BTF is required for CO-RE relocation resolution."],
+            }
+        elif target_btf is None:
+            core_relocation_resolution = {
+                "status": "target_btf_not_supplied", "relocation_count": len(core_relocations),
+                "resolved_count": 0, "unresolved_count": len(core_relocations), "relocations": [],
+                "diagnostics": ["A separately parsed target BTF is required for CO-RE relocation resolution."],
+            }
+        else:
+            core_relocation_resolution = cls.resolve_core_relocations(
+                btf, target_btf, core_relocations,
+                pointer_size=target_pointer_size, target_byteorder=target_byteorder,
+            )
         features = {
             "has_btf": btf is not None,
             "has_btf_ext": btf_ext is not None,
             "has_core_relocations": bool(btf_ext and btf_ext.get("core_relocations")),
+            "has_core_relocation_resolution": core_relocation_resolution.get("resolved_count", 0) > 0,
+            "core_relocation_resolution_status": core_relocation_resolution.get("status"),
             "has_maps_section": ".maps" in section_blobs,
             "has_btf_map_definitions": any(item.get("definition_type_id") is not None for item in map_definitions.get("maps", [])),
             "has_inner_map_candidates": any(item.get("inner_map_candidates") for item in map_definitions.get("maps", [])),
@@ -1589,6 +1616,7 @@ class EBPFAnalyzer:
             "btf": btf,
             "btf_ext": btf_ext,
             "map_definitions": map_definitions,
+            "core_relocation_resolution": core_relocation_resolution,
             "execution_performed": False,
             "analysis_mode": "static_elf_instruction_btf_core_map_analysis",
         }
