@@ -287,6 +287,7 @@ def oqmd_binary_payload(row: dict) -> dict | None:
     if isinstance(unit_cell, list) and len(unit_cell) == 3 and all(isinstance(axis, list) and len(axis) == 3 for axis in unit_cell) and isinstance(sites, list) and sites:
         structure = {
             "source_format": "oqmd_qmpy_sites_v1",
+            "coordinates_are_fractional": True,
             "unit_cell": unit_cell,
             "sites": sites,
         }
