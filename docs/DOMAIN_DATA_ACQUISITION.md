@@ -107,6 +107,26 @@ python scripts/validate_live_domain_manifest.py --manifest /path/to/live_domain_
 
 The validator checks record counts, per-domain counts, unique identities, snapshot bindings, SHA-256 integrity, and the training-readiness guardrails.
 
+
+## Alloy crystal-structure lineage — 2026-12-16
+
+The live alloy acquisition now retains the source structure representation alongside each selected record:
+
+- JARVIS-DFT: source `atoms.lattice_mat`, `atoms.coords` and `atoms.elements`.
+- OQMD: requested `unit_cell`, `sites` and `duplicate_entry_id` fields from the official REST API.
+- Each retained structure representation receives a SHA-256 fingerprint over its exact canonical JSON representation. Non-finite or oversized (>1 MiB) representations are rejected for fingerprinting; candidates without a usable fingerprint are not selected into the alloy batch.
+- OQMD's `duplicate_entry_id` is preserved as a provider-supplied same-crystal-structure reference.
+
+**Critical limitation:** these are exact source-representation hashes, not symmetry-normalized crystallographic fingerprints. They do not detect equivalent structures represented with different unit cells, origins, axis permutations, fractional-coordinate conventions or symmetry settings. The OQMD provider duplicate reference is useful within OQMD, but does not independently prove cross-provider equivalence. Do not claim cross-source structural deduplication is complete. A later, separately tested crystallographic normalization/matching stage (e.g. spglib standardization with pinned tolerances and conservative inconclusive handling) is required.
+
+The acquisition change is under draft PR #63. It does not import live rows into the checked-in evidence manifest and does not enable fine-tuning.
+
+Provider references:
+- OQMD REST API documents `sites`, `unit_cell` and `duplicate_entry_id` as selectable fields: https://static.oqmd.org/static/docs/restful.html
+- JARVIS documents its JSON database and `Atoms.from_dict` structure representation: https://github.com/usnistgov/jarvis/blob/master/docs/source/databases.rst
+- Spglib documents standardized-cell/primitive-cell APIs and their symmetry tolerance: https://spglib.readthedocs.io/en/stable/python-interface.html
+
+
 ## Binary-code fixture corpus
 
 Morrow now includes strict encoders/decoders for 8421 BCD, 2421 and 5421 weighted codes, reflected Gray code, Excess-3, ASCII, EBCDIC CP037, UTF-8/UTF-16LE/UTF-16BE, byte-level even parity, Hamming(7,4) single-error correction, and opaque BLOB preservation. The implementation is in reverse_forge/binary_encodings.py.
