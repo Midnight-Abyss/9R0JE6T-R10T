@@ -4,8 +4,8 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 ## Latest checkpoint — 2026-12-16
 
-- Main: `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`.
-- PR #63 merged at `e2c37f7222f3f71458e73cfc051a5350e9584320` (alloy structure lineage); PR #64 merged at `434c10bd1a7d5f15de4394f7503008fb92eeb595` (licensed JVM corpus); PR #65 merged at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e` (JVM evidence import).
+- Main: `6dae01670192d4a9fb14d86d7b19522ee5963d10`.
+- PR #63 merged at `e2c37f7222f3f71458e73cfc051a5350e9584320` (alloy structure lineage); PR #64 at `434c10bd1a7d5f15de4394f7503008fb92eeb595` (JVM corpus); PR #65 at `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e` (JVM evidence import); PR #66 at `6dae01670192d4a9fb14d86d7b19522ee5963d10` (continuity checkpoint). Draft PR #67 carries the six-domain live-preview gate correction.
 - Live preview run `49741069650` passed: 60 records, 60/60 parser-oracle agreements, 30 license-verified CC-BY-4.0 alloy records, three independent alloy source families, 4/45 qualified domains, 262 preview rows. Artifact `16973300131`, SHA-256 `030af595372752293f97d73e7a1bd3c5a278b3d939090c5ec617b81a45098826`; analyzer revision `7833ec10f72f0ab3e5c7cf2103a1a3ee063be7b5`.
 - Checked-in typed ledger now has 222 rows and 5/45 qualified domains (PE, Mach-O, .NET CLR, JVM class, JVM JAR); the 45×10 evidence ledger has 533 domain-appropriate units. Live scientific refresh remains preview-only; 30 unknown-license records remain excluded. Fine-tuning remains disabled.
 - Main ground-truth run `49741179550` passed Windows PE, Linux ELF and macOS Mach-O compiled corpora.
@@ -15,7 +15,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P0 — Reconcile and verify current state
 
 ### NQ-001 — Refresh PR and branch state
-- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61, #62, #63, #64 and #65 are merged. Current main is `e69497bfd140d41ef67c3b71c3adcfa8dc4b718e`; no active Morrow PR was identified at this checkpoint.
+- **Status:** PRs #50, #51, #53, #54, #55, #56, #60, #61, #62, #63, #64 and #65 are merged. Current main is `6dae01670192d4a9fb14d86d7b19522ee5963d10`; draft PR #67 is open for the live-preview gate and final state reconciliation.
 - **Acceptance:** exact main SHA, branch compare, latest PRs, reviews, checks and changed files recorded.
 
 ### NQ-002 — Run current typed evidence audit
@@ -92,7 +92,7 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 
 
 ### NQ-027 — Align live-preview qualified-domain gate after JVM import
-- **Status:** code fix prepared in this checkpoint branch. Main run `49748909763` produced a valid 282-row preview and a passing 6/45 audit, but its final assertion still expected 4/45. Update the gate to six (five checked-in domains plus preview-qualified `binary_alloys`) and rerun the workflow. No live records are imported by this change.
+- **Status:** draft PR #67 updates the live workflow gate to six (five checked-in domains plus preview-qualified `binary_alloys`). Main run `49748909763` produced a valid 282-row preview and a passing 6/45 audit, but its final assertion still expected 4/45. Rerun the workflow after PR #67 merges. No live records are imported by this change.
 
 ### NQ-028 — Complete iOS native qualification
 - **Status:** run `49748909764` built both iOS device and Simulator ARM64 static libraries successfully, but simulator boot was cancelled. XCFramework assembly and Swift API integration tests were skipped; iOS is not yet qualified.
