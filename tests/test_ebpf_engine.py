@@ -517,8 +517,8 @@ def test_core_relocations_resolve_fields_types_and_enum_values_by_name():
         {"section": ".text", "instruction_offset": 56, "type_id": 3, "access_string": "0", "kind": "TYPE_SIZE"},
         {"section": ".text", "instruction_offset": 64, "type_id": 1, "access_string": "0", "kind": "TYPE_MATCHES"},
         {"section": ".text", "instruction_offset": 72, "type_id": 3, "access_string": "0", "kind": "TYPE_MATCHES"},
-        {"section": ".text", "instruction_offset": 80, "type_id": 4, "access_string": "0:2", "kind": "ENUMVAL_EXISTS"},
-        {"section": ".text", "instruction_offset": 88, "type_id": 4, "access_string": "0:0", "kind": "ENUMVAL_VALUE"},
+        {"section": ".text", "instruction_offset": 80, "type_id": 4, "access_string": "2", "kind": "ENUMVAL_EXISTS"},
+        {"section": ".text", "instruction_offset": 88, "type_id": 4, "access_string": "0", "kind": "ENUMVAL_VALUE"},
     ]
 
     result = E.resolve_core_relocations(local_btf, target_btf, relocations, pointer_size=8)
@@ -526,6 +526,37 @@ def test_core_relocations_resolve_fields_types_and_enum_values_by_name():
     assert result["resolved_count"] == len(relocations)
     values = [item["value"] for item in result["relocations"]]
     assert values == [8, 4, True, False, 3, 3, True, 12, True, False, False, 10]
+
+
+def test_core_enum_value_access_string_uses_single_component_index():
+    # clang/libbpf encode enum relocations as "<enumerator index>" with no
+    # leading zero component; a multi-component string must stay invalid
+    # rather than being silently reinterpreted.
+    strings = bytearray(bytes([0]))
+
+    def add_name(value):
+        offset = len(strings)
+        strings.extend(value.encode("ascii") + bytes([0]))
+        return offset
+
+    enum_name = add_name("sample_enum")
+    red_name = add_name("SAMPLE_RED")
+    green_name = add_name("SAMPLE_GREEN")
+    local_enum = struct.pack("<III", enum_name, (6 << 24) | 2, 4) + \
+        struct.pack("<II", red_name, 1) + struct.pack("<II", green_name, 2)
+    target_enum = struct.pack("<III", enum_name, (6 << 24) | 2, 4) + \
+        struct.pack("<II", red_name, 9) + struct.pack("<II", green_name, 8)
+    local_btf = E.parse_btf(_make_btf(local_enum, bytes(strings)))
+    target_btf = E.parse_btf(_make_btf(target_enum, bytes(strings)))
+    result = E.resolve_core_relocations(local_btf, target_btf, [
+        {"type_id": 1, "access_string": "1", "kind": "ENUMVAL_EXISTS"},
+        {"type_id": 1, "access_string": "1", "kind": "ENUMVAL_VALUE"},
+    ])
+    assert [item["value"] for item in result["relocations"]] == [True, 8]
+    legacy = E.resolve_core_relocations(local_btf, target_btf, [
+        {"type_id": 1, "access_string": "0:1", "kind": "ENUMVAL_EXISTS"},
+    ])
+    assert legacy["relocations"][0]["reason"] == "invalid_enum_access_string"
 
 
 def test_core_bitfield_relocations_use_target_storage_layout_and_endianness():
