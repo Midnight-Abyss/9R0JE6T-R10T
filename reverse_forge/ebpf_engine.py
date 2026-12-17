@@ -893,7 +893,7 @@ class EBPFAnalyzer:
                 values = [int(part, 10) for part in parts]
             except (TypeError, ValueError):
                 return None
-            if not values or values[0] != 0 or any(value < 0 for value in values):
+            if not values or any(value < 0 for value in values):
                 return None
             return values
 
@@ -1128,12 +1128,12 @@ class EBPFAnalyzer:
             return local_kind == target_kind and (not local_name or not target_name or base_name(local_name) == base_name(target_name))
 
         def enum_value(local_node, target_node, access):
-            if access is None or len(access) != 2:
+            if access is None or len(access) != 1:
                 return None, "invalid_enum_access_string"
             local_values = local_node.get("details", {}).get("values") or []
             if local_node.get("details", {}).get("values_truncated"):
                 return None, "local_enum_values_truncated"
-            index = access[1]
+            index = access[0]
             if index >= len(local_values):
                 return None, "local_enum_index_out_of_range"
             local_value = local_values[index]
