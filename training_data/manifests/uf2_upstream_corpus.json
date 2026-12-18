@@ -1,5 +1,5 @@
 {
-  "analysis_revision": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+  "analysis_revision": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
   "artifacts": [
     {
       "blocks": 1330,
@@ -180,23 +180,53 @@
       "revision": "0.36.0",
       "sha256": "19d23831026fe549d6783148c05e2a329708d14892236f9ed2b1ad9297a620f1",
       "size_bytes": 842240
+    },
+    {
+      "blocks": 2470,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "pico-v1.29.0-2-pimoroni-micropython.uf2",
+      "oracle": "agree",
+      "payload_bytes": 632320,
+      "project": "pimoroni/pimoroni-pico",
+      "revision": "v1.29.0-2",
+      "sha256": "001e7781a776da124fd137ec5aa08ee3ce4f4914cd1e164493f7dbf117de7150",
+      "size_bytes": 1264640
+    },
+    {
+      "blocks": 4725,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "picow-v1.29.0-2-pimoroni-micropython.uf2",
+      "oracle": "agree",
+      "payload_bytes": 1209600,
+      "project": "pimoroni/pimoroni-pico",
+      "revision": "v1.29.0-2",
+      "sha256": "9c06967de0cd60c8be9774b081d6e5a1abff60d4ad25e5167ddf0b19a0527715",
+      "size_bytes": 2419200
     }
   ],
   "counts": {
-    "distinct_organisations": 2,
-    "distinct_sha256": 12,
-    "distinct_source_families": 3,
-    "uf2_upstream_binary": 12
+    "distinct_organisations": 3,
+    "distinct_sha256": 14,
+    "distinct_source_families": 4,
+    "uf2_upstream_binary": 14
   },
-  "created_at_utc": "2026-12-18T07:02:29.415279+00:00",
+  "created_at_utc": "2026-12-18T07:54:51.743212+00:00",
   "evidence": [
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -212,7 +242,7 @@
         "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
         "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260824-v1.29.0.uf2",
       "license": {
@@ -227,7 +257,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1330; payload_bytes=340480; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -246,10 +276,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -265,7 +295,7 @@
         "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
         "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260406-v1.28.0.uf2",
       "license": {
@@ -280,7 +310,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1321; payload_bytes=338176; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -299,10 +329,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -318,7 +348,7 @@
         "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
         "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:micropython/micropython:RPI_PICO-20251209-v1.27.0.uf2",
       "license": {
@@ -333,7 +363,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1320; payload_bytes=337920; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -352,10 +382,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -371,7 +401,7 @@
         "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
         "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:micropython/micropython:RPI_PICO-20250911-v1.26.1.uf2",
       "license": {
@@ -386,7 +416,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1306; payload_bytes=334336; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -405,10 +435,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -424,7 +454,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
         "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
       "license": {
@@ -439,7 +469,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=3613; payload_bytes=924928; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -458,10 +488,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -477,7 +507,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
         "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
       "license": {
@@ -492,7 +522,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=5591; payload_bytes=1431296; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -511,10 +541,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -530,7 +560,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
         "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
       "license": {
@@ -545,7 +575,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=3399; payload_bytes=870144; family_ids=[3834380118]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -564,10 +594,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -583,7 +613,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
         "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
       "license": {
@@ -598,7 +628,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=3473; payload_bytes=889088; family_ids=[3834380121]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -617,10 +647,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -636,7 +666,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
         "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
       "license": {
@@ -651,7 +681,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1600; payload_bytes=409600; family_ids=[3296614247]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -670,10 +700,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -689,7 +719,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
         "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
       "license": {
@@ -704,7 +734,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1300; payload_bytes=332800; family_ids=[3218951918]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -723,10 +753,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -742,7 +772,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
         "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
       "license": {
@@ -757,7 +787,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1553; payload_bytes=397568; family_ids=[3296614247]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -776,10 +806,10 @@
     {
       "analysis_runs": [
         {
-          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
           "engine": "BinaryDomainEngine.parse_uf2",
           "engine_version": "0.0.1",
-          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
           "outcome": "completed"
         }
       ],
@@ -795,7 +825,7 @@
         "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
         "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
       },
-      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
       "evidence_class": "upstream_binary",
       "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
       "license": {
@@ -810,7 +840,7 @@
       },
       "oracle_checks": [
         {
-          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
           "details": "blocks=1645; payload_bytes=421120; family_ids=[3296614247]",
           "oracle": "independent-python-uf2-parser",
           "oracle_version": "3.13.7",
@@ -824,6 +854,112 @@
         "revision_or_release": "0.36.0",
         "toolchain": null,
         "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/pico-v1.29.0-2-pimoroni-micropython.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "pico-v1.29.0-2-pimoroni-micropython.uf2",
+        "package_id": "pimoroni/pimoroni-pico@v1.29.0-2",
+        "package_version": "v1.29.0-2",
+        "size_bytes": 1264640,
+        "source_path": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE",
+        "source_snapshot_sha256": "f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0"
+      },
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:pimoroni/pimoroni-pico:pico-v1.29.0-2-pimoroni-micropython.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE SHA-256 f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/pimoroni/pimoroni-pico@v1.29.0-2",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/pimoroni/pimoroni-pico"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
+          "details": "blocks=2470; payload_bytes=632320; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "001e7781a776da124fd137ec5aa08ee3ce4f4914cd1e164493f7dbf117de7150",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/pimoroni/pimoroni-pico",
+        "revision_or_release": "v1.29.0-2",
+        "toolchain": null,
+        "uri": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/pico-v1.29.0-2-pimoroni-micropython.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:54:51.743212+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/picow-v1.29.0-2-pimoroni-micropython.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "picow-v1.29.0-2-pimoroni-micropython.uf2",
+        "package_id": "pimoroni/pimoroni-pico@v1.29.0-2",
+        "package_version": "v1.29.0-2",
+        "size_bytes": 2419200,
+        "source_path": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE",
+        "source_snapshot_sha256": "f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0"
+      },
+      "collected_at": "2026-12-18T07:54:51.743212+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:pimoroni/pimoroni-pico:picow-v1.29.0-2-pimoroni-micropython.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE SHA-256 f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/pimoroni/pimoroni-pico@v1.29.0-2",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/pimoroni/pimoroni-pico"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:54:51.743212+00:00",
+          "details": "blocks=4725; payload_bytes=1209600; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "9c06967de0cd60c8be9774b081d6e5a1abff60d4ad25e5167ddf0b19a0527715",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/pimoroni/pimoroni-pico",
+        "revision_or_release": "v1.29.0-2",
+        "toolchain": null,
+        "uri": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/picow-v1.29.0-2-pimoroni-micropython.uf2"
       }
     }
   ],
@@ -842,12 +978,15 @@
       "sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
       "spdx": "MIT",
       "url": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE"
+    },
+    "https://github.com/pimoroni/pimoroni-pico": {
+      "sha256": "f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0",
+      "spdx": "MIT",
+      "url": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE"
     }
   },
   "policy": "Static parsing only. No firmware image is flashed, loaded or executed. Each upstream LICENSE file is fetched at the pinned revision and hashed.",
   "schema_version": "1.0",
   "title": "Morrow licensed UF2 upstream corpus",
-  "warnings": [
-    "families=3 span only 2 organisations (Adafruit, MicroPython); add a third-organisation source before treating this corpus as independent-family evidence"
-  ]
+  "warnings": []
 }
