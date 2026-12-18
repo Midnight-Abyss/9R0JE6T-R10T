@@ -1,0 +1,853 @@
+{
+  "analysis_revision": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+  "artifacts": [
+    {
+      "blocks": 1330,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "RPI_PICO-20260824-v1.29.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 340480,
+      "project": "micropython/micropython",
+      "revision": "v1.29.0",
+      "sha256": "e1160e602e277d85920adb5fe741435edccba9ba6ecadc85fdab75252eeff4e9",
+      "size_bytes": 680960
+    },
+    {
+      "blocks": 1321,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "RPI_PICO-20260406-v1.28.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 338176,
+      "project": "micropython/micropython",
+      "revision": "v1.29.0",
+      "sha256": "00aedb8431ebea83b470ef909509f16432c5b1b43e8f6eaf015f6f9560bc8152",
+      "size_bytes": 676352
+    },
+    {
+      "blocks": 1320,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "RPI_PICO-20251209-v1.27.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 337920,
+      "project": "micropython/micropython",
+      "revision": "v1.29.0",
+      "sha256": "7942ec963839ecd827887393020e73e6355647a79bc8737bbed7a1ed77145ce9",
+      "size_bytes": 675840
+    },
+    {
+      "blocks": 1306,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "RPI_PICO-20250911-v1.26.1.uf2",
+      "oracle": "agree",
+      "payload_bytes": 334336,
+      "project": "micropython/micropython",
+      "revision": "v1.29.0",
+      "sha256": "fc2a8096e0d999d3caca11b34381854599d68aee3e905d3cccbd5247ca78d07c",
+      "size_bytes": 668672
+    },
+    {
+      "blocks": 3613,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 924928,
+      "project": "adafruit/circuitpython",
+      "revision": "11.0.0",
+      "sha256": "d6e78f12c2d1be4454a6d794d745274286a42e335644eba30632fbf6dcb395c5",
+      "size_bytes": 1849856
+    },
+    {
+      "blocks": 5591,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 1431296,
+      "project": "adafruit/circuitpython",
+      "revision": "11.0.0",
+      "sha256": "b6a64e1b694f3ca3a89147c51464a7081d1058acea7ec497d43f7f1d6f03c1a2",
+      "size_bytes": 2862592
+    },
+    {
+      "blocks": 3399,
+      "execution_performed": false,
+      "family_ids": [
+        3834380118
+      ],
+      "licence": "MIT",
+      "name": "adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 870144,
+      "project": "adafruit/circuitpython",
+      "revision": "11.0.0",
+      "sha256": "b99ab95a694f8a138c79e75948bdfdd0615f2a4d39a3fbbfc08a948bdb5f486b",
+      "size_bytes": 1740288
+    },
+    {
+      "blocks": 3473,
+      "execution_performed": false,
+      "family_ids": [
+        3834380121
+      ],
+      "licence": "MIT",
+      "name": "adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 889088,
+      "project": "adafruit/circuitpython",
+      "revision": "11.0.0",
+      "sha256": "bcef56d48e95a904c34532f038b74778cf56383bc0924274d5dc2742c8fae76d",
+      "size_bytes": 1778176
+    },
+    {
+      "blocks": 1600,
+      "execution_performed": false,
+      "family_ids": [
+        3296614247
+      ],
+      "licence": "MIT",
+      "name": "update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 409600,
+      "project": "adafruit/tinyuf2",
+      "revision": "0.36.0",
+      "sha256": "a4da2336cf962a3efee9b7512003962dca173534a0c15db9c448597bd8029d3f",
+      "size_bytes": 819200
+    },
+    {
+      "blocks": 1300,
+      "execution_performed": false,
+      "family_ids": [
+        3218951918
+      ],
+      "licence": "MIT",
+      "name": "update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 332800,
+      "project": "adafruit/tinyuf2",
+      "revision": "0.36.0",
+      "sha256": "3be7ff4ce7ad2d7796adccc42b137e93b9bb41b4d2b45677ad7ea455b90cfc7d",
+      "size_bytes": 665600
+    },
+    {
+      "blocks": 1553,
+      "execution_performed": false,
+      "family_ids": [
+        3296614247
+      ],
+      "licence": "MIT",
+      "name": "update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 397568,
+      "project": "adafruit/tinyuf2",
+      "revision": "0.36.0",
+      "sha256": "eb70bc05dd6ef4f4f8bb460305967479113ea7aad456ce0b8b78445b5a7bf2ff",
+      "size_bytes": 795136
+    },
+    {
+      "blocks": 1645,
+      "execution_performed": false,
+      "family_ids": [
+        3296614247
+      ],
+      "licence": "MIT",
+      "name": "update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+      "oracle": "agree",
+      "payload_bytes": 421120,
+      "project": "adafruit/tinyuf2",
+      "revision": "0.36.0",
+      "sha256": "19d23831026fe549d6783148c05e2a329708d14892236f9ed2b1ad9297a620f1",
+      "size_bytes": 842240
+    }
+  ],
+  "counts": {
+    "distinct_organisations": 2,
+    "distinct_sha256": 12,
+    "distinct_source_families": 3,
+    "uf2_upstream_binary": 12
+  },
+  "created_at_utc": "2026-12-18T07:02:29.415279+00:00",
+  "evidence": [
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20260824-v1.29.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "RPI_PICO-20260824-v1.29.0.uf2",
+        "package_id": "micropython/micropython@v1.29.0",
+        "package_version": "v1.29.0",
+        "size_bytes": 680960,
+        "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+        "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260824-v1.29.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/micropython/micropython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1330; payload_bytes=340480; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "e1160e602e277d85920adb5fe741435edccba9ba6ecadc85fdab75252eeff4e9",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/micropython/micropython",
+        "revision_or_release": "v1.29.0",
+        "toolchain": null,
+        "uri": "https://micropython.org/resources/firmware/RPI_PICO-20260824-v1.29.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20260406-v1.28.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "RPI_PICO-20260406-v1.28.0.uf2",
+        "package_id": "micropython/micropython@v1.29.0",
+        "package_version": "v1.29.0",
+        "size_bytes": 676352,
+        "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+        "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260406-v1.28.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/micropython/micropython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1321; payload_bytes=338176; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "00aedb8431ebea83b470ef909509f16432c5b1b43e8f6eaf015f6f9560bc8152",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/micropython/micropython",
+        "revision_or_release": "v1.29.0",
+        "toolchain": null,
+        "uri": "https://micropython.org/resources/firmware/RPI_PICO-20260406-v1.28.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20251209-v1.27.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "RPI_PICO-20251209-v1.27.0.uf2",
+        "package_id": "micropython/micropython@v1.29.0",
+        "package_version": "v1.29.0",
+        "size_bytes": 675840,
+        "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+        "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:micropython/micropython:RPI_PICO-20251209-v1.27.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/micropython/micropython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1320; payload_bytes=337920; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "7942ec963839ecd827887393020e73e6355647a79bc8737bbed7a1ed77145ce9",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/micropython/micropython",
+        "revision_or_release": "v1.29.0",
+        "toolchain": null,
+        "uri": "https://micropython.org/resources/firmware/RPI_PICO-20251209-v1.27.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20250911-v1.26.1.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "RPI_PICO-20250911-v1.26.1.uf2",
+        "package_id": "micropython/micropython@v1.29.0",
+        "package_version": "v1.29.0",
+        "size_bytes": 668672,
+        "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+        "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:micropython/micropython:RPI_PICO-20250911-v1.26.1.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/micropython/micropython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1306; payload_bytes=334336; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "fc2a8096e0d999d3caca11b34381854599d68aee3e905d3cccbd5247ca78d07c",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/micropython/micropython",
+        "revision_or_release": "v1.29.0",
+        "toolchain": null,
+        "uri": "https://micropython.org/resources/firmware/RPI_PICO-20250911-v1.26.1.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+        "package_id": "adafruit/circuitpython@11.0.0",
+        "package_version": "11.0.0",
+        "size_bytes": 1849856,
+        "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+        "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/circuitpython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=3613; payload_bytes=924928; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "d6e78f12c2d1be4454a6d794d745274286a42e335644eba30632fbf6dcb395c5",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/circuitpython",
+        "revision_or_release": "11.0.0",
+        "toolchain": null,
+        "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico_w/en_US/adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+        "package_id": "adafruit/circuitpython@11.0.0",
+        "package_version": "11.0.0",
+        "size_bytes": 2862592,
+        "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+        "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/circuitpython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=5591; payload_bytes=1431296; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "b6a64e1b694f3ca3a89147c51464a7081d1058acea7ec497d43f7f1d6f03c1a2",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/circuitpython",
+        "revision_or_release": "11.0.0",
+        "toolchain": null,
+        "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico_w/en_US/adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://downloads.circuitpython.org/bin/adafruit_feather_rp2040/en_US/adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+        "package_id": "adafruit/circuitpython@11.0.0",
+        "package_version": "11.0.0",
+        "size_bytes": 1740288,
+        "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+        "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/circuitpython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=3399; payload_bytes=870144; family_ids=[3834380118]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "b99ab95a694f8a138c79e75948bdfdd0615f2a4d39a3fbbfc08a948bdb5f486b",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/circuitpython",
+        "revision_or_release": "11.0.0",
+        "toolchain": null,
+        "uri": "https://downloads.circuitpython.org/bin/adafruit_feather_rp2040/en_US/adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+        "package_id": "adafruit/circuitpython@11.0.0",
+        "package_version": "11.0.0",
+        "size_bytes": 1778176,
+        "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+        "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/circuitpython"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=3473; payload_bytes=889088; family_ids=[3834380121]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "bcef56d48e95a904c34532f038b74778cf56383bc0924274d5dc2742c8fae76d",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/circuitpython",
+        "revision_or_release": "11.0.0",
+        "toolchain": null,
+        "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+        "package_id": "adafruit/tinyuf2@0.36.0",
+        "package_version": "0.36.0",
+        "size_bytes": 819200,
+        "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+        "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/tinyuf2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1600; payload_bytes=409600; family_ids=[3296614247]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "a4da2336cf962a3efee9b7512003962dca173534a0c15db9c448597bd8029d3f",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/tinyuf2",
+        "revision_or_release": "0.36.0",
+        "toolchain": null,
+        "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+        "package_id": "adafruit/tinyuf2@0.36.0",
+        "package_version": "0.36.0",
+        "size_bytes": 665600,
+        "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+        "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/tinyuf2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1300; payload_bytes=332800; family_ids=[3218951918]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "3be7ff4ce7ad2d7796adccc42b137e93b9bb41b4d2b45677ad7ea455b90cfc7d",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/tinyuf2",
+        "revision_or_release": "0.36.0",
+        "toolchain": null,
+        "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+        "package_id": "adafruit/tinyuf2@0.36.0",
+        "package_version": "0.36.0",
+        "size_bytes": 795136,
+        "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+        "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/tinyuf2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1553; payload_bytes=397568; family_ids=[3296614247]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "eb70bc05dd6ef4f4f8bb460305967479113ea7aad456ce0b8b78445b5a7bf2ff",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/tinyuf2",
+        "revision_or_release": "0.36.0",
+        "toolchain": null,
+        "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:02:29.415279+00:00",
+          "engine": "BinaryDomainEngine.parse_uf2",
+          "engine_version": "0.0.1",
+          "morrow_commit": "cab7ec5b61b2ff7782ad470ef91e05ad32adbdeb",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "ARM Cortex-M/RP2040 UF2",
+        "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+        "format": "UF2",
+        "member_path": null,
+        "name": "update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+        "package_id": "adafruit/tinyuf2@0.36.0",
+        "package_version": "0.36.0",
+        "size_bytes": 842240,
+        "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+        "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+      },
+      "collected_at": "2026-12-18T07:02:29.415279+00:00",
+      "evidence_class": "upstream_binary",
+      "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+      "license": {
+        "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": null,
+        "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/adafruit/tinyuf2"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:02:29.415279+00:00",
+          "details": "blocks=1645; payload_bytes=421120; family_ids=[3296614247]",
+          "oracle": "independent-python-uf2-parser",
+          "oracle_version": "3.13.7",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "19d23831026fe549d6783148c05e2a329708d14892236f9ed2b1ad9297a620f1",
+      "source": {
+        "build_recipe": null,
+        "repository": "https://github.com/adafruit/tinyuf2",
+        "revision_or_release": "0.36.0",
+        "toolchain": null,
+        "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2"
+      }
+    }
+  ],
+  "license_evidence": {
+    "https://github.com/adafruit/circuitpython": {
+      "sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+      "spdx": "MIT",
+      "url": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE"
+    },
+    "https://github.com/adafruit/tinyuf2": {
+      "sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+      "spdx": "MIT",
+      "url": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE"
+    },
+    "https://github.com/micropython/micropython": {
+      "sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+      "spdx": "MIT",
+      "url": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE"
+    }
+  },
+  "policy": "Static parsing only. No firmware image is flashed, loaded or executed. Each upstream LICENSE file is fetched at the pinned revision and hashed.",
+  "schema_version": "1.0",
+  "title": "Morrow licensed UF2 upstream corpus",
+  "warnings": [
+    "families=3 span only 2 organisations (Adafruit, MicroPython); add a third-organisation source before treating this corpus as independent-family evidence"
+  ]
+}
