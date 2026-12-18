@@ -1244,6 +1244,7 @@
       }
     },
     {
+      "analysis_revision": "a5a30bf688abda485238aad9fe8cf510de50b340",
       "capability_id": "elf",
       "domain_kind": "executable",
       "evidence": [
@@ -1515,6 +1516,13 @@
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
               "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:35.872217+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "outcome": "completed"
             }
           ],
           "artifact": {
@@ -1565,6 +1573,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:35.872217+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=01aef2d984d06cac5ff1ca0960adfdc36a384d52, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:35.872217+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "6bb25de9d0d8c0c108a817bb463a277a7a894d5af6b7f9f03e5d26f4c103e9a1",
@@ -1583,6 +1605,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:41.604994+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1634,6 +1663,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:41.604994+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=e68fb018c6d56ee5abcc47869d6d7604622675c2, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:41.604994+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "b7b3a159888b6b5891a620a2950f9a0f8517d26fd3f9f9f486185e4d20354fdb",
@@ -1652,6 +1695,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:47.283049+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1703,6 +1753,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:47.283049+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=465b00a5e53c8bd83c4bbf54a586518be15a325b, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:47.283049+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "e8932f66451e9d01482382419236a15ab44a07f793f222e8075c4cc5a589a68c",
@@ -1721,6 +1785,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:54.228615+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1772,6 +1843,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:54.228615+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=4dd649f586a8fb8c7b7aafcfe16bbf4fc0d811e1, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:54.228615+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "9205a6dc017a74f0a71d7acd0f368d9bae0caaa2941493ee3d7057e0674edb29",
@@ -1790,6 +1875,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:59.094027+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1841,6 +1933,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:59.094027+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3ff1e8ec83f7d1b8e54db817b81cc54b9acf6c01, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:59.094027+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "f69dd6d8a6b547bb34dd46ca7d2f524274a2b08520ede0894ac98699c28aa4f2",
@@ -1859,6 +1965,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:03.204762+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1910,6 +2023,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:03.204762+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=1cecc2e9fac40a9bbda5ec9c5e6a1956a70980ec, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:03.204762+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "040e7d287691116e94559ab35d2ad18a505aaaf20f7d6391723320dc0b337a36",
@@ -1928,6 +2055,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:08.190835+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1979,6 +2113,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:08.190835+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=b2a51ee0a852f046e2494d15caf3795f72ff5552, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:08.190835+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "624ccdb750835d730ddd26c8e7190b280f2543ac02574a91cef3adc676872f86",
@@ -1997,6 +2145,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:12.954164+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2048,6 +2203,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:12.954164+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=93cb3fd90fcb8e8a7caac97398d0243c89107a17, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:12.954164+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "a07cdd521503d4ac910c85e4bfd20c356b641bf35d10e2f1e443115abca1bc22",
@@ -2066,6 +2235,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:23.269716+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2117,6 +2293,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:23.269716+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=5f103f05c6fb5ca26a6ca17cd423cdcbea59fe1e, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:23.269716+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "8cd277446ba96888b4f40f210df5ade786b749cb8e491af79028f3b17be6680a",
@@ -2135,6 +2325,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:26.041154+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2185,6 +2382,20 @@
               "details": "5/5 boolean comparison fields true",
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:26.041154+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3e1fdd4b19bb1601623a7dc0e7269c213f446ed1, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:26.041154+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
               "outcome": "agree"
             }
           ],
