@@ -129,6 +129,20 @@ This is the project decision record. Add new decisions with date, status, ration
 - **Consequence:** the auditor validates their exact syntax. This does not waive license verification, independent source-family identity, oracle agreement, analysis provenance or structure-level deduplication.
 
 
+## D-021 — Qualify `ebpf` with reproducible builds from three licensed upstream families
+- **Date:** 2026-12-18
+- **Status:** implemented in PR #99; CI pending
+- **Decision:** eBPF real-world evidence uses `reproducible_build` objects compiled from pinned, license-verified upstream sources (MIT / BSD-3-Clause / Apache-2.0), with deterministic double compilation, double-build byte-identity requirement and independent `readelf`, `llvm-objdump` and `bpftool` oracles.
+- **Rationale:** no lawfully reusable upstream EM_BPF binary corpus with verified licence existed; compiling permissively licensed sources produces real objects with verifiable provenance, and a deterministic double build plus three independent oracles rules out analyzer/oracle self-confirmation.
+- **Consequence:** targets are still never loaded, attached, tested or executed. Legacy unknown-licence candidates stay excluded. Result recorded in `training_data/manifests/ebpf_upstream_corpus.json` and imported via audited preview.
+
+## D-022 — Dataset pins must fail closed and be repinned only after verifying targets
+- **Date:** 2026-12-18
+- **Status:** active
+- **Decision:** when an upstream dataset is force-updated and its pinned revision 404s, repin only after confirming every target repo/commit/licence is still present in the new immutable revision, pin the new index SHA-256, and re-run hash-checked static reanalysis at the branch commit.
+- **Rationale:** the Assemblage HF revision `75927b9d...` was replaced by `0d6f0c57...`; silently following HEAD would allow unverified corpus drift.
+- **Consequence:** `EXPECTED_INDEX_SHA256` remains enforced; `elf` analysis is attributed to commit `a5a30bf` (current branch revision at reanalysis time), not the old main pin.
+
 ## D-020 — Ambiguous or truncated CO-RE type lookup must remain unresolved
 - **Date:** 2026-12-16
 - **Status:** implemented in PR #95; validation pending
