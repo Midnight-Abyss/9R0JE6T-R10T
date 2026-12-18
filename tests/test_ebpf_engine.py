@@ -88,6 +88,42 @@ def test_ebpf_elf_sections_are_decoded():
     assert result["execution_performed"] is False
 
 
+def make_ebpf_elf_with_license(section_name, payload):
+    program = insn(0xB7, immediate=1) + insn(0x95)
+    names = [".text", section_name, ".shstrtab"]
+    shstr = b"\x00"
+    offsets = {}
+    for name in names:
+        offsets[name] = len(shstr)
+        shstr += name.encode() + b"\x00"
+    text_offset = 64
+    license_offset = text_offset + len(program)
+    shstr_offset = license_offset + len(payload)
+    shoff = shstr_offset + len(shstr)
+    padding = bytes((-shoff) % 8)
+    shoff += len(padding)
+    header = b"\x7fELF" + bytes([2, 1, 1, 0, 0]) + bytes(7)
+    header += struct.pack("<HHIQQQIHHHHHH", 1, 247, 1, 0, 0, shoff, 0,
+                          64, 56, 0, 64, 4, 3)
+    null_section = bytes(64)
+    text_section = struct.pack("<IIQQQQIIQQ", offsets[".text"], 1, 6, 0,
+                               text_offset, len(program), 0, 0, 8, 8)
+    license_section = struct.pack("<IIQQQQIIQQ", offsets[section_name], 1, 3, 0,
+                                  license_offset, len(payload), 0, 0, 1, 0)
+    strings_section = struct.pack("<IIQQQQIIQQ", offsets[".shstrtab"], 3, 0, 0,
+                                  shstr_offset, len(shstr), 0, 0, 1, 0)
+    return (header + program + payload + shstr + padding
+            + null_section + text_section + license_section + strings_section)
+
+
+@pytest.mark.parametrize("section_name", ["license", ".license"])
+def test_ebpf_elf_license_section_is_decoded(section_name):
+    result = E.analyze_elf(make_ebpf_elf_with_license(section_name, b"Dual MIT/GPL\x00"))
+    assert result["bpf_license"] == "Dual MIT/GPL"
+    assert result["features"]["has_license_section"] is True
+    assert any(item["name"] == section_name for item in result["metadata_sections"])
+
+
 def test_correlation_dispatch_recognizes_ebpf_elf(tmp_path):
     from reverse_forge.correlation_engine import CorrelationEngine
     engine = CorrelationEngine.__new__(CorrelationEngine)

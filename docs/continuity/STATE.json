@@ -1,15 +1,15 @@
 {
-  "snapshot_date": "2026-12-16",
+  "snapshot_date": "2026-12-18",
   "repository": "Midnight-Abyss/Morrow",
   "canonical_url": "https://github.com/Midnight-Abyss/Morrow",
-  "active_branch": "fix/core-ambiguous-target-resolution-20261216",
+  "active_branch": "feat/ebpf-licensed-corpus-20261218",
   "pull_request": {
-    "number": 95,
-    "url": "https://github.com/Midnight-Abyss/Morrow/pull/95",
+    "number": 99,
+    "url": "https://github.com/Midnight-Abyss/Morrow/pull/99",
     "state": "open",
     "merged": false,
-    "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
-    "note": "PR #95 includes the CO-RE ambiguity/truncation fix and continuity updates; head SHA will be refreshed after documentation commits. CI, ground-truth and iOS validation are pending."
+    "head_sha": "abe8bcea0c771d330a27df43e48e14a7d3eb718d",
+    "note": "PR #99 fixes eBPF license-section detection, adds the licensed eBPF corpus (15 reproducible_build objects, 3 families), repairs the Assemblage ELF dataset pin and ELF reanalysis, and imports/qualifies ebpf and elf (7/45). CI in progress; merge is the user's call."
   },
   "comparison_at_snapshot": {
     "base": "main",
@@ -25,11 +25,12 @@
   "manifest": {
     "path": "training_data/manifests/scope_evidence_v2.json",
     "domains": 45,
-    "evidence_rows": 222,
+    "evidence_rows": 237,
     "evidence_classes": {
       "upstream_binary": 160,
-      "compiled_upstream_source": 10,
       "generated_fixture": 49,
+      "reproducible_build": 15,
+      "compiled_upstream_source": 10,
       "environment_sample": 3
     },
     "analysis_revision": "85e9a48e83dedf60c448eb2cf2f036573060813e",
@@ -39,28 +40,32 @@
       "binary_alloys": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
       "binary_compounds": "03e1a84fd83b4c5b68ab4e16c464927163f4cb10",
       "jvm_class": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
-      "jvm_jar": "e7096601b1c5759854d8e9af75e5b43f608ed65c"
+      "jvm_jar": "e7096601b1c5759854d8e9af75e5b43f608ed65c",
+      "ebpf": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+      "elf": "a5a30bf688abda485238aad9fe8cf510de50b340"
     },
     "counts_are_checked_in_ledger_rows_not_qualification": true,
     "live_rows_imported": 0,
     "minimum_distinct_source_families": 3,
     "source_family_identity_required_for_real_world_classes": true,
-    "rows_checked_in": 222
+    "rows_checked_in": 237
   },
   "qualification": {
     "checked_in_manifest": {
-      "rows": 222,
-      "qualified": 5,
+      "rows": 237,
+      "qualified": 7,
       "total_domains": 45,
-      "pending": 40,
-      "last_audit_run_id": 49748909734,
-      "result": "success",
+      "pending": 38,
+      "last_audit_run_id": null,
+      "result": "local audit passed (ok: true, errors: []); PR #99 CI pending",
       "ready_domains": [
         "pe",
+        "elf",
         "macho",
-        "dotnet",
         "jvm_class",
-        "jvm_jar"
+        "jvm_jar",
+        "dotnet",
+        "ebpf"
       ],
       "policy_minimum_source_families": 3
     },
@@ -141,14 +146,11 @@
     "assemblage_elf_reanalysis": {
       "path": ".github/workflows/assemblage-elf-reanalysis.yml",
       "last_run": {
-        "run_id": 49748909668,
+        "run_id": 50249629480,
         "result": "failure",
-        "hf_token_present": false,
-        "index_revision": "75927b9d8627ec485e5a74022a0d41bfedcc05e7",
-        "failed_samples": 10,
-        "error": "HTTP 404 EntryNotFoundError for index.jsonl; no ELF sample analyzed."
+        "error": "pinned Hugging Face revision 75927b9d... returned HTTP 404 EntryNotFoundError"
       },
-      "status": "blocked; HF_TOKEN remains blank and pinned index retrieval failed; no sample qualification."
+      "status": "Fixed in PR #99: pin repinned to 0d6f0c57891f09ca21c4840f420ec450959ff7e0 (index SHA-256 2107bc85...); sandbox rerun analyzed 10/10 at a5a30bf; CI on PR #99 pending."
     },
     "scope_evidence_audit": {
       "path": ".github/workflows/scope-evidence-audit.yml",
@@ -168,7 +170,7 @@
         ],
         "minimum_distinct_source_families": 3
       },
-      "status": "main audit passed schema validation and readiness checks."
+      "status": "Local audit on PR #99 manifest: ok true, 237 rows, 7/45 ready (pe, elf, macho, jvm_class, jvm_jar, dotnet, ebpf), 38 pending, errors []; jsonschema 0 errors; CI pending."
     },
     "full_ci": {
       "path": ".github/workflows/ci.yml",
@@ -501,20 +503,49 @@
       ],
       "location_metadata_pr": 83,
       "map_semantics_pr": 84
+    },
+    "ebpf_licensed_corpus": {
+      "path": "training_data/manifests/ebpf_upstream_corpus.json",
+      "acquisition_script": "scripts/acquire_licensed_ebpf_corpus.py",
+      "merge_preview_script": "scripts/merge_ebpf_corpus_preview.py",
+      "objects": 15,
+      "distinct_sha256": 15,
+      "source_families": 3,
+      "licenses": [
+        "MIT",
+        "BSD-3-Clause",
+        "Apache-2.0"
+      ],
+      "build": "deterministic double clang -O2 -g -target bpf build (byte-identical required)",
+      "oracles": [
+        "readelf",
+        "llvm-objdump",
+        "bpftool"
+      ],
+      "analysis_revision": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+      "pr": 99,
+      "status": "imported into scope_evidence_v2.json and scope_45x10.json; ebpf ready"
+    },
+    "uf2_licensed_corpus": {
+      "acquisition_script": "scripts/acquire_licensed_uf2_corpus.py",
+      "manifest": "training_data/manifests/uf2_upstream_corpus.json",
+      "images": 12,
+      "distinct_sha256": 12,
+      "organisations": 2,
+      "warning": "only two source organisations (MicroPython, Adafruit); a third organisation is required before ledger import",
+      "pr": 98,
+      "status": "merged; not imported into the ledger"
     }
   },
   "cloud": {
     "instance_id": "i-022093c0306a1e251",
     "region": "ap-south-1",
-    "last_observed_state": "stopping",
-    "stopped_confirmed": false,
-    "corpus_rehash": "not_performed",
-    "benchmarks": "not_performed",
-    "restart_authorized": "do not restart without explicit need and cost review"
+    "last_observed_state": "running",
+    "authorization": "user approved sandbox use for static compilation/analysis; do not use for target execution"
   },
   "readiness": {
     "formal_trl": null,
-    "interpretation": "Early integrated prototype; bounded BTF graph, location metadata, BTF map extraction and conservative target-BTF CO-RE relocation resolution implemented. PR #95 hardens ambiguity/truncation semantics; CI pending. eBPF real-world corpus remains unqualified. No formal TRL assigned; not production-ready."
+    "interpretation": "Early integrated prototype. Static binary analysis across PE, ELF, Mach-O, JVM class/JAR, .NET and eBPF with licensed, oracle-checked evidence; 7/45 scope domains qualified. PR #99 pending CI. No formal TRL assigned; not production-ready."
   },
   "hard_constraints": [
     "Do not confuse Morrow with Reverse Forge",
@@ -527,7 +558,7 @@
   "next_action_file": "docs/continuity/NEXT_ACTIONS.md",
   "decision_file": "docs/continuity/DECISIONS.md",
   "execution_log": "docs/continuity/EXECUTION_LOG.md",
-  "source_of_truth_note": "Main 6dae01670192d4a9fb14d86d7b19522ee5963d10 contains PR #66 continuity checkpoint; open draft PR #67 corrects live preview gate to six domains and records final run outcomes. Typed ledger remains 222 rows / 5 of 45 qualified; live preview is 6 of 45 but remains unimported.",
+  "source_of_truth_note": "Main d794dcc3c8746189b461e3047436262aee819778 includes PRs #96, #97 and #98. PR #99 qualifies ebpf and elf and is pending CI; current ledger is 237 rows, 7/45 qualified.",
   "continuity": {
     "entry_point": "CONTINUE_HERE.md",
     "docs": [
@@ -538,8 +569,8 @@
       "docs/continuity/EXECUTION_LOG.md",
       "docs/continuity/SESSION_START_PROMPT.md"
     ],
-    "source_of_truth_note": "Main 5232a162f86456e881eaee1afa8097498ddddb64 includes PR #93 and documentation reconciliation. PR #93 merge commit e4d362b243ce72d2402638c47ec4a0e51d7a58b7 passed hardened CI run 49856111341 (2,048 passed, 19 skipped, 129 subtests per Python version), native builds, packaging, Rust/C, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance. Ground-truth runs 49856111390 and 49857324488 passed; iOS run 49857324403 passed. PR #95 adds fail-closed ambiguity/truncation handling; CI/ground-truth/iOS are in progress.",
-    "latest_handoff_commit": "8a237ea437325c4ec7dee8a0589236166cbbb772"
+    "source_of_truth_note": "Main d794dcc3c8746189b461e3047436262aee819778 includes PRs #96, #97 and #98. PR #99 qualifies ebpf and elf and is pending CI; current ledger is 237 rows, 7/45 qualified.",
+    "latest_handoff_commit": "see active branch head (continuity commit on PR #99)"
   },
   "follow_up_pull_request": null,
   "merged_pull_requests": [
@@ -702,6 +733,26 @@
       "number": 93,
       "merge_commit_sha": "e4d362b243ce72d2402638c47ec4a0e51d7a58b7",
       "topic": "correct CO-RE pointer TYPE_SIZE regression expectation"
+    },
+    {
+      "number": 96,
+      "merge_commit_sha": "cac70147fe7395ab63274891cc26f768783dfd3c",
+      "topic": "CO-RE enum relocation from libbpf access strings and optional differential oracle harness"
+    },
+    {
+      "number": 97,
+      "merge_commit_sha": "5cb62e8bc5df4e03a5617912a3fce09a2c575f41",
+      "topic": "reproducible performance baseline and wall/CPU anomaly record"
+    },
+    {
+      "number": 98,
+      "merge_commit_sha": "d794dcc3c8746189b461e3047436262aee819778",
+      "topic": "license-clean corpus sourcing plan and licensed UF2 upstream corpus"
+    },
+    {
+      "number": 95,
+      "merge_commit_sha": "fd61a9a0f98f943691cd0e01429c340ab6d136ac",
+      "topic": "fail closed on ambiguous and truncated CO-RE target type indexes"
     }
   ],
   "candidate_sources": {
@@ -730,14 +781,14 @@
   },
   "active_pull_requests": [
     {
-      "number": 95,
-      "title": "Fail closed on ambiguous and truncated CO-RE type matching",
-      "url": "https://github.com/Midnight-Abyss/Morrow/pull/95",
-      "head_sha": "91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19",
-      "status": "validation_pending_after_continuity_updates"
+      "number": 99,
+      "title": "Fix eBPF license detection + ELF dataset pin, qualify ebpf and elf domains (7/45)",
+      "url": "https://github.com/Midnight-Abyss/Morrow/pull/99",
+      "head_sha": "abe8bcea0c771d330a27df43e48e14a7d3eb718d",
+      "status": "ci_in_progress"
     }
   ],
-  "latest_verified_main_sha": "5232a162f86456e881eaee1afa8097498ddddb64",
+  "latest_verified_main_sha": "d794dcc3c8746189b461e3047436262aee819778",
   "ebpf_static_analysis": {
     "core_resolution": {
       "merged_prs": [
@@ -769,6 +820,19 @@
       "validation": "PR #93 merged; post-merge main CI, ground-truth and iOS passed. PR #95 adds fail-closed behavior for ambiguous and truncated target type indexes; validation in progress. Independent bpftool/libbpf differential oracle still pending.",
       "no_kernel_verifier_equivalence": true,
       "hardening_pr": 95
-    }
+    },
+    "current_evidence": {
+      "typed_candidate_rows": 21,
+      "eligible_real_world_samples": 15,
+      "compiled_upstream_samples": 15,
+      "reproducible_build_samples": 15,
+      "license_verified_rows": 15,
+      "independent_source_families": 3,
+      "analysis_revision": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+      "oracle_agreement": "15/15 readelf, llvm-objdump, bpftool",
+      "legacy_unknown_license_rows_excluded": 6,
+      "status": "ebpf domain ready after PR #99 import"
+    },
+    "status": "Licensed corpus acquired and imported (PR #99, CI pending)."
   }
 }

@@ -1244,6 +1244,7 @@
       }
     },
     {
+      "analysis_revision": "a5a30bf688abda485238aad9fe8cf510de50b340",
       "capability_id": "elf",
       "domain_kind": "executable",
       "evidence": [
@@ -1515,6 +1516,13 @@
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
               "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:35.872217+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "outcome": "completed"
             }
           ],
           "artifact": {
@@ -1565,6 +1573,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:35.872217+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=01aef2d984d06cac5ff1ca0960adfdc36a384d52, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:35.872217+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "6bb25de9d0d8c0c108a817bb463a277a7a894d5af6b7f9f03e5d26f4c103e9a1",
@@ -1583,6 +1605,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:41.604994+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1634,6 +1663,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:41.604994+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=e68fb018c6d56ee5abcc47869d6d7604622675c2, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:41.604994+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "b7b3a159888b6b5891a620a2950f9a0f8517d26fd3f9f9f486185e4d20354fdb",
@@ -1652,6 +1695,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:47.283049+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1703,6 +1753,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:47.283049+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=465b00a5e53c8bd83c4bbf54a586518be15a325b, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:47.283049+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "e8932f66451e9d01482382419236a15ab44a07f793f222e8075c4cc5a589a68c",
@@ -1721,6 +1785,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:54.228615+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1772,6 +1843,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:54.228615+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=4dd649f586a8fb8c7b7aafcfe16bbf4fc0d811e1, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:54.228615+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "9205a6dc017a74f0a71d7acd0f368d9bae0caaa2941493ee3d7057e0674edb29",
@@ -1790,6 +1875,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:42:59.094027+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1841,6 +1933,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:59.094027+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3ff1e8ec83f7d1b8e54db817b81cc54b9acf6c01, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:42:59.094027+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "f69dd6d8a6b547bb34dd46ca7d2f524274a2b08520ede0894ac98699c28aa4f2",
@@ -1859,6 +1965,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:03.204762+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1910,6 +2023,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:03.204762+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=1cecc2e9fac40a9bbda5ec9c5e6a1956a70980ec, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:03.204762+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "040e7d287691116e94559ab35d2ad18a505aaaf20f7d6391723320dc0b337a36",
@@ -1928,6 +2055,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:08.190835+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -1979,6 +2113,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:08.190835+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=b2a51ee0a852f046e2494d15caf3795f72ff5552, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:08.190835+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "624ccdb750835d730ddd26c8e7190b280f2543ac02574a91cef3adc676872f86",
@@ -1997,6 +2145,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:12.954164+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2048,6 +2203,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:12.954164+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=93cb3fd90fcb8e8a7caac97398d0243c89107a17, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:12.954164+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "a07cdd521503d4ac910c85e4bfd20c356b641bf35d10e2f1e443115abca1bc22",
@@ -2066,6 +2235,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:23.269716+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2117,6 +2293,20 @@
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
               "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:23.269716+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=5f103f05c6fb5ca26a6ca17cd423cdcbea59fe1e, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:23.269716+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+              "outcome": "agree"
             }
           ],
           "sha256": "8cd277446ba96888b4f40f210df5ade786b749cb8e491af79028f3b17be6680a",
@@ -2135,6 +2325,13 @@
               "engine": "Morrow ELFAnalyzer + GNU readelf + GNU objdump + file",
               "engine_version": "Morrow working tree; GNU binutils host versions",
               "morrow_commit": "11cf574575923d81847bebe622e38165ca5f0c5c",
+              "outcome": "completed"
+            },
+            {
+              "completed_at": "2026-12-18T07:43:26.041154+00:00",
+              "engine": "ELFAnalyzer",
+              "engine_version": "a5a30bf688abda485238aad9fe8cf510de50b340",
+              "morrow_commit": "a5a30bf688abda485238aad9fe8cf510de50b340",
               "outcome": "completed"
             }
           ],
@@ -2185,6 +2382,20 @@
               "details": "5/5 boolean comparison fields true",
               "oracle": "legacy Morrow-vs-independent-oracle comparison",
               "oracle_version": "Morrow working tree; GNU binutils host versions",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:26.041154+00:00",
+              "details": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3e1fdd4b19bb1601623a7dc0e7269c213f446ed1, with debug_info, not stripped",
+              "oracle": "file(1)",
+              "oracle_version": "file-5.45",
+              "outcome": "agree"
+            },
+            {
+              "checked_at": "2026-12-18T07:43:26.041154+00:00",
+              "details": "ELF header and Machine field parsed successfully.",
+              "oracle": "readelf -h",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
               "outcome": "agree"
             }
           ],
@@ -9596,9 +9807,753 @@
       }
     },
     {
+      "analysis_revision": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
       "capability_id": "uf2",
       "domain_kind": "firmware",
-      "evidence": [],
+      "evidence": [
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20260824-v1.29.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "RPI_PICO-20260824-v1.29.0.uf2",
+            "package_id": "micropython/micropython@v1.29.0",
+            "package_version": "v1.29.0",
+            "size_bytes": 680960,
+            "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+            "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260824-v1.29.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/micropython/micropython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1330; payload_bytes=340480; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "e1160e602e277d85920adb5fe741435edccba9ba6ecadc85fdab75252eeff4e9",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/micropython/micropython",
+            "revision_or_release": "v1.29.0",
+            "toolchain": null,
+            "uri": "https://micropython.org/resources/firmware/RPI_PICO-20260824-v1.29.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20260406-v1.28.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "RPI_PICO-20260406-v1.28.0.uf2",
+            "package_id": "micropython/micropython@v1.29.0",
+            "package_version": "v1.29.0",
+            "size_bytes": 676352,
+            "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+            "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:micropython/micropython:RPI_PICO-20260406-v1.28.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/micropython/micropython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1321; payload_bytes=338176; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "00aedb8431ebea83b470ef909509f16432c5b1b43e8f6eaf015f6f9560bc8152",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/micropython/micropython",
+            "revision_or_release": "v1.29.0",
+            "toolchain": null,
+            "uri": "https://micropython.org/resources/firmware/RPI_PICO-20260406-v1.28.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20251209-v1.27.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "RPI_PICO-20251209-v1.27.0.uf2",
+            "package_id": "micropython/micropython@v1.29.0",
+            "package_version": "v1.29.0",
+            "size_bytes": 675840,
+            "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+            "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:micropython/micropython:RPI_PICO-20251209-v1.27.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/micropython/micropython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1320; payload_bytes=337920; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "7942ec963839ecd827887393020e73e6355647a79bc8737bbed7a1ed77145ce9",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/micropython/micropython",
+            "revision_or_release": "v1.29.0",
+            "toolchain": null,
+            "uri": "https://micropython.org/resources/firmware/RPI_PICO-20251209-v1.27.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://micropython.org/resources/firmware/RPI_PICO-20250911-v1.26.1.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "RPI_PICO-20250911-v1.26.1.uf2",
+            "package_id": "micropython/micropython@v1.29.0",
+            "package_version": "v1.29.0",
+            "size_bytes": 668672,
+            "source_path": "https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE",
+            "source_snapshot_sha256": "80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:micropython/micropython:RPI_PICO-20250911-v1.26.1.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/micropython/micropython/v1.29.0/LICENSE SHA-256 80d3459978572b5bbb1dd274a98b01a625aeff467588ad69cefdf7eb607c1306",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/micropython/micropython@v1.29.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/micropython/micropython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1306; payload_bytes=334336; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "fc2a8096e0d999d3caca11b34381854599d68aee3e905d3cccbd5247ca78d07c",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/micropython/micropython",
+            "revision_or_release": "v1.29.0",
+            "toolchain": null,
+            "uri": "https://micropython.org/resources/firmware/RPI_PICO-20250911-v1.26.1.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+            "package_id": "adafruit/circuitpython@11.0.0",
+            "package_version": "11.0.0",
+            "size_bytes": 1849856,
+            "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+            "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/circuitpython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=3613; payload_bytes=924928; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "d6e78f12c2d1be4454a6d794d745274286a42e335644eba30632fbf6dcb395c5",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/circuitpython",
+            "revision_or_release": "11.0.0",
+            "toolchain": null,
+            "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico/en_US/adafruit-circuitpython-raspberry_pi_pico-en_US-11.0.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico_w/en_US/adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+            "package_id": "adafruit/circuitpython@11.0.0",
+            "package_version": "11.0.0",
+            "size_bytes": 2862592,
+            "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+            "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/circuitpython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=5591; payload_bytes=1431296; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "b6a64e1b694f3ca3a89147c51464a7081d1058acea7ec497d43f7f1d6f03c1a2",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/circuitpython",
+            "revision_or_release": "11.0.0",
+            "toolchain": null,
+            "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico_w/en_US/adafruit-circuitpython-raspberry_pi_pico_w-en_US-11.0.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://downloads.circuitpython.org/bin/adafruit_feather_rp2040/en_US/adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+            "package_id": "adafruit/circuitpython@11.0.0",
+            "package_version": "11.0.0",
+            "size_bytes": 1740288,
+            "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+            "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/circuitpython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=3399; payload_bytes=870144; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "b99ab95a694f8a138c79e75948bdfdd0615f2a4d39a3fbbfc08a948bdb5f486b",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/circuitpython",
+            "revision_or_release": "11.0.0",
+            "toolchain": null,
+            "uri": "https://downloads.circuitpython.org/bin/adafruit_feather_rp2040/en_US/adafruit-circuitpython-adafruit_feather_rp2040-en_US-11.0.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+            "package_id": "adafruit/circuitpython@11.0.0",
+            "package_version": "11.0.0",
+            "size_bytes": 1778176,
+            "source_path": "https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE",
+            "source_snapshot_sha256": "df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/circuitpython:adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/circuitpython/11.0.0/LICENSE SHA-256 df3a94a60cdc7970f3f26d12c3aae020d02b8e7c16326e50f86bb58d53658072",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/circuitpython@11.0.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/circuitpython"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=3473; payload_bytes=889088; family_ids=[3834380121]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "bcef56d48e95a904c34532f038b74778cf56383bc0924274d5dc2742c8fae76d",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/circuitpython",
+            "revision_or_release": "11.0.0",
+            "toolchain": null,
+            "uri": "https://downloads.circuitpython.org/bin/raspberry_pi_pico2/en_US/adafruit-circuitpython-raspberry_pi_pico2-en_US-11.0.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+            "package_id": "adafruit/tinyuf2@0.36.0",
+            "package_version": "0.36.0",
+            "size_bytes": 819200,
+            "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+            "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/tinyuf2"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1600; payload_bytes=409600; family_ids=[3296614247]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "a4da2336cf962a3efee9b7512003962dca173534a0c15db9c448597bd8029d3f",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/tinyuf2",
+            "revision_or_release": "0.36.0",
+            "toolchain": null,
+            "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_camera_esp32s3-0.36.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+            "package_id": "adafruit/tinyuf2@0.36.0",
+            "package_version": "0.36.0",
+            "size_bytes": 665600,
+            "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+            "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/tinyuf2"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1300; payload_bytes=332800; family_ids=[3218951918]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "3be7ff4ce7ad2d7796adccc42b137e93b9bb41b4d2b45677ad7ea455b90cfc7d",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/tinyuf2",
+            "revision_or_release": "0.36.0",
+            "toolchain": null,
+            "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s2-0.36.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+            "package_id": "adafruit/tinyuf2@0.36.0",
+            "package_version": "0.36.0",
+            "size_bytes": 795136,
+            "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+            "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/tinyuf2"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1553; payload_bytes=397568; family_ids=[3296614247]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "eb70bc05dd6ef4f4f8bb460305967479113ea7aad456ce0b8b78445b5a7bf2ff",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/tinyuf2",
+            "revision_or_release": "0.36.0",
+            "toolchain": null,
+            "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3-0.36.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+            "package_id": "adafruit/tinyuf2@0.36.0",
+            "package_version": "0.36.0",
+            "size_bytes": 842240,
+            "source_path": "https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE",
+            "source_snapshot_sha256": "c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:adafruit/tinyuf2:update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/adafruit/tinyuf2/0.36.0/LICENSE SHA-256 c5bfb6825385bbba9b115194c61f80f0c7c1acd170282a63f9a3af2fef80b396",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/adafruit/tinyuf2@0.36.0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/adafruit/tinyuf2"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=1645; payload_bytes=421120; family_ids=[3296614247]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "19d23831026fe549d6783148c05e2a329708d14892236f9ed2b1ad9297a620f1",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/adafruit/tinyuf2",
+            "revision_or_release": "0.36.0",
+            "toolchain": null,
+            "uri": "https://github.com/adafruit/tinyuf2/releases/download/0.36.0/update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/pico-v1.29.0-2-pimoroni-micropython.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "pico-v1.29.0-2-pimoroni-micropython.uf2",
+            "package_id": "pimoroni/pimoroni-pico@v1.29.0-2",
+            "package_version": "v1.29.0-2",
+            "size_bytes": 1264640,
+            "source_path": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE",
+            "source_snapshot_sha256": "f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:pimoroni/pimoroni-pico:pico-v1.29.0-2-pimoroni-micropython.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE SHA-256 f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/pimoroni/pimoroni-pico@v1.29.0-2",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/pimoroni/pimoroni-pico"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=2470; payload_bytes=632320; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "001e7781a776da124fd137ec5aa08ee3ce4f4914cd1e164493f7dbf117de7150",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/pimoroni/pimoroni-pico",
+            "revision_or_release": "v1.29.0-2",
+            "toolchain": null,
+            "uri": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/pico-v1.29.0-2-pimoroni-micropython.uf2"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:54:51.743212+00:00",
+              "engine": "BinaryDomainEngine.parse_uf2",
+              "engine_version": "0.0.1",
+              "morrow_commit": "b3635bcda45ca869c700977c24c3b3b1054d2a68",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "ARM Cortex-M/RP2040 UF2",
+            "download_url": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/picow-v1.29.0-2-pimoroni-micropython.uf2",
+            "format": "UF2",
+            "member_path": null,
+            "name": "picow-v1.29.0-2-pimoroni-micropython.uf2",
+            "package_id": "pimoroni/pimoroni-pico@v1.29.0-2",
+            "package_version": "v1.29.0-2",
+            "size_bytes": 2419200,
+            "source_path": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE",
+            "source_snapshot_sha256": "f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0"
+          },
+          "collected_at": "2026-12-18T07:54:51.743212+00:00",
+          "evidence_class": "upstream_binary",
+          "evidence_id": "uf2:pimoroni/pimoroni-pico:picow-v1.29.0-2-pimoroni-micropython.uf2",
+          "license": {
+            "identifier_or_basis": "MIT; upstream LICENSE at https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE SHA-256 f5ce971cca787863d42b9dfd8b46c32c35ec5ad1d499f7fccc0bef5f6f432df0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": null,
+            "package_release_id": "https://github.com/pimoroni/pimoroni-pico@v1.29.0-2",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/pimoroni/pimoroni-pico"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:54:51.743212+00:00",
+              "details": "blocks=4725; payload_bytes=1209600; family_ids=[3834380118]",
+              "oracle": "independent-python-uf2-parser",
+              "oracle_version": "3.13.7",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "9c06967de0cd60c8be9774b081d6e5a1abff60d4ad25e5167ddf0b19a0527715",
+          "source": {
+            "build_recipe": null,
+            "repository": "https://github.com/pimoroni/pimoroni-pico",
+            "revision_or_release": "v1.29.0-2",
+            "toolchain": null,
+            "uri": "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/picow-v1.29.0-2-pimoroni-micropython.uf2"
+          }
+        }
+      ],
       "evidence_policy": {
         "license_required": true,
         "maximum_oracle_disagreements": 0,
@@ -10448,6 +11403,7 @@
       }
     },
     {
+      "analysis_revision": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
       "capability_id": "ebpf",
       "domain_kind": "kernel",
       "evidence": [
@@ -10647,6 +11603,846 @@
             "revision_or_release": "c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4",
             "toolchain": null,
             "uri": "https://raw.githubusercontent.com/radareorg/radare2-testbins/c3a4762f6d9b36b8c949d8cd4fce5bb963798fd4/bpf/solana-hello.o"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "cgroup_skb.o",
+            "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "package_sha256": null,
+            "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "size_bytes": 6616,
+            "source_path": "examples/cgroup_skb/cgroup_skb.c",
+            "source_snapshot_sha256": "534a6538b827c68bd1ad6e9ba878f2324ad7fb4bc53eb4104d85412283b63bb2"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:cilium/ebpf:examples/cgroup_skb/cgroup_skb.c",
+          "license": {
+            "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/cilium/ebpf.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=20/20 btf_types=25/25 bpf_license=Dual MIT/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "e91ab675d262621fb14de2ad1611b7cf5c70801f9b29662c5d896c5032a89bfc",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/cgroup_skb -c examples/cgroup_skb/cgroup_skb.c -o cgroup_skb.o",
+            "repository": "https://github.com/cilium/ebpf",
+            "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/cgroup_skb/cgroup_skb.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "kprobe.o",
+            "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "package_sha256": null,
+            "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "size_bytes": 6392,
+            "source_path": "examples/kprobe/kprobe.c",
+            "source_snapshot_sha256": "bf3a4fc1278d3a22794c1e3856b0c61a9b2e8e5049d36b107e2fb1f5a474dda9"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:cilium/ebpf:examples/kprobe/kprobe.c",
+          "license": {
+            "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/cilium/ebpf.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=20/20 btf_types=23/23 bpf_license=Dual MIT/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "06b64d3817728c11a4f9ed2707c2d3b173ba7d03e8d56a1418d4121db2ffdeef",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/kprobe -c examples/kprobe/kprobe.c -o kprobe.o",
+            "repository": "https://github.com/cilium/ebpf",
+            "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/kprobe/kprobe.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "tracepoint.o",
+            "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "package_sha256": null,
+            "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "size_bytes": 6992,
+            "source_path": "examples/tracepoint_in_c/tracepoint.c",
+            "source_snapshot_sha256": "2d6900c83b196823c09c0d44f34f8446e82bcf5c4679cf325cf55d2765b22818"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:cilium/ebpf:examples/tracepoint_in_c/tracepoint.c",
+          "license": {
+            "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/cilium/ebpf.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=20/20 btf_types=26/26 bpf_license=Dual MIT/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "24f06cfae194487266cead9d7ee5abba95925a0f0b5465beda62d7152da573f8",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/tracepoint_in_c -c examples/tracepoint_in_c/tracepoint.c -o tracepoint.o",
+            "repository": "https://github.com/cilium/ebpf",
+            "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/tracepoint_in_c/tracepoint.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "tcprtt.o",
+            "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "package_sha256": null,
+            "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "size_bytes": 8680,
+            "source_path": "examples/tcprtt/tcprtt.c",
+            "source_snapshot_sha256": "59aea245ca5976420ed88024bdbc41e5c6b20510e1425c26ff4de2c744314612"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:cilium/ebpf:examples/tcprtt/tcprtt.c",
+          "license": {
+            "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/cilium/ebpf.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=29/29 btf_types=34/34 bpf_license=Dual MIT/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "26940b4a7a27c89d891208e4659749497d353b4a8a52380dfd4d250bf4e19ffd",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/tcprtt -c examples/tcprtt/tcprtt.c -o tcprtt.o",
+            "repository": "https://github.com/cilium/ebpf",
+            "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/tcprtt/tcprtt.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "xdp.o",
+            "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "package_sha256": null,
+            "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "size_bytes": 8816,
+            "source_path": "examples/xdp/xdp.c",
+            "source_snapshot_sha256": "db4081fd4aaca42c9f6ea9074877e36feea9f9d435a5ce429a60362a231d82f5"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:cilium/ebpf:examples/xdp/xdp.c",
+          "license": {
+            "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/cilium/ebpf.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=31/31 btf_types=20/20 bpf_license=Dual MIT/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "1e48718e65396c0cd6084e2a467d15071f7b591232ad3a911e6cd60d2c23352f",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/xdp -c examples/xdp/xdp.c -o xdp.o",
+            "repository": "https://github.com/cilium/ebpf",
+            "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/xdp/xdp.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "ksyscall.bpf.o",
+            "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "package_sha256": null,
+            "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "size_bytes": 14736,
+            "source_path": "examples/c/ksyscall.bpf.c",
+            "source_snapshot_sha256": "4991f3b976a08726c3721c5dd776903e96e591da789a5d944ccf89863278b94b"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/ksyscall.bpf.c",
+          "license": {
+            "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=30/30 instructions=137/137 btf_types=32/32 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "622148edfccca72b6a85308672307fab804149cdf0a43e55abb5aa8dd0e44894",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/ksyscall.bpf.c -o ksyscall.bpf.o",
+            "repository": "https://github.com/libbpf/libbpf-bootstrap",
+            "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/ksyscall.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "lsm.bpf.o",
+            "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "package_sha256": null,
+            "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "size_bytes": 13464,
+            "source_path": "examples/c/lsm.bpf.c",
+            "source_snapshot_sha256": "f561a9c2bbbf4520df9a36522170bd30c5355445237a8351e7e93ab2593bf480"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/lsm.bpf.c",
+          "license": {
+            "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=10/10 btf_types=14/14 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "6481849c36bb684b7c26b5d8e734059b3d67f2d200bcff85ec42fda3e45da051",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/lsm.bpf.c -o lsm.bpf.o",
+            "repository": "https://github.com/libbpf/libbpf-bootstrap",
+            "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/lsm.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "tc.bpf.o",
+            "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "package_sha256": null,
+            "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "size_bytes": 10904,
+            "source_path": "examples/c/tc.bpf.c",
+            "source_snapshot_sha256": "07354ea645298bf6ebee873f952b520c72e3b94f5704ff8ffd0e50076b0ee671"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/tc.bpf.c",
+          "license": {
+            "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=17/17 btf_types=37/37 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "85d86d538b5c7acb8ac56f529914b5fa194a5531a0e96e6ec58b998778b85bf9",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/tc.bpf.c -o tc.bpf.o",
+            "repository": "https://github.com/libbpf/libbpf-bootstrap",
+            "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/tc.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "uprobe.bpf.o",
+            "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "package_sha256": null,
+            "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "size_bytes": 11496,
+            "source_path": "examples/c/uprobe.bpf.c",
+            "source_snapshot_sha256": "1f3192b39a341a6c1d39109298cf1a85a9c8d587dc187a6f2def24886eddfc8f"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/uprobe.bpf.c",
+          "license": {
+            "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=34/34 instructions=26/26 btf_types=35/35 bpf_license=Dual BSD/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "e1f9f67ad3effdd91d15a9acfa184d3bf43d0bf27c3d6c1509b72bdfe77d9ed8",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/uprobe.bpf.c -o uprobe.bpf.o",
+            "repository": "https://github.com/libbpf/libbpf-bootstrap",
+            "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/uprobe.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "profile.bpf.o",
+            "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "package_sha256": null,
+            "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "size_bytes": 8024,
+            "source_path": "examples/c/profile.bpf.c",
+            "source_snapshot_sha256": "81d26cdb49c951101d13e1409901c39a58d3ab81f59968725585ae7b5e46b7ee"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/profile.bpf.c",
+          "license": {
+            "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=27/27 instructions=44/44 btf_types=16/16 bpf_license=Dual BSD/GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "5da923fd7c4faa20c8ea91c0ceae52f4028dccec9fd325dce04e4cdf6949dd95",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/profile.bpf.c -o profile.bpf.o",
+            "repository": "https://github.com/libbpf/libbpf-bootstrap",
+            "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/profile.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "ext.bpf.o",
+            "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "package_sha256": null,
+            "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "size_bytes": 4680,
+            "source_path": "test/integration-test/bpf/ext.bpf.c",
+            "source_snapshot_sha256": "db9e9116c0680ff2f4827f3ef6d45e71eed54af66c3625c7a3c64f87354e329c"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/ext.bpf.c",
+          "license": {
+            "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/aya-rs/aya.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=24/24 instructions=2/2 btf_types=12/12 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "0c203e5e5ec84e24e44a93f1327dcfbc1dea9d9755a6ad8a4ce1d7c4d87acba7",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/ext.bpf.c -o ext.bpf.o",
+            "repository": "https://github.com/aya-rs/aya",
+            "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/ext.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "field_reloc.bpf.o",
+            "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "package_sha256": null,
+            "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "size_bytes": 8240,
+            "source_path": "test/integration-test/bpf/field_reloc.bpf.c",
+            "source_snapshot_sha256": "c6c91e274afc4f34e22c0e411f0477482c039ade64d9c51b5d73dd1ad0c420f8"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/field_reloc.bpf.c",
+          "license": {
+            "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/aya-rs/aya.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=29/29 instructions=31/31 btf_types=31/31 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "2c524074325aa37f54cb76a89b507ca90bd28e10cca1732ff2c9ec16176b2c03",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/field_reloc.bpf.c -o field_reloc.bpf.o",
+            "repository": "https://github.com/aya-rs/aya",
+            "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/field_reloc.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "flex_array_reloc.bpf.o",
+            "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "package_sha256": null,
+            "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "size_bytes": 7568,
+            "source_path": "test/integration-test/bpf/flex_array_reloc.bpf.c",
+            "source_snapshot_sha256": "0071d6b2b58c13e50890a895690ef6c9f5b9a7051c58dc1bed2b68b59e8c7afc"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/flex_array_reloc.bpf.c",
+          "license": {
+            "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/aya-rs/aya.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=28/28 instructions=23/23 btf_types=27/27 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "28e3d5431df0859af477d2b216acb62464b91b4ba4643cf28b4769b772cac3d9",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/flex_array_reloc.bpf.c -o flex_array_reloc.bpf.o",
+            "repository": "https://github.com/aya-rs/aya",
+            "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/flex_array_reloc.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "func_info_absent.bpf.o",
+            "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "package_sha256": null,
+            "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "size_bytes": 3368,
+            "source_path": "test/integration-test/bpf/func_info_absent.bpf.c",
+            "source_snapshot_sha256": "bfaf48dd93a984109b23cfe68ac2cc038c9a460c9602c1e2f2079d51ae1e36c2"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/func_info_absent.bpf.c",
+          "license": {
+            "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/aya-rs/aya.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=23/23 instructions=4/4 btf_types=5/5 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "a0247d20b52bc6b7196956d2ef7a489743dfebee094eaaa8fa06abc1ac4221e3",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/func_info_absent.bpf.c -o func_info_absent.bpf.o",
+            "repository": "https://github.com/aya-rs/aya",
+            "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/func_info_absent.bpf.c"
+          }
+        },
+        {
+          "analysis_runs": [
+            {
+              "completed_at": "2026-12-18T07:33:11.335011+00:00",
+              "engine": "EBPFAnalyzer.analyze_elf",
+              "engine_version": "0.0.1",
+              "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+              "outcome": "completed"
+            }
+          ],
+          "artifact": {
+            "architecture": "eBPF",
+            "archive_member": null,
+            "archive_name": null,
+            "download_url": null,
+            "format": "eBPF ELF object",
+            "member_path": null,
+            "name": "enum_unsigned_32_reloc.bpf.o",
+            "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "package_sha256": null,
+            "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "size_bytes": 7896,
+            "source_path": "test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c",
+            "source_snapshot_sha256": "f6acaaefc3811717a4ac76136e1306f49816c45eecbe2f779e2a174184e7b873"
+          },
+          "collected_at": "2026-12-18T07:33:11.335011+00:00",
+          "evidence_class": "reproducible_build",
+          "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c",
+          "license": {
+            "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+            "status": "verified"
+          },
+          "lineage": {
+            "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+            "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "parent_evidence_ids": [],
+            "source_family_id": "https://github.com/aya-rs/aya.git"
+          },
+          "oracle_checks": [
+            {
+              "checked_at": "2026-12-18T07:33:11.335011+00:00",
+              "details": "sections=28/28 instructions=25/25 btf_types=28/28 bpf_license=GPL",
+              "oracle": "readelf+llvm-objdump+bpftool",
+              "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+              "outcome": "agree"
+            }
+          ],
+          "sha256": "a23822363020f0ac312555a8728e9424af32e2366fef3522f159c63ea712f508",
+          "source": {
+            "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c -o enum_unsigned_32_reloc.bpf.o",
+            "repository": "https://github.com/aya-rs/aya",
+            "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+            "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+            "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c"
           }
         }
       ],

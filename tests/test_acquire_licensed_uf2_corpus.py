@@ -52,6 +52,14 @@ def test_independent_uf2_profile_rejects_incomplete_block_set():
         MODULE.independent_uf2_profile(data)
 
 
+def test_sources_span_three_organisations_and_three_families():
+    organisations = {source["organisation"] for source in MODULE.SOURCES}
+    families = {source["family"] for source in MODULE.SOURCES}
+    assert len(organisations) >= 3
+    assert len(families) >= 3
+    assert len({name for source in MODULE.SOURCES for name, _ in source["artifacts"]}) >= 10
+
+
 def test_make_evidence_records_verified_license_and_upstream_class():
     record = MODULE.make_evidence(
         "uf2:example:image.uf2",

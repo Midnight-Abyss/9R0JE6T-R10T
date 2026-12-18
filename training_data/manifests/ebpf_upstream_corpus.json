@@ -1,0 +1,1145 @@
+{
+  "analysis_revision": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+  "artifacts": [
+    {
+      "bpf_license": "Dual MIT/GPL",
+      "btf_type_count": 25,
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "execution_performed": false,
+      "instruction_count": 20,
+      "licence": "MIT",
+      "name": "cgroup_skb.o",
+      "object_sha256": "e91ab675d262621fb14de2ad1611b7cf5c70801f9b29662c5d896c5032a89bfc",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=20/20 btf_types=25/25 bpf_license=Dual MIT/GPL",
+      "project": "cilium/ebpf",
+      "reproducible_build": true,
+      "size_bytes": 6616,
+      "source_path": "examples/cgroup_skb/cgroup_skb.c",
+      "source_sha256": "534a6538b827c68bd1ad6e9ba878f2324ad7fb4bc53eb4104d85412283b63bb2"
+    },
+    {
+      "bpf_license": "Dual MIT/GPL",
+      "btf_type_count": 23,
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "execution_performed": false,
+      "instruction_count": 20,
+      "licence": "MIT",
+      "name": "kprobe.o",
+      "object_sha256": "06b64d3817728c11a4f9ed2707c2d3b173ba7d03e8d56a1418d4121db2ffdeef",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=20/20 btf_types=23/23 bpf_license=Dual MIT/GPL",
+      "project": "cilium/ebpf",
+      "reproducible_build": true,
+      "size_bytes": 6392,
+      "source_path": "examples/kprobe/kprobe.c",
+      "source_sha256": "bf3a4fc1278d3a22794c1e3856b0c61a9b2e8e5049d36b107e2fb1f5a474dda9"
+    },
+    {
+      "bpf_license": "Dual MIT/GPL",
+      "btf_type_count": 26,
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "execution_performed": false,
+      "instruction_count": 20,
+      "licence": "MIT",
+      "name": "tracepoint.o",
+      "object_sha256": "24f06cfae194487266cead9d7ee5abba95925a0f0b5465beda62d7152da573f8",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=20/20 btf_types=26/26 bpf_license=Dual MIT/GPL",
+      "project": "cilium/ebpf",
+      "reproducible_build": true,
+      "size_bytes": 6992,
+      "source_path": "examples/tracepoint_in_c/tracepoint.c",
+      "source_sha256": "2d6900c83b196823c09c0d44f34f8446e82bcf5c4679cf325cf55d2765b22818"
+    },
+    {
+      "bpf_license": "Dual MIT/GPL",
+      "btf_type_count": 34,
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "execution_performed": false,
+      "instruction_count": 29,
+      "licence": "MIT",
+      "name": "tcprtt.o",
+      "object_sha256": "26940b4a7a27c89d891208e4659749497d353b4a8a52380dfd4d250bf4e19ffd",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=29/29 btf_types=34/34 bpf_license=Dual MIT/GPL",
+      "project": "cilium/ebpf",
+      "reproducible_build": true,
+      "size_bytes": 8680,
+      "source_path": "examples/tcprtt/tcprtt.c",
+      "source_sha256": "59aea245ca5976420ed88024bdbc41e5c6b20510e1425c26ff4de2c744314612"
+    },
+    {
+      "bpf_license": "Dual MIT/GPL",
+      "btf_type_count": 20,
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "execution_performed": false,
+      "instruction_count": 31,
+      "licence": "MIT",
+      "name": "xdp.o",
+      "object_sha256": "1e48718e65396c0cd6084e2a467d15071f7b591232ad3a911e6cd60d2c23352f",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=31/31 btf_types=20/20 bpf_license=Dual MIT/GPL",
+      "project": "cilium/ebpf",
+      "reproducible_build": true,
+      "size_bytes": 8816,
+      "source_path": "examples/xdp/xdp.c",
+      "source_sha256": "db4081fd4aaca42c9f6ea9074877e36feea9f9d435a5ce429a60362a231d82f5"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 32,
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "execution_performed": false,
+      "instruction_count": 137,
+      "licence": "BSD-3-Clause",
+      "name": "ksyscall.bpf.o",
+      "object_sha256": "622148edfccca72b6a85308672307fab804149cdf0a43e55abb5aa8dd0e44894",
+      "oracle": "agree",
+      "oracle_details": "sections=30/30 instructions=137/137 btf_types=32/32 bpf_license=GPL",
+      "project": "libbpf/libbpf-bootstrap",
+      "reproducible_build": true,
+      "size_bytes": 14736,
+      "source_path": "examples/c/ksyscall.bpf.c",
+      "source_sha256": "4991f3b976a08726c3721c5dd776903e96e591da789a5d944ccf89863278b94b"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 14,
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "execution_performed": false,
+      "instruction_count": 10,
+      "licence": "BSD-3-Clause",
+      "name": "lsm.bpf.o",
+      "object_sha256": "6481849c36bb684b7c26b5d8e734059b3d67f2d200bcff85ec42fda3e45da051",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=10/10 btf_types=14/14 bpf_license=GPL",
+      "project": "libbpf/libbpf-bootstrap",
+      "reproducible_build": true,
+      "size_bytes": 13464,
+      "source_path": "examples/c/lsm.bpf.c",
+      "source_sha256": "f561a9c2bbbf4520df9a36522170bd30c5355445237a8351e7e93ab2593bf480"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 37,
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "execution_performed": false,
+      "instruction_count": 17,
+      "licence": "BSD-3-Clause",
+      "name": "tc.bpf.o",
+      "object_sha256": "85d86d538b5c7acb8ac56f529914b5fa194a5531a0e96e6ec58b998778b85bf9",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=17/17 btf_types=37/37 bpf_license=GPL",
+      "project": "libbpf/libbpf-bootstrap",
+      "reproducible_build": true,
+      "size_bytes": 10904,
+      "source_path": "examples/c/tc.bpf.c",
+      "source_sha256": "07354ea645298bf6ebee873f952b520c72e3b94f5704ff8ffd0e50076b0ee671"
+    },
+    {
+      "bpf_license": "Dual BSD/GPL",
+      "btf_type_count": 35,
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "execution_performed": false,
+      "instruction_count": 26,
+      "licence": "BSD-3-Clause",
+      "name": "uprobe.bpf.o",
+      "object_sha256": "e1f9f67ad3effdd91d15a9acfa184d3bf43d0bf27c3d6c1509b72bdfe77d9ed8",
+      "oracle": "agree",
+      "oracle_details": "sections=34/34 instructions=26/26 btf_types=35/35 bpf_license=Dual BSD/GPL",
+      "project": "libbpf/libbpf-bootstrap",
+      "reproducible_build": true,
+      "size_bytes": 11496,
+      "source_path": "examples/c/uprobe.bpf.c",
+      "source_sha256": "1f3192b39a341a6c1d39109298cf1a85a9c8d587dc187a6f2def24886eddfc8f"
+    },
+    {
+      "bpf_license": "Dual BSD/GPL",
+      "btf_type_count": 16,
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "execution_performed": false,
+      "instruction_count": 44,
+      "licence": "BSD-3-Clause",
+      "name": "profile.bpf.o",
+      "object_sha256": "5da923fd7c4faa20c8ea91c0ceae52f4028dccec9fd325dce04e4cdf6949dd95",
+      "oracle": "agree",
+      "oracle_details": "sections=27/27 instructions=44/44 btf_types=16/16 bpf_license=Dual BSD/GPL",
+      "project": "libbpf/libbpf-bootstrap",
+      "reproducible_build": true,
+      "size_bytes": 8024,
+      "source_path": "examples/c/profile.bpf.c",
+      "source_sha256": "81d26cdb49c951101d13e1409901c39a58d3ab81f59968725585ae7b5e46b7ee"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 12,
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "execution_performed": false,
+      "instruction_count": 2,
+      "licence": "Apache-2.0",
+      "name": "ext.bpf.o",
+      "object_sha256": "0c203e5e5ec84e24e44a93f1327dcfbc1dea9d9755a6ad8a4ce1d7c4d87acba7",
+      "oracle": "agree",
+      "oracle_details": "sections=24/24 instructions=2/2 btf_types=12/12 bpf_license=GPL",
+      "project": "aya-rs/aya",
+      "reproducible_build": true,
+      "size_bytes": 4680,
+      "source_path": "test/integration-test/bpf/ext.bpf.c",
+      "source_sha256": "db9e9116c0680ff2f4827f3ef6d45e71eed54af66c3625c7a3c64f87354e329c"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 31,
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "execution_performed": false,
+      "instruction_count": 31,
+      "licence": "Apache-2.0",
+      "name": "field_reloc.bpf.o",
+      "object_sha256": "2c524074325aa37f54cb76a89b507ca90bd28e10cca1732ff2c9ec16176b2c03",
+      "oracle": "agree",
+      "oracle_details": "sections=29/29 instructions=31/31 btf_types=31/31 bpf_license=GPL",
+      "project": "aya-rs/aya",
+      "reproducible_build": true,
+      "size_bytes": 8240,
+      "source_path": "test/integration-test/bpf/field_reloc.bpf.c",
+      "source_sha256": "c6c91e274afc4f34e22c0e411f0477482c039ade64d9c51b5d73dd1ad0c420f8"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 27,
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "execution_performed": false,
+      "instruction_count": 23,
+      "licence": "Apache-2.0",
+      "name": "flex_array_reloc.bpf.o",
+      "object_sha256": "28e3d5431df0859af477d2b216acb62464b91b4ba4643cf28b4769b772cac3d9",
+      "oracle": "agree",
+      "oracle_details": "sections=28/28 instructions=23/23 btf_types=27/27 bpf_license=GPL",
+      "project": "aya-rs/aya",
+      "reproducible_build": true,
+      "size_bytes": 7568,
+      "source_path": "test/integration-test/bpf/flex_array_reloc.bpf.c",
+      "source_sha256": "0071d6b2b58c13e50890a895690ef6c9f5b9a7051c58dc1bed2b68b59e8c7afc"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 5,
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "execution_performed": false,
+      "instruction_count": 4,
+      "licence": "Apache-2.0",
+      "name": "func_info_absent.bpf.o",
+      "object_sha256": "a0247d20b52bc6b7196956d2ef7a489743dfebee094eaaa8fa06abc1ac4221e3",
+      "oracle": "agree",
+      "oracle_details": "sections=23/23 instructions=4/4 btf_types=5/5 bpf_license=GPL",
+      "project": "aya-rs/aya",
+      "reproducible_build": true,
+      "size_bytes": 3368,
+      "source_path": "test/integration-test/bpf/func_info_absent.bpf.c",
+      "source_sha256": "bfaf48dd93a984109b23cfe68ac2cc038c9a460c9602c1e2f2079d51ae1e36c2"
+    },
+    {
+      "bpf_license": "GPL",
+      "btf_type_count": 28,
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "execution_performed": false,
+      "instruction_count": 25,
+      "licence": "Apache-2.0",
+      "name": "enum_unsigned_32_reloc.bpf.o",
+      "object_sha256": "a23822363020f0ac312555a8728e9424af32e2366fef3522f159c63ea712f508",
+      "oracle": "agree",
+      "oracle_details": "sections=28/28 instructions=25/25 btf_types=28/28 bpf_license=GPL",
+      "project": "aya-rs/aya",
+      "reproducible_build": true,
+      "size_bytes": 7896,
+      "source_path": "test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c",
+      "source_sha256": "f6acaaefc3811717a4ac76136e1306f49816c45eecbe2f779e2a174184e7b873"
+    }
+  ],
+  "counts": {
+    "distinct_sha256": 15,
+    "distinct_source_families": 3,
+    "ebpf_reproducible_build": 15
+  },
+  "created_at_utc": "2026-12-18T07:33:11.335011+00:00",
+  "evidence": [
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "cgroup_skb.o",
+        "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "package_sha256": null,
+        "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "size_bytes": 6616,
+        "source_path": "examples/cgroup_skb/cgroup_skb.c",
+        "source_snapshot_sha256": "534a6538b827c68bd1ad6e9ba878f2324ad7fb4bc53eb4104d85412283b63bb2"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:cilium/ebpf:examples/cgroup_skb/cgroup_skb.c",
+      "license": {
+        "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/cilium/ebpf.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=20/20 btf_types=25/25 bpf_license=Dual MIT/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "e91ab675d262621fb14de2ad1611b7cf5c70801f9b29662c5d896c5032a89bfc",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/cgroup_skb -c examples/cgroup_skb/cgroup_skb.c -o cgroup_skb.o",
+        "repository": "https://github.com/cilium/ebpf",
+        "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/cgroup_skb/cgroup_skb.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "kprobe.o",
+        "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "package_sha256": null,
+        "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "size_bytes": 6392,
+        "source_path": "examples/kprobe/kprobe.c",
+        "source_snapshot_sha256": "bf3a4fc1278d3a22794c1e3856b0c61a9b2e8e5049d36b107e2fb1f5a474dda9"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:cilium/ebpf:examples/kprobe/kprobe.c",
+      "license": {
+        "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/cilium/ebpf.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=20/20 btf_types=23/23 bpf_license=Dual MIT/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "06b64d3817728c11a4f9ed2707c2d3b173ba7d03e8d56a1418d4121db2ffdeef",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/kprobe -c examples/kprobe/kprobe.c -o kprobe.o",
+        "repository": "https://github.com/cilium/ebpf",
+        "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/kprobe/kprobe.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "tracepoint.o",
+        "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "package_sha256": null,
+        "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "size_bytes": 6992,
+        "source_path": "examples/tracepoint_in_c/tracepoint.c",
+        "source_snapshot_sha256": "2d6900c83b196823c09c0d44f34f8446e82bcf5c4679cf325cf55d2765b22818"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:cilium/ebpf:examples/tracepoint_in_c/tracepoint.c",
+      "license": {
+        "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/cilium/ebpf.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=20/20 btf_types=26/26 bpf_license=Dual MIT/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "24f06cfae194487266cead9d7ee5abba95925a0f0b5465beda62d7152da573f8",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/tracepoint_in_c -c examples/tracepoint_in_c/tracepoint.c -o tracepoint.o",
+        "repository": "https://github.com/cilium/ebpf",
+        "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/tracepoint_in_c/tracepoint.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "tcprtt.o",
+        "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "package_sha256": null,
+        "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "size_bytes": 8680,
+        "source_path": "examples/tcprtt/tcprtt.c",
+        "source_snapshot_sha256": "59aea245ca5976420ed88024bdbc41e5c6b20510e1425c26ff4de2c744314612"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:cilium/ebpf:examples/tcprtt/tcprtt.c",
+      "license": {
+        "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/cilium/ebpf.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=29/29 btf_types=34/34 bpf_license=Dual MIT/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "26940b4a7a27c89d891208e4659749497d353b4a8a52380dfd4d250bf4e19ffd",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/tcprtt -c examples/tcprtt/tcprtt.c -o tcprtt.o",
+        "repository": "https://github.com/cilium/ebpf",
+        "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/tcprtt/tcprtt.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "xdp.o",
+        "package_id": "cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "package_sha256": null,
+        "package_version": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "size_bytes": 8816,
+        "source_path": "examples/xdp/xdp.c",
+        "source_snapshot_sha256": "db4081fd4aaca42c9f6ea9074877e36feea9f9d435a5ce429a60362a231d82f5"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:cilium/ebpf:examples/xdp/xdp.c",
+      "license": {
+        "identifier_or_basis": "MIT; LICENSE at 6f2b5e5684f9880e126794b93a59eb275e1d77c0 SHA-256 0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/cilium/ebpf@6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/cilium/ebpf.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=31/31 btf_types=20/20 bpf_license=Dual MIT/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "1e48718e65396c0cd6084e2a467d15071f7b591232ad3a911e6cd60d2c23352f",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/headers -I/tmp/ebpf-corpus-fixed/cilium_ebpf/examples/xdp -c examples/xdp/xdp.c -o xdp.o",
+        "repository": "https://github.com/cilium/ebpf",
+        "revision_or_release": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/cilium/ebpf/blob/6f2b5e5684f9880e126794b93a59eb275e1d77c0/examples/xdp/xdp.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "ksyscall.bpf.o",
+        "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "package_sha256": null,
+        "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "size_bytes": 14736,
+        "source_path": "examples/c/ksyscall.bpf.c",
+        "source_snapshot_sha256": "4991f3b976a08726c3721c5dd776903e96e591da789a5d944ccf89863278b94b"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/ksyscall.bpf.c",
+      "license": {
+        "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=30/30 instructions=137/137 btf_types=32/32 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "622148edfccca72b6a85308672307fab804149cdf0a43e55abb5aa8dd0e44894",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/ksyscall.bpf.c -o ksyscall.bpf.o",
+        "repository": "https://github.com/libbpf/libbpf-bootstrap",
+        "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/ksyscall.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "lsm.bpf.o",
+        "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "package_sha256": null,
+        "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "size_bytes": 13464,
+        "source_path": "examples/c/lsm.bpf.c",
+        "source_snapshot_sha256": "f561a9c2bbbf4520df9a36522170bd30c5355445237a8351e7e93ab2593bf480"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/lsm.bpf.c",
+      "license": {
+        "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=10/10 btf_types=14/14 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "6481849c36bb684b7c26b5d8e734059b3d67f2d200bcff85ec42fda3e45da051",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/lsm.bpf.c -o lsm.bpf.o",
+        "repository": "https://github.com/libbpf/libbpf-bootstrap",
+        "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/lsm.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "tc.bpf.o",
+        "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "package_sha256": null,
+        "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "size_bytes": 10904,
+        "source_path": "examples/c/tc.bpf.c",
+        "source_snapshot_sha256": "07354ea645298bf6ebee873f952b520c72e3b94f5704ff8ffd0e50076b0ee671"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/tc.bpf.c",
+      "license": {
+        "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=17/17 btf_types=37/37 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "85d86d538b5c7acb8ac56f529914b5fa194a5531a0e96e6ec58b998778b85bf9",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/tc.bpf.c -o tc.bpf.o",
+        "repository": "https://github.com/libbpf/libbpf-bootstrap",
+        "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/tc.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "uprobe.bpf.o",
+        "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "package_sha256": null,
+        "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "size_bytes": 11496,
+        "source_path": "examples/c/uprobe.bpf.c",
+        "source_snapshot_sha256": "1f3192b39a341a6c1d39109298cf1a85a9c8d587dc187a6f2def24886eddfc8f"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/uprobe.bpf.c",
+      "license": {
+        "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=34/34 instructions=26/26 btf_types=35/35 bpf_license=Dual BSD/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "e1f9f67ad3effdd91d15a9acfa184d3bf43d0bf27c3d6c1509b72bdfe77d9ed8",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/uprobe.bpf.c -o uprobe.bpf.o",
+        "repository": "https://github.com/libbpf/libbpf-bootstrap",
+        "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/uprobe.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "profile.bpf.o",
+        "package_id": "libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "package_sha256": null,
+        "package_version": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "size_bytes": 8024,
+        "source_path": "examples/c/profile.bpf.c",
+        "source_snapshot_sha256": "81d26cdb49c951101d13e1409901c39a58d3ab81f59968725585ae7b5e46b7ee"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:libbpf/libbpf-bootstrap:examples/c/profile.bpf.c",
+      "license": {
+        "identifier_or_basis": "BSD-3-Clause; LICENSE at ac021d82163db8e29374e31befd6cac013f562f9 SHA-256 cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/libbpf/libbpf-bootstrap@ac021d82163db8e29374e31befd6cac013f562f9",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/libbpf/libbpf-bootstrap.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=27/27 instructions=44/44 btf_types=16/16 bpf_license=Dual BSD/GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "5da923fd7c4faa20c8ea91c0ceae52f4028dccec9fd325dce04e4cdf6949dd95",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c examples/c/profile.bpf.c -o profile.bpf.o",
+        "repository": "https://github.com/libbpf/libbpf-bootstrap",
+        "revision_or_release": "ac021d82163db8e29374e31befd6cac013f562f9",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/libbpf/libbpf-bootstrap/blob/ac021d82163db8e29374e31befd6cac013f562f9/examples/c/profile.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "ext.bpf.o",
+        "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "package_sha256": null,
+        "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "size_bytes": 4680,
+        "source_path": "test/integration-test/bpf/ext.bpf.c",
+        "source_snapshot_sha256": "db9e9116c0680ff2f4827f3ef6d45e71eed54af66c3625c7a3c64f87354e329c"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/ext.bpf.c",
+      "license": {
+        "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/aya-rs/aya.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=24/24 instructions=2/2 btf_types=12/12 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "0c203e5e5ec84e24e44a93f1327dcfbc1dea9d9755a6ad8a4ce1d7c4d87acba7",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/ext.bpf.c -o ext.bpf.o",
+        "repository": "https://github.com/aya-rs/aya",
+        "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/ext.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "field_reloc.bpf.o",
+        "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "package_sha256": null,
+        "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "size_bytes": 8240,
+        "source_path": "test/integration-test/bpf/field_reloc.bpf.c",
+        "source_snapshot_sha256": "c6c91e274afc4f34e22c0e411f0477482c039ade64d9c51b5d73dd1ad0c420f8"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/field_reloc.bpf.c",
+      "license": {
+        "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/aya-rs/aya.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=29/29 instructions=31/31 btf_types=31/31 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "2c524074325aa37f54cb76a89b507ca90bd28e10cca1732ff2c9ec16176b2c03",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/field_reloc.bpf.c -o field_reloc.bpf.o",
+        "repository": "https://github.com/aya-rs/aya",
+        "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/field_reloc.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "flex_array_reloc.bpf.o",
+        "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "package_sha256": null,
+        "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "size_bytes": 7568,
+        "source_path": "test/integration-test/bpf/flex_array_reloc.bpf.c",
+        "source_snapshot_sha256": "0071d6b2b58c13e50890a895690ef6c9f5b9a7051c58dc1bed2b68b59e8c7afc"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/flex_array_reloc.bpf.c",
+      "license": {
+        "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/aya-rs/aya.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=28/28 instructions=23/23 btf_types=27/27 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "28e3d5431df0859af477d2b216acb62464b91b4ba4643cf28b4769b772cac3d9",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/flex_array_reloc.bpf.c -o flex_array_reloc.bpf.o",
+        "repository": "https://github.com/aya-rs/aya",
+        "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/flex_array_reloc.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "func_info_absent.bpf.o",
+        "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "package_sha256": null,
+        "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "size_bytes": 3368,
+        "source_path": "test/integration-test/bpf/func_info_absent.bpf.c",
+        "source_snapshot_sha256": "bfaf48dd93a984109b23cfe68ac2cc038c9a460c9602c1e2f2079d51ae1e36c2"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/func_info_absent.bpf.c",
+      "license": {
+        "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/aya-rs/aya.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=23/23 instructions=4/4 btf_types=5/5 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "a0247d20b52bc6b7196956d2ef7a489743dfebee094eaaa8fa06abc1ac4221e3",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/func_info_absent.bpf.c -o func_info_absent.bpf.o",
+        "repository": "https://github.com/aya-rs/aya",
+        "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/func_info_absent.bpf.c"
+      }
+    },
+    {
+      "analysis_runs": [
+        {
+          "completed_at": "2026-12-18T07:33:11.335011+00:00",
+          "engine": "EBPFAnalyzer.analyze_elf",
+          "engine_version": "0.0.1",
+          "morrow_commit": "ea38831b2f47d5186bff4cea1f6d9c5b1ad9783d",
+          "outcome": "completed"
+        }
+      ],
+      "artifact": {
+        "architecture": "eBPF",
+        "archive_member": null,
+        "archive_name": null,
+        "download_url": null,
+        "format": "eBPF ELF object",
+        "member_path": null,
+        "name": "enum_unsigned_32_reloc.bpf.o",
+        "package_id": "aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "package_sha256": null,
+        "package_version": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "size_bytes": 7896,
+        "source_path": "test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c",
+        "source_snapshot_sha256": "f6acaaefc3811717a4ac76136e1306f49816c45eecbe2f779e2a174184e7b873"
+      },
+      "collected_at": "2026-12-18T07:33:11.335011+00:00",
+      "evidence_class": "reproducible_build",
+      "evidence_id": "ebpf:aya-rs/aya:test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c",
+      "license": {
+        "identifier_or_basis": "Apache-2.0; LICENSE-APACHE at 8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b SHA-256 937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+        "status": "verified"
+      },
+      "lineage": {
+        "build_family_id": "clang-bpf:Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "package_release_id": "https://github.com/aya-rs/aya@8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "parent_evidence_ids": [],
+        "source_family_id": "https://github.com/aya-rs/aya.git"
+      },
+      "oracle_checks": [
+        {
+          "checked_at": "2026-12-18T07:33:11.335011+00:00",
+          "details": "sections=28/28 instructions=25/25 btf_types=28/28 bpf_license=GPL",
+          "oracle": "readelf+llvm-objdump+bpftool",
+          "oracle_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42; Ubuntu LLVM version 18.1.3; bpftool v7.7.0",
+          "outcome": "agree"
+        }
+      ],
+      "sha256": "a23822363020f0ac312555a8728e9424af32e2366fef3522f159c63ea712f508",
+      "source": {
+        "build_recipe": "clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I/tmp/ebpf-corpus-fixed -I/tmp/ebpf-corpus-fixed/inc -c test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c -o enum_unsigned_32_reloc.bpf.o",
+        "repository": "https://github.com/aya-rs/aya",
+        "revision_or_release": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+        "toolchain": "Ubuntu clang version 18.1.3 (1ubuntu1); bpftool v7.7.0; vmlinux.h from kernel BTF sha256:e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+        "uri": "https://github.com/aya-rs/aya/blob/8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b/test/integration-test/bpf/enum_unsigned_32_reloc.bpf.c"
+      }
+    }
+  ],
+  "license_evidence": {
+    "aya-rs/aya": {
+      "commit": "8b8137b7cae42db7731dfcdfad5b28fd1a7bf51b",
+      "path": "LICENSE-APACHE",
+      "sha256": "937e2efb1ad10b57b31b14d860c2356d012dd33b6ead2e0fc6be2f24d4066326",
+      "spdx": "Apache-2.0"
+    },
+    "cilium/ebpf": {
+      "commit": "6f2b5e5684f9880e126794b93a59eb275e1d77c0",
+      "path": "LICENSE",
+      "sha256": "0fdf0f61940491a322e3f8b8cef27f7063f57a6ecc888589468e54e71ab3d70f",
+      "spdx": "MIT"
+    },
+    "libbpf/libbpf-bootstrap": {
+      "commit": "ac021d82163db8e29374e31befd6cac013f562f9",
+      "path": "LICENSE",
+      "sha256": "cc6b9865e4865b853af229ef86d3483ba45743a1b71cc52c833b2f295be58bb0",
+      "spdx": "BSD-3-Clause"
+    }
+  },
+  "policy": "Static parsing only. No eBPF object is loaded, attached, tested or executed. Each object is compiled twice from a pinned commit and must be byte-identical. Upstream LICENSE files are hashed at the pinned commit.",
+  "schema_version": "1.0",
+  "title": "Morrow licensed eBPF upstream corpus",
+  "toolchain": {
+    "bpftool": "bpftool v7.7.0",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "kernel_btf_sha256": "e11f73aa7a0cf64c6b3b8bfbcd614b80774f19e93de442df74442c096b5e28c3",
+    "libbpf_headers": {
+      "commit": "cd87fc1534600d92aaaad4b8bc086d0b3b2da4f5",
+      "license": "(LGPL-2.1 OR BSD-2-Clause) headers; build-time dependency only",
+      "project": "libbpf/libbpf",
+      "repo": "https://github.com/libbpf/libbpf.git"
+    },
+    "llvm_objdump": "Ubuntu LLVM version 18.1.3",
+    "readelf": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+    "vmlinux_h_sha256": "789d16e6745ea1e8968cf1376c52b5b0a1f6444b2e7535b0f4f78241774a6d7b"
+  }
+}

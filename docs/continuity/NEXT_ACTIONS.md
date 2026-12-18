@@ -1,4 +1,13 @@
-## Latest checkpoint — 2026-12-16, CO-RE ambiguity/truncation hardening
+## Latest checkpoint — 2026-12-18, licensed eBPF corpus + ELF pin fix (PR #99)
+
+- **Main:** `d794dcc` (PR #98 merged). PR #96, #97, #98 merged.
+- **PR #99:** open; branch `feat/ebpf-licensed-corpus-20261218`, head `abe8bcea0c771d330a27df43e48e14a7d3eb718d`. CI in progress; merge is the user's call.
+- **Fixed real analyzer bug:** `EBPFAnalyzer` only checked `.license`; real BPF objects emit `license`. Both accepted; regression tests added.
+- **NQ-031 closed:** 15 licensed EM_BPF objects across 3 source families (MIT / BSD-3-Clause / Apache-2.0), deterministic double build, `readelf`/`llvm-objdump`/`bpftool` agree; imported; `ebpf` ready.
+- **NQ-006 closed:** Assemblage HF revision repinned to `0d6f0c57...` (index SHA-256 `2107bc85...`); 10/10 re-analyzed at `a5a30bf` with `file(1)` + `readelf -h` agree; imported; `elf` ready.
+- **Ledger:** 45 domains, 237 rows; **7/45 qualified** (`pe`, `elf`, `macho`, `jvm_class`, `jvm_jar`, `dotnet`, `ebpf`); 38 pending. Audit `ok: true`, errors `[]`, jsonschema 0 errors.
+
+## 2026-12-16 — CO-RE ambiguity/truncation hardening
 
 - **Main:** `5232a162f86456e881eaee1afa8097498ddddb64`. PR #93 (pointer TYPE_SIZE test expectation correction) merged as `e4d362b243ce72d2402638c47ec4a0e51d7a58b7`.
 - **Post-merge hardened CI:** run `49856111341` passed. Python 3.10/3.11/3.12 each reported 2,048 passed, 19 skipped and 129 subtests. Rust/C, clean packaging, Linux/Windows/macOS native builds, PE/ELF/Mach-O qualification, Windows worker containment and Release Evidence & Provenance passed.
@@ -42,14 +51,13 @@ Update statuses and evidence as work proceeds. Do not mark an item complete from
 ## P1 — Licensed eBPF evidence acquisition
 
 ### NQ-031 — Acquire licensed upstream eBPF binaries
-- **Status:** blocked. Six candidate records have unknown licenses, one source family, zero eligible real-world samples and zero compiled-upstream samples.
+- **Status:** closed (2026-12-18, PR #99). 15 `reproducible_build` EM_BPF objects from `cilium/ebpf` (MIT), `libbpf/libbpf-bootstrap` (BSD-3-Clause) and `aya-rs/aya` (Apache-2.0); deterministic double build; `readelf`/`llvm-objdump`/`bpftool` agree on all 15; imported into `scope_evidence_v2.json` and `scope_45x10.json`; `ebpf` ready. Six legacy radare2 rows remain excluded as unknown licence.
 - **Actions:** select explicit MIT/BSD/GPL-eligible source files from cilium/ebpf, libbpf-bootstrap, Linux BPF selftests and Aya; pin immutable revisions, per-file SPDX and source hashes; compile at least ten distinct EM_BPF objects across three source families; compare Morrow against readelf, llvm-objdump and bpftool BTF dumps. Never load, attach, test-run or execute targets.
 
 ## P1 — Other qualification blockers
 
 ### NQ-006 — Resolve Assemblage ELF access
-- **Status:** blocked; repository Actions secret HF_TOKEN remains blank and pinned Hugging Face index returned HTTP 404. User action required: add a read-scoped token or authorize another authenticated route.
-- **Integrity:** preserve immutable revision `75927b9d8627ec485e5a74022a0d41bfedcc05e7`; expected index SHA-256 `d85a5d51662908827a828b2267356754d896431904a439469006420372d9f4d6`.
+- **Status:** closed (2026-12-18, PR #99). Prior dataset revision `75927b9d...` returned HTTP 404; dataset was force-updated to `0d6f0c57891f09ca21c4840f420ec450959ff7e0` (index SHA-256 `2107bc85ba56a479435523cbb09be80094c48565117f3660d4b36efcced10f3c`). All 10 target repos/commits/licences remain present; 10/10 re-analyzed and imported; `elf` ready.
 
 ### NQ-026 — Symmetry-normalized alloy structure identity
 - **Status:** pending. Current provider-specific fingerprints are exact-representation hashes, not crystallographic identity.

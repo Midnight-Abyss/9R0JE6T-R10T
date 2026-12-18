@@ -1,7 +1,7 @@
 name: Morrow Live Domain Data Refresh
 # Preview merge and audit outputs are artifacts only; this workflow never writes the tracked manifest.
 # Validate the domain-specific analyzer revision and the evidence merger on every follow-up PR.
-# Final gate checkpoint: require 60/60 oracle agreement and a 6/45 preview (five checked-in domains plus preview-qualified binary_alloys), with three independent alloy source families.
+# Final gate checkpoint: require 60/60 oracle agreement, preview-qualified binary_alloys with three independent alloy source families, and exactly one additional ready domain over the checked-in ledger baseline.
 
 on:
   workflow_dispatch:
@@ -134,7 +134,7 @@ jobs:
       - name: Enforce live evidence preview acceptance gates
         run: |
           python - <<'PY'
-          import collections, json, os
+          import collections, json, os, subprocess, sys
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"])
           evidence = json.loads((root / "live-domain-evidence.json").read_text())
@@ -142,6 +142,12 @@ jobs:
           alloy_structure_records = sum(1 for row in live_records if row.get("domain") == "binary_alloys" and row.get("payload", {}).get("structure_representation_sha256"))
           merge = json.loads((root / "live-domain-merge-summary.json").read_text())
           audit = json.loads((root / "live-domain-preview-audit.json").read_text())
+          base_audit = json.loads(subprocess.run(
+              [sys.executable, "scripts/audit_scope_evidence.py", "training_data/manifests/scope_evidence_v2.json"],
+              check=True, capture_output=True, text=True,
+          ).stdout)
+          base_ready = {d["capability_id"] for d in base_audit["domains"] if d["ready"]}
+          preview_ready = {d["capability_id"] for d in audit["domains"] if d["ready"]}
           outcomes = collections.Counter(
               check["outcome"]
               for item in evidence["evidence"]
@@ -152,8 +158,11 @@ jobs:
               domain["capability_id"] == "binary_alloys" and domain["ready"]
               for domain in audit["domains"]
           )
+          assert base_audit["ok"] is True, "checked_in_scope_audit_not_ok"
           assert audit["ok"] is True, "preview_scope_audit_not_ok"
-          assert audit["ready_domains"] == 6, "expected_six_qualified_domains_after_jvm_corpus_import_and_three-source-alloy-preview"
+          assert "binary_alloys" not in base_ready, "binary_alloys_must_not_be_checked_in_ready_before_preview"
+          assert preview_ready == base_ready | {"binary_alloys"}, f"preview_ready_domains_mismatch:{sorted(preview_ready)}"
+          assert audit["ready_domains"] == base_audit["ready_domains"] + 1, "preview_must_add_exactly_binary_alloys_over_checked_in_baseline"
           alloy_domain = next(domain for domain in audit["domains"] if domain["capability_id"] == "binary_alloys")
           assert alloy_domain["distinct_eligible_source_families"] == 3, "binary_alloys_requires_three_independent_source_families"
           assert alloy_domain["distinct_eligible_real_world"] == 30, "expected_30_eligible_alloy_records"

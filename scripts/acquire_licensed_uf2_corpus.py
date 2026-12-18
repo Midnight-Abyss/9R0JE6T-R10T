@@ -101,6 +101,28 @@ SOURCES = (
              "update-tinyuf2-adafruit_feather_esp32s3_tft-0.36.0.uf2"),
         ),
     },
+    {
+        "family": "https://github.com/pimoroni/pimoroni-pico",
+        "organisation": "Pimoroni",
+        "project": "pimoroni/pimoroni-pico",
+        "revision": "v1.29.0-2",
+        "spdx": "MIT",
+        "license_url": "https://raw.githubusercontent.com/pimoroni/pimoroni-pico/v1.29.0-2/LICENSE",
+        "license_markers": ("MIT License", "Permission is hereby granted"),
+        # Only artifacts with a single consistent UF2 block numbering are listed.
+        # Pimoroni's RP2350 builds (pico2, tiny2350) prepend an erase block with
+        # flags 0xa000 and its own total block count, which both our parser and the
+        # independent oracle reject as inconsistent; they are excluded rather than
+        # relaxed into an untested format variant here.
+        "artifacts": (
+            ("pico-v1.29.0-2-pimoroni-micropython.uf2",
+             "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/"
+             "pico-v1.29.0-2-pimoroni-micropython.uf2"),
+            ("picow-v1.29.0-2-pimoroni-micropython.uf2",
+             "https://github.com/pimoroni/pimoroni-pico/releases/download/v1.29.0-2/"
+             "picow-v1.29.0-2-pimoroni-micropython.uf2"),
+        ),
+    },
 )
 
 

@@ -1579,7 +1579,7 @@ class EBPFAnalyzer:
             offset = int(raw_offset, 16) if isinstance(raw_offset, str) else int(raw_offset)
             if offset < 0 or size < 0 or offset > len(data) or size > len(data) - offset:
                 raise EBPFFormatError(f"ELF section exceeds file bounds: {name}")
-            if name in {".BTF", ".BTF.ext", ".maps", ".license", ".rodata", ".data", ".bss"} and size:
+            if name in {".BTF", ".BTF.ext", ".maps", ".license", "license", ".rodata", ".data", ".bss"} and size:
                 blob = data[offset:offset + size]
                 if name in {".BTF", ".BTF.ext"} and size > cls.MAX_BTF_BYTES:
                     raise EBPFFormatError(f"{name} exceeds BTF size budget")
@@ -1598,7 +1598,7 @@ class EBPFAnalyzer:
             btf, btf_strings = cls._parse_btf(section_blobs[".BTF"], byteorder)
         if ".BTF.ext" in section_blobs:
             btf_ext = cls.parse_btf_ext(section_blobs[".BTF.ext"], btf_strings, byteorder)
-        license_blob = section_blobs.get(".license", b"")
+        license_blob = section_blobs.get(".license") or section_blobs.get("license", b"")
         bpf_license = license_blob.split(b"\x00", 1)[0].decode("utf-8", errors="replace") if license_blob else None
         map_definitions = cls._extract_btf_map_definitions(btf, section_blobs.get(".maps"))
         core_relocations = btf_ext.get("core_relocations", []) if btf_ext else []

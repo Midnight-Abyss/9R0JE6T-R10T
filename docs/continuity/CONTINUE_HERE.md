@@ -1,10 +1,10 @@
 # Morrow — Persistent Execution Handoff
 
-**Snapshot:** 2026-12-16  
+**Snapshot:** 2026-12-18  
 **Repository:** https://github.com/Midnight-Abyss/Morrow  
-**Verified main SHA:** `5232a162f86456e881eaee1afa8097498ddddb64`  
-**Latest merged engineering PR:** #93 — CO-RE pointer TYPE_SIZE regression expectation correction  
-**Active PR:** #95 — fail closed on ambiguous and truncated CO-RE target type indexes; CI in progress  
+**Verified main SHA:** `d794dcc` (PR #98 merged)  
+**Latest merged engineering PR:** #98 — license-clean sourcing plan and licensed UF2 upstream corpus  
+**Active PR:** #99 — eBPF license-section fix, licensed eBPF corpus, Assemblage ELF pin fix; qualifies `ebpf` and `elf` (7/45)  
 **Readiness:** early integrated prototype; not production-ready; no formal TRL assigned.
 
 > This is a dated handoff, not a live status API. Refresh main, open PRs, Actions, reviews and artifacts before every session.
@@ -18,20 +18,19 @@
 6. At each substantial checkpoint update state, queue, both handoffs and append the execution log.
 
 ## Verified engineering state
-- PR #84: static BTF `.maps` DATASEC → VAR → STRUCT extraction, `__uint` config, `__type` key/value metadata and `__array` inner-map candidates.
-- PR #91/#92: conservative structural-subset CO-RE resolution against separately parsed target BTF for field, type, enum and bitfield relocation classes.
-- PR #93: pointer TYPE_SIZE requires explicit pointer width; incorrect regression expectation corrected and merged.
-- BTF graph/location support includes bounded references, STRUCT/UNION members, INT/ARRAY/ENUM/ENUM64, FUNC/FUNC_PROTO, VAR/DATASEC, LOC_PARAM/LOC_PROTO/LOCSEC and canonical alias/qualifier chains.
-- Main hardened CI run `49856111341` passed: 2,048 passed, 19 skipped and 129 subtests per Python version; native builds, packaging, Rust/C, PE/ELF/Mach-O, Windows containment and Release Evidence & Provenance passed. Ground-truth `49857324488` and iOS `49857324403` passed.
-- PR #95 hardens ambiguous/truncated target type handling. Head `91e7cd4fba5879f5e360d3ef6d67d5bd1590fd19`; full CI `49860447364`, ground-truth `49860447187`, iOS `49860447157` in progress at this snapshot.
+- PR #98 merged: `docs/readiness/LICENSE_CLEAN_CORPUS_SOURCING_2026-12-18.md` and `scripts/acquire_licensed_uf2_corpus.py` with 12 real UF2 images (2 organisations; not yet imported into the ledger).
+- PR #99 open (head `abe8bcea0c771d330a27df43e48e14a7d3eb718d`):
+  - Fixed real analyzer bug: BPF ELF objects emit section `license` without a leading dot; `EBPFAnalyzer` now accepts `license` and `.license`.
+  - Licensed eBPF corpus: 15 `reproducible_build` EM_BPF objects from `cilium/ebpf` (MIT), `libbpf/libbpf-bootstrap` (BSD-3-Clause), `aya-rs/aya` (Apache-2.0); deterministic double build; `readelf`/`llvm-objdump`/`bpftool` oracles agree on all 15; imported into both ledgers.
+  - Assemblage ELF dataset pin repaired (`75927b9d...` -> `0d6f0c57891f09ca21c4840f420ec450959ff7e0`, index SHA-256 `2107bc85...`); 10/10 re-analyzed at `a5a30bf` with `file(1)` + `readelf -h` agreements; imported and qualified.
+- Typed ledger: 45 domains, 237 rows. 7/45 ready: `pe`, `elf`, `macho`, `jvm_class`, `jvm_jar`, `dotnet`, `ebpf`; 38 pending.
+- No formal TRL; fine-tuning remains disabled.
 
 ## Next actions
-1. Validate PR #95 all the way through Python 3.10/3.11/3.12, native builds, ground-truth and iOS. Do not merge without explicit authorization.
-2. Differentially validate CO-RE against pinned bpftool/libbpf versions and independent fixtures.
-3. Implement bounded eBPF abstract-state analysis and ELF symbol/BPF-to-BPF call-graph resolution.
-4. Acquire at least ten eligible licensed EM_BPF outputs across three independent source families.
-5. Resolve Assemblage ELF token gate, alloy structural identity and reproducible performance baselines without new cloud spend.
-6. Define adjudicated vulnerability labels, independent oracles, negative controls and lineage-aware splits before fine-tuning.
+1. Watch PR #99 CI to green; fix real failures; do not merge without explicit user authorization.
+2. Add a third UF2 source organisation and import UF2 evidence (`uf2` qualification).
+3. Continue licensed-corpus acquisitions: DTB (`dtc` oracle), Intel HEX + SREC (`objcopy` oracle), Unicode `formal_vector` encodings, COD/OQMD dataset evidence, `wasm` pinned revisions.
+4. Owner-gated or blocked: Gaia DR3 (CC BY-NC), ATNF PSRCAT (no licence), Kalshi API terms, `xex` (no lawful public source), `pic_shellcode` (no analyzer engine).
 
 ## Evidence and safety rules
 - Keep upstream binaries, compiled-upstream artifacts, generated fixtures, malformed fixtures, live datasets and environment samples distinct.
